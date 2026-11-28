@@ -52,6 +52,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /elo/python/nordic-combined/polars/
+            /elo/python/skijump/polars/tests/fixtures/
 
       - uses: astral-sh/setup-uv@v6
 
