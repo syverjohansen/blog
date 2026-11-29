@@ -24,11 +24,26 @@ SCHEMA_VERSION = "nordicnumbers.nordic-combined-prediction-shadow/v1"
 NORMALIZATION_SCHEMA = "nordicnumbers.nordic-combined-startlist-normalization/v1"
 SAFE_RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 INDIVIDUAL_COLUMNS = (
-    "Skier", "ID", "Nation", "Sex", "Participation", "Win", "Podium",
-    "Top-5", "Top-10", "Top-30",
+    "Skier",
+    "ID",
+    "Nation",
+    "Sex",
+    "Participation",
+    "Win",
+    "Podium",
+    "Top-5",
+    "Top-10",
+    "Top-30",
 )
 TEAM_COLUMNS = (
-    "Nation", "Sex", "RaceType", "Win", "Podium", "Top-5", "Top-10", "Top-30",
+    "Nation",
+    "Sex",
+    "RaceType",
+    "Win",
+    "Podium",
+    "Top-5",
+    "Top-10",
+    "Top-30",
 )
 PROBABILITY_COLUMNS = ("Win", "Podium", "Top-5", "Top-10", "Top-30")
 
@@ -105,9 +120,7 @@ def _startlist_relative(category: str) -> str:
     return candidates[0]
 
 
-STARTLIST_RELATIVES = {
-    _startlist_relative(category) for category in CATEGORY_CONTRACTS
-}
+STARTLIST_RELATIVES = {_startlist_relative(category) for category in CATEGORY_CONTRACTS}
 STARTLIST_FILENAMES = {
     category: Path(_startlist_relative(category)).name
     for category in CATEGORY_CONTRACTS
@@ -159,7 +172,9 @@ def read_startlist_contract(
     expected: list[set[str]] = []
     for index in range(1, count + 1):
         probability_columns = (f"Race{index}_Prob", f"Race_Prob{index}")
-        selected = next((column for column in probability_columns if column in fields), None)
+        selected = next(
+            (column for column in probability_columns if column in fields), None
+        )
         active_rows = rows
         if selected is not None:
             active_rows = []
@@ -285,6 +300,7 @@ def materialize_inputs(
     required_inputs: Iterable[str],
     candidate_root: Path | None = None,
     active_categories: set[str] | None = None,
+    history_root: Path | None = None,
 ) -> tuple[Path, Path, list[dict[str, object]]]:
     """Copy only declared inputs into immutable run-local model roots."""
     individual_root = run_root / "model-inputs/individual"
@@ -295,10 +311,18 @@ def materialize_inputs(
     for relative in sorted(required_inputs):
         if candidate_root is not None and relative in STARTLIST_RELATIVES:
             continue
-        source = ski_root / relative
+        prepared = history_root is not None and Path(relative).name in {
+            "men_chrono_elevation.csv",
+            "ladies_chrono_elevation.csv",
+        }
+        source = history_root / Path(relative).name if prepared else ski_root / relative
         if not source.is_file() or source.stat().st_size == 0:
-            raise PredictionShadowError(f"required input is missing or empty: {relative}")
-        destination_root = team_root if "/relay/excel365/" in relative else individual_root
+            raise PredictionShadowError(
+                f"required input is missing or empty: {relative}"
+            )
+        destination_root = (
+            team_root if "/relay/excel365/" in relative else individual_root
+        )
         destination = destination_root / source.name
         if destination.exists() and destination.read_bytes() != source.read_bytes():
             raise PredictionShadowError(
@@ -307,7 +331,8 @@ def materialize_inputs(
         shutil.copy2(source, destination)
         records.append(
             {
-                "file": relative,
+                "file": str(source) if prepared else relative,
+                "role": relative,
                 "bytes": source.stat().st_size,
                 "sha256": sha256(source),
                 "materialized_as": str(destination.relative_to(run_root)),
@@ -315,11 +340,15 @@ def materialize_inputs(
         )
     if candidate_root is not None:
         if active_categories is None:
-            raise PredictionShadowError("generated startlists require active categories")
+            raise PredictionShadowError(
+                "generated startlists require active categories"
+            )
         for category in sorted(active_categories):
             source = candidate_root / STARTLIST_FILENAMES[category]
             relative = _startlist_relative(category)
-            destination_root = team_root if "/relay/excel365/" in relative else individual_root
+            destination_root = (
+                team_root if "/relay/excel365/" in relative else individual_root
+            )
             destination = destination_root / source.name
             shutil.copy2(source, destination)
             records.append(
@@ -337,7 +366,11 @@ def materialize_inputs(
 
 def expected_sheets(category: str, count: int) -> list[str]:
     prefix = str(CATEGORY_CONTRACTS[category]["sheet_prefix"])
-    return [prefix] if _is_team(category) else [f"{prefix} {i}" for i in range(1, count + 1)]
+    return (
+        [prefix]
+        if _is_team(category)
+        else [f"{prefix} {i}" for i in range(1, count + 1)]
+    )
 
 
 def validate_workbook(
@@ -385,7 +418,10 @@ def validate_workbook(
                     f"unexpected Sex in {path.name}/{sheet_name}: {values['Sex']!r}"
                 )
             expected_race_type = _expected_race_type(category)
-            if expected_race_type is not None and values["RaceType"] != expected_race_type:
+            if (
+                expected_race_type is not None
+                and values["RaceType"] != expected_race_type
+            ):
                 workbook.close()
                 raise PredictionShadowError(
                     f"unexpected RaceType in {path.name}/{sheet_name}: "
@@ -394,7 +430,11 @@ def validate_workbook(
             probabilities = []
             for column in PROBABILITY_COLUMNS:
                 value = values[column]
-                if not isinstance(value, (int, float)) or isinstance(value, bool) or not 0 <= value <= 100:
+                if (
+                    not isinstance(value, (int, float))
+                    or isinstance(value, bool)
+                    or not 0 <= value <= 100
+                ):
                     workbook.close()
                     raise PredictionShadowError(
                         f"invalid {column} in {path.name}/{sheet_name}: {value!r}"
@@ -436,6 +476,7 @@ def run_shadow(
     ski_commit: str,
     startlist_root: Path | None = None,
     startlist_report: Path | None = None,
+    history_root: Path | None = None,
     rscript: str = "Rscript",
     command_runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> Path:
@@ -492,11 +533,15 @@ def run_shadow(
         report["plan"] = str(plan_path.relative_to(run_root))
         if plan["status"] == "no_races":
             report["status"] = "skipped"
-            report["reason"] = "no Nordic Combined races are scheduled for the logical date"
+            report["reason"] = (
+                "no Nordic Combined races are scheduled for the logical date"
+            )
             write_json_atomic(report_path, report)
             return report_path
         if plan["status"] != "ready_for_shadow_implementation":
-            raise PredictionShadowError(f"prediction plan is blocked: {plan['blockers']}")
+            raise PredictionShadowError(
+                f"prediction plan is blocked: {plan['blockers']}"
+            )
 
         if (startlist_root is None) != (startlist_report is None):
             raise PredictionShadowError(
@@ -527,6 +572,7 @@ def run_shadow(
             required_inputs=plan["required_ski_inputs"],
             candidate_root=startlist_root if generated_startlists else None,
             active_categories=active_categories,
+            history_root=history_root,
         )
         if generated_startlists:
             generated_by_category = {
@@ -588,16 +634,24 @@ def run_shadow(
         }
         with process_log.open("w", encoding="utf-8") as handle:
             result = command_runner(
-                [rscript, str(model)], cwd=blog_root, env=environment, text=True,
-                stdout=handle, stderr=subprocess.STDOUT, check=False,
+                [rscript, str(model)],
+                cwd=blog_root,
+                env=environment,
+                text=True,
+                stdout=handle,
+                stderr=subprocess.STDOUT,
+                check=False,
             )
         if result.returncode != 0:
-            raise PredictionShadowError(f"R simulation failed with exit code {result.returncode}")
+            raise PredictionShadowError(
+                f"R simulation failed with exit code {result.returncode}"
+            )
 
         dated_root = workbooks_root / str(plan["date_key"])
         expected_workbooks = {
             str(CATEGORY_CONTRACTS[category]["workbook"]): (category, int(count))
-            for category, count in plan["categories"].items() if count
+            for category, count in plan["categories"].items()
+            if count
         }
         observed = {path.name for path in dated_root.glob("*.xlsx")}
         if observed != set(expected_workbooks):
@@ -636,7 +690,11 @@ def run_shadow(
         report["outputs"] = {
             "workbooks": workbook_records,
             "json": [
-                {"file": path.name, "bytes": path.stat().st_size, "sha256": sha256(path)}
+                {
+                    "file": path.name,
+                    "bytes": path.stat().st_size,
+                    "sha256": sha256(path),
+                }
                 for path in sorted(json_root.glob("*.json"))
             ],
         }
@@ -662,6 +720,7 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--ski-commit", required=True)
     parser.add_argument("--startlist-root", type=Path)
     parser.add_argument("--startlist-report", type=Path)
+    parser.add_argument("--history-root", type=Path)
     parser.add_argument("--rscript", default="Rscript")
     return parser.parse_args(argv)
 
@@ -681,6 +740,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             ski_commit=args.ski_commit,
             startlist_root=args.startlist_root,
             startlist_report=args.startlist_report,
+            history_root=args.history_root,
             rscript=args.rscript,
         )
     except Exception as error:  # noqa: BLE001 - CLI must expose retained failure

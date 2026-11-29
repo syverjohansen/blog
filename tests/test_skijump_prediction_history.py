@@ -92,20 +92,101 @@ class CurrentPredictionHistoryTests(unittest.TestCase):
 
 
 class PackagedPredictionRuntimeTests(unittest.TestCase):
-    def test_exact_workflow_blog_checkout_imports_forecast_history_and_runner(self):
+    def test_exact_workflow_checkouts_import_history_helper_and_runner(self):
         repo = Path(__file__).resolve().parents[1]
-        workflow = (repo / ".github/workflows/ski-jumping-prediction-shadow.yml").read_text()
-        manifest = workflow.split("sparse-checkout: |", 1)[1].split("\n\n      - name:", 1)[0]
-        paths = [line.strip().lstrip("/") for line in manifest.splitlines() if line.strip()]
+        for workflow_name, module in (
+            ("ski-jumping-prediction-shadow.yml", "skijump_prediction_shadow"),
+            (
+                "nordic-combined-prediction-shadow.yml",
+                "nordic_combined_prediction_shadow",
+            ),
+        ):
+            with (
+                self.subTest(workflow=workflow_name),
+                tempfile.TemporaryDirectory() as directory,
+            ):
+                workflow = (repo / ".github/workflows" / workflow_name).read_text()
+                manifest = workflow.split("sparse-checkout: |", 1)[1].split(
+                    "\n\n      - name:", 1
+                )[0]
+                paths = [
+                    line.strip().lstrip("/")
+                    for line in manifest.splitlines()
+                    if line.strip()
+                ]
+                checkout = Path(directory)
+                for relative in paths:
+                    source = repo / relative
+                    target = checkout / relative
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, target)
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        "-c",
+                        "from pipelines.skijump_prediction_history import prepare_histories; "
+                        f"from pipelines.{module} import run_shadow",
+                    ],
+                    cwd=checkout,
+                    env={**os.environ, "PYTHONPATH": ""},
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class NordicCombinedCurrentHistoryTests(unittest.TestCase):
+    def test_nc_model_receives_current_rating_without_cached_files(self):
+        from pipelines.nordic_combined_prediction_shadow import materialize_inputs
+
         with tempfile.TemporaryDirectory() as directory:
-            checkout = Path(directory)
-            for relative in paths:
-                source = repo / relative
-                target = checkout / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(source, target)
-            result = subprocess.run([sys.executable, "-c",
-                "from pipelines.skijump_prediction_history import prepare_histories; "
-                "from pipelines.skijump_prediction_shadow import run_shadow"],
-                cwd=checkout, env={**os.environ, "PYTHONPATH": ""}, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
+            root = Path(directory)
+            base = root / "ski/elo/python/nordic-combined/polars"
+            (base / "excel365").mkdir(parents=True)
+            (base / "relay/excel365").mkdir(parents=True)
+            (base / "excel365/elevation.csv").write_text("City,Elevation\nRuka,337\n")
+            for label in ("men", "ladies"):
+                (base / f"relay/excel365/{label}_chrono.csv").write_text(
+                    "ID,Skier,Date,City,Elo\n1,Current Athlete,2026-11-28,Ruka,1600\n2,Future Athlete,2026-11-29,Ruka,2000\n"
+                )
+            prepared = root / "prepared"
+            prepare_histories(
+                root / "ski", prepared, date(2026, 11, 29), sport="nordic-combined"
+            )
+            individual, _, records = materialize_inputs(
+                run_root=root / "run",
+                ski_root=root / "ski",
+                required_inputs=[
+                    "elo/python/nordic-combined/polars/excel365/men_chrono_elevation.csv"
+                ],
+                history_root=prepared,
+            )
+            with (individual / "men_chrono_elevation.csv").open() as handle:
+                rows = list(csv.DictReader(handle))
+            self.assertEqual([r["ID"] for r in rows], ["1"])
+            self.assertEqual(rows[0]["Elo"], "1600")
+            self.assertEqual(rows[0]["Elevation"], "337")
+            self.assertEqual(
+                records[0]["sha256"],
+                __import__("hashlib")
+                .sha256((prepared / "men_chrono_elevation.csv").read_bytes())
+                .hexdigest(),
+            )
+
+    def test_nc_workflow_prepares_before_matching_and_reuses_for_simulation(self):
+        source = (
+            Path(__file__).parents[1]
+            / ".github/workflows/nordic-combined-prediction-shadow.yml"
+        ).read_text()
+        self.assertLess(
+            source.index("- name: Prepare current accepted prediction histories"),
+            source.index("- name: Normalize official startlists"),
+        )
+        self.assertIn('--history-root "$SHADOW_ROOT/accepted-history"', source)
+        self.assertIn(
+            '--men-history "$SHADOW_ROOT/accepted-history/men_chrono_elevation.csv"',
+            source,
+        )
+        self.assertIn(
+            "/elo/python/nordic-combined/polars/relay/excel365/men_chrono.csv", source
+        )
