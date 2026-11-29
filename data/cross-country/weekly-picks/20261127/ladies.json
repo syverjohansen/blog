@@ -15,30 +15,40 @@
       "3998",
       "Sweden",
       "L",
-      208.1,
+      228.92,
       3,
-      18,
-      35.3
+      19.6,
+      38.7
     ],
     [
       "Linn Svahn",
       "3190",
       "Sweden",
       "L",
-      190.52,
+      228.66,
       3,
-      12.8,
-      36
+      16.3,
+      36.8
+    ],
+    [
+      "Natalia Nepryaeva",
+      "571",
+      "Russia",
+      "L",
+      221.53,
+      3,
+      8,
+      29.5
     ],
     [
       "Moa Ilar",
       "1866",
       "Sweden",
       "L",
-      175.37,
+      181.03,
       3,
-      3.1,
-      12.8
+      3.3,
+      12.9
     ],
     [
       "Heidi Weng",
@@ -47,18 +57,18 @@
       "L",
       169.6,
       2,
-      10.8,
-      39.2
+      18.2,
+      47.4
     ],
     [
-      "Natalia Nepryaeva",
-      "571",
-      "Russia",
+      "Ebba Andersson",
+      "1789",
+      "Sweden",
       "L",
-      159.56,
+      151.1,
       2,
-      11.6,
-      36.6
+      6.8,
+      25.6
     ],
     [
       "Teresa Stadlober",
@@ -67,48 +77,38 @@
       "L",
       145.55,
       3,
-      2.4,
-      10.5
-    ],
-    [
-      "Ebba Andersson",
-      "1789",
-      "Sweden",
-      "L",
-      142.03,
-      2,
-      6.6,
-      23.2
+      3.2,
+      12.9
     ],
     [
       "Dariya Nepryaeva",
       "6555",
       "Russia",
       "L",
-      140.74,
+      138.7,
       3,
-      1.5,
-      5.2
+      0.9,
+      4
     ],
     [
       "Jasmi Joensuu",
       "1675",
       "Finland",
       "L",
-      135.31,
+      135.33,
       2,
-      5.4,
-      17.2
+      5.2,
+      14.2
     ],
     [
       "Karoline Gr\u00f8tting",
       "6419",
       "Norway",
       "L",
-      133.18,
+      133.4,
       2,
-      3.6,
-      14.6
+      6.6,
+      21
     ],
     [
       "Johanna Matintalo",
@@ -117,25 +117,35 @@
       "L",
       122.91,
       2,
-      0.8,
-      6.2
+      0.6,
+      6.4
     ],
     [
-      "Katharina Hennig Dotzler",
-      "1618",
-      "Germany",
+      "Maja Dahlqvist",
+      "1673",
+      "Sweden",
       "L",
-      115.47,
-      3,
-      0.7,
-      3.2
+      113.49,
+      2,
+      6.4,
+      18.4
     ],
     [
       "Anja Weber",
       "6338",
       "Switzerland",
       "L",
-      111.82,
+      109.91,
+      3,
+      0,
+      0.3
+    ],
+    [
+      "Tiril Udnes Weng",
+      "1668",
+      "Norway",
+      "L",
+      108.72,
       3,
       0.1,
       0.4
@@ -145,20 +155,10 @@
       "6639",
       "Switzerland",
       "L",
-      110.17,
+      108.21,
       3,
-      0.1,
-      1.9
-    ],
-    [
-      "Tiril Udnes Weng",
-      "1668",
-      "Norway",
-      "L",
-      108.33,
-      3,
-      0,
-      0.7
+      0.4,
+      2
     ],
     [
       "Katerina Janatova",
@@ -167,98 +167,68 @@
       "L",
       106.23,
       3,
-      0,
-      1.1
+      0.1,
+      0.4
     ],
     [
       "Kristin Austgulen Fosn\u00e6s",
       "4268",
       "Norway",
       "L",
-      104.48,
+      104.63,
       2,
-      0.4,
-      4.8
-    ],
-    [
-      "Caterina Ganz",
-      "1721",
-      "Italy",
-      "L",
-      99.82,
-      3,
-      0,
-      0.1
+      0.8,
+      4.6
     ],
     [
       "Pia Fink",
       "4004",
       "Germany",
       "L",
-      97.55,
+      102.3,
       2,
-      0.2,
-      2.2
-    ],
-    [
-      "Jessie Diggins",
-      "131",
-      "USA",
-      "L",
-      96.65,
-      1,
-      38.4,
-      71.6
-    ],
-    [
-      "Maja Dahlqvist",
-      "1673",
-      "Sweden",
-      "L",
-      95.45,
-      2,
-      6.6,
-      20.2
+      0.4,
+      2.8
     ],
     [
       "Helen Hoffmann",
       "6691",
       "Germany",
       "L",
-      92.2,
+      97.08,
       3,
       0,
-      0.3
-    ],
-    [
-      "Laura Gimmler",
-      "1495",
-      "Germany",
-      "L",
-      89.51,
-      3,
-      0.3,
-      2.1
+      0
     ],
     [
       "Julia Kern",
       "1846",
       "USA",
       "L",
-      87.48,
+      87.4,
       3,
-      0.5,
-      2.3
+      0,
+      1.9
     ],
     [
       "Kristine Stav\u00e5s Skistad",
       "3207",
       "Norway",
       "L",
-      85.39,
+      85.4,
       1,
-      21.2,
-      50.8
+      21.6,
+      55.2
+    ],
+    [
+      "Laura Gimmler",
+      "1495",
+      "Germany",
+      "L",
+      83.98,
+      2,
+      0.2,
+      2.2
     ],
     [
       "Lotta Udnes Weng",
@@ -268,26 +238,16 @@
       82.98,
       2,
       0.2,
-      0.8
+      2.6
     ],
     [
-      "Alison Mackie",
-      "10185",
-      "Canada",
+      "Flora Dolci",
+      "2483",
+      "France",
       "L",
-      82.63,
-      3,
-      0,
-      0.1
-    ],
-    [
-      "Coletta Rydzek",
-      "3254",
-      "Germany",
-      "L",
-      81.9,
-      3,
-      0.4,
+      79.13,
+      2,
+      0.6,
       1.6
     ],
     [
@@ -295,118 +255,148 @@
       "3212",
       "Sweden",
       "L",
-      81,
-      2,
-      4.8,
-      17.2
+      79.1,
+      1,
+      10.4,
+      40.8
     ],
     [
-      "Emma Ribom",
-      "1844",
-      "Sweden",
+      "Katharina Hennig Dotzler",
+      "1618",
+      "Germany",
       "L",
-      76.9,
+      78.39,
       2,
+      0.4,
+      1.6
+    ],
+    [
+      "Coletta Rydzek",
+      "3254",
+      "Germany",
+      "L",
+      77.75,
+      2,
+      0.6,
+      3
+    ],
+    [
+      "Alison Mackie",
+      "10185",
+      "Canada",
+      "L",
+      76.73,
+      3,
       0,
-      0.4
-    ],
-    [
-      "Sophia Laukli",
-      "7369",
-      "USA",
-      "L",
-      74.85,
-      2,
-      1.2,
-      4.8
+      0.7
     ],
     [
       "Eva Ingebrigtsen",
       "10145",
       "Norway",
       "L",
-      74.2,
+      75.86,
       2,
-      0.6,
-      1.4
+      0.2,
+      0.8
     ],
     [
-      "Milla Grosberghaugen Andreassen",
-      "10424",
-      "Norway",
+      "Caterina Ganz",
+      "1721",
+      "Italy",
       "L",
-      72.32,
+      75.28,
       2,
       0,
-      0.8
+      0.2
+    ],
+    [
+      "Sophia Laukli",
+      "7369",
+      "USA",
+      "L",
+      74.81,
+      2,
+      0.8,
+      6
+    ],
+    [
+      "Delphine Claudel",
+      "1694",
+      "France",
+      "L",
+      74.4,
+      2,
+      2.8,
+      10.2
     ],
     [
       "Nora Sanness",
       "6324",
       "Norway",
       "L",
-      70.75,
+      71,
       1,
       7.2,
-      21.2
+      26
     ],
     [
-      "Jasmin K\u00e4h\u00e4r\u00e4",
-      "3528",
-      "Finland",
+      "Katherine Sauerbrey",
+      "1727",
+      "Germany",
       "L",
-      67.17,
+      70.68,
       2,
-      0.2,
-      0.4
+      0,
+      0.2
+    ],
+    [
+      "Milla Grosberghaugen Andreassen",
+      "10424",
+      "Norway",
+      "L",
+      67.87,
+      2,
+      0.4,
+      1.4
     ],
     [
       "Patricijia Eiduka",
       "3240",
       "Latvia",
       "L",
-      66.65,
-      3,
-      0,
-      0.3
-    ],
-    [
-      "Iris De Martin Pinter",
-      "7422",
-      "Italy",
-      "L",
-      64.25,
+      66.62,
       3,
       0.3,
-      1.6
+      0.9
+    ],
+    [
+      "Jasmin K\u00e4h\u00e4r\u00e4",
+      "3528",
+      "Finland",
+      "L",
+      66.36,
+      2,
+      0.2,
+      0.4
     ],
     [
       "Gina del Rio",
       "10313",
       "Andorra",
       "L",
-      64.04,
+      65,
       3,
       0,
-      0
+      0.1
     ],
     [
-      "Flora Dolci",
-      "2483",
-      "France",
-      "L",
-      61.63,
-      2,
-      0.4,
-      1.8
-    ],
-    [
-      "Eliza Rucka-Michalek",
-      "6328",
+      "Monika Skinder",
+      "6335",
       "Poland",
       "L",
-      59.8,
-      2,
+      64.52,
+      3,
       0,
       0
     ],
@@ -415,97 +405,67 @@
       "7433",
       "Switzerland",
       "L",
-      59.35,
+      60.93,
       3,
       0,
       0
     ],
     [
-      "Delphine Claudel",
-      "1694",
-      "France",
+      "Iris De Martin Pinter",
+      "7422",
+      "Italy",
       "L",
-      58.75,
+      58.92,
       2,
-      2.2,
-      7
+      0.2,
+      1.8
     ],
     [
       "Kathrine Stewart-Jones",
       "1676",
       "Canada",
       "L",
-      58.18,
+      57.99,
       3,
       0,
       0
     ],
     [
-      "Katherine Sauerbrey",
-      "1727",
-      "Germany",
+      "Eliza Rucka-Michalek",
+      "6328",
+      "Poland",
       "L",
-      56.03,
+      56.33,
       2,
       0,
-      0
+      0.4
     ],
     [
       "Novie McCabe",
       "6651",
       "USA",
       "L",
-      53.94,
+      54.56,
       2,
-      0.2,
-      0.6
+      0,
+      0.2
+    ],
+    [
+      "Emma Ribom",
+      "1844",
+      "Sweden",
+      "L",
+      53.66,
+      1,
+      0,
+      0.4
     ],
     [
       "Vilma Nissinen",
       "3034",
       "Finland",
       "L",
-      52.22,
-      2,
-      0,
-      0
-    ],
-    [
-      "Hilla Niemel\u00e4",
-      "6296",
-      "Finland",
-      "L",
-      51.46,
-      3,
-      0,
-      0.4
-    ],
-    [
-      "Sofie Krehl",
-      "1695",
-      "Germany",
-      "L",
-      50.21,
-      2,
-      0,
-      0
-    ],
-    [
-      "Hedda \u00d8stberg Amundsen",
-      "2364",
-      "Norway",
-      "L",
-      49.97,
-      1,
-      0.8,
-      2.8
-    ],
-    [
-      "Vilma Ryytty",
-      "6607",
-      "Finland",
-      "L",
-      49.02,
+      52.33,
       2,
       0,
       0
@@ -515,57 +475,127 @@
       "7905",
       "Finland",
       "L",
-      48.43,
+      51.14,
       2,
       0,
-      0.2
+      0
     ],
     [
-      "Nicole Monsorno",
-      "6631",
-      "Italy",
+      "Vilma Ryytty",
+      "6607",
+      "Finland",
       "L",
-      47,
+      50.04,
       2,
       0.2,
       0.2
+    ],
+    [
+      "Hedda \u00d8stberg Amundsen",
+      "2364",
+      "Norway",
+      "L",
+      49.08,
+      1,
+      0,
+      2
+    ],
+    [
+      "Sonjaa Schmidt",
+      "7874",
+      "Canada",
+      "L",
+      46.92,
+      3,
+      0,
+      0
     ],
     [
       "Liliane Gagnon",
       "7427",
       "Canada",
       "L",
-      46.5,
+      46.51,
       2,
       0,
-      0
-    ],
-    [
-      "Monika Skinder",
-      "6335",
-      "Poland",
-      "L",
-      45.8,
-      3,
-      0,
-      0
-    ],
-    [
-      "Federica Cassol",
-      "9082",
-      "Italy",
-      "L",
-      42.75,
-      2,
-      0,
-      0.2
+      0.8
     ],
     [
       "Masae Tsuchiya",
       "3498",
       "Japan",
       "L",
-      41.1,
+      43.98,
+      2,
+      0,
+      0
+    ],
+    [
+      "Nicole Monsorno",
+      "6631",
+      "Italy",
+      "L",
+      41.59,
+      1,
+      0,
+      0
+    ],
+    [
+      "Hilla Niemel\u00e4",
+      "6296",
+      "Finland",
+      "L",
+      41.38,
+      2,
+      0,
+      0.6
+    ],
+    [
+      "Federica Cassol",
+      "9082",
+      "Italy",
+      "L",
+      39.51,
+      1,
+      0,
+      0.4
+    ],
+    [
+      "KOVALYOVA Darya",
+      "fis:176087",
+      "KAZ",
+      "L",
+      38.28,
+      3,
+      0,
+      0
+    ],
+    [
+      "Kaidy Kaasiku",
+      "4943",
+      "Estonia",
+      "L",
+      37.67,
+      3,
+      0,
+      0
+    ],
+    [
+      "Cloe Pagnier",
+      "10319",
+      "France",
+      "L",
+      37,
+      2,
+      0,
+      0
+    ],
+    [
+      "Maria Gismondi",
+      "10867",
+      "Italy",
+      "L",
+      35.48,
       2,
       0,
       0
@@ -575,27 +605,27 @@
       "4034",
       "France",
       "L",
-      40.58,
-      3,
+      35.31,
+      2,
       0,
       0
     ],
     [
-      "Maria Gismondi",
-      "10867",
-      "Italy",
+      "Lisa Eriksson",
+      "9318",
+      "Sweden",
       "L",
-      37.18,
-      2,
+      35.18,
+      3,
       0,
-      0.2
+      0.1
     ],
     [
-      "Kaidy Kaasiku",
-      "4943",
-      "Estonia",
+      "Theresa F\u00fcrstenberg",
+      "6801",
+      "Germany",
       "L",
-      36.15,
+      34.38,
       3,
       0,
       0
@@ -605,28 +635,38 @@
       "3037",
       "Finland",
       "L",
-      36.06,
+      33.14,
       2,
       0,
-      0.2
+      0
+    ],
+    [
+      "Sofie Krehl",
+      "1695",
+      "Germany",
+      "L",
+      32.34,
+      1,
+      0,
+      0
     ],
     [
       "Ingrid Bergene Aabrekk",
       "6828",
       "Norway",
       "L",
-      34.81,
+      31.48,
       1,
       0,
-      0.4
+      0.8
     ],
     [
-      "Kendall Kramer",
-      "6650",
-      "USA",
+      "Keidy Kaasiku",
+      "4942",
+      "Estonia",
       "L",
-      31.5,
-      2,
+      31.21,
+      3,
       0,
       0
     ],
@@ -641,61 +681,41 @@
       0
     ],
     [
-      "Keidy Kaasiku",
-      "4942",
-      "Estonia",
+      "Kendall Kramer",
+      "6650",
+      "USA",
       "L",
-      30.33,
-      3,
+      29.74,
+      2,
       0,
       0
     ],
     [
-      "Nadine F\u00e4hndrich",
-      "1590",
-      "Switzerland",
+      "Rosie Fordham",
+      "6450",
+      "Australia",
       "L",
-      29.31,
+      29,
+      2,
+      0,
+      0
+    ],
+    [
+      "Anna-Kaisa Saari",
+      "3085",
+      "Finland",
+      "L",
+      27.16,
       1,
       0,
-      0.4
-    ],
-    [
-      "Sonjaa Schmidt",
-      "7874",
-      "Canada",
-      "L",
-      29.05,
-      3,
-      0,
       0
     ],
     [
-      "Theresa F\u00fcrstenberg",
-      "6801",
-      "Germany",
+      "KOVALOVA Daryna",
+      "fis:225533",
+      "UKR",
       "L",
       26.71,
-      3,
-      0,
-      0
-    ],
-    [
-      "Francesca Franchi",
-      "4009",
-      "Italy",
-      "L",
-      25.67,
-      1,
-      0,
-      0.4
-    ],
-    [
-      "Lisa Eriksson",
-      "9318",
-      "Sweden",
-      "L",
-      25.07,
       3,
       0,
       0
@@ -705,67 +725,27 @@
       "10438",
       "Norway",
       "L",
-      24.54,
+      26.15,
       1,
-      0,
-      0
-    ],
-    [
-      "Katharina Brudermann",
-      "5040",
-      "Austria",
-      "L",
-      23.53,
-      1,
-      0,
+      0.4,
       0.4
-    ],
-    [
-      "Cloe Pagnier",
-      "10319",
-      "France",
-      "L",
-      23.37,
-      2,
-      0,
-      0.2
-    ],
-    [
-      "Anna-Kaisa Saari",
-      "3085",
-      "Finland",
-      "L",
-      23.27,
-      1,
-      0,
-      0
-    ],
-    [
-      "Anna Comarella",
-      "1724",
-      "Italy",
-      "L",
-      22.83,
-      1,
-      0,
-      0
-    ],
-    [
-      "KOVALYOVA Darya",
-      "fis:176087",
-      "KAZ",
-      "L",
-      22.76,
-      2,
-      0,
-      0
     ],
     [
       "Magdalena Scherz",
       "6707",
       "Austria",
       "L",
-      22.59,
+      25.95,
+      2,
+      0,
+      0
+    ],
+    [
+      "Nadine Laurent",
+      "9319",
+      "Italy",
+      "L",
+      24.69,
       2,
       0,
       0
@@ -775,248 +755,8 @@
       "10773",
       "Ukraine",
       "L",
-      21.34,
+      24,
       3,
-      0,
-      0
-    ],
-    [
-      "Leonie Perry",
-      "10413",
-      "France",
-      "L",
-      21.05,
-      1,
-      0,
-      0.8
-    ],
-    [
-      "Emma Albrecht",
-      "7589",
-      "USA",
-      "L",
-      20.01,
-      3,
-      0,
-      0
-    ],
-    [
-      "Rosie Fordham",
-      "6450",
-      "Australia",
-      "L",
-      19.85,
-      2,
-      0,
-      0
-    ],
-    [
-      "KOVALOVA Daryna",
-      "fis:225533",
-      "UKR",
-      "L",
-      19.45,
-      2,
-      0,
-      0
-    ],
-    [
-      "Teiloora Ojaste",
-      "1970",
-      "Estonia",
-      "L",
-      19.13,
-      3,
-      0,
-      0
-    ],
-    [
-      "Katey Houser",
-      "10668",
-      "USA",
-      "L",
-      19.12,
-      1,
-      0,
-      0
-    ],
-    [
-      "Oona Kettunen",
-      "1914",
-      "Finland",
-      "L",
-      18.41,
-      2,
-      0,
-      0
-    ],
-    [
-      "Emmi L\u00e4ms\u00e4",
-      "3492",
-      "Finland",
-      "L",
-      18.3,
-      1,
-      0,
-      0
-    ],
-    [
-      "Hanna Karaliova",
-      "3225",
-      "Belarus",
-      "L",
-      18.12,
-      1,
-      0,
-      0
-    ],
-    [
-      "Anna Pryce",
-      "6640",
-      "Great Britain",
-      "L",
-      17.89,
-      1,
-      0,
-      0
-    ],
-    [
-      "Mariel Merlii Pulles",
-      "1969",
-      "Estonia",
-      "L",
-      17.39,
-      2,
-      0,
-      0
-    ],
-    [
-      "Anja Mandeljc",
-      "1868",
-      "Slovenia",
-      "L",
-      17.15,
-      1,
-      0,
-      0
-    ],
-    [
-      "Juliette Ducordeau",
-      "3218",
-      "France",
-      "L",
-      16.75,
-      1,
-      0,
-      0
-    ],
-    [
-      "Giuliana Werro",
-      "3230",
-      "Switzerland",
-      "L",
-      16.74,
-      2,
-      0,
-      0
-    ],
-    [
-      "Chika Honda",
-      "7087",
-      "Japan",
-      "L",
-      16.23,
-      3,
-      0,
-      0
-    ],
-    [
-      "Alayna Sonnesyn",
-      "1872",
-      "USA",
-      "L",
-      16.09,
-      1,
-      0,
-      0
-    ],
-    [
-      "Tiia Olkkonen",
-      "3044",
-      "Finland",
-      "L",
-      15.61,
-      1,
-      0,
-      0
-    ],
-    [
-      "Chika Kobayashi",
-      "3524",
-      "Japan",
-      "L",
-      15.41,
-      2,
-      0,
-      0
-    ],
-    [
-      "Izabela Marcisz",
-      "6327",
-      "Poland",
-      "L",
-      15.29,
-      1,
-      0,
-      0.4
-    ],
-    [
-      "Anna Marie Jaklova",
-      "10190",
-      "Czechia",
-      "L",
-      15.29,
-      1,
-      0,
-      0
-    ],
-    [
-      "Ida Lien",
-      "6320",
-      "Norway",
-      "L",
-      14.7,
-      1,
-      0,
-      0
-    ],
-    [
-      "Nina Riedener",
-      "6336",
-      "Liechtenstein",
-      "L",
-      14.47,
-      1,
-      0,
-      0
-    ],
-    [
-      "Moa Lundgren",
-      "3211",
-      "Sweden",
-      "L",
-      14.45,
-      1,
-      0,
-      1.6
-    ],
-    [
-      "Sophia Tsu Velicer",
-      "7036",
-      "Taiwan",
-      "L",
-      14.34,
-      2,
       0,
       0
     ],
@@ -1025,208 +765,38 @@
       "8064",
       "Poland",
       "L",
-      14.33,
+      20.08,
       3,
       0,
       0
     ],
     [
-      "Martina di Centa",
-      "9084",
-      "Italy",
+      "Giuliana Werro",
+      "3230",
+      "Switzerland",
       "L",
-      14.28,
-      1,
+      20.03,
+      2,
       0,
       0
     ],
     [
-      "Agustina Groetzner",
-      "7428",
-      "Argentina",
-      "L",
-      13.89,
-      1,
-      0,
-      0
-    ],
-    [
-      "Ema Sobol",
-      "10875",
-      "Croatia",
-      "L",
-      13.85,
-      1,
-      0,
-      0
-    ],
-    [
-      "Linda Kaparkaleja",
-      "10843",
-      "Latvia",
-      "L",
-      13.84,
-      1,
-      0,
-      0
-    ],
-    [
-      "Sara Ponya",
-      "4064",
-      "Hungary",
-      "L",
-      13.78,
-      1,
-      0,
-      0
-    ],
-    [
-      "Larissza Vanda Bere",
-      "10909",
-      "Hungary",
-      "L",
-      13.66,
-      1,
-      0,
-      0
-    ],
-    [
-      "Heidi Bucher",
-      "10823",
-      "Austria",
-      "L",
-      13.38,
-      1,
-      0,
-      0
-    ],
-    [
-      "Hanna Machakhina",
-      "7439",
-      "Belarus",
-      "L",
-      13.27,
-      1,
-      0,
-      0
-    ],
-    [
-      "Josefiina B\u00f6\u00f6k",
-      "3046",
+      "Oona Kettunen",
+      "1914",
       "Finland",
       "L",
-      13.22,
-      1,
+      19.7,
+      2,
       0,
       0
     ],
     [
-      "Anna Milerska",
-      "10398",
-      "Czechia",
+      "Jasmine Drolet",
+      "6656",
+      "Canada",
       "L",
-      12.65,
-      1,
-      0,
-      0
-    ],
-    [
-      "Kaile He",
-      "12304",
-      "China",
-      "L",
-      12.61,
-      1,
-      0,
-      0
-    ],
-    [
-      "Teodora Delipara",
-      "10330",
-      "Bosnia&Herzegovina",
-      "L",
-      12.33,
-      1,
-      0,
-      0
-    ],
-    [
-      "Bruna Moura",
-      "3180",
-      "Brazil",
-      "L",
-      12.1,
-      1,
-      0,
-      0
-    ],
-    [
-      "Margot Tirloy",
-      "10829",
-      "France",
-      "L",
-      12.09,
-      1,
-      0,
-      0
-    ],
-    [
-      "Delia Ioana Reit",
-      "9362",
-      "Romania",
-      "L",
-      12.02,
-      1,
-      0,
-      0
-    ],
-    [
-      "Hanna Ray",
-      "6472",
-      "Finland",
-      "L",
-      11.86,
-      1,
-      0,
-      0
-    ],
-    [
-      "Eevi-Inkeri Tossavainen",
-      "6985",
-      "Finland",
-      "L",
-      11.84,
-      1,
-      0,
-      0
-    ],
-    [
-      "Luci Anderson",
-      "4706",
-      "USA",
-      "L",
-      11.74,
-      1,
-      0,
-      0
-    ],
-    [
-      "Barbora Havlickova",
-      "3216",
-      "Czechia",
-      "L",
-      11.64,
-      1,
-      0,
-      0
-    ],
-    [
-      "Irem Dursun",
-      "9329",
-      "Turkey",
-      "L",
-      11.61,
-      1,
+      19.23,
+      2,
       0,
       0
     ],
@@ -1235,27 +805,7 @@
       "3098",
       "Finland",
       "L",
-      11.5,
-      1,
-      0,
-      0
-    ],
-    [
-      "Samanta Krampe",
-      "6758",
-      "Latvia",
-      "L",
-      11.33,
-      1,
-      0,
-      0
-    ],
-    [
-      "Lisa Lohmann",
-      "4813",
-      "Germany",
-      "L",
-      11.18,
+      18.5,
       1,
       0,
       0
@@ -1265,458 +815,28 @@
       "10819",
       "Finland",
       "L",
-      10.91,
+      17.7,
       2,
       0,
       0
     ],
     [
-      "Ieva Dainyte",
-      "9326",
-      "Lithuania",
+      "Emmi L\u00e4ms\u00e4",
+      "3492",
+      "Finland",
       "L",
-      10.76,
+      17.68,
       1,
       0,
       0
     ],
     [
-      "Verena Veit",
-      "9317",
-      "Germany",
+      "Alayna Sonnesyn",
+      "1872",
+      "USA",
       "L",
-      10.47,
-      2,
-      0,
-      0
-    ],
-    [
-      "Kristrun Gudnadottir",
-      "3512",
-      "Iceland",
-      "L",
-      10.29,
+      16.33,
       1,
-      0,
-      0
-    ],
-    [
-      "Jasmine Drolet",
-      "6656",
-      "Canada",
-      "L",
-      10.07,
-      2,
-      0,
-      0
-    ],
-    [
-      "Elizaveta Hlusovici",
-      "11962",
-      "Moldova",
-      "L",
-      10,
-      1,
-      0,
-      0
-    ],
-    [
-      "Kitija Auzina",
-      "1651",
-      "Latvia",
-      "L",
-      9.83,
-      1,
-      0,
-      0
-    ],
-    [
-      "Bhavani Thekkada Nanjunda",
-      "10898",
-      "India",
-      "L",
-      9.81,
-      1,
-      0,
-      0
-    ],
-    [
-      "Nadine Laurent",
-      "9319",
-      "Italy",
-      "L",
-      9.69,
-      2,
-      0,
-      0
-    ],
-    [
-      "Teesi Tuul",
-      "3328",
-      "Estonia",
-      "L",
-      9.36,
-      2,
-      0,
-      0
-    ],
-    [
-      "Martina Flores",
-      "10665",
-      "Chile",
-      "L",
-      9.31,
-      1,
-      0,
-      0.4
-    ],
-    [
-      "Lisa Achleitner",
-      "3255",
-      "Austria",
-      "L",
-      9.11,
-      1,
-      0,
-      0
-    ],
-    [
-      "Kalina Nedyalkova",
-      "6737",
-      "Bulgaria",
-      "L",
-      9.01,
-      1,
-      0,
-      0
-    ],
-    [
-      "Sofiia Shkatula",
-      "10768",
-      "Ukraine",
-      "L",
-      8.98,
-      2,
-      0,
-      0
-    ],
-    [
-      "Ariuntungalag Enkhbayar",
-      "567",
-      "Mongolia",
-      "L",
-      8.91,
-      1,
-      0,
-      0
-    ],
-    [
-      "Yundi Wang",
-      "12303",
-      "China",
-      "L",
-      8.86,
-      1,
-      0,
-      0
-    ],
-    [
-      "Amelia Wells",
-      "7931",
-      "Canada",
-      "L",
-      8.71,
-      3,
-      0,
-      0
-    ],
-    [
-      "Tereza Beranova",
-      "3618",
-      "Czechia",
-      "L",
-      8.19,
-      1,
-      0,
-      0
-    ],
-    [
-      "Maria Danielova",
-      "6491",
-      "Slovakia",
-      "L",
-      7.91,
-      1,
-      0,
-      0
-    ],
-    [
-      "Nefeli Tita",
-      "5219",
-      "Greece",
-      "L",
-      7.78,
-      1,
-      0,
-      0
-    ],
-    [
-      "Regina Martinez Lorenzo",
-      "9054",
-      "Mexico",
-      "L",
-      7.71,
-      1,
-      0,
-      0
-    ],
-    [
-      "Hikari Miyazaki",
-      "3222",
-      "Japan",
-      "L",
-      7.63,
-      2,
-      0,
-      0
-    ],
-    [
-      "M\u00e4rta Rosenberg",
-      "6689",
-      "Sweden",
-      "L",
-      7.37,
-      1,
-      0,
-      0
-    ],
-    [
-      "Kseniya Shalygina",
-      "5390",
-      "Kazakhstan",
-      "L",
-      7.35,
-      2,
-      0,
-      0
-    ],
-    [
-      "Tena Hadzic",
-      "7430",
-      "Croatia",
-      "L",
-      7.13,
-      1,
-      0,
-      0
-    ],
-    [
-      "Arina Rusu",
-      "10794",
-      "Moldova",
-      "L",
-      6.76,
-      1,
-      0,
-      0
-    ],
-    [
-      "Olivia Bouffard-Nesbitt",
-      "1685",
-      "Canada",
-      "L",
-      6.73,
-      1,
-      0,
-      0
-    ],
-    [
-      "Anja Ilic",
-      "1873",
-      "Serbia",
-      "L",
-      6.66,
-      1,
-      0,
-      0
-    ],
-    [
-      "Anna-Maria Dietze",
-      "3214",
-      "Germany",
-      "L",
-      6.65,
-      1,
-      0,
-      0
-    ],
-    [
-      "Egle Savickaite",
-      "7450",
-      "Lithuania",
-      "L",
-      6.6,
-      1,
-      0,
-      0
-    ],
-    [
-      "Neza Zerjav",
-      "4035",
-      "Slovenia",
-      "L",
-      6.4,
-      1,
-      0,
-      0
-    ],
-    [
-      "Tuva Bygrave",
-      "6448",
-      "Australia",
-      "L",
-      6.13,
-      1,
-      0,
-      0
-    ],
-    [
-      "Phoebe Cridland",
-      "5184",
-      "Australia",
-      "L",
-      6.13,
-      1,
-      0,
-      0
-    ],
-    [
-      "Tia Janezic",
-      "10321",
-      "Slovenia",
-      "L",
-      5.8,
-      1,
-      0,
-      0
-    ],
-    [
-      "Nadezhda Stepashkina",
-      "6922",
-      "Kazakhstan",
-      "L",
-      5.79,
-      3,
-      0,
-      0
-    ],
-    [
-      "Samaneh Beyrami Baher",
-      "6748",
-      "Iran",
-      "L",
-      5.67,
-      1,
-      0,
-      0
-    ],
-    [
-      "Julie Pierrel",
-      "7444",
-      "France",
-      "L",
-      5.63,
-      1,
-      0,
-      0
-    ],
-    [
-      "Konstantina Charalampidou",
-      "8340",
-      "Greece",
-      "L",
-      5.51,
-      1,
-      0,
-      0
-    ],
-    [
-      "Evelina Crusell",
-      "10880",
-      "Sweden",
-      "L",
-      5.01,
-      1,
-      0,
-      0
-    ],
-    [
-      "Eui Jin Lee",
-      "6644",
-      "South Korea",
-      "L",
-      4.99,
-      1,
-      0,
-      0
-    ],
-    [
-      "Dinigeer Yilamujiang",
-      "6575",
-      "China",
-      "L",
-      4.95,
-      1,
-      0,
-      0
-    ],
-    [
-      "Clemence Didierlaurent",
-      "10690",
-      "France",
-      "L",
-      4.91,
-      1,
-      0,
-      0
-    ],
-    [
-      "Desiree Steiner",
-      "3220",
-      "Switzerland",
-      "L",
-      4.66,
-      1,
-      0,
-      0
-    ],
-    [
-      "Elina R\u00f6nnlund",
-      "1674",
-      "Sweden",
-      "L",
-      4.56,
-      1,
-      0,
-      0
-    ],
-    [
-      "Ellen S\u00f8hol Lie",
-      "6627",
-      "Australia",
-      "L",
-      4.36,
-      1,
-      0,
-      0
-    ],
-    [
-      "Magdalena Kobielusz",
-      "6458",
-      "Poland",
-      "L",
-      4.33,
-      3,
       0,
       0
     ],
@@ -1725,97 +845,67 @@
       "6157",
       "Kazakhstan",
       "L",
-      4.28,
+      16.22,
       3,
       0,
       0
     ],
     [
-      "Saskia N\u00fcrnberger",
-      "9344",
-      "Germany",
+      "Tiia Olkkonen",
+      "3044",
+      "Finland",
       "L",
-      4.26,
+      15.54,
       1,
       0,
       0
     ],
     [
-      "Tabitha Williams",
-      "7360",
-      "Great Britain",
+      "Teiloora Ojaste",
+      "1970",
+      "Estonia",
       "L",
-      4.26,
+      15.51,
+      2,
+      0,
+      0
+    ],
+    [
+      "Eevi-Inkeri Tossavainen",
+      "6985",
+      "Finland",
+      "L",
+      14.71,
       1,
       0,
       0
     ],
     [
-      "Anastasiia Nikon",
-      "6954",
-      "Ukraine",
+      "Chika Kobayashi",
+      "3524",
+      "Japan",
       "L",
-      3.98,
+      14.7,
+      2,
+      0,
+      0
+    ],
+    [
+      "Chika Honda",
+      "7087",
+      "Japan",
+      "L",
+      14.29,
       3,
       0,
       0
     ],
     [
-      "Katya Galstyan",
-      "568",
-      "Armenia",
+      "LIEN Ida",
+      "fis:190791",
+      "NOR",
       "L",
-      3.93,
-      1,
-      0,
-      0
-    ],
-    [
-      "Chunxue Chi",
-      "1660",
-      "China",
-      "L",
-      3.8,
-      1,
-      0,
-      0
-    ],
-    [
-      "Angelina Shuryga",
-      "1509",
-      "Kazakhstan",
-      "L",
-      3.45,
-      1,
-      0,
-      0
-    ],
-    [
-      "Maddi Hooker",
-      "10268",
-      "Australia",
-      "L",
-      3.28,
-      1,
-      0,
-      0
-    ],
-    [
-      "Alina Meier",
-      "1680",
-      "Switzerland",
-      "L",
-      3.28,
-      1,
-      0,
-      0
-    ],
-    [
-      "Heidi Convard",
-      "11395",
-      "France",
-      "L",
-      3.19,
+      14.21,
       1,
       0,
       0
@@ -1825,217 +915,157 @@
       "3997",
       "USA",
       "L",
-      3.1,
+      14.15,
+      2,
+      0,
+      0
+    ],
+    [
+      "Josefiina B\u00f6\u00f6k",
+      "3046",
+      "Finland",
+      "L",
+      13.55,
       1,
       0,
       0
     ],
     [
-      "Darya Ryazhko",
-      "3468",
+      "Emma Albrecht",
+      "7589",
+      "USA",
+      "L",
+      12.9,
+      2,
+      0,
+      0
+    ],
+    [
+      "Heidi Bucher",
+      "10823",
+      "Austria",
+      "L",
+      12.12,
+      1,
+      0,
+      0
+    ],
+    [
+      "Sophia Tsu Velicer",
+      "7036",
+      "Taiwan",
+      "L",
+      12.05,
+      2,
+      0,
+      0
+    ],
+    [
+      "Nadezhda Stepashkina",
+      "6922",
       "Kazakhstan",
       "L",
-      3.07,
+      11.56,
+      3,
+      0,
+      0
+    ],
+    [
+      "Hanna Ray",
+      "6472",
+      "Finland",
+      "L",
+      11.45,
       1,
       0,
       0
     ],
     [
-      "Kim Hager",
-      "4840",
+      "Magdalena Kobielusz",
+      "6458",
+      "Poland",
+      "L",
+      10.74,
+      3,
+      0,
+      0
+    ],
+    [
+      "Verena Veit",
+      "9317",
       "Germany",
       "L",
-      3.01,
+      10.6,
       1,
       0,
       0
     ],
     [
-      "Lea Fischer",
-      "2284",
-      "Switzerland",
-      "L",
-      2.92,
-      1,
-      0,
-      0
-    ],
-    [
-      "Lucija Medja",
-      "9083",
-      "Slovenia",
-      "L",
-      2.92,
-      1,
-      0,
-      0
-    ],
-    [
-      "Fabienne Alder",
-      "11191",
-      "Switzerland",
-      "L",
-      2.71,
-      1,
-      0,
-      0
-    ],
-    [
-      "Lisa Ingesson",
-      "9341",
-      "Sweden",
-      "L",
-      2.6,
-      1,
-      0,
-      0
-    ],
-    [
-      "Katya Semeniuk",
-      "9032",
+      "Amelia Wells",
+      "7931",
       "Canada",
       "L",
-      2.59,
+      10.37,
+      3,
+      0,
+      0
+    ],
+    [
+      "Mariel Merlii Pulles",
+      "1969",
+      "Estonia",
+      "L",
+      10.09,
       1,
       0,
       0
     ],
     [
-      "Yelizaveta Nopriienko",
-      "10799",
+      "Teesi Tuul",
+      "3328",
+      "Estonia",
+      "L",
+      9.43,
+      2,
+      0,
+      0
+    ],
+    [
+      "Hikari Miyazaki",
+      "3222",
+      "Japan",
+      "L",
+      8.73,
+      1,
+      0,
+      0
+    ],
+    [
+      "Anastasiia Nikon",
+      "6954",
       "Ukraine",
       "L",
-      2.59,
-      1,
+      4.79,
+      3,
       0,
       0
     ],
     [
-      "Da-Som Han",
-      "1519",
-      "South Korea",
-      "L",
-      2.44,
-      1,
-      0,
-      0
-    ],
-    [
-      "Karen Chanloung",
-      "3813",
-      "Thailand",
-      "L",
-      2.06,
-      1,
-      0,
-      0
-    ],
-    [
-      "Elin Henriksson",
-      "10866",
-      "Sweden",
-      "L",
-      2.01,
-      1,
-      0,
-      0
-    ],
-    [
-      "Sandra Sch\u00fctzova",
-      "560",
-      "Czechia",
-      "L",
-      1.95,
-      1,
-      0,
-      0
-    ],
-    [
-      "Lena Quintin",
-      "3252",
-      "France",
-      "L",
-      1.82,
-      1,
-      0,
-      0
-    ],
-    [
-      "Liv Coupat",
-      "9321",
-      "France",
-      "L",
-      1.78,
-      1,
-      0,
-      0
-    ],
-    [
-      "Yelizaveta Tolmachyova",
-      "9324",
+      "Kseniya Shalygina",
+      "5390",
       "Kazakhstan",
       "L",
-      1.7,
+      3.38,
       1,
       0,
       0
     ],
     [
-      "Lena Keck",
-      "4825",
-      "Germany",
+      "Sofiia Shkatula",
+      "10768",
+      "Ukraine",
       "L",
-      1.61,
-      1,
-      0,
-      0
-    ],
-    [
-      "Moa Hansson",
-      "6653",
-      "Sweden",
-      "L",
-      1.39,
-      1,
-      0,
-      0
-    ],
-    [
-      "Ana Cvetanovska",
-      "4070",
-      "North Macedonia",
-      "L",
-      1.26,
-      1,
-      0,
-      0
-    ],
-    [
-      "Andzelika Szyszka",
-      "8097",
-      "Poland",
-      "L",
-      1.2,
-      1,
-      0,
-      0
-    ],
-    [
-      "Nahiara Diaz Gonzalez",
-      "10264",
-      "Argentina",
-      "L",
-      0.34,
-      1,
-      0,
-      0
-    ],
-    [
-      "Karolina Kaleta",
-      "6952",
-      "Poland",
-      "L",
-      0.34,
+      3.07,
       1,
       0,
       0

@@ -13,21 +13,7 @@
       "Austria",
       "M",
       3244,
-      124.74
-    ],
-    [
-      "Iivo Niskanen",
-      "Finland",
-      "M",
-      6040,
-      134.17
-    ],
-    [
-      "Hugo Lapalus",
-      "France",
-      "M",
-      3383,
-      102.67
+      124.86
     ],
     [
       "Martin L\u00f8wstr\u00f8m Nyenget",
@@ -41,7 +27,14 @@
       "Norway",
       "M",
       3366,
-      140.62
+      141.09
+    ],
+    [
+      "Mattis Stenshagen",
+      "Norway",
+      "M",
+      3022,
+      137.38
     ],
     [
       "Johannes H\u00f8sflot Kl\u00e6bo",
@@ -55,7 +48,7 @@
       "Norway",
       "M",
       4880,
-      126.01
+      126.24
     ],
     [
       "Saveliy Korostelev",
@@ -63,6 +56,13 @@
       "M",
       2707,
       137.54
+    ],
+    [
+      "Edvin Anger",
+      "Sweden",
+      "M",
+      6350,
+      107.48
     ],
     [
       "Teresa Stadlober",
@@ -79,46 +79,46 @@
       169.6
     ],
     [
-      "Kristin Austgulen Fosn\u00e6s",
-      "Norway",
-      "L",
-      2814,
-      104.48
-    ],
-    [
       "Karoline Gr\u00f8tting",
       "Norway",
       "L",
       225,
-      133.18
+      133.4
     ],
     [
-      "Dariya Nepryaeva",
+      "Natalia Nepryaeva",
       "Russia",
       "L",
-      926,
-      115.4
+      2993,
+      142.53
     ],
     [
       "Ebba Andersson",
       "Sweden",
       "L",
       7279,
-      142.03
+      151.1
     ],
     [
       "Moa Ilar",
       "Sweden",
       "L",
       8118,
-      119.1
+      124.81
     ],
     [
       "Frida Karlsson",
       "Sweden",
       "L",
       7783,
-      153.81
+      174.86
+    ],
+    [
+      "Linn Svahn",
+      "Sweden",
+      "L",
+      6113,
+      140.36
     ]
   ]
 }
