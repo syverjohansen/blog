@@ -43,6 +43,7 @@ STATIC_JSON = (
 
 PARTIAL_SEASON_JSON = {
     "biathlon": frozenset({"L_chrono_current.json", "M_chrono_current.json"}),
+    "nordic-combined": frozenset({"L_chrono_current.json", "M_chrono_current.json"}),
 }
 
 
