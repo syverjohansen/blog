@@ -26,7 +26,10 @@ class NordicCombinedResultsWorkflowTests(unittest.TestCase):
     def test_checkout_is_bounded_to_nordic_combined(self) -> None:
         self.assertIn("/elo/python/nordic-combined/polars/", self.text)
         self.assertNotIn("/elo/python/alpine/", self.text)
-        self.assertNotIn("/elo/python/skijump/", self.text)
+        fixture_path = "/elo/python/skijump/polars/tests/fixtures/"
+        self.assertIn(fixture_path, self.text)
+        shared_paths = [line.strip() for line in self.text.splitlines() if "/elo/python/skijump/" in line]
+        self.assertEqual(shared_paths, [fixture_path])
 
     def test_every_guarded_stage_runs_in_order(self) -> None:
         commands = [
