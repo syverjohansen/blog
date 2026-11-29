@@ -150,11 +150,14 @@ jobs:
             echo "Missing races produced no replayable result rows." >&2
             exit 1
           fi
-          python3 skijump_results_identity.py \
+          uv run --isolated --python 3.12 --with beautifulsoup4 \
+          python skijump_results_identity.py \
             --results "$RESULTS_ROOT/acquisition/results.csv" \
             --men-history excel365/all_men_scrape.csv \
             --ladies-history excel365/all_ladies_scrape.csv \
             --aliases excel365/fis_identity_aliases.csv \
+            --registry excel365/fis_identity_registry.csv \
+            --allow-network \
             --output-dir "$RESULTS_ROOT/identity" \
             --fail-on-unresolved
 
@@ -221,18 +224,21 @@ jobs:
         if: steps.gap.outputs.count != '0'
         env:
           SEASON: ${{ steps.gap.outputs.season }}
+          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
         run: |
           root="external/ski/elo/python/skijump/polars"
           uv run --isolated --python 3.12 --with pytest --with beautifulsoup4 \
             pytest -q "$root"/test_skijump_*.py
           git -C external/ski config user.name "github-actions[bot]"
           git -C external/ski config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp "$RESULTS_ROOT/identity/source_id_registry.csv" "$root/excel365/fis_identity_registry.csv"
           git -C external/ski add \
             elo/python/skijump/polars/relay/excel365/men_chrono.csv \
             elo/python/skijump/polars/relay/excel365/ladies_chrono.csv \
             elo/python/skijump/polars/relay/excel365/men_team_chrono.csv \
             elo/python/skijump/polars/relay/excel365/ladies_team_chrono.csv \
-            elo/python/skijump/polars/relay/excel365/mixed_team_chrono.csv
+            elo/python/skijump/polars/relay/excel365/mixed_team_chrono.csv \
+            elo/python/skijump/polars/excel365/fis_identity_registry.csv
           if ! git -C external/ski diff --cached --quiet; then
             git -C external/ski commit -m "Update ski-jumping results for $SEASON"
             git -C external/ski pull --rebase origin main
