@@ -1,4 +1,4 @@
-"""Build isolated ski-jumping forecast histories from accepted results."""
+"""Build isolated forecast histories from accepted ski-jumping or NC results."""
 
 from __future__ import annotations
 
@@ -7,8 +7,12 @@ from datetime import date
 from pathlib import Path
 
 
-def prepare_histories(ski_root: Path, output_root: Path, logical_date: date) -> None:
-    source = ski_root / "elo/python/skijump/polars"
+def prepare_histories(
+    ski_root: Path, output_root: Path, logical_date: date, *, sport: str = "skijump"
+) -> None:
+    if sport not in {"skijump", "nordic-combined"}:
+        raise ValueError(f"unsupported forecast history sport: {sport}")
+    source = ski_root / f"elo/python/{sport}/polars"
     with (source / "excel365/elevation.csv").open(
         newline="", encoding="utf-8-sig"
     ) as handle:

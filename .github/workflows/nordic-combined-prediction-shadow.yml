@@ -61,6 +61,7 @@ jobs:
             /pipelines/nordic_combined_prediction_contract.py
             /pipelines/nordic_combined_shadow_retry.py
             /pipelines/nordic_combined_prediction_shadow.py
+            /pipelines/skijump_prediction_history.py
             /pipelines/nordic_combined_prediction_publication.py
             /content/post/nordic-combined/drafts/race-picks-simulation.R
             /content/post/shared/logging-utils.R
@@ -90,8 +91,9 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /elo/python/nordic-combined/polars/excel365/races.csv
-            /elo/python/nordic-combined/polars/excel365/men_chrono_elevation.csv
-            /elo/python/nordic-combined/polars/excel365/ladies_chrono_elevation.csv
+            /elo/python/nordic-combined/polars/excel365/elevation.csv
+            /elo/python/nordic-combined/polars/relay/excel365/men_chrono.csv
+            /elo/python/nordic-combined/polars/relay/excel365/ladies_chrono.csv
             /elo/python/nordic-combined/polars/excel365/startlist_races_men.csv
             /elo/python/nordic-combined/polars/excel365/startlist_races_ladies.csv
             /elo/python/nordic-combined/polars/relay/excel365/men_team_chrono.csv
@@ -194,6 +196,18 @@ jobs:
             --step-outcome "${{ steps.acquire_startlists.outcome }}" \
             --github-output "$GITHUB_OUTPUT"
 
+      - name: Prepare current accepted prediction histories
+        if: steps.acquisition.outputs.status == 'ready'
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import date
+          from pathlib import Path
+          from pipelines.skijump_prediction_history import prepare_histories
+          prepare_histories(Path("external/ski"), Path(os.environ["SHADOW_ROOT"]) / "accepted-history",
+                            date.fromisoformat(os.environ["LOGICAL_DATE"]), sport="nordic-combined")
+          PY
+
       - name: Normalize official startlists to canonical identities
         id: normalize_startlists
         if: steps.acquisition.outputs.status == 'ready'
@@ -202,8 +216,8 @@ jobs:
           python3 external/ski/elo/python/nordic-combined/polars/nordic_combined_startlist_normalize.py \
             --acquired-startlists "$STARTLIST_ACQUISITION_ROOT/startlists.csv" \
             --acquisition-report "$STARTLIST_ACQUISITION_ROOT/report.json" \
-            --men-history external/ski/elo/python/nordic-combined/polars/excel365/men_chrono_elevation.csv \
-            --ladies-history external/ski/elo/python/nordic-combined/polars/excel365/ladies_chrono_elevation.csv \
+            --men-history "$SHADOW_ROOT/accepted-history/men_chrono_elevation.csv" \
+            --ladies-history "$SHADOW_ROOT/accepted-history/ladies_chrono_elevation.csv" \
             --men-roster external/ski/elo/python/nordic-combined/polars/excel365/startlist_races_men.csv \
             --ladies-roster external/ski/elo/python/nordic-combined/polars/excel365/startlist_races_ladies.csv \
             --aliases "$STARTLIST_ALIAS_FILE" \
@@ -254,6 +268,7 @@ jobs:
             startlist_args=(
               --startlist-root "$STARTLIST_CANDIDATE_ROOT"
               --startlist-report "$STARTLIST_NORMALIZATION_REPORT"
+              --history-root "$SHADOW_ROOT/accepted-history"
             )
           fi
           python3 -m pipelines.nordic_combined_prediction_shadow \
