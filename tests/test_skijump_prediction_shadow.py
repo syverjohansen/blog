@@ -405,6 +405,7 @@ class SkiJumpingPredictionShadowTests(unittest.TestCase):
         sparse_checkout = source.split("sparse-checkout: |", 2)[2].split(
             "\n\n      - name: Prepare", 1
         )[0]
+        self.assertIn("/elo/python/skijump/polars/skijump_identity_history.py", sparse_checkout)
         self.assertNotIn("startlist_races_men.csv", sparse_checkout)
         self.assertNotIn("startlist_team_races_men.csv", sparse_checkout)
         self.assertIn("continue-on-error: true", source)
