@@ -38,7 +38,7 @@ class SportPublicationSmokeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "publication data is empty"):
                 MODULE.load_nonempty_json(path)
 
-    def test_biathlon_static_contract_allows_one_sex_to_start_first(self):
+    def test_partial_season_contract_allows_one_sex_to_start_first(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for relative in MODULE.STATIC_JSON:
@@ -47,11 +47,12 @@ class SportPublicationSmokeTests(unittest.TestCase):
                 payload = [] if relative == "L_chrono_current.json" else [{"ok": True}]
                 path.write_text(json.dumps(payload), encoding="utf-8")
 
-            checked = MODULE.validate_static_json(root, "biathlon")
+            for sport in ("biathlon", "nordic-combined"):
+                with self.subTest(sport=sport):
+                    checked = MODULE.validate_static_json(root, sport)
+                    self.assertEqual(checked, list(MODULE.STATIC_JSON))
 
-            self.assertEqual(checked, list(MODULE.STATIC_JSON))
-
-    def test_biathlon_static_contract_rejects_no_active_season_racers(self):
+    def test_partial_season_contract_rejects_no_active_season_racers(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for relative in MODULE.STATIC_JSON:
@@ -64,8 +65,9 @@ class SportPublicationSmokeTests(unittest.TestCase):
                 )
                 path.write_text(json.dumps(payload), encoding="utf-8")
 
-            with self.assertRaisesRegex(ValueError, "every active-season sex"):
-                MODULE.validate_static_json(root, "biathlon")
+            for sport in ("biathlon", "nordic-combined"):
+                with self.subTest(sport=sport), self.assertRaisesRegex(ValueError, "every active-season sex"):
+                    MODULE.validate_static_json(root, sport)
 
     def test_unknown_sport_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "Unknown sport"):

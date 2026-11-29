@@ -60,6 +60,7 @@ jobs:
             /pipelines/skijump_prediction_contract.py
             /pipelines/skijump_prediction_inventory.json
             /pipelines/skijump_prediction_shadow.py
+            /pipelines/skijump_prediction_history.py
             /content/post/skijump/drafts/race-picks-simulation.R
             /content/post/shared/logging-utils.R
             /content/post/shared/sport_params.R

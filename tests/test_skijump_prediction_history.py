@@ -1,4 +1,8 @@
 import csv
+import shutil
+import subprocess
+import sys
+import os
 import tempfile
 import unittest
 from datetime import date
@@ -85,3 +89,23 @@ class CurrentPredictionHistoryTests(unittest.TestCase):
         self.assertIn(
             "/elo/python/skijump/polars/relay/excel365/ladies_chrono.csv", source
         )
+
+
+class PackagedPredictionRuntimeTests(unittest.TestCase):
+    def test_exact_workflow_blog_checkout_imports_forecast_history_and_runner(self):
+        repo = Path(__file__).resolve().parents[1]
+        workflow = (repo / ".github/workflows/ski-jumping-prediction-shadow.yml").read_text()
+        manifest = workflow.split("sparse-checkout: |", 1)[1].split("\n\n      - name:", 1)[0]
+        paths = [line.strip().lstrip("/") for line in manifest.splitlines() if line.strip()]
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory)
+            for relative in paths:
+                source = repo / relative
+                target = checkout / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+            result = subprocess.run([sys.executable, "-c",
+                "from pipelines.skijump_prediction_history import prepare_histories; "
+                "from pipelines.skijump_prediction_shadow import run_shadow"],
+                cwd=checkout, env={**os.environ, "PYTHONPATH": ""}, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
