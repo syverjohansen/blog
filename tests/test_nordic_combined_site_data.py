@@ -70,6 +70,33 @@ def write_history(path: Path, rows: list[dict[str, object]]) -> None:
 
 
 class NordicCombinedSiteDataTest(unittest.TestCase):
+    def test_men_results_publish_before_women_season_begins(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            histories = {}
+            for sex in ("M", "L"):
+                prior = row(sex=sex, athlete_id=1, skier="Athlete", season=2026,
+                            race=0, event="Offseason", place=1, pelo=1500, elo=1470,
+                            date="2026-05-01")
+                histories[sex] = [dict(prior, Event="World Cup", Date="2026-03-01", Race=1), prior]
+                write_history(root / f"{sex}.csv", histories[sex])
+            current = dict(histories["M"][0], Season=2027, Event="World Cup",
+                           Date="2026-11-28", Race=1, Elo=1480)
+            write_history(root / "M.csv", [*histories["M"], current])
+            output = root / "site"
+            write_site_data(men_history=root / "M.csv", ladies_history=root / "L.csv",
+                            season=2027, output_root=output)
+            self.assertTrue((output / "M/2027/race_1.json").is_file())
+            self.assertEqual(json.loads((output / "L_chrono_current.json").read_text()), [])
+            self.assertEqual(json.loads((output / "L/2027/summary.json").read_text()), [])
+            self.assertFalse((output / "L/2027/race_0.json").exists())
+            self.assertEqual(json.loads((output / "L_all_ids.json").read_text()), {"1": "Athlete"})
+            # A wrong season with no racers of either sex must still fail.
+            write_history(root / "M.csv", histories["M"])
+            with self.assertRaisesRegex(RuntimeError, "no active racers"):
+                write_site_data(men_history=root / "M.csv", ladies_history=root / "L.csv",
+                                season=2027, output_root=root / "empty")
+
     def test_active_season_uses_only_actual_racers_and_latest_elo(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

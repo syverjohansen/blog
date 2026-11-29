@@ -365,12 +365,16 @@ def write_site_data(
         "M": _read_history(men_history, "M"),
         "L": _read_history(ladies_history, "L"),
     }
+    if not any(int(row["Season"]) == season and row["Event"] != "Offseason"
+               for rows in histories.values() for row in rows):
+        raise SiteDataError(f"season {season} contains no active racers")
     output_root = output_root.expanduser().resolve()
     ranking_histories = {
         "M": men_ranking_history,
         "L": ladies_ranking_history,
     }
     for sex, rows in histories.items():
+        active = any(int(row["Season"]) == season and row["Event"] != "Offseason" for row in rows)
         _atomic_text(
             output_root / f"{sex}_chrono_all_time.json",
             json.dumps(
@@ -383,13 +387,13 @@ def write_site_data(
         _atomic_text(
             output_root / f"{sex}_chrono_current.json",
             json.dumps(
-                build_current_table(rows, season),
+                build_current_table(rows, season) if active else [],
                 ensure_ascii=True,
                 separators=(",", ":"),
                 allow_nan=False,
             ),
         )
-        summaries, races = build_season_archive(rows, season)
+        summaries, races = build_season_archive(rows, season) if active else ([], {})
         season_root = output_root / sex / str(season)
         _atomic_text(
             season_root / "summary.json",

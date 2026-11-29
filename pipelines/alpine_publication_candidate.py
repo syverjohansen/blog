@@ -107,10 +107,15 @@ def require_safe_actual_results(
                 "publication candidates cannot use a page containing completed results"
             )
 
-    if any(race.get("source") != "historical_result_proxy" for race in races):
-        raise PipelineCheckError(
-            "nonempty result evidence is not a validated historical result proxy"
-        )
+    for row in actual_results:
+        identity = (str(row.get("sex", "")), str(row.get("race_id", "")))
+        matching = [race for race in races
+                    if (str(race.get("sex", "")), str(race.get("race_id", ""))) == identity]
+        if (not all(identity) or len(matching) != 1
+                or matching[0].get("source") != "historical_result_proxy"):
+            raise PipelineCheckError(
+                "nonempty result evidence is not a validated historical result proxy for its race"
+            )
 
 
 def prepare_candidate(
