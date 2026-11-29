@@ -196,6 +196,7 @@ def materialize_model_inputs(
     ski_root: Path,
     candidate_root: Path,
     active_categories: set[str],
+    history_root: Path | None = None,
 ) -> tuple[Path, Path]:
     """Build isolated model roots from accepted histories and generated lists."""
     individual_root = run_root / "model-inputs/individual"
@@ -210,7 +211,13 @@ def materialize_model_inputs(
         "men_chrono_elevation.csv",
         "ladies_chrono_elevation.csv",
     ):
-        source = individual_source / filename
+        source = (
+            history_root
+            if history_root is not None and filename != "races.csv"
+            else individual_source
+        ) / filename
+        if history_root is not None and not source.is_file():
+            raise PredictionShadowError(f"prepared prediction input missing: {source}")
         if source.is_file():
             shutil.copy2(source, individual_root / filename)
     for filename in (
@@ -310,6 +317,7 @@ def run_shadow(
     ski_commit: str,
     startlist_root: Path | None = None,
     startlist_report: Path | None = None,
+    history_root: Path | None = None,
     rscript: str = "Rscript",
     command_runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> Path:
@@ -383,14 +391,23 @@ def run_shadow(
         for relative in plan["required_ski_inputs"]:
             if generated_startlists and relative in STARTLIST_RELATIVES:
                 continue
-            path = ski_root / str(relative)
+            prepared_history = history_root is not None and Path(relative).name in {
+                "men_chrono_elevation.csv",
+                "ladies_chrono_elevation.csv",
+            }
+            path = (
+                history_root / Path(relative).name
+                if prepared_history
+                else ski_root / str(relative)
+            )
             if not path.is_file() or path.stat().st_size == 0:
                 raise PredictionShadowError(
                     f"required input is missing or empty: {relative}"
                 )
             inputs.append(
                 {
-                    "file": str(relative),
+                    "file": str(path) if prepared_history else str(relative),
+                    "role": str(relative),
                     "bytes": path.stat().st_size,
                     "sha256": sha256(path),
                 }
@@ -418,7 +435,13 @@ def run_shadow(
                 ski_root=ski_root,
                 candidate_root=startlist_root,
                 active_categories=active_categories,
+                history_root=history_root,
             )
+            if history_root is not None:
+                report["prepared_histories"] = [
+                    {"file": str(path), "sha256": sha256(path)}
+                    for path in sorted(history_root.glob("*_chrono_elevation.csv"))
+                ]
             report["startlist_source"] = "normalized_official_fis"
             report["startlist_normalization_report"] = {
                 "file": str(startlist_report),
@@ -512,6 +535,7 @@ def parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--ski-commit", required=True)
     parser.add_argument("--startlist-root", type=Path)
     parser.add_argument("--startlist-report", type=Path)
+    parser.add_argument("--history-root", type=Path)
     parser.add_argument("--rscript", default="Rscript")
     return parser.parse_args(argv)
 
@@ -531,6 +555,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             ski_commit=args.ski_commit,
             startlist_root=args.startlist_root,
             startlist_report=args.startlist_report,
+            history_root=args.history_root,
             rscript=args.rscript,
         )
     except Exception as error:  # noqa: BLE001 - CLI must surface any runner failure
