@@ -88,8 +88,9 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /elo/python/skijump/polars/excel365/races.csv
-            /elo/python/skijump/polars/excel365/men_chrono_elevation.csv
-            /elo/python/skijump/polars/excel365/ladies_chrono_elevation.csv
+            /elo/python/skijump/polars/excel365/elevation.csv
+            /elo/python/skijump/polars/relay/excel365/men_chrono.csv
+            /elo/python/skijump/polars/relay/excel365/ladies_chrono.csv
             /elo/python/skijump/polars/excel365/fis_identity_aliases.csv
             /elo/python/skijump/polars/relay/excel365/men_team_chrono.csv
             /elo/python/skijump/polars/relay/excel365/ladies_team_chrono.csv
@@ -184,14 +185,26 @@ jobs:
             --allow-network \
             --fail-if-waiting
 
+      - name: Prepare current accepted prediction histories
+        if: steps.plan.outputs.has_work == 'true'
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import date
+          from pathlib import Path
+          from pipelines.skijump_prediction_history import prepare_histories
+          prepare_histories(Path("external/ski"), Path(os.environ["SHADOW_ROOT"]) / "accepted-history",
+                            date.fromisoformat(os.environ["LOGICAL_DATE"]))
+          PY
+
       - name: Normalize official startlists for the model
         if: steps.plan.outputs.has_work == 'true'
         run: |
           python3 external/ski/elo/python/skijump/polars/skijump_startlist_normalize.py \
             --acquired-startlists "$STARTLIST_ACQUISITION_ROOT/startlists.csv" \
             --acquisition-report "$STARTLIST_ACQUISITION_ROOT/report.json" \
-            --men-history external/ski/elo/python/skijump/polars/excel365/men_chrono_elevation.csv \
-            --ladies-history external/ski/elo/python/skijump/polars/excel365/ladies_chrono_elevation.csv \
+            --men-history "$SHADOW_ROOT/accepted-history/men_chrono_elevation.csv" \
+            --ladies-history "$SHADOW_ROOT/accepted-history/ladies_chrono_elevation.csv" \
             --aliases external/ski/elo/python/skijump/polars/excel365/fis_identity_aliases.csv \
             --logical-date "$LOGICAL_DATE" \
             --output-dir "$STARTLIST_NORMALIZATION_ROOT" \
@@ -231,7 +244,8 @@ jobs:
             --blog-commit "$BLOG_SHA" \
             --ski-commit "$SKI_SHA" \
             --startlist-root "$STARTLIST_CANDIDATE_ROOT" \
-            --startlist-report "$STARTLIST_NORMALIZATION_REPORT"
+            --startlist-report "$STARTLIST_NORMALIZATION_REPORT" \
+            --history-root "$SHADOW_ROOT/accepted-history"
 
       - name: Upload complete shadow evidence
         if: always()

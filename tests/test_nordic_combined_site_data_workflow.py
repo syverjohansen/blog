@@ -1,6 +1,11 @@
 from __future__ import annotations
 
 import unittest
+import json
+import tempfile
+import textwrap
+import os
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -33,7 +38,9 @@ class NordicCombinedSiteDataWorkflowTests(unittest.TestCase):
     def test_generation_is_isolated_then_validated(self) -> None:
         generation = self.text.index("python3 -m pipelines.nordic_combined_site_data")
         contract = self.text.index("name: Validate candidate contract")
-        materialization = self.text.index("name: Materialize candidate into owned site root")
+        materialization = self.text.index(
+            "name: Materialize candidate into owned site root"
+        )
         tests = self.text.index("python3 -m unittest discover")
         render = self.text.index("python3 -m pipelines.sport_site_smoke")
         publication = self.text.index("git push origin HEAD:main")
@@ -48,7 +55,7 @@ class NordicCombinedSiteDataWorkflowTests(unittest.TestCase):
     def test_current_season_is_regenerated_without_deleting_history(self) -> None:
         self.assertIn('rm -rf "$artifact_root/M/$SEASON"', self.text)
         self.assertIn('"$artifact_root/L/$SEASON"', self.text)
-        self.assertNotIn('rsync --delete', self.text)
+        self.assertNotIn("rsync --delete", self.text)
         self.assertIn('rsync -a "$CANDIDATE_ROOT/" "$artifact_root/"', self.text)
 
     def test_publication_is_strictly_bounded_to_owned_root(self) -> None:
@@ -59,6 +66,56 @@ class NordicCombinedSiteDataWorkflowTests(unittest.TestCase):
         self.assertIn("Refusing to publish staged files outside", self.text)
         self.assertNotIn("git add .", self.text)
         self.assertNotIn("--force", self.text)
+
+    def test_candidate_contract_allows_an_unstarted_sex_but_requires_active_race_zero(
+        self,
+    ):
+        block = self.text.split("- name: Validate candidate contract", 1)[1].split(
+            "- name: Materialize candidate", 1
+        )[0]
+        code = textwrap.dedent(
+            block.split("python3 - <<'PY'\n", 1)[1].rsplit("\n          PY", 1)[0]
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for sex in ("M", "L"):
+                names = [
+                    f"{sex}_{suffix}.json"
+                    for suffix in (
+                        "chrono_current",
+                        "chrono_all_time",
+                        "all_ids",
+                        "skiers_lookup",
+                        "athlete_history_updates",
+                    )
+                ]
+                names += [
+                    f"{sex}/{suffix}.json"
+                    for suffix in ("seasons", "skier_info", "ranks", "skiers_0")
+                ]
+                names += [
+                    f"{sex}/2027/summary.json",
+                    f"head2head/{sex}_head2head_data.json",
+                    f"head2head/{sex}_race_lookup.json",
+                ]
+                for name in names:
+                    path = root / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text("[]")
+            (root / "M/2027/summary.json").write_text('[{"race_number": 0}]')
+            (root / "M_chrono_current.json").write_text('[{"id": 1}]')
+            (root / "M/2027/race_0.json").write_text("[]")
+            with patch.dict(os.environ, CANDIDATE_ROOT=str(root), SEASON="2027"):
+                exec(compile(code, str(WORKFLOW), "exec"), {})
+                (root / "M/2027/race_0.json").unlink()
+                with self.assertRaisesRegex(
+                    SystemExit, "active M season is missing Race 0"
+                ):
+                    exec(compile(code, str(WORKFLOW), "exec"), {})
+                (root / "M/2027/race_0.json").write_text("[]")
+                (root / "L/2027/race_0.json").write_text("[]")
+                with self.assertRaisesRegex(SystemExit, "inactive L season"):
+                    exec(compile(code, str(WORKFLOW), "exec"), {})
 
     def test_publication_rebases_and_retains_evidence(self) -> None:
         self.assertIn("git pull --rebase origin main", self.text)

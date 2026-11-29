@@ -170,6 +170,15 @@ class SkiJumpingPredictionShadowTests(unittest.TestCase):
             candidate_root, normalization_report = build_normalized_startlist(
                 root, logical_date="2026-03-29"
             )
+            history_root = root / "prepared-history"
+            history_root.mkdir()
+            for label in ("men", "ladies"):
+                (history_root / f"{label}_chrono_elevation.csv").write_text(
+                    "ID,Date,Place\n1,2026-03-28,1\n"
+                )
+            (
+                ski / "elo/python/skijump/polars/excel365/men_chrono_elevation.csv"
+            ).unlink()
             captured: dict[str, str] = {}
 
             def fake_runner(command, **kwargs):
@@ -184,6 +193,10 @@ class SkiJumpingPredictionShadowTests(unittest.TestCase):
                     model_input.joinpath("startlist_races_men.csv").read_bytes(),
                 )
                 self.assertTrue(model_input.joinpath("races.csv").is_file())
+                self.assertEqual(
+                    (model_input / "men_chrono_elevation.csv").read_bytes(),
+                    (history_root / "men_chrono_elevation.csv").read_bytes(),
+                )
                 output = Path(environment["NORDIC_OUTPUT_ROOT"]) / "20260329"
                 write_individual_workbook(output / "men_position_probabilities.xlsx")
                 return subprocess.CompletedProcess(command, 0)
@@ -200,6 +213,7 @@ class SkiJumpingPredictionShadowTests(unittest.TestCase):
                 ski_commit="b" * 40,
                 startlist_root=candidate_root,
                 startlist_report=normalization_report,
+                history_root=history_root,
                 command_runner=fake_runner,
             )
             report = json.loads(report_path.read_text(encoding="utf-8"))
@@ -405,7 +419,9 @@ class SkiJumpingPredictionShadowTests(unittest.TestCase):
         sparse_checkout = source.split("sparse-checkout: |", 2)[2].split(
             "\n\n      - name: Prepare", 1
         )[0]
-        self.assertIn("/elo/python/skijump/polars/skijump_identity_history.py", sparse_checkout)
+        self.assertIn(
+            "/elo/python/skijump/polars/skijump_identity_history.py", sparse_checkout
+        )
         self.assertNotIn("startlist_races_men.csv", sparse_checkout)
         self.assertNotIn("startlist_team_races_men.csv", sparse_checkout)
         self.assertIn("continue-on-error: true", source)

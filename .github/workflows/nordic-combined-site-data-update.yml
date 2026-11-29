@@ -139,7 +139,6 @@ jobs:
               "M/skier_info.json", "L/skier_info.json",
               "M/ranks.json", "L/ranks.json",
               f"M/{season}/summary.json", f"L/{season}/summary.json",
-              f"M/{season}/race_0.json", f"L/{season}/race_0.json",
               "head2head/M_head2head_data.json",
               "head2head/L_head2head_data.json",
               "head2head/M_race_lookup.json",
@@ -151,6 +150,13 @@ jobs:
           if missing:
               raise SystemExit(f"candidate is missing required artifacts: {missing}")
           for sex in ("M", "L"):
+              summary = json.loads((root / sex / season / "summary.json").read_text())
+              current = json.loads((root / f"{sex}_chrono_current.json").read_text())
+              race_zero = root / sex / season / "race_0.json"
+              if summary and not race_zero.is_file():
+                  raise SystemExit(f"active {sex} season is missing Race 0")
+              if not summary and (current or list((root / sex / season).glob("race_*.json"))):
+                  raise SystemExit(f"inactive {sex} season has current racers or race artifacts")
               if not list((root / sex).glob("skiers_*.json")):
                   raise SystemExit(f"candidate has no {sex} athlete-history chunks")
           for path in files:
