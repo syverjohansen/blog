@@ -75,6 +75,7 @@ class AlpinePublicationCandidateTests(unittest.TestCase):
                     "races": [
                         {
                             "source": "generated_pre_race_history",
+                            "sex": "L", "race_id": "123",
                             "result_fields_in_prediction_input": False,
                         }
                     ],
@@ -155,6 +156,20 @@ class AlpinePublicationCandidateTests(unittest.TestCase):
                 )
             self.assertFalse((root / "repository").exists())
 
+    def test_mixed_source_races_validate_proxy_evidence_per_race(self):
+        from pipelines.alpine_publication_candidate import require_safe_actual_results
+        races = [{"sex": "M", "race_id": "131698", "source": "generated_pre_race_history"},
+                 {"sex": "L", "race_id": "131584", "source": "historical_result_proxy"}]
+        rows = [{"sex": "L", "race_id": "131584", "Rank": "1", "Time": "", "Points": ""}]
+        require_safe_actual_results(rows, races)
+        for invalid in ([dict(rows[0], sex="M", race_id="131698")],
+                        [dict(rows[0], race_id="unknown")],
+                        [{"Rank": "1"}], [dict(rows[0], Time="1:02.3")]):
+            with self.assertRaises(PipelineCheckError):
+                require_safe_actual_results(invalid, races)
+        with self.assertRaises(PipelineCheckError):
+            require_safe_actual_results(rows, [*races, races[1]])
+
     def test_accepts_blank_rows_from_validated_historical_proxy(self) -> None:
         with tempfile.TemporaryDirectory(prefix="alpine-publication-proxy-") as text:
             root = Path(text)
@@ -168,6 +183,7 @@ class AlpinePublicationCandidateTests(unittest.TestCase):
                         {
                             "Rank": "1",
                             "Name": "Skier One",
+                            "sex": "L", "race_id": "123",
                             "ID": "100",
                             "Time": "",
                             "Run1": "",
@@ -177,6 +193,7 @@ class AlpinePublicationCandidateTests(unittest.TestCase):
                         {
                             "Rank": "2",
                             "Name": "Skier Two",
+                            "sex": "L", "race_id": "123",
                             "ID": "200",
                             "Time": None,
                             "Run1": " ",

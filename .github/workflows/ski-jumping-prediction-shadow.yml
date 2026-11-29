@@ -96,6 +96,7 @@ jobs:
             /elo/python/skijump/polars/relay/excel365/mixed_team_chrono.csv
             /elo/python/skijump/polars/skijump_results_gap.py
             /elo/python/skijump/polars/skijump_results_identity.py
+            /elo/python/skijump/polars/skijump_identity_history.py
             /elo/python/skijump/polars/skijump_startlist_acquire.py
             /elo/python/skijump/polars/skijump_startlist_normalize.py
 
