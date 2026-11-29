@@ -96,6 +96,16 @@ class SkiJumpingResultsWorkflowTests(unittest.TestCase):
         self.assertNotIn("excel365/races.csv", staged)
         self.assertNotIn("static/", staged)
 
+    def test_verified_ids_are_reused_and_published_with_validated_histories(self):
+        self.assertIn("--registry excel365/fis_identity_registry.csv", self.text)
+        self.assertIn("--allow-network", self.text)
+        validation = self.text.index('pytest -q "$root"/test_skijump_*.py')
+        registry = self.text.index('cp "$RESULTS_ROOT/identity/source_id_registry.csv"')
+        commit = self.text.index('git -C external/ski commit')
+        self.assertLess(validation, registry)
+        self.assertLess(registry, commit)
+        self.assertIn("elo/python/skijump/polars/excel365/fis_identity_registry.csv", self.text)
+
     def test_failure_evidence_is_retained_without_site_publication(self) -> None:
         self.assertIn("if: always()", self.text)
         self.assertIn("actions/upload-artifact@v4", self.text)
