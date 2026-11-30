@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pipelines.cross_country_site_data import (
     CURRENT_RATINGS,
+    display_offseason_ratings,
     build_athlete_history_updates,
     write_site_data,
 )
@@ -81,6 +82,13 @@ def write_history(path: Path, rows: list[dict[str, object]]) -> None:
 
 
 class CrossCountrySiteDataTests(unittest.TestCase):
+    def test_summer_display_regresses_once_without_mutating_ratings(self):
+        source = {"Event": "Offseason", **{c: "1773.959740030765" for c in [*CURRENT_RATINGS, *CURRENT_RATINGS.values()]}}
+        discounted = display_offseason_ratings([source])[0]
+        self.assertAlmostEqual(float(discounted["Elo"]), 1702.8657790261502)
+        self.assertEqual(source["Elo"], "1773.959740030765")
+        self.assertEqual(display_offseason_ratings([discounted]), [discounted])
+
     def test_athlete_page_merges_generated_history_overlay(self) -> None:
         source = SKIER_TABLE.read_text(encoding="utf-8")
         self.assertIn("function mergeHistoryUpdates", source)
@@ -122,7 +130,7 @@ class CrossCountrySiteDataTests(unittest.TestCase):
 
         self.assertEqual(updates["Date"], ["2026-05-01 00:00:00", "2026-11-27"])
         self.assertEqual(updates["Season"], [2026, 2027])
-        self.assertEqual(updates["Elo"], [1420.0, 1412.0])
+        self.assertEqual(updates["Elo"], [1402.0, 1412.0])
         self.assertEqual(updates["Pelo"], [1420.0, 1402.0])
         self.assertEqual(updates["Elo_Pct"], [100.0, 100.0])
 
@@ -320,7 +328,7 @@ class CrossCountrySiteDataTests(unittest.TestCase):
             self.assertEqual(skier_lookup[0]["group"], "0_to_499_0")
             self.assertEqual(skier_lookup[0]["nation_code"], "nor")
             self.assertEqual(skier_group["2"]["Race"], [0, 1])
-            self.assertEqual(skier_group["2"]["Elo"], [1420.0, 1412.0])
+            self.assertEqual(skier_group["2"]["Elo"], [1402.0, 1412.0])
             self.assertEqual(skier_group["2"]["Elo_Pct"], [100.0, 100.0])
             self.assertEqual(head_to_head["2"][0]["season"], "2027")
             self.assertEqual(head_to_head["2"][0]["distance"], "10")

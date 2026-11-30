@@ -108,6 +108,12 @@ N_HISTORY_REQUIRED <- DEFAULT_PARAMS$n_history_required
 N_GAM_SAMPLES <- 0            # Number of GAM samples (equal total weight to history)
 GAM_FILL_WEIGHT_FACTOR <- DEFAULT_PARAMS$gam_fill_weight_factor
 N_SIMULATIONS <- 1000         # Number of Monte Carlo simulations per race
+SIMULATION_SEED <- suppressWarnings(as.integer(Sys.getenv("NORDIC_SIMULATION_SEED", "20261129")))
+if (length(SIMULATION_SEED) != 1 || is.na(SIMULATION_SEED) || SIMULATION_SEED < 0) {
+  stop("NORDIC_SIMULATION_SEED must be a nonnegative integer")
+}
+set.seed(SIMULATION_SEED)
+log_info(paste("Simulation seed:", SIMULATION_SEED))
 DECAY_LAMBDA <- DEFAULT_PARAMS$decay_lambda
 
 # Variance control parameters (from optimized sport params)
@@ -332,6 +338,16 @@ get_explanatory_vars <- function(race_type_key) {
              "Sprint_Pelo_pct", "Sprint_C_Pelo_pct", "Sprint_F_Pelo_pct",
              "Classic_Pelo_pct", "Freestyle_Pelo_pct"))
   }
+}
+
+validate_official_identities <- function(startlist) {
+  if (!"In_FIS_List" %in% names(startlist)) return(invisible(TRUE))
+  official <- !is.na(startlist$In_FIS_List) & tolower(as.character(startlist$In_FIS_List)) == "true"
+  missing <- official & (is.na(startlist$ID) | trimws(as.character(startlist$ID)) == "")
+  if (any(missing)) {
+    stop("Unmatched official roster athletes: ", paste(startlist$Skier[missing], collapse = ", "))
+  }
+  invisible(TRUE)
 }
 
 # Determine race type key from race characteristics
@@ -890,6 +906,11 @@ simulate_race_positions <- function(athlete_distributions, n_simulations = N_SIM
     athlete_id = athlete_ids,
     mean_points = means,
     sd_points = sds,
+    simulation_sd = scaled_sds,
+    unadjusted_mean = sapply(valid_distributions, function(x) x$unadjusted_mean),
+    period_adjustment = sapply(valid_distributions, function(x) x$period_adj),
+    altitude_adjustment = sapply(valid_distributions, function(x) x$altitude_adj),
+    n_gam_fill = sapply(valid_distributions, function(x) x$n_gam_fill),
     n_actual_races = sapply(valid_distributions, function(x) x$n_actual_races),
     adjustment = sapply(valid_distributions, function(x) {
       if(!is.null(x$adjustment)) x$adjustment else 0
@@ -1579,7 +1600,8 @@ races_file <- if(TEST_MODE) {
 }
 log_info(paste("Reading races from:", races_file))
 
-races <- read.csv(races_file, stringsAsFactors = FALSE) %>%
+races <- read.csv(races_file, stringsAsFactors = FALSE,
+                  colClasses = c(Technique = "character")) %>%
   mutate(Date = mdy(Date))
 
 # Find races happening TODAY
@@ -2082,6 +2104,8 @@ if(PROCESS_INDIVIDUAL) {
       next
     }
 
+    validate_official_identities(startlist)
+
     # Prefer the published FIS startlist. Before FIS publishes it, the
     # startlist builder supplies a deterministic current-season fallback;
     # retain that fallback instead of producing an empty prediction field.
@@ -2239,6 +2263,18 @@ if(PROCESS_INDIVIDUAL) {
       log_warn(paste("Simulation returned no results for", gender, race_type_key, "- skipping"))
       next
     }
+
+    # Preserve the calculation before the website's narrower column selection.
+    audit <- race_results %>%
+      left_join(startlist %>% select(ID, Skier, Nation) %>% distinct(),
+                by = c("athlete_id" = "ID")) %>%
+      mutate(race_type = race_type_key, simulation_seed = SIMULATION_SEED,
+             simulations = N_SIMULATIONS, decay_lambda = race_params$decay_lambda,
+             reference_date = as.character(current_date))
+    audit_dir <- file.path(PREDICTION_OUTPUT_ROOT, format(current_date, "%Y%m%d"))
+    dir.create(audit_dir, recursive = TRUE, showWarnings = FALSE)
+    write.csv(audit, file.path(audit_dir, paste0(gender, "_", race_type_key,
+                                               "_calculation_audit.csv")), row.names = FALSE)
 
     # Add athlete names and other info
     race_results <- race_results %>%
