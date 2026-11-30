@@ -192,6 +192,38 @@ class SkiJumpPredictionPublicationTests(unittest.TestCase):
             )
             self.assertEqual("unchanged", rerun["status"])
 
+    def test_retain_existing_preserves_valid_changed_predictions_and_rejects_partial_set(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            evidence = build_evidence(root)
+            repository = root / "repository"
+            repository.mkdir()
+            kwargs = dict(shadow_report_path=evidence["shadow"], normalization_report_path=evidence["normalization"],
+                          workbook_root=evidence["workbooks"], repository_root=repository,
+                          report_path=root / "publication-report.json", evaluation_date=date(2026, 11, 25))
+            report = prepare_publication(**kwargs)
+            target = repository / report["artifacts"][0]["file"]
+            document = json.loads(target.read_text())
+            document["rows"][0][0] = "Original published athlete"
+            target.write_text(json.dumps(document))
+            before = {p: p.read_bytes() for p in repository.rglob("*") if p.is_file()}
+            # Strict callers retain the overwrite guard.
+            with self.assertRaisesRegex(SkiJumpPublicationError, "already exists"):
+                prepare_publication(**kwargs)
+            retained = prepare_publication(**kwargs, retain_existing=True)
+            self.assertEqual("retained", retained["status"])
+            self.assertEqual(before, {p: p.read_bytes() for p in repository.rglob("*") if p.is_file()})
+            self.assertEqual(sha256(target), retained["retained_artifacts"][0]["sha256"])
+            # Crossing midnight can retain an existing forecast but cannot publish a new one.
+            late = prepare_publication(**{**kwargs, "evaluation_date": date(2026, 11, 26)}, retain_existing=True)
+            self.assertEqual(late["status"], "retained")
+            # Missing one file is a broken publication, not a completed no-op.
+            other = repository / report["artifacts"][1]["file"]
+            other.unlink()
+            with self.assertRaises(SkiJumpPublicationError):
+                prepare_publication(**kwargs, retain_existing=True)
+            self.assertFalse(other.exists())
+
     def test_workbook_tampering_blocks_before_repository_writes(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

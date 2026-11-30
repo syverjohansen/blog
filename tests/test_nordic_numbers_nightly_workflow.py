@@ -1,6 +1,12 @@
 from __future__ import annotations
 
 import unittest
+import contextlib
+import io
+import re
+import types
+from datetime import datetime, timezone, timedelta
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -25,9 +31,22 @@ class NordicNumbersNightlyWorkflowTests(unittest.TestCase):
         ):
             self.assertIn(f"workflow: {workflow}", self.source)
         self.assertIn('gh workflow run "$WORKFLOW"', self.source)
-        self.assertIn("TZ=America/New_York date +%F", self.source)
+        self.assertIn("datetime.now(timezone.utc).date() - timedelta(days=1)", self.source)
         self.assertIn('-f as_of="$as_of"', self.source)
         self.assertIn("actions: write", self.source)
+
+    def test_delayed_coordinator_keeps_the_previous_utc_day_cutoff(self):
+        script = re.search(r"python3 -c '([^']+)'", self.source).group(1)
+        for hour, minute in [(0, 15), (7, 31), (23, 59)]:
+            class Clock:
+                @staticmethod
+                def now(zone):
+                    return datetime(2026, 11, 29, hour, minute, tzinfo=timezone.utc)
+            fake = types.SimpleNamespace(datetime=Clock, timezone=timezone, timedelta=timedelta)
+            output = io.StringIO()
+            with patch.dict('sys.modules', {'datetime': fake}), contextlib.redirect_stdout(output):
+                exec(script, {})
+            self.assertEqual(output.getvalue().strip(), '2026-11-28')
 
     def test_every_sport_root_accepts_the_shared_results_cutoff(self) -> None:
         for name in (

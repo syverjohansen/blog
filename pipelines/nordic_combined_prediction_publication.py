@@ -200,6 +200,7 @@ def prepare_publication(
     repository_root: Path,
     report_path: Path,
     evaluation_date: date | None = None,
+    retain_existing: bool = False,
 ) -> dict[str, Any]:
     shadow = _load_json(shadow_report_path, "shadow report")
     if (
@@ -215,7 +216,7 @@ def prepare_publication(
         )
     logical_date = date.fromisoformat(str(shadow["logical_date"]))
     evaluation_date = evaluation_date or datetime.now(UTC).date()
-    if logical_date < evaluation_date:
+    if logical_date < evaluation_date and not retain_existing:
         raise NordicCombinedPublicationError("past prediction runs cannot be published")
 
     normalization = _load_json(normalization_report_path, "normalization report")
@@ -297,6 +298,33 @@ def prepare_publication(
         / "nordic-combined.md"
     )
     planned_files.append((post_path, _render_post(logical_date, artifacts)))
+    if retain_existing and all(target.is_file() for target, _ in planned_files):
+        # Preserve the first validated forecast, including after the race has run.
+        # Validate the complete existing publication before calling it retained.
+        expected_paths = {repository_root / item["file"] for item in artifacts}
+        if set(target_data_root.glob("*.json")) != expected_paths:
+            raise NordicCombinedPublicationError("existing publication file set does not match the complete candidate")
+        if post_path.read_bytes() != _render_post(logical_date, artifacts):
+            raise NordicCombinedPublicationError("existing publication fragment does not match its data references")
+        retained = []
+        for item in artifacts:
+            target = repository_root / item["file"]
+            document = _load_json(target, "existing publication")
+            _validate_document(document, item["category"])
+            if document.get("sheet_name") != item["sheet_name"]:
+                raise NordicCombinedPublicationError("existing publication sheet does not match its data reference")
+            retained.append({"file": item["file"], "sha256": _sha256(target), "rows": len(document["rows"])})
+        report = {
+            "schema_version": PUBLICATION_SCHEMA, "status": "retained",
+            "logical_date": logical_date.isoformat(), "candidate_source_run_id": shadow.get("run_id"),
+            "candidate_artifacts": artifacts, "retained_artifacts": retained,
+            "files": [{"file": str(target.relative_to(repository_root)), "status": "retained"} for target, _ in planned_files],
+            "publication": {"status": "retained", "reason": "complete_validated_publication_already_exists"},
+        }
+        _write_atomic(report_path, _json_bytes(report))
+        return report
+    if logical_date < evaluation_date:
+        raise NordicCombinedPublicationError("past prediction runs cannot be published")
     for target, payload in planned_files:
         if target.exists() and target.read_bytes() != payload:
             raise NordicCombinedPublicationError(
@@ -340,6 +368,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--workbook-root", required=True, type=Path)
     parser.add_argument("--repository-root", required=True, type=Path)
     parser.add_argument("--report", required=True, type=Path)
+    parser.add_argument("--retain-existing", action="store_true", help="Keep an existing complete, validated publication")
     return parser.parse_args()
 
 
@@ -352,6 +381,7 @@ def main() -> int:
             workbook_root=args.workbook_root,
             repository_root=args.repository_root,
             report_path=args.report,
+            retain_existing=args.retain_existing,
         )
     except (KeyError, OSError, ValueError, NordicCombinedPublicationError) as error:
         print(str(error), file=os.sys.stderr)

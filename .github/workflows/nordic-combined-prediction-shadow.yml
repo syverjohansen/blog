@@ -416,7 +416,7 @@ jobs:
             --normalization-report "$artifact_root/normalized-startlists/report.json" \
             --workbook-root "$run_root/workbooks/$date_key" \
             --repository-root "$GITHUB_WORKSPACE" \
-            --report "$report"
+            --report "$report" --retain-existing
           status=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$report")
           if [[ "$status" == "prepared" ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"

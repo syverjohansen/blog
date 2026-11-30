@@ -334,7 +334,7 @@ jobs:
             --normalization-report "$artifact_root/startlists/normalized/report.json" \
             --workbook-root "$run_root/workbooks/$date_key" \
             --repository-root "$GITHUB_WORKSPACE" \
-            --report "$report"
+            --report "$report" --retain-existing
           if [[ -z "$(git status --porcelain -- \
             "data/skijump/drafts/race-picks/$date_key" \
             "race-picks/fragments/$date_key/ski-jumping.md")" ]]; then
