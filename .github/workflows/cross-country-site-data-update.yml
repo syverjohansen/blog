@@ -246,6 +246,7 @@ jobs:
             --men-reference-history relay/excel365/men_chrono.csv
             --ladies-reference-history relay/excel365/ladies_chrono.csv
             --aliases excel365/fis_identity_aliases.csv
+            --archive-root excel365
             --as-of "${{ steps.parameters.outputs.as_of }}"
             --output-root "${{ steps.parameters.outputs.results_root }}"
             --allow-network
@@ -267,6 +268,7 @@ jobs:
             root="external/ski/elo/python/ski/polars/excel365"
             cp "${{ steps.parameters.outputs.results_root }}/promotion/men_chrono.csv" "$root/men_chrono.csv"
             cp "${{ steps.parameters.outputs.results_root }}/promotion/ladies_chrono.csv" "$root/ladies_chrono.csv"
+            cp "${{ steps.parameters.outputs.results_root }}/identity/fis_identity_registry.csv" "$root/fis_identity_registry.csv"
           elif [[ "$status" != "no_changes" ]]; then
             echo "Unexpected results status: $status" >&2
             exit 1
@@ -403,6 +405,9 @@ jobs:
               elo/python/ski/polars/relay/excel365/men_relay_chrono.csv \
               elo/python/ski/polars/relay/excel365/ladies_relay_chrono.csv \
               elo/python/ski/polars/relay/excel365/team_sprint_chrono.csv
+            if [[ -f "$root/excel365/fis_identity_registry.csv" ]]; then
+              git -C external/ski add -f elo/python/ski/polars/excel365/fis_identity_registry.csv
+            fi
             if [[ -d "$root/excel365/ranking_standings" ]]; then
               git -C external/ski add elo/python/ski/polars/excel365/ranking_standings
             fi

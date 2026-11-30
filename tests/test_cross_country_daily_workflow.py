@@ -22,6 +22,14 @@ class CrossCountryDailyWorkflowTests(unittest.TestCase):
         cls.tour = TOUR.read_text(encoding="utf-8")
         cls.final_climb = FINAL_CLIMB.read_text(encoding="utf-8")
 
+    def test_archive_identity_registry_is_promoted_with_accepted_results(self):
+        self.assertIn("--archive-root excel365", self.daily)
+        self.assertIn('identity/fis_identity_registry.csv', self.daily)
+        self.assertIn('git -C external/ski add -f elo/python/ski/polars/excel365/fis_identity_registry.csv', self.daily)
+        stage = self.daily.index('identity/fis_identity_registry.csv')
+        publish = self.daily.index('name: Validate and publish accepted ski data')
+        self.assertLess(stage, publish)
+
     def test_daily_pipeline_is_independently_dispatched_without_its_own_cron(
         self,
     ) -> None:
