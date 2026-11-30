@@ -54,6 +54,9 @@
                 col-md-10 col-md-offset-1
                 post-container">
 
+                {{ if .Params.predicted_winners }}
+                    {{ partial "prediction-summary.html" . }}
+                {{ end }}
                 {{ .Content }}
 
                 {{ $permalink := .Permalink }}

@@ -616,13 +616,12 @@ body p {
 
 .prediction-preview-athlete {
   min-width: 0;
-  overflow: hidden;
   color: #1f2f3d;
   font-size: 16px;
   font-weight: 700;
   line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .prediction-preview-odds {
@@ -639,6 +638,38 @@ body p {
 .post-preview > a:hover .prediction-preview,
 .post-preview > a:focus .prediction-preview {
   border-color: #9fcbd5;
+}
+
+.post-container .prediction-summary h2 {
+  margin: 0 0 14px !important;
+  font-size: 22px;
+}
+
+.prediction-summary .prediction-preview-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prediction-summary .prediction-preview-event,
+.prediction-summary .prediction-preview-nation {
+  color: #4f606d;
+  font-size: 14px;
+}
+
+.prediction-summary-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  color: #00728a;
+  font-size: 14px;
+  text-decoration: underline;
+}
+
+.prediction-summary-link:focus-visible {
+  outline: 2px solid #00728a;
+  outline-offset: 3px;
 }
 
 .fantasy-points-list,
