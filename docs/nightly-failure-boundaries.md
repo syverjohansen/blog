@@ -15,4 +15,6 @@ Evidence:
 - [Ski-jumping repeat publication](https://github.com/syverjohansen/blog/actions/runs/46321892941)
 - [Nordic Combined repeat publication](https://github.com/syverjohansen/blog/actions/runs/46321603617)
 
-Validation used both real late failed forecast artifacts: two ski-jumping JSON files and one NC JSON file were validated and retained with their dated fragments byte-for-byte unchanged. The blog offline suite passes 478 tests.
+Validation used both real late failed forecast artifacts: two ski-jumping JSON files and one NC JSON file were validated and retained with their dated fragments byte-for-byte unchanged. The blog offline suite passes 479 tests.
+
+A subsequent XC recovery completed and committed accepted results, then exposed a site-generation failure: athlete 3483279 carried FIS nation `AIN`, which the shared metadata builder did not recognize. The builder now preserves `Individual Neutral Athletes`/`ain` and uses an explicit neutral flag asset; unsupported nation values still fail. This is a publication metadata fix, not a nationality reassignment.

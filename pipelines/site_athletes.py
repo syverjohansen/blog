@@ -60,6 +60,7 @@ COUNTRY_CODES = {
     "Hungary": "hun",
     "Iceland": "isl",
     "India": "ind",
+    "Individual Neutral Athletes": "ain",
     "Iran": "iri",
     "Ireland": "irl",
     "Israel": "isr",
