@@ -1,0 +1,33 @@
+{
+  "native_reference": "https://www.daehl-e.com/post/methods/race-picks/",
+  "revised_page": "/models/",
+  "desktop_css_px": {
+    "viewport": 1280,
+    "native_article_width": 853.328125,
+    "revised_article_width": 853.328125,
+    "native_body_font_px": 17,
+    "revised_body_font_px": 17,
+    "native_h2_px": 28,
+    "revised_h2_px": 28,
+    "native_link_rgb": [
+      51,
+      122,
+      183
+    ],
+    "revised_link_rgb": [
+      51,
+      122,
+      183
+    ],
+    "native_table_font_px": 14,
+    "revised_table_font_px": 14
+  },
+  "mobile_css_px": {
+    "viewport": 390,
+    "revised_page_scroll_width": 390,
+    "revised_body_font_px": 17
+  },
+  "shared_typography": "system/Helvetica sans-serif, native heading stack",
+  "shared_structure": "single centered statistics article, conventional bordered/striped tables, blue links",
+  "removed": "slate app background, rounded metadata cards, badges on main view, oversized app form"
+}

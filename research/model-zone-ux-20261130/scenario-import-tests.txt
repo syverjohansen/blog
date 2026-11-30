@@ -1,0 +1,13 @@
+test_full_reference_cohort_and_current_lineage (test_model_scenario.ScenarioImportTests.test_full_reference_cohort_and_current_lineage) ... ok
+test_nav_model_zone_follows_games_last (test_model_scenario.ScenarioImportTests.test_nav_model_zone_follows_games_last) ... ok
+test_no_dropped_reference_rows (test_model_scenario.ScenarioImportTests.test_no_dropped_reference_rows) ... ok
+test_no_historical_probability_relabel (test_model_scenario.ScenarioImportTests.test_no_historical_probability_relabel) ... ok
+test_no_invented_sparse_score (test_model_scenario.ScenarioImportTests.test_no_invented_sparse_score) ... ok
+test_no_stale_cached_elevation_as_current (test_model_scenario.ScenarioImportTests.test_no_stale_cached_elevation_as_current) ... ok
+test_score_rank_cannot_be_full_field_rank (test_model_scenario.ScenarioImportTests.test_score_rank_cannot_be_full_field_rank) ... ok
+test_source_test_gate_required (test_model_scenario.ScenarioImportTests.test_source_test_gate_required) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.031s
+
+OK

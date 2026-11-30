@@ -1,9 +1,10 @@
 # Model Zone
 
-`/models/` is a static Hugo page. The main menu links to it. Native disclosure
-controls work without JavaScript; JavaScript adds independent model/event and
-historical diagnostic cohort filters. Filter state for models is shareable in
-`?sport=skijump&event=sj-individual:large`.
+`/models/` is a Hugo statistics article with a partial interactive score explorer.
+The main menu links to it after Games. JavaScript provides event/snapshot browsing,
+score sensitivity and a separate historical diagnostic cohort selector. Native
+disclosures, the initial equation and evidence downloads remain available without
+JavaScript. Event/snapshot selection is shareable in URL query parameters.
 
 ## Evidence in the first release
 
@@ -87,3 +88,57 @@ The earlier UI-audit evidence is preserved separately and unchanged.
 ## Retained archive and outcome integrity
 
 The first-release archive uses a narrow code-reviewed receipt binding the original event, run, model/variant, publication revision and published artifact digest together. Adding an archive requires updating that reviewed contract; independently editing payload identities is rejected. The diagnostic cohort requires unique field/outcome IDs, a classified winner and complete three-athlete podium, an exact classified/unknown partition, and coverage/counts derived from those sets. This is the retained cohort policy, not general support for tied or incomplete future podium targets. Future-run mandatory identities are enforced by the validator independently of payload-supplied requirements; cutoff and retention timestamps must be timezone-aware UTC. These internal checks do not certify the authenticity of external outcomes or receipts.
+
+## MODEL-ZONE-UX-02: score-sensitivity prototype
+
+The main view is now a native-width statistics article with event selection,
+readable score equations, plain component/recency charts and a compact scenario
+form. Model Zone is the last named menu item, immediately after Games. Technical
+receipts and historical performance remain secondary disclosures.
+
+The dated input snapshot is A's frozen `DATA-SCENARIO-01` export, SHA256
+`6a0b1900cc11483408b6e2f597c8a2cbeef771f5d7732c55f4096a34cd6b25b2`.
+It describes a current-data what-if for the scheduled Davos men's 5 km freestyle
+mass start on December 13, using data observed November 30 and results through
+November 29. The comparison field is all 84 members of the explicitly bound Ruka
+reference artifact; it is not an official Davos roster or an issued forecast.
+Primary-based elevation preparation replaces the stale cached elevation CSV.
+
+Only 8 athletes have complete 18-race histories and can receive scores without
+inventing a fitted GAM fill. The other 76 remain in the separate input/history
+view, without score/rank. One reference identity remains unresolved. This is a
+partial prototype, not a completed all-athlete current forecast explorer.
+
+`static/models/scenario-math.js` looks up source-computed Welch-gated period and
+altitude additions for fixed histories, adds them to the weighted base, clamps
+that mean to 0–100, and compares supported means using equal minimum tied ranks.
+It does not refit, sample fills, rerun a race or update win probabilities. Raw SD
+and bounded simulation SD remain fixed. All supported altitude gates in this
+snapshot are inactive; the UI reports the genuine absence of an altitude effect.
+
+The browser uses exact source target cells, while tests compare both those cells
+and the independent production-called baseline/changed cases. Sparse history-only
+weights are labeled as observed-history weights and are not presented as a full
+model's weights. GAM feature-basis coefficients, history weights, additive bumps
+and simulation SD are explained as distinct quantities.
+
+```sh
+python3 pipelines/model_scenario.py check
+node --test tests/test_model_scenario.js
+python3 -m unittest discover -s tests -p test_model_scenario.py -v
+```
+
+To import a reviewed future snapshot, require its independently supplied digest:
+
+```sh
+python3 pipelines/model_scenario.py import --source /path/scenarios.json \
+  --expected-sha256 <reviewed-digest>
+```
+
+The importer validates current-data kind, chronology labels, full field coverage,
+complete-history eligibility, weights/base arithmetic, all ten source target
+cells, Welch/count gates, mean/SD bounds and supported-only rank scope. Hugo checks
+its bytes against `data/models/scenario-manifest.json`. Closing the remaining
+76-athlete coverage gap requires retained actual model/fill exports and a reviewed
+extension of the scenario contract; the UI must not substitute zeros or treat
+producer-clock evidence as trusted pre-race retention.
