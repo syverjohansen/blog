@@ -122,125 +122,25 @@ jobs:
           --allow-network
           --fail-on-unresolved
 
-      - name: Enforce supported replay boundary
+      - name: Check out batch recovery runner
         if: steps.gap.outputs.count != '0'
-        working-directory: external/ski/elo/python/nordic-combined/polars
-        env:
-          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
-        run: |
-          python3 - "$RESULTS_ROOT/acquisition/results.csv" <<'PY'
-          import csv, sys
-          rows = list(csv.DictReader(open(sys.argv[1], encoding="utf-8-sig")))
-          events = {
-              (
-                  r["date"], r["sex"], r["season"], r["race"],
-                  r["event_kind"], r["race_type"], r["championship"],
-              )
-              for r in rows
-          }
-          if len(events) != 1:
-              raise SystemExit(f"hosted replay requires exactly one event; found {sorted(events)}")
-          event = next(iter(events))
-          individual = (
-              event[1] in {"M", "L"}
-              and event[4] == "individual"
-              and event[5] in {
-                  "Individual", "Individual Compact", "IndividualCompact",
-                  "Mass Start", "Sprint",
-              }
-          )
-          mens_team = (
-              event[1] == "M"
-              and event[4] == "team"
-              and event[5] == "Team"
-          )
-          team_sprint = (
-              event[1] in {"M", "Mixed"}
-              and event[4] == "team_sprint"
-              and event[5] == "Team Sprint"
-          )
-          if event[6] not in {"0", "1"} or not (individual or mens_team or team_sprint):
-              raise SystemExit(
-                  "unsupported Nordic-combined hosted replay event; evidence retained: "
-                  f"sex={event[1]} kind={event[4]} championship={event[6]}"
-              )
-          PY
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /pipelines/nordic_combined_results_batch.py
+          persist-credentials: false
 
-      - name: Resolve canonical athlete identities
+      - name: Replay and apply supported events chronologically
         if: steps.gap.outputs.count != '0'
-        working-directory: external/ski/elo/python/nordic-combined/polars
-        env:
-          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
         run: |
-          python3 nordic_combined_results_identity.py \
-            --results "$RESULTS_ROOT/acquisition/results.csv" \
-            --men-history relay/excel365/men_chrono.csv \
-            --ladies-history relay/excel365/ladies_chrono.csv \
-            --men-reference-history excel365/all_M.csv \
-            --ladies-reference-history excel365/all_L.csv \
-            --aliases nordic_combined_results_identity_aliases.csv \
-            --output-dir "$RESULTS_ROOT/identity"
-
-      - name: Build deterministic replay
-        if: steps.gap.outputs.count != '0'
-        working-directory: external/ski/elo/python/nordic-combined/polars
-        env:
-          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
-          SEASON: ${{ steps.gap.outputs.season }}
-        run: |
-          python3 nordic_combined_results_replay.py \
-            --mapped-results "$RESULTS_ROOT/identity/mapped_results.csv" \
-            --men-history relay/excel365/men_chrono.csv \
-            --ladies-history relay/excel365/ladies_chrono.csv \
-            --men-reference-history excel365/all_M.csv \
-            --ladies-reference-history excel365/all_L.csv \
-            --team-history relay/excel365/men_team_chrono.csv \
-            --team-sprint-history relay/excel365/team_sprint_chrono.csv \
-            --season "$SEASON" \
-            --output-dir "$RESULTS_ROOT/replay"
-
-      - name: Build guarded promotion candidate
-        if: steps.gap.outputs.count != '0'
-        working-directory: external/ski/elo/python/nordic-combined/polars
-        env:
-          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
-          SEASON: ${{ steps.gap.outputs.season }}
-        run: |
-          report="$RESULTS_ROOT/replay/replay_report.json"
-          report_sha=$(sha256sum "$report" | cut -d ' ' -f 1)
-          python3 nordic_combined_results_promote.py \
-            --replay-report "$report" \
-            --expected-report-sha256 "$report_sha" \
-            --mapped-results "$RESULTS_ROOT/identity/mapped_results.csv" \
-            --men-history relay/excel365/men_chrono.csv \
-            --ladies-history relay/excel365/ladies_chrono.csv \
-            --men-reference-history excel365/all_M.csv \
-            --ladies-reference-history excel365/all_L.csv \
-            --team-history relay/excel365/men_team_chrono.csv \
-            --team-sprint-history relay/excel365/team_sprint_chrono.csv \
-            --expected-season "$SEASON" \
-            --output-dir "$RESULTS_ROOT/promotion"
-
-      - name: Apply atomic results candidate
-        if: steps.gap.outputs.count != '0'
-        working-directory: external/ski/elo/python/nordic-combined/polars
-        env:
-          AS_OF: ${{ steps.parameters.outputs.as_of }}
-          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
-          SEASON: ${{ steps.gap.outputs.season }}
-        run: |
-          report="$RESULTS_ROOT/promotion/report.json"
-          report_sha=$(sha256sum "$report" | cut -d ' ' -f 1)
-          receipt="results_promotion_receipts/$SEASON-$AS_OF-results.json"
-          python3 nordic_combined_results_apply.py \
-            --promotion-report "$report" \
-            --expected-report-sha256 "$report_sha" \
-            --accepted-dir relay/excel365 \
-            --approve-season "$SEASON" \
-            --backup-root "$RESULTS_ROOT/backups" \
-            --receipt "$receipt"
-          find relay/excel365/.results-promotion.lock -depth -delete
-          echo "receipt=$receipt" >> "$GITHUB_OUTPUT"
+          uv run --isolated --python 3.12 --with requests --with beautifulsoup4 \
+            python control/pipelines/nordic_combined_results_batch.py \
+            --source external/ski/elo/python/nordic-combined/polars \
+            --results "${{ steps.parameters.outputs.results_root }}/acquisition/results.csv" \
+            --output "${{ steps.parameters.outputs.results_root }}/batch" \
+            --receipt-dir "$GITHUB_WORKSPACE/external/ski/elo/python/nordic-combined/polars/results_promotion_receipts"
 
       - name: Validate and publish accepted Nordic-combined results
         if: steps.gap.outputs.count != '0'
@@ -259,7 +159,7 @@ jobs:
             elo/python/nordic-combined/polars/relay/excel365/ladies_chrono.csv \
             elo/python/nordic-combined/polars/relay/excel365/men_team_chrono.csv \
             elo/python/nordic-combined/polars/relay/excel365/team_sprint_chrono.csv \
-            "elo/python/nordic-combined/polars/results_promotion_receipts/$SEASON-$AS_OF-results.json"
+            elo/python/nordic-combined/polars/results_promotion_receipts
           if ! git -C external/ski diff --cached --quiet; then
             git -C external/ski commit -m "Update Nordic-combined results for $SEASON"
             git -C external/ski pull --rebase origin main

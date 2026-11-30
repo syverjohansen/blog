@@ -1,0 +1,81 @@
+name: Daily release supervisor
+
+on:
+  schedule:
+    - cron: '45 * * * *'
+    - cron: '15 1-10 * * *'
+  workflow_dispatch:
+    inputs:
+      logical_date:
+        description: Release date in UTC; historical dates are read-only
+        required: false
+        type: string
+      apply:
+        description: Recover missing stages and maintain the release incident
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  actions: write
+  contents: read
+  issues: write
+
+concurrency:
+  group: daily-release-supervisor
+  cancel-in-progress: false
+
+jobs:
+  supervise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/
+            /race-picks/fragments/
+            /content/post/race-picks/
+
+      - name: Check out current sport schedules
+        uses: actions/checkout@v4
+        with:
+          repository: syverjohansen/ski
+          ref: main
+          path: external/ski
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /elo/python/alpine/polars/excel365/races.csv
+            /elo/python/ski/polars/excel365/races.csv
+            /elo/python/biathlon/polars/excel365/races.csv
+            /elo/python/skijump/polars/excel365/races.csv
+            /elo/python/nordic-combined/polars/excel365/races.csv
+
+      - name: Verify release and recover bounded failures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_DATE: ${{ inputs.logical_date || '' }}
+          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+          FANTASYXC_EMAIL_ADDRESS: ${{ vars.FANTASYXC_NOTIFICATION_EMAIL || 'syverjohansen@gmail.com' }}
+          FANTASYXC_SMTP_PASSWORD: ${{ secrets.FANTASYXC_EMAIL_APP_PASSWORD }}
+        run: |
+          release_date="${REQUESTED_DATE:-$(date -u +%F)}"
+          options=()
+          if [[ "$APPLY" == "true" ]]; then options+=(--apply); fi
+          python3 .github/scripts/release_supervisor.py \
+            --date "$release_date" --ski-root external/ski --blog-root . \
+            --state "$RUNNER_TEMP/release/state.json" \
+            --report "$RUNNER_TEMP/release/report.json" "${options[@]}"
+
+      - name: Retain release status and recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-release-${{ github.run_id }}
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: warn
+          retention-days: 90
