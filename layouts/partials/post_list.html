@@ -15,7 +15,7 @@
         <div class="prediction-preview">
             <div class="prediction-preview-label">Predicted winners</div>
             <div class="prediction-preview-grid">
-            {{ range first 6 .Params.predicted_winners }}
+            {{ range .Params.predicted_winners }}
                 <div class="prediction-preview-item">
                     <div class="prediction-preview-event">{{ .sport }} &middot; {{ .event }}</div>
                     <div class="prediction-preview-result">
