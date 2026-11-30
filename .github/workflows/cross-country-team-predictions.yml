@@ -233,6 +233,17 @@ jobs:
             --ref main \
             -f ski_ref=main
 
+      - name: Continue with Monday weekly recap
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
+        run: |
+          weekday=$(python3 -c 'from datetime import date; import sys; print(date.fromisoformat(sys.argv[1]).weekday())' "$LOGICAL_DATE")
+          if [[ "$weekday" == "0" ]]; then
+            gh workflow run weekly-recap.yml --repo "$GITHUB_REPOSITORY" --ref main \
+              -f logical_date="$LOGICAL_DATE" -f ski_ref=main
+          fi
+
       - name: Retain team prediction evidence
         if: always() && steps.detect.outputs.has_team_event == 'true'
         uses: actions/upload-artifact@v4

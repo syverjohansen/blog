@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import os
+import shutil
+import subprocess
 import tempfile
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -68,6 +71,70 @@ def detect_recap_sports(ski_root: Path, logical_date: date) -> tuple[RecapSport,
         if _has_recent_race(schedule, logical_date):
             eligible.append(RecapSport(content_name, ski_name))
     return tuple(sorted(eligible))
+
+
+RESULTS_RECEIPTS = {
+    "alpine": ("alpine-site-data-update.yml", "alpine-daily-pipeline"),
+    "cross-country": ("cross-country-site-data-update.yml", "cross-country-daily-pipeline"),
+    "skijump": ("ski-jumping-results-update.yml", "ski-jumping-results"),
+    "biathlon": ("biathlon-site-data-update.yml", "biathlon-results"),
+}
+
+
+def verify_results_receipts(repo: str, logical_date: date, sports: tuple[str, ...], report: Path) -> None:
+    cutoff = str(logical_date - timedelta(days=1))
+    def get(endpoint):
+        result = subprocess.run(["gh", "api", f"repos/{repo}/{endpoint}"], text=True, capture_output=True, check=True, timeout=45)
+        return json.loads(result.stdout)
+    receipts = {}
+    for sport in sports:
+        workflow, prefix = RESULTS_RECEIPTS[sport]
+        for run in get(f"actions/workflows/{workflow}/runs?per_page=10")["workflow_runs"]:
+            artifacts = get(f"actions/runs/{run['id']}/artifacts?per_page=100")["artifacts"]
+            if any(a["name"].startswith(f"{prefix}-{cutoff}-") for a in artifacts):
+                receipts[sport] = {"status": run["conclusion"], "run_url": run["html_url"]}
+                break
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(json.dumps({"cutoff": cutoff, "receipts": receipts}, indent=2)+"\n")
+    missing = [sport for sport in sports if receipts.get(sport, {}).get("status") != "success"]
+    if missing:
+        raise WeeklyRecapError(f"completed results receipts missing or failed through {cutoff}: {missing}; see {report}")
+
+
+def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[str, ...], report: Path, output_root: Path) -> None:
+    """Use accepted results, excluding Monday and later rows, in an isolated checkout."""
+    if output_root.resolve() == ski_root.resolve() or ski_root.resolve() in output_root.resolve().parents:
+        raise WeeklyRecapError("prepared histories must be outside the source checkout")
+    evidence = []
+    for sport in sports:
+        if sport not in SUPPORTED_SPORTS:
+            raise WeeklyRecapError(f"unsupported recap sport: {sport}")
+        root = ski_root / SUPPORTED_SPORTS[sport] / "polars"
+        destination = output_root / sport
+        destination.mkdir(parents=True, exist_ok=True)
+        for name in ("races.csv", "elevation.csv", "fis_identity_aliases.csv"):
+            if (root / "excel365" / name).is_file():
+                shutil.copy2(root / "excel365" / name, destination / name)
+        for gender in GENDERS:
+            source = root / ("relay/excel365" if sport == "skijump" else "excel365") / f"{gender}_chrono.csv"
+            target = destination / f"{gender}_chrono.csv"
+            original = source.read_bytes()
+            with source.open(newline="", encoding="utf-8-sig") as handle:
+                reader = csv.DictReader(handle)
+                fields = reader.fieldnames
+                rows = [row for row in reader if date.fromisoformat(row["Date"][:10]) < logical_date]
+            if not fields or not rows:
+                raise WeeklyRecapError(f"empty accepted recap history: {source}")
+            with tempfile.NamedTemporaryFile(mode="w", newline="", encoding="utf-8", dir=target.parent, delete=False) as handle:
+                writer = csv.DictWriter(handle, fields); writer.writeheader(); writer.writerows(rows)
+                temporary = Path(handle.name)
+            temporary.replace(target)
+            real_dates = [row["Date"][:10] for row in rows if row.get("Event") != "Offseason"]
+            evidence.append({"sport": sport, "gender": gender, "source": str(source),
+                             "source_sha256": hashlib.sha256(original).hexdigest(), "rows": len(rows),
+                             "latest_result_date": max(real_dates, default=None), "cutoff": str(logical_date - timedelta(days=1))})
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(json.dumps({"logical_date": str(logical_date), "histories": evidence}, indent=2)+"\n")
 
 
 def prepare_elevation_history(data_root: Path) -> None:
@@ -282,6 +349,17 @@ def parse_args() -> argparse.Namespace:
     detect = subparsers.add_parser("detect")
     detect.add_argument("--ski-root", required=True, type=Path)
     detect.add_argument("--logical-date", required=True, type=_logical_date)
+    verify = subparsers.add_parser("verify-results")
+    verify.add_argument("--repo", required=True)
+    verify.add_argument("--logical-date", required=True, type=_logical_date)
+    verify.add_argument("--sports", required=True)
+    verify.add_argument("--report", required=True, type=Path)
+    histories = subparsers.add_parser("prepare-histories")
+    histories.add_argument("--ski-root", required=True, type=Path)
+    histories.add_argument("--logical-date", required=True, type=_logical_date)
+    histories.add_argument("--sports", required=True)
+    histories.add_argument("--report", required=True, type=Path)
+    histories.add_argument("--output-root", required=True, type=Path)
     prepare = subparsers.add_parser("prepare-elevation")
     prepare.add_argument("--data-root", required=True, type=Path)
     build = subparsers.add_parser("build")
@@ -303,6 +381,12 @@ def main() -> int:
         }
         _write_github_output(values)
         print(json.dumps(values, sort_keys=True))
+        return 0
+    if args.command == "verify-results":
+        verify_results_receipts(args.repo, args.logical_date, tuple(args.sports.split(",")), args.report)
+        return 0
+    if args.command == "prepare-histories":
+        prepare_recap_histories(args.ski_root, args.logical_date, tuple(args.sports.split(",")), args.report, args.output_root)
         return 0
     if args.command == "prepare-elevation":
         prepare_elevation_history(args.data_root)

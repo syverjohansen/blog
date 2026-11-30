@@ -113,6 +113,17 @@ class ReleaseSupervisorTests(unittest.TestCase):
         self.assertEqual(report['status'], 'needs_attention')
         self.assertEqual(report['problems'][0]['reason'], 'publication_deadline_missed')
 
+    def test_monday_is_incomplete_until_the_required_weekly_recap_is_live(self):
+        self.snapshot['weekly'] = {'required': ['alpine'], 'post': False, 'public': False, 'active': False}
+        action, = self.evaluate()['actions']
+        self.assertEqual(action['workflow'], 'weekly-recap.yml')
+        self.snapshot['weekly']['active'] = True
+        self.assertEqual(self.evaluate()['actions'], [])
+        self.snapshot['weekly'].update(active=False, post=True)
+        self.assertEqual(self.evaluate()['status'], 'deploying_weekly_recap')
+        self.snapshot['weekly']['public'] = True
+        self.assertEqual(self.evaluate()['status'], 'complete')
+
     def test_quiet_day_needs_no_post(self):
         self.snapshot.update(required={}, fragments=[], post=False, public=False)
         self.assertEqual(self.evaluate()['status'], 'complete')

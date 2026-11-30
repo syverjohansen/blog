@@ -1,11 +1,14 @@
 name: Nordic Numbers weekly recap
 
 on:
-  workflow_run:
-    workflows: ["Cross-country team predictions"]
-    types: [completed]
+  schedule:
+    - cron: "30 3 * * 1"
   workflow_dispatch:
     inputs:
+      logical_date:
+        description: Monday of the current UTC week (YYYY-MM-DD); defaults to most recent Monday
+        required: false
+        type: string
       ski_ref:
         description: Ski branch, tag, or commit to use
         required: true
@@ -13,6 +16,7 @@ on:
         type: string
 
 permissions:
+  actions: read
   contents: write
 
 concurrency:
@@ -21,9 +25,6 @@ concurrency:
 
 jobs:
   recap-and-publish:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -36,9 +37,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
           SKI_REF: ${{ inputs.ski_ref || 'main' }}
+          BLOG_SHA: ${{ github.sha }}
         run: |
           ski_sha=$(gh api "repos/syverjohansen/ski/commits/$SKI_REF" --jq .sha)
-          blog_sha=$(gh api "repos/syverjohansen/blog/commits/main" --jq .sha)
+          blog_sha="$BLOG_SHA"
           if ! [[ "$ski_sha" =~ ^[0-9a-f]{40}$ && "$blog_sha" =~ ^[0-9a-f]{40}$ ]]; then
             echo "Unable to resolve exact source revisions" >&2
             exit 1
@@ -64,14 +66,26 @@ jobs:
             /elo/python/ski/polars/excel365/
             /elo/python/skijump/polars/standings_scrape.py
             /elo/python/skijump/polars/excel365/
+            /elo/python/skijump/polars/relay/excel365/men_chrono.csv
+            /elo/python/skijump/polars/relay/excel365/ladies_chrono.csv
             /elo/python/biathlon/polars/standings_scrape.py
             /elo/python/biathlon/polars/excel365/
 
       - name: Resolve logical date
         id: parameters
+        env:
+          REQUESTED_DATE: ${{ inputs.logical_date || '' }}
         run: |
-          echo "logical_date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-          echo "date_key=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+          monday=$(python3 -c 'from datetime import datetime, timezone, timedelta; d=datetime.now(timezone.utc).date(); print(d-timedelta(days=d.weekday()))')
+          logical_date="${REQUESTED_DATE:-$monday}"
+          if [[ "$logical_date" != "$monday" ]]; then
+            echo "Recap publication requires the current UTC week Monday: $monday" >&2
+            exit 1
+          fi
+          date_key=$(python3 -c 'from datetime import date; import sys; print(date.fromisoformat(sys.argv[1]).strftime("%Y%m%d"))' "$logical_date")
+          echo "logical_date=$logical_date" >> "$GITHUB_OUTPUT"
+          echo "date_key=$date_key" >> "$GITHUB_OUTPUT"
+          echo "NORDIC_RECAP_INPUT_ROOT=$RUNNER_TEMP/weekly-recap-inputs" >> "$GITHUB_ENV"
           echo "NORDIC_RECAP_XLSX_ROOT=$RUNNER_TEMP/weekly-recap-xlsx" >> "$GITHUB_ENV"
           echo "NORDIC_RECAP_JSON_ROOT=$RUNNER_TEMP/weekly-recap-json" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/weekly-recap-xlsx" "$RUNNER_TEMP/weekly-recap-json"
@@ -88,6 +102,17 @@ jobs:
           python3 "$RUNNER_TEMP/weekly_recap_publication.py" detect \
             --ski-root "$NORDIC_SKI_ROOT" \
             --logical-date "${{ steps.parameters.outputs.logical_date }}"
+
+      - name: Verify completed results before recap calculation
+        if: steps.detect.outputs.should_run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 "$RUNNER_TEMP/weekly_recap_publication.py" verify-results \
+            --repo "$GITHUB_REPOSITORY" \
+            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
+            --sports "${{ steps.detect.outputs.sports }}" \
+            --report "$RUNNER_TEMP/weekly-recap-json/results-receipts.json"
 
       - name: Explain no-op day
         if: steps.detect.outputs.should_run != 'true'
@@ -133,6 +158,17 @@ jobs:
             any::tidyverse
             any::writexl
 
+      - name: Prepare accepted histories through recap cutoff
+        if: steps.detect.outputs.should_run == 'true'
+        working-directory: blog
+        run: |
+          python3 -m pipelines.weekly_recap_publication prepare-histories \
+            --ski-root "$NORDIC_SKI_ROOT" \
+            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
+            --sports "${{ steps.detect.outputs.sports }}" \
+            --report "$RUNNER_TEMP/weekly-recap-json/input-report.json" \
+            --output-root "$NORDIC_RECAP_INPUT_ROOT"
+
       - name: Prepare elevation-enriched recap histories
         if: >-
           steps.detect.outputs.should_run == 'true' &&
@@ -152,7 +188,7 @@ jobs:
               *) continue ;;
             esac
             python3 -m pipelines.weekly_recap_publication prepare-elevation \
-              --data-root "$NORDIC_SKI_ROOT/$ski_name/polars/excel365"
+              --data-root "$NORDIC_RECAP_INPUT_ROOT/$sport"
           done
 
       - name: Generate and validate per-sport recap artifacts
@@ -189,10 +225,12 @@ jobs:
                 ;;
             esac
 
-            data_root="$NORDIC_SKI_ROOT/$ski_name/polars/excel365"
+            data_root="$NORDIC_RECAP_INPUT_ROOT/$sport"
             standings_args=()
             if [[ "$sport" == "biathlon" ]]; then
               standings_args+=(--data-root "$data_root")
+            else
+              standings_args+=(--output-dir "$data_root" --men-history "$data_root/men_chrono.csv" --ladies-history "$data_root/ladies_chrono.csv" --identity-aliases "$data_root/fis_identity_aliases.csv")
             fi
             if ! python3 "$NORDIC_SKI_ROOT/$ski_name/polars/standings_scrape.py" "${standings_args[@]}"; then
               echo "Standings refresh failed for $sport; excluding it from this recap." >&2
@@ -205,11 +243,13 @@ jobs:
             if ! NORDIC_LOGICAL_DATE="$LOGICAL_DATE" \
               NORDIC_RECAP_DATA_ROOT="$data_root" \
               NORDIC_RECAP_OUTPUT_ROOT="$xlsx_root" \
-              Rscript "$recap_script"; then
+              Rscript "$recap_script" > "$xlsx_root/model.log" 2>&1; then
+              cat "$xlsx_root/model.log"
               echo "Recap calculation failed for $sport; excluding it." >&2
               continue
             fi
 
+            cat "$xlsx_root/model.log"
             complete=true
             for gender in men ladies; do
               for artifact_type in elo_change standings_predictions magic_numbers; do
@@ -231,8 +271,8 @@ jobs:
             fi
           done
 
-          if [[ ${#successful[@]} -eq 0 ]]; then
-            echo "No sport produced a complete validated weekly recap" >&2
+          if [[ ${#successful[@]} -ne ${#sports[@]} ]]; then
+            echo "Incomplete weekly recap: expected ${sports[*]}, validated ${successful[*]}" >&2
             exit 1
           fi
           sports_csv=$(IFS=,; echo "${successful[*]}")
@@ -267,9 +307,20 @@ jobs:
         working-directory: blog
         run: hugo --minify --destination "$RUNNER_TEMP/weekly-recap-site"
 
+      - name: Check out publication base separately from recap runtime
+        if: steps.detect.outputs.should_run == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: publication
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /data/*/drafts/weekly-recap/
+            /content/post/weekly-recap/
+
       - name: Publish validated weekly recap
         if: steps.detect.outputs.should_run == 'true'
-        working-directory: blog
+        working-directory: publication
         env:
           DATE_KEY: ${{ steps.parameters.outputs.date_key }}
           SKI_SHA: ${{ steps.source.outputs.ski_sha }}
@@ -279,8 +330,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           IFS=',' read -ra sports <<< "$SUCCESSFUL_SPORTS"
           for sport in "${sports[@]}"; do
-            git add "data/$sport/drafts/weekly-recap/$DATE_KEY"
+            destination="data/$sport/drafts/weekly-recap/$DATE_KEY"
+            mkdir -p "$destination"
+            cp "../blog/$destination/"*.json "$destination/"
+            git add "$destination"
           done
+          mkdir -p content/post/weekly-recap
+          cp "../blog/content/post/weekly-recap/$DATE_KEY.md" "content/post/weekly-recap/$DATE_KEY.md"
           git add "content/post/weekly-recap/$DATE_KEY.md"
           if git diff --cached --quiet; then
             echo "Validated weekly recap artifacts are already current."
