@@ -61,15 +61,29 @@ jobs:
           sparse-checkout: |
             /elo/python/standings_contract.py
             /elo/python/alpine/polars/standings_scrape.py
-            /elo/python/alpine/polars/excel365/
+            /elo/python/alpine/polars/excel365/races.csv
+            /elo/python/alpine/polars/excel365/elevation.csv
+            /elo/python/alpine/polars/excel365/fis_identity_aliases.csv
+            /elo/python/alpine/polars/excel365/men_chrono.csv
+            /elo/python/alpine/polars/excel365/ladies_chrono.csv
             /elo/python/ski/polars/standings_scrape.py
-            /elo/python/ski/polars/excel365/
+            /elo/python/ski/polars/excel365/races.csv
+            /elo/python/ski/polars/excel365/elevation.csv
+            /elo/python/ski/polars/excel365/fis_identity_aliases.csv
+            /elo/python/ski/polars/excel365/men_chrono.csv
+            /elo/python/ski/polars/excel365/ladies_chrono.csv
             /elo/python/skijump/polars/standings_scrape.py
-            /elo/python/skijump/polars/excel365/
+            /elo/python/skijump/polars/excel365/races.csv
+            /elo/python/skijump/polars/excel365/elevation.csv
+            /elo/python/skijump/polars/excel365/fis_identity_aliases.csv
             /elo/python/skijump/polars/relay/excel365/men_chrono.csv
             /elo/python/skijump/polars/relay/excel365/ladies_chrono.csv
             /elo/python/biathlon/polars/standings_scrape.py
-            /elo/python/biathlon/polars/excel365/
+            /elo/python/biathlon/polars/excel365/races.csv
+            /elo/python/biathlon/polars/excel365/elevation.csv
+            /elo/python/biathlon/polars/excel365/fis_identity_aliases.csv
+            /elo/python/biathlon/polars/excel365/men_chrono.csv
+            /elo/python/biathlon/polars/excel365/ladies_chrono.csv
 
       - name: Resolve logical date
         id: parameters
