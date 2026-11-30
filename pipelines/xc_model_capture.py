@@ -372,14 +372,47 @@ def retain(args):
     root = private / "evidence"
     upload = args.work / "upload"
     public = upload / "public"
-    public.mkdir(parents=True, exist_ok=True)
     success = (private / "success.json").exists()
-    if not success:
-        evidence.reconcile(root, args.run_id, "failure")
-    if success:
-        evidence.stage(
-            root / "model-run-evidence.json", public / "run-evidence", args.run_id
-        )
+    phase = "public_stage" if success else "failure_reconcile"
+    retention_error = None
+    try:
+        public.mkdir(parents=True, exist_ok=True)
+        if success:
+            evidence.stage(
+                root / "model-run-evidence.json", public / "run-evidence", args.run_id
+            )
+        else:
+            evidence.reconcile(root, args.run_id, "failure")
+    except Exception as ex:  # noqa: BLE001 -- retain raw evidence even if projection fails
+        retention_error = ex
+        success = False
+        # Errors remain private, and no stale/partial public success survives.
+        # Reconciliation itself must not block encryption of existing raw files.
+        try:
+            evidence.write(
+                private / "retention-failure.json",
+                {
+                    "run_id": args.run_id,
+                    "phase": phase,
+                    "error_class": type(ex).__name__,
+                },
+            )
+            evidence.reconcile(
+                root, args.run_id, "failure", error="capture_retention_failed"
+            )
+        except Exception:  # noqa: BLE001 -- preserve raw bytes despite reconciliation failure
+            pass
+        try:
+            shutil.rmtree(public / "run-evidence", ignore_errors=True)
+        except OSError:
+            pass
+    # Encrypt before any further public projection/receipt writes. A valid raw
+    # bundle remains downloadable even when those writes or staging fail.
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        archive.add(private, arcname="private", recursive=True)
+    encrypted = seal(buffer.getvalue(), args.recipient, args.run_id)
+    evidence.write(upload / "private-capture.nncapture", encrypted)
     # Whitelist a bounded public receipt. No exception messages, filenames or paths.
     receipt = {
         "schema_id": "nordicnumbers.model-capture-summary/v1",
@@ -398,11 +431,6 @@ def retain(args):
         "rating_chronology": "unknown",
     }
     evidence.write(public / "capture-summary.json", receipt)
-    buffer = io.BytesIO()
-    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
-        archive.add(private, arcname="private", recursive=True)
-    encrypted = seal(buffer.getvalue(), args.recipient, args.run_id)
-    evidence.write(upload / "private-capture.nncapture", encrypted)
     evidence.write(
         public / "encrypted-retention.json",
         {
@@ -413,6 +441,8 @@ def retain(args):
             "status": "encrypted_producer_artifact_not_independent_timing_proof",
         },
     )
+    if retention_error is not None:
+        raise retention_error
 
 
 def main():

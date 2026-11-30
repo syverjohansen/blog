@@ -100,6 +100,60 @@ class CaptureSafetyTests(unittest.TestCase):
         self.assertTrue(summary["publication_disabled"])
         self.assertIsNone(summary["independent_retention"])
 
+    def test_actual_stage_failure_still_encrypts_raw_and_records_failed_readiness(self):
+        work = self.root / "stage-failure"
+        private = work / "private"
+        root = private / "evidence"
+        root.mkdir(parents=True)
+        marker = b"SYNTHETIC_PRIVATE_STAGE_FAILURE_RDS_LOG"
+        (private / "model.rds").write_bytes(marker)
+        (private / "calculation.log").write_bytes(marker)
+        (private / "success.json").write_text("{}")
+        (root / "model-run-evidence.json").write_text("{}")
+        # Actual validator/stage, not a double: calculation success is insufficient.
+        with self.assertRaises(capture.evidence.EvidenceError):
+            capture.retain(
+                Namespace(work=work, recipient=self.public, run_id="fixture-stage")
+            )
+        upload = work / "upload"
+        envelope = json.loads((upload / "private-capture.nncapture").read_text())
+        with tarfile.open(
+            fileobj=io.BytesIO(crypto.unseal(envelope, self.private)), mode="r:gz"
+        ) as archive:
+            self.assertEqual(archive.extractfile("private/model.rds").read(), marker)
+            self.assertEqual(archive.extractfile("private/calculation.log").read(), marker)
+            ledger = json.load(
+                archive.extractfile("private/evidence/attempt-ledger.json")
+            )
+            self.assertFalse(ledger["export_ready"])
+            self.assertEqual(ledger["state"], "failed")
+            failure = json.load(archive.extractfile("private/retention-failure.json"))
+            self.assertEqual(failure["phase"], "public_stage")
+        # Even a secondary reconciliation error must not skip raw encryption.
+        with (
+            mock.patch.object(
+                capture.evidence,
+                "reconcile",
+                side_effect=OSError("synthetic private failure"),
+            ),
+            self.assertRaises(capture.evidence.EvidenceError),
+        ):
+            capture.retain(
+                Namespace(work=work, recipient=self.public, run_id="fixture-stage")
+            )
+        envelope = json.loads((upload / "private-capture.nncapture").read_text())
+        with tarfile.open(
+            fileobj=io.BytesIO(crypto.unseal(envelope, self.private)), mode="r:gz"
+        ) as archive:
+            self.assertEqual(archive.extractfile("private/model.rds").read(), marker)
+        summary = json.loads((upload / "public/capture-summary.json").read_text())
+        self.assertEqual(summary["status"], "failed_unverified_capture")
+        self.assertFalse((upload / "public/run-evidence").exists())
+        for path in upload.rglob("*"):
+            if path.is_file():
+                self.assertNotIn(marker, path.read_bytes())
+                self.assertNotIn(b"PRIVATE KEY", path.read_bytes())
+
     def test_missing_recipient_fails_before_source_IO_and_never_uploads_plaintext(self):
         args = Namespace(recipient=self.root / "missing.pem", work=self.root / "work")
         with (

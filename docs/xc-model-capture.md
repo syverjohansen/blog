@@ -69,7 +69,11 @@ RDS files, complete source CSVs, secret material or arbitrary logs.
 Bootstrap markers are retained before source checkout. Always-retention encrypts
 partial ledgers/inputs/models on an ordinary failure when the recipient/runtime is
 available; otherwise only a safe failure marker is uploaded. It never falls back
-to plaintext raw upload. Runner loss, job timeout or artifact-service failure can
+to plaintext raw upload. Public-stage failure reconciles the private attempt as
+failed and preserves the encrypted raw bundle before writing the safe public
+failure summary; it still returns failure and never exposes a ready public run.
+Reconciliation/receipt errors cannot prevent encryption of existing raw bytes.
+Runner loss, job timeout or artifact-service failure can
 prevent final encryption/upload; the earlier pending marker is the only justified
 fallback. This run does not force runner loss or certify independently retained
 pre-race availability.
@@ -77,7 +81,7 @@ pre-race availability.
 Synthetic tests decrypt actual retention tar contents, reject authenticated-header/
 ciphertext tampering and invalid/missing recipients, scan upload files for plaintext
 markers, check the83/84 identity ledger and the actual R training-control loop with
-stub fits. The full32 bounded tests retain the original24 numerical/RNG/integrity
+stub fits. The full33 bounded tests retain the original24 numerical/RNG/integrity
 cases. The dedicated PR job requires all cases with no skips; it never fits a model.
 
 To decrypt a downloaded envelope locally (produces a0600 tar.gz; no automatic
