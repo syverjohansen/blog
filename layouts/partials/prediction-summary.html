@@ -1,0 +1,19 @@
+<section class="prediction-preview prediction-summary" aria-labelledby="predicted-winners">
+    <h2 id="predicted-winners">Predicted winners</h2>
+    <ul class="prediction-preview-grid">
+    {{ range .Params.predicted_winners }}
+        {{ $sportID := anchorize .sport }}
+        <li class="prediction-preview-item">
+            <div class="prediction-preview-event">{{ .sport }} &middot; {{ .event }}</div>
+            <div class="prediction-preview-result">
+                <span class="prediction-preview-athlete">{{ .winner }}</span>
+                <span class="prediction-preview-odds">{{ .win_probability }}% win</span>
+            </div>
+            {{ with .nation }}<div class="prediction-preview-nation">{{ . }}</div>{{ end }}
+            {{ if in $.Fragments.Identifiers $sportID }}
+            <a class="prediction-summary-link" href="#{{ $sportID }}">View {{ .sport }} tables<span class="sr-only"> · {{ .event }}</span></a>
+            {{ end }}
+        </li>
+    {{ end }}
+    </ul>
+</section>

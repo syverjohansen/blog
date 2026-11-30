@@ -1,0 +1,104 @@
+[
+  {
+    "priority": "P1",
+    "id": "F1",
+    "title": "Event identity is underspecified",
+    "demonstration": "November 29 picks: nine tables are titled only sport + Men/Ladies + Position Probabilities. Homepage cards use the same labels. Neither venue, discipline nor event identity is visible. Readers cannot confidently match a forecast to the official event.",
+    "proposed_fix": "Add authoritative event ID, venue, discipline and scheduled date/time to the publication contract; use the same event label on overview, tables and results. Orchestrator/data owner must supply fields. This PR preserves supplied labels.",
+    "screenshots": [
+      "screenshots/picks-desktop.png",
+      "screenshots/picks-mobile.png"
+    ]
+  },
+  {
+    "priority": "P1",
+    "id": "F2",
+    "title": "Winner overview disappears on detail pages",
+    "demonstration": "Homepage already renders all nine November 29 winners (the prior cap fix is present). Clicking the post leads directly into nine paginated tables; no winner overview remains. At 320 CSS pixels, homepage names including Lucas Pinheiro Braathen and Harald Østberg Amundsen are clipped by ellipsis.",
+    "proposed_fix": "Implemented: render every supplied winner on detail pages; link to existing sport sections; wrap full names on homepage and detail. No cap or ranking change. Links are intentionally to sport sections, not exact events, pending F1.",
+    "screenshots": [
+      "screenshots/home-320-clipped.png",
+      "screenshots/picks-mobile.png",
+      "screenshots/after-picks-desktop.png",
+      "screenshots/after-picks-mobile.png",
+      "screenshots/after-home-320.png"
+    ]
+  },
+  {
+    "priority": "P1",
+    "id": "F3",
+    "title": "Probability context and freshness are unavailable beside picks",
+    "demonstration": "Tables label numeric columns Win, Podium and Participation but show values such as 36.30 and 100 without percentage units or inline definitions. Page has a methodology link but no visible forecast generation/source-as-of time, model revision or actual/mock startlist indicator. This demonstrates missing context, not that the forecasts are stale.",
+    "proposed_fix": "After methodology review, add percentage units and short definitions next to tables. Request forecast generation time, source cutoff, startlist provenance/completeness and model revision. Do not label probability as confidence/accuracy or invent uncertainty intervals. Participation semantics remain unreviewed.",
+    "screenshots": [
+      "screenshots/picks-desktop.png",
+      "screenshots/picks-mobile.png"
+    ]
+  },
+  {
+    "priority": "P1",
+    "id": "F4",
+    "title": "Finish order is displaced by model rating movement",
+    "demonstration": "XC Ruka November 29 results title is Men Race #3 (2027), although calendar date is 2026. First prominent ranked lists are Most Improved / Biggest Drops / Top Countries, before finish order. #1 Mathis Desloges +172.8 is an Elo mover, while Johannes Høsflot Klæbo is official place 1. Top Countries says Norway: 10 places (4 skiers) without explaining aggregation.",
+    "proposed_fix": "Lead with event name, date and official finish order; label season separately (2026–27 only after season convention is confirmed). Separate model Elo changes with named units; explain country aggregation after owner confirms rule. Link predictions and result by authoritative event ID.",
+    "screenshots": [
+      "screenshots/results-desktop.png",
+      "screenshots/results-mobile.png"
+    ]
+  },
+  {
+    "priority": "P1",
+    "id": "F5",
+    "title": "Season-end adjustment is presented as an unexplained history row",
+    "demonstration": "Klæbo history shows May 1 Summer / Break / distance 0 with blank Place and Race between genuine races. Overall Elo changes from 1953 on March 22 to 1855 in Summer with no nearby explanation. No season/event filters or column chooser exist on this route.",
+    "proposed_fix": "Label the row as a season-end rating adjustment; visually distinguish it from competition rows and provide reviewed policy text. Add season/event filtering and a separate toggle for adjustments without removing or recalculating them. Coordinate wording with model owner; do not infer the shrinkage formula from these values.",
+    "screenshots": [
+      "screenshots/athlete-desktop.png",
+      "screenshots/athlete-history-mobile.png"
+    ]
+  },
+  {
+    "priority": "P2",
+    "id": "F6",
+    "title": "Mobile table exploration and accessible context need work",
+    "demonstration": "At 390px, first prediction table scroll region is 358px wide for a 660px table; sticky athlete column leaves Nation/Participation visible while Win is off-screen. Athlete history is about 1424px wide and initially shows Date/City/Country, hiding Place/Elo. Prediction scroll container has no tabindex; nine independent controls have identical Search labels.",
+    "proposed_fix": "Prioritize athlete, outcome/probability and key rating fields; provide column presets and a visible scroll hint, named keyboard-focusable regions, unique search labels/captions and accessible sort state. Keep access to every column. Validate with keyboard and screen reader before claiming compliance.",
+    "screenshots": [
+      "screenshots/picks-mobile.png",
+      "screenshots/athlete-history-mobile.png",
+      "screenshots/recap-standings-mobile.png"
+    ]
+  },
+  {
+    "priority": "P2",
+    "id": "F7",
+    "title": "Weekly recap mixes measures under ambiguous labels",
+    "demonstration": "November 30 recap has 24 tables. Standings Predictions uses Current Standings 92 and Simulated Standings 1740.30 for Marco Odermatt, which are not ordinal standings. Low Range 1400 / High Range 2131 lack a defined statistic or coverage; Magic # has no local definition. Elo change, actual current points and forecasts have similar table treatment.",
+    "proposed_fix": "Confirm units and interval construction with model owner, then label points/rank and horizon explicitly. Separate current observations, Elo movement and season projections; explain Magic # and reviewed range meanings locally. No confidence-level claim is justified from the current label alone.",
+    "screenshots": [
+      "screenshots/recap-standings-desktop.png",
+      "screenshots/recap-standings-mobile.png"
+    ]
+  },
+  {
+    "priority": "P2",
+    "id": "F8",
+    "title": "Invalid result links expose technical state",
+    "demonstration": "Opening /cross-country/races/race/ without query parameters renders Men Race #null (null), then Error loading race results: Failed to fetch race summary: 404 and a season-overview link. Initial Loading text exists; eventual failure is not an endless spinner in this sample.",
+    "proposed_fix": "Validate year/race/gender before fetch, show a human-readable selection/recovery state and link to races. Distinguish invalid link, missing final result, empty result, retryable fetch error and stale accepted data using authoritative state fields; expose status accessibly.",
+    "screenshots": [
+      "screenshots/results-missing-params.png"
+    ]
+  },
+  {
+    "priority": "P2",
+    "id": "F9",
+    "title": "Identity display conventions vary across outputs",
+    "demonstration": "XC results row 79 displays MIHAL Yehor among names such as Remi Drolet. November 29 picks label Braathen Brazil, while the November 30 recap Elo row labels him Norway. This is display/source inconsistency; it does not establish an identity merge or duplicate athlete.",
+    "proposed_fix": "Use accepted identity IDs and a shared reviewed display-name/nation policy. Route identity/nation findings to data owner rather than title-casing or overwriting historical nations in UI. No identity data changed here.",
+    "screenshots": [
+      "screenshots/results-name-casing.png",
+      "screenshots/recap-standings-desktop.png"
+    ]
+  }
+]
