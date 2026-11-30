@@ -22,6 +22,7 @@ from typing import Any
 
 from pipelines.site_all_time import build_all_time_elo
 from pipelines.site_athletes import (
+    display_offseason_ratings,
     build_athlete_index,
     build_grouped_athlete_histories,
     build_skier_info,
@@ -126,6 +127,7 @@ def build_athlete_history_updates(
     overlay replaces the preceding offseason row (where the seasonal discount
     is applied) and adds every row from the requested season.
     """
+    rows = display_offseason_ratings(rows)
     prior_offseason = [
         row for row in rows
         if row["Event"] == "Offseason" and int(row["Season"]) < season

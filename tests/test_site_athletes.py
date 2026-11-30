@@ -117,24 +117,42 @@ class SiteAthletesTest(unittest.TestCase):
         rows = [
             {
                 **row(
-                    athlete_id="20", skier="Racer", nation="Norway",
-                    date="2026-01-02", season="2026", race="1",
+                    athlete_id="20",
+                    skier="Racer",
+                    nation="Norway",
+                    date="2026-01-02",
+                    season="2026",
+                    race="1",
                 ),
-                "Place": "2", "Elo": "1400", "Age": "24.5",
+                "Place": "2",
+                "Elo": "1400",
+                "Age": "24.5",
             },
             {
                 **row(
-                    athlete_id="20", skier="Racer", nation="Norway",
-                    date="2026-01-01", season="2026", race="0",
+                    athlete_id="20",
+                    skier="Racer",
+                    nation="Norway",
+                    date="2026-01-01",
+                    season="2026",
+                    race="0",
                 ),
-                "Place": "1", "Elo": "1350", "Age": "24.5",
+                "Place": "1",
+                "Elo": "1350",
+                "Age": "24.5",
             },
             {
                 **row(
-                    athlete_id="501", skier="Leader", nation="Sweden",
-                    date="2026-01-02", season="2026", race="1",
+                    athlete_id="501",
+                    skier="Leader",
+                    nation="Sweden",
+                    date="2026-01-02",
+                    season="2026",
+                    race="1",
                 ),
-                "Place": "1", "Elo": "1600", "Age": "25",
+                "Place": "1",
+                "Elo": "1600",
+                "Age": "25",
             },
         ]
 
@@ -153,14 +171,25 @@ class SiteAthletesTest(unittest.TestCase):
         self.assertEqual(groups["500_to_999_500"]["501"]["Elo_Pct"], [100.0])
 
     def test_individual_neutral_athletes_keep_their_designation_and_have_a_flag(self):
-        rows = [row(athlete_id="3483279", skier="Neutral Athlete", nation="AIN", date="2026-11-29", season="2027", race="3")]
+        rows = [
+            row(
+                athlete_id="3483279",
+                skier="Neutral Athlete",
+                nation="AIN",
+                date="2026-11-29",
+                season="2027",
+                race="3",
+            )
+        ]
         info = build_skier_info(rows, "L")[0]
         lookup = build_skier_lookup(rows)[0]
         self.assertEqual(info["nation"], "ain")
         self.assertEqual(info["image"], "/img/flags/ain.svg")
         self.assertEqual(lookup["nation"], "Individual Neutral Athletes")
         self.assertEqual(lookup["nation_code"], "ain")
-        self.assertTrue((Path(__file__).resolve().parents[1] / "static/img/flags/ain.svg").is_file())
+        self.assertTrue(
+            (Path(__file__).resolve().parents[1] / "static/img/flags/ain.svg").is_file()
+        )
 
     def test_rejects_unknown_nations_instead_of_publishing_broken_flags(self) -> None:
         rows = [
@@ -229,3 +258,28 @@ class SiteAthletesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OffseasonDisplayTests(unittest.TestCase):
+    def test_all_disciplines_regress_once_and_preserve_input_and_races(self):
+        from pipelines.site_athletes import display_offseason_ratings
+
+        rows = [
+            dict(
+                Event="Offseason",
+                Elo="1773.959740030765",
+                Pelo="1773.959740030765",
+                Normal_Elo="1500",
+                Normal_Pelo="1500",
+                Sprint_Elo="1470",
+                Sprint_Pelo="1500",
+            ),
+            dict(Event="World Cup", Elo="1800", Pelo="1770"),
+        ]
+        actual = display_offseason_ratings(rows)
+        self.assertAlmostEqual(float(actual[0]["Elo"]), 1702.8657790261502)
+        self.assertEqual(float(actual[0]["Normal_Elo"]), 1470)
+        self.assertEqual(float(actual[0]["Sprint_Elo"]), 1470)
+        self.assertEqual(actual[1], rows[1])
+        self.assertEqual(rows[0]["Normal_Elo"], "1500")
+        self.assertEqual(display_offseason_ratings(actual), actual)

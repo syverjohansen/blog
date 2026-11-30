@@ -15,6 +15,7 @@ from typing import Any
 
 from pipelines.site_all_time import build_all_time_elo
 from pipelines.site_athletes import (
+    display_offseason_ratings,
     build_athlete_index,
     build_grouped_athlete_histories,
     build_skier_info,
@@ -129,24 +130,6 @@ def _typed_value(column: str, value: str) -> Any:
     if column in FLOAT_COLUMNS:
         return float(value)
     return value
-
-
-def display_offseason_ratings(rows: list[dict[str, str]]) -> list[dict[str, str]]:
-    """Show the rollover on Summer rows; replay continues to use source Pelo.
-
-    Source generations contain both delayed (Elo == Pelo) and already discounted
-    offseason rows. Derive from Pelo so the latter are never discounted twice.
-    """
-    output = []
-    for source in rows:
-        row = dict(source)
-        if row["Event"] == "Offseason":
-            for previous, current in CURRENT_RATINGS.items():
-                value = _number(row[previous])
-                if value is not None:
-                    row[current] = str(0.85 * value + 0.15 * 1300)
-        output.append(row)
-    return output
 
 
 def build_athlete_history_updates(
