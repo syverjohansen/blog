@@ -1,0 +1,313 @@
+{
+  "sheet_name": "Sheet1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Rank",
+    "Points",
+    "Magic #"
+  ],
+  "rows": [
+    [
+      "Stephan Embacher",
+      2638,
+      1,
+      345,
+      2401
+    ],
+    [
+      "Kristoffer Eriksen Sundal",
+      2575,
+      2,
+      213,
+      2269
+    ],
+    [
+      "Raffael Zimmermann",
+      2612,
+      3,
+      172,
+      2228
+    ],
+    [
+      "Isak Andreas Langmo",
+      2677,
+      4,
+      170,
+      2226
+    ],
+    [
+      "Jan Hörl",
+      2416,
+      5,
+      160,
+      2216
+    ],
+    [
+      "Halvor Egner Granerud",
+      1828,
+      6,
+      159,
+      2215
+    ],
+    [
+      "Marius Lindvik",
+      1920,
+      7,
+      149,
+      2205
+    ],
+    [
+      "Sandro Hauswirth",
+      2116,
+      8,
+      144,
+      2200
+    ],
+    [
+      "Maximilian Ortner",
+      2556,
+      9,
+      141,
+      2197
+    ],
+    [
+      "Daniel Tschofenig",
+      2542,
+      10,
+      127,
+      2183
+    ],
+    [
+      "Clemens Aigner",
+      1827,
+      11,
+      104,
+      2160
+    ],
+    [
+      "Ryoyu Kobayashi",
+      1637,
+      12,
+      82,
+      2138
+    ],
+    [
+      "Gregor Deschwanden",
+      273,
+      13,
+      79,
+      2135
+    ],
+    [
+      "Ren Nikaido",
+      2283,
+      14,
+      78,
+      2134
+    ],
+    [
+      "Naoki Nakamura",
+      1845,
+      15,
+      77,
+      2133
+    ],
+    [
+      "Anze Lanisek",
+      1166,
+      16,
+      76,
+      2132
+    ],
+    [
+      "Domen Prevc",
+      1868,
+      17,
+      74,
+      2130
+    ],
+    [
+      "Pius Paschke",
+      1556,
+      18,
+      67,
+      2123
+    ],
+    [
+      "Valentin Foubert",
+      2423,
+      19,
+      47,
+      2103
+    ],
+    [
+      "Remo Imhof",
+      2569,
+      20,
+      46,
+      2102
+    ],
+    [
+      "Artti Aigro",
+      1871,
+      21,
+      41,
+      2097
+    ],
+    [
+      "Antti Aalto",
+      924,
+      22,
+      34,
+      2090
+    ],
+    [
+      "Henry Loher",
+      2746,
+      23,
+      31,
+      2087
+    ],
+    [
+      "Timi Zajc",
+      2106,
+      24,
+      29,
+      2085
+    ],
+    [
+      "Philipp Raimund",
+      2401,
+      25,
+      27,
+      2083
+    ],
+    [
+      "Danil Vassilyev",
+      2476,
+      26,
+      24,
+      2080
+    ],
+    [
+      "Stefan Kraft",
+      432,
+      27,
+      22,
+      2078
+    ],
+    [
+      "Kacper Tomasiak",
+      2673,
+      28,
+      20,
+      2076
+    ],
+    [
+      "Pawel Wasek",
+      2189,
+      29,
+      18,
+      2074
+    ],
+    [
+      "Vladimir Zografski",
+      61,
+      29,
+      18,
+      2074
+    ],
+    [
+      "Andreas Wellinger",
+      553,
+      31,
+      17,
+      2073
+    ],
+    [
+      "Tate Frantz",
+      2628,
+      31,
+      17,
+      2073
+    ],
+    [
+      "Jason Colby",
+      2679,
+      33,
+      15,
+      2071
+    ],
+    [
+      "Johann Forfang",
+      902,
+      34,
+      12,
+      2068
+    ],
+    [
+      "Rok Oblak",
+      2576,
+      35,
+      10,
+      2066
+    ],
+    [
+      "Yukiya Sato",
+      881,
+      36,
+      8,
+      2064
+    ],
+    [
+      "Adrian Thon Gundersrud",
+      2535,
+      37,
+      7,
+      2063
+    ],
+    [
+      "Kaimar Vagul",
+      2626,
+      38,
+      6,
+      2062
+    ],
+    [
+      "Killian Peier",
+      882,
+      39,
+      4,
+      2060
+    ],
+    [
+      "Niko Kytösaho",
+      1830,
+      40,
+      3,
+      2059
+    ],
+    [
+      "Kevin Bickner",
+      1644,
+      40,
+      3,
+      2059
+    ],
+    [
+      "Maciej Kot",
+      103,
+      42,
+      2,
+      2058
+    ],
+    [
+      "Yuto Nakamura",
+      2491,
+      43,
+      1,
+      2057
+    ]
+  ]
+}

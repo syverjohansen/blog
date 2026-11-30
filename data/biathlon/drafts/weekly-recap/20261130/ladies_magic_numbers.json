@@ -1,0 +1,390 @@
+{
+  "sheet_name": "Sheet1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Rank",
+    "Points",
+    "Magic #"
+  ],
+  "rows": [
+    [
+      "Elvira Öberg",
+      2266,
+      1,
+      180,
+      1711
+    ],
+    [
+      "Oceane Michelon",
+      2736,
+      2,
+      110,
+      1641
+    ],
+    [
+      "Marthe Kråkstad Johansen",
+      1802,
+      3,
+      100,
+      1631
+    ],
+    [
+      "Kamila Zuk",
+      1554,
+      4,
+      91,
+      1622
+    ],
+    [
+      "Karoline Offigstad Knotten",
+      1275,
+      5,
+      86,
+      1617
+    ],
+    [
+      "Julia Simon",
+      1300,
+      6,
+      77,
+      1608
+    ],
+    [
+      "Sonja Leinamo",
+      2793,
+      7,
+      76,
+      1607
+    ],
+    [
+      "Justine Braisaz-Bouchet",
+      1217,
+      8,
+      75,
+      1606
+    ],
+    [
+      "Ella Halvarsson",
+      2456,
+      9,
+      69,
+      1600
+    ],
+    [
+      "Lisa Vittozzi",
+      1292,
+      10,
+      64,
+      1595
+    ],
+    [
+      "Lou Jeanmonnot",
+      1769,
+      11,
+      60,
+      1591
+    ],
+    [
+      "Juni Arnekleiv",
+      2384,
+      12,
+      58,
+      1589
+    ],
+    [
+      "Julia Tannheimer",
+      2896,
+      13,
+      57,
+      1588
+    ],
+    [
+      "Anna Magnusson",
+      1305,
+      14,
+      42,
+      1573
+    ],
+    [
+      "Fabiana Carpella",
+      5552,
+      15,
+      41,
+      1572
+    ],
+    [
+      "Joanna Jakiela",
+      1612,
+      15,
+      41,
+      1572
+    ],
+    [
+      "Anna-Karin Heijdenberg",
+      2635,
+      17,
+      38,
+      1569
+    ],
+    [
+      "Gilonne Guigonnat",
+      1805,
+      18,
+      37,
+      1568
+    ],
+    [
+      "Suvi Minkkinen",
+      1233,
+      19,
+      36,
+      1567
+    ],
+    [
+      "Ingrid Landmark Tandrevold",
+      1553,
+      20,
+      34,
+      1565
+    ],
+    [
+      "Tereza Vobornikova",
+      2442,
+      20,
+      34,
+      1565
+    ],
+    [
+      "Camille Bened",
+      2166,
+      22,
+      33,
+      1564
+    ],
+    [
+      "Lucie Charvatova",
+      1083,
+      23,
+      31,
+      1562
+    ],
+    [
+      "Tuuli Tomingas",
+      1245,
+      23,
+      31,
+      1562
+    ],
+    [
+      "Vanessa Voigt",
+      2165,
+      25,
+      30,
+      1561
+    ],
+    [
+      "Janina Hettich-Walz",
+      1579,
+      26,
+      28,
+      1559
+    ],
+    [
+      "Aita Gasparin",
+      1003,
+      27,
+      27,
+      1558
+    ],
+    [
+      "Lora Hristova",
+      2569,
+      27,
+      27,
+      1558
+    ],
+    [
+      "Deedra Irwin",
+      2437,
+      29,
+      25,
+      1556
+    ],
+    [
+      "Anna Andexer",
+      2690,
+      30,
+      23,
+      1554
+    ],
+    [
+      "Monika Hojnisz-Staręga",
+      74,
+      30,
+      23,
+      1554
+    ],
+    [
+      "Oleksandra Merkushyna",
+      2819,
+      30,
+      23,
+      1554
+    ],
+    [
+      "Anna Gandler",
+      2264,
+      33,
+      22,
+      1553
+    ],
+    [
+      "Anna Juppe",
+      2776,
+      33,
+      22,
+      1553
+    ],
+    [
+      "Maren Kirkeeide",
+      2898,
+      35,
+      21,
+      1552
+    ],
+    [
+      "Marlene Fichtner",
+      2697,
+      36,
+      20,
+      1551
+    ],
+    [
+      "Amy Baserga",
+      2261,
+      37,
+      19,
+      1550
+    ],
+    [
+      "Julia Kink",
+      2917,
+      37,
+      19,
+      1550
+    ],
+    [
+      "Dunja Zdouc",
+      1080,
+      39,
+      18,
+      1549
+    ],
+    [
+      "Paula Botet",
+      2417,
+      40,
+      17,
+      1548
+    ],
+    [
+      "Siri Skar",
+      5551,
+      40,
+      17,
+      1548
+    ],
+    [
+      "Martina Trabucchi",
+      2593,
+      42,
+      14,
+      1545
+    ],
+    [
+      "Johanna Skottheim",
+      1340,
+      43,
+      11,
+      1542
+    ],
+    [
+      "Valentina Dimitrova",
+      2573,
+      44,
+      10,
+      1541
+    ],
+    [
+      "Lea Meier",
+      2505,
+      45,
+      9,
+      1540
+    ],
+    [
+      "Lena Repinc",
+      2555,
+      45,
+      9,
+      1540
+    ],
+    [
+      "Natalia Sidorowicz",
+      2951,
+      45,
+      9,
+      1540
+    ],
+    [
+      "Johanna Nordqvist",
+      2566,
+      48,
+      8,
+      1539
+    ],
+    [
+      "Tamara Steiner",
+      1587,
+      49,
+      6,
+      1537
+    ],
+    [
+      "Milena Todorova",
+      1598,
+      50,
+      5,
+      1536
+    ],
+    [
+      "Anna Weidel",
+      1337,
+      51,
+      4,
+      1535
+    ],
+    [
+      "Lotte Lie",
+      1237,
+      51,
+      4,
+      1535
+    ],
+    [
+      "Anne De Besche",
+      2544,
+      53,
+      3,
+      1534
+    ],
+    [
+      "Manca Caserman",
+      3028,
+      53,
+      3,
+      1534
+    ]
+  ]
+}

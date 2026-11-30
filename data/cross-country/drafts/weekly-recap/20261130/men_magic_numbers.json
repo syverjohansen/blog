@@ -1,0 +1,684 @@
+{
+  "sheet_name": "Sheet1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Rank",
+    "Points",
+    "Magic #"
+  ],
+  "rows": [
+    [
+      "Johannes Høsflot Klæbo",
+      5164,
+      1,
+      317,
+      2201
+    ],
+    [
+      "Lars Heggen",
+      19104,
+      2,
+      254,
+      2138
+    ],
+    [
+      "Martin Løwstrøm Nyenget",
+      2295,
+      3,
+      190,
+      2074
+    ],
+    [
+      "Emil Iversen",
+      1467,
+      4,
+      176,
+      2060
+    ],
+    [
+      "Mattis Stenshagen",
+      5165,
+      5,
+      168,
+      2052
+    ],
+    [
+      "Harald Østberg Amundsen",
+      5449,
+      6,
+      158,
+      2042
+    ],
+    [
+      "Gus Schumacher",
+      9172,
+      7,
+      154,
+      2038
+    ],
+    [
+      "Davide Graz",
+      12165,
+      8,
+      152,
+      2036
+    ],
+    [
+      "Elia Barp",
+      14042,
+      9,
+      146,
+      2030
+    ],
+    [
+      "Even Solem Michelsen",
+      8605,
+      10,
+      138,
+      2022
+    ],
+    [
+      "Saveliy Korostelev",
+      13188,
+      11,
+      124,
+      2008
+    ],
+    [
+      "William Poromaa",
+      12573,
+      12,
+      107,
+      1991
+    ],
+    [
+      "Oskar Opstad Vike",
+      19279,
+      13,
+      105,
+      1989
+    ],
+    [
+      "Jules Chappaz",
+      12181,
+      14,
+      100,
+      1984
+    ],
+    [
+      "Andreas Fjorden Ree",
+      8678,
+      15,
+      95,
+      1979
+    ],
+    [
+      "Simone Mocellini",
+      12168,
+      16,
+      93,
+      1977
+    ],
+    [
+      "Martino Carollo",
+      19980,
+      17,
+      92,
+      1976
+    ],
+    [
+      "Leo Johansson",
+      8047,
+      18,
+      89,
+      1973
+    ],
+    [
+      "Lars Agnar Hjelmeset",
+      12339,
+      19,
+      88,
+      1972
+    ],
+    [
+      "Ristomatti Hakola",
+      2553,
+      19,
+      88,
+      1972
+    ],
+    [
+      "Niko Anttola",
+      17474,
+      21,
+      87,
+      1971
+    ],
+    [
+      "Valerio Grond",
+      12164,
+      22,
+      84,
+      1968
+    ],
+    [
+      "Erik Valnes",
+      5923,
+      23,
+      82,
+      1966
+    ],
+    [
+      "Truls Gisselman",
+      12782,
+      23,
+      82,
+      1966
+    ],
+    [
+      "Theo Schely",
+      12166,
+      25,
+      80,
+      1964
+    ],
+    [
+      "Mathis Desloges",
+      12767,
+      26,
+      79,
+      1963
+    ],
+    [
+      "George Ersson",
+      12790,
+      26,
+      79,
+      1963
+    ],
+    [
+      "Mika Vermeulen",
+      12673,
+      28,
+      78,
+      1962
+    ],
+    [
+      "Antoine Cyr",
+      9225,
+      29,
+      75,
+      1959
+    ],
+    [
+      "Zak Ketterson",
+      5988,
+      29,
+      75,
+      1959
+    ],
+    [
+      "Emil Danielsson",
+      12801,
+      31,
+      72,
+      1956
+    ],
+    [
+      "Friedrich Moch",
+      9323,
+      32,
+      69,
+      1953
+    ],
+    [
+      "Andrew Musgrave",
+      277,
+      32,
+      69,
+      1953
+    ],
+    [
+      "Jules Lapierre",
+      3646,
+      34,
+      66,
+      1950
+    ],
+    [
+      "Kamil Bury",
+      5182,
+      35,
+      63,
+      1947
+    ],
+    [
+      "Simone Dapra",
+      6019,
+      36,
+      61,
+      1945
+    ],
+    [
+      "Kristian Kollerud",
+      19111,
+      37,
+      60,
+      1944
+    ],
+    [
+      "Max Hollmann",
+      18737,
+      37,
+      60,
+      1944
+    ],
+    [
+      "Gustaf Berglund",
+      12178,
+      39,
+      59,
+      1943
+    ],
+    [
+      "Joe Davies",
+      14110,
+      40,
+      58,
+      1942
+    ],
+    [
+      "Jan Stölben",
+      14033,
+      41,
+      55,
+      1939
+    ],
+    [
+      "Thomas Hjalmar Westgård",
+      5553,
+      42,
+      54,
+      1938
+    ],
+    [
+      "Anton Grahn",
+      18667,
+      42,
+      54,
+      1938
+    ],
+    [
+      "Xavier McKeever",
+      12676,
+      42,
+      54,
+      1938
+    ],
+    [
+      "Janosch Brugger",
+      3657,
+      45,
+      52,
+      1936
+    ],
+    [
+      "Florian Notz",
+      1488,
+      45,
+      52,
+      1936
+    ],
+    [
+      "Matteo Correia",
+      14046,
+      47,
+      51,
+      1935
+    ],
+    [
+      "Roman Alder",
+      19983,
+      48,
+      48,
+      1932
+    ],
+    [
+      "Thomas Stephen",
+      12678,
+      48,
+      48,
+      1932
+    ],
+    [
+      "Hugo Lapalus",
+      6018,
+      48,
+      48,
+      1932
+    ],
+    [
+      "Lucas Chanavat",
+      3582,
+      51,
+      46,
+      1930
+    ],
+    [
+      "Joni Mäki",
+      3586,
+      52,
+      42,
+      1926
+    ],
+    [
+      "Alvar Johannes Alev",
+      1996,
+      52,
+      42,
+      1926
+    ],
+    [
+      "Ike Melnits",
+      15495,
+      54,
+      40,
+      1924
+    ],
+    [
+      "Alexander Ståhlberg",
+      12449,
+      55,
+      38,
+      1922
+    ],
+    [
+      "Emil Liekari",
+      12440,
+      56,
+      37,
+      1921
+    ],
+    [
+      "Petteri Koivisto",
+      8104,
+      57,
+      35,
+      1919
+    ],
+    [
+      "Janik Riebli",
+      7725,
+      58,
+      34,
+      1918
+    ],
+    [
+      "Juuso Haarala",
+      5645,
+      58,
+      34,
+      1918
+    ],
+    [
+      "Oskar Algotsson",
+      19653,
+      60,
+      32,
+      1916
+    ],
+    [
+      "Lauri Vuorinen",
+      2874,
+      60,
+      32,
+      1916
+    ],
+    [
+      "Veeti Pyykkö",
+      13223,
+      62,
+      30,
+      1914
+    ],
+    [
+      "Niilo Moilanen",
+      12446,
+      63,
+      29,
+      1913
+    ],
+    [
+      "Edvin Anger",
+      14039,
+      64,
+      28,
+      1912
+    ],
+    [
+      "Johan Ekberg",
+      13290,
+      64,
+      28,
+      1912
+    ],
+    [
+      "Ville Ahonen",
+      2754,
+      66,
+      27,
+      1911
+    ],
+    [
+      "Dominik Bury",
+      3623,
+      67,
+      26,
+      1910
+    ],
+    [
+      "Zanden McMullen",
+      12698,
+      67,
+      26,
+      1910
+    ],
+    [
+      "Jaume Pueyo",
+      12682,
+      69,
+      24,
+      1908
+    ],
+    [
+      "Mike Ophoff",
+      12702,
+      70,
+      20,
+      1904
+    ],
+    [
+      "Isai Näff",
+      18916,
+      71,
+      19,
+      1903
+    ],
+    [
+      "Olli Ahonen",
+      5652,
+      71,
+      19,
+      1903
+    ],
+    [
+      "Jakob Elias Moch",
+      19936,
+      73,
+      18,
+      1902
+    ],
+    [
+      "Matyas Bauer",
+      18927,
+      74,
+      17,
+      1901
+    ],
+    [
+      "James Clinton Schoonmaker",
+      9201,
+      74,
+      17,
+      1901
+    ],
+    [
+      "Remi Bourdin",
+      17445,
+      76,
+      14,
+      1898
+    ],
+    [
+      "Kalle Parantainen",
+      9714,
+      77,
+      13,
+      1897
+    ],
+    [
+      "Noe Näff",
+      19984,
+      78,
+      12,
+      1896
+    ],
+    [
+      "Sergey Volkov",
+      10554,
+      79,
+      11,
+      1895
+    ],
+    [
+      "Ryo Hirose",
+      12172,
+      80,
+      10,
+      1894
+    ],
+    [
+      "Christopher Kalev",
+      6469,
+      81,
+      9,
+      1893
+    ],
+    [
+      "Calle Halfvarsson",
+      73,
+      81,
+      9,
+      1893
+    ],
+    [
+      "Svyatoslav Matassov",
+      11840,
+      81,
+      9,
+      1893
+    ],
+    [
+      "Naoto Baba",
+      5186,
+      84,
+      8,
+      1892
+    ],
+    [
+      "Iivo Niskanen",
+      1470,
+      84,
+      8,
+      1892
+    ],
+    [
+      "Bernat Selles Gasch",
+      17556,
+      84,
+      8,
+      1892
+    ],
+    [
+      "Remi Lindholm",
+      5702,
+      87,
+      7,
+      1891
+    ],
+    [
+      "Beda Klee",
+      3651,
+      88,
+      6,
+      1890
+    ],
+    [
+      "Lukas Mrkonjic",
+      9689,
+      88,
+      6,
+      1890
+    ],
+    [
+      "Victor Lovera",
+      17106,
+      90,
+      5,
+      1889
+    ],
+    [
+      "MORI Rio",
+      3300906,
+      91,
+      4,
+      1888
+    ],
+    [
+      "Niko Husu",
+      5681,
+      92,
+      3,
+      1887
+    ],
+    [
+      "Karl Sebastian Dremljuga",
+      12667,
+      93,
+      2,
+      1886
+    ],
+    [
+      "Michal Novak",
+      3655,
+      94,
+      1,
+      1885
+    ],
+    [
+      "Tobias Ganner",
+      19084,
+      94,
+      1,
+      1885
+    ],
+    [
+      "Nicola Wigger",
+      12697,
+      94,
+      1,
+      1885
+    ]
+  ]
+}

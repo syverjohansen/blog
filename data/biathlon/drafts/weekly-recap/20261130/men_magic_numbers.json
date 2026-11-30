@@ -1,0 +1,425 @@
+{
+  "sheet_name": "Sheet1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Rank",
+    "Points",
+    "Magic #"
+  ],
+  "rows": [
+    [
+      "Campbell Wright",
+      4498,
+      1,
+      165,
+      1711
+    ],
+    [
+      "Justus Strelow",
+      1389,
+      2,
+      125,
+      1671
+    ],
+    [
+      "Eric Perrot",
+      4591,
+      3,
+      120,
+      1666
+    ],
+    [
+      "Vetle Sjåstad Christiansen",
+      509,
+      4,
+      95,
+      1641
+    ],
+    [
+      "Philipp Nawrath",
+      1091,
+      5,
+      82,
+      1628
+    ],
+    [
+      "Martin Uldal",
+      4612,
+      6,
+      78,
+      1624
+    ],
+    [
+      "Philipp Horn",
+      1707,
+      7,
+      74,
+      1620
+    ],
+    [
+      "Johan-Olav Smørdal Botn",
+      4479,
+      8,
+      70,
+      1616
+    ],
+    [
+      "Sebastian Samuelsson",
+      1345,
+      8,
+      70,
+      1616
+    ],
+    [
+      "Niklas Hartweg",
+      3521,
+      10,
+      66,
+      1612
+    ],
+    [
+      "Sturla Holm Lægreid",
+      2753,
+      11,
+      64,
+      1610
+    ],
+    [
+      "Emilien Claude",
+      1773,
+      12,
+      61,
+      1607
+    ],
+    [
+      "Oscar Lombardot",
+      4524,
+      13,
+      56,
+      1602
+    ],
+    [
+      "Gaetan Paturel",
+      4976,
+      14,
+      50,
+      1596
+    ],
+    [
+      "Vitalii Mandzyn",
+      4760,
+      15,
+      49,
+      1595
+    ],
+    [
+      "Tommaso Giacomel",
+      4387,
+      16,
+      46,
+      1592
+    ],
+    [
+      "Lukas Hofer",
+      9,
+      17,
+      34,
+      1580
+    ],
+    [
+      "Vitezslav Hornig",
+      1786,
+      17,
+      34,
+      1580
+    ],
+    [
+      "Thierry Langer",
+      917,
+      19,
+      31,
+      1577
+    ],
+    [
+      "Jakov Fak",
+      19,
+      20,
+      30,
+      1576
+    ],
+    [
+      "Fabian Kaskel",
+      5547,
+      21,
+      29,
+      1575
+    ],
+    [
+      "Endre Strømsheim",
+      1764,
+      22,
+      28,
+      1574
+    ],
+    [
+      "Mark-Markos Kehva",
+      4856,
+      22,
+      28,
+      1574
+    ],
+    [
+      "Tuomas Harjula",
+      1768,
+      24,
+      26,
+      1572
+    ],
+    [
+      "Joscha Burkhalter",
+      1401,
+      25,
+      24,
+      1570
+    ],
+    [
+      "Blagoy Todev",
+      4563,
+      26,
+      23,
+      1569
+    ],
+    [
+      "Quentin Fillon Maillet",
+      992,
+      26,
+      23,
+      1569
+    ],
+    [
+      "Andrejs Rastorgujevs",
+      65,
+      28,
+      22,
+      1568
+    ],
+    [
+      "Dominic Unterweger",
+      1884,
+      28,
+      22,
+      1568
+    ],
+    [
+      "Christoph Pircher",
+      4961,
+      30,
+      21,
+      1567
+    ],
+    [
+      "Kristo Siimer",
+      1578,
+      30,
+      21,
+      1567
+    ],
+    [
+      "Dmytro Pidruchnyi",
+      471,
+      32,
+      20,
+      1566
+    ],
+    [
+      "Michal Krcmar",
+      477,
+      33,
+      19,
+      1565
+    ],
+    [
+      "Renars Birkentals",
+      4452,
+      33,
+      19,
+      1565
+    ],
+    [
+      "Grzegorz Galica",
+      5077,
+      35,
+      18,
+      1564
+    ],
+    [
+      "Jan Gunka",
+      4559,
+      35,
+      18,
+      1564
+    ],
+    [
+      "Elia Zeni",
+      4787,
+      37,
+      17,
+      1563
+    ],
+    [
+      "Florent Claude",
+      494,
+      37,
+      17,
+      1563
+    ],
+    [
+      "Vincent Bonacci",
+      4565,
+      39,
+      16,
+      1562
+    ],
+    [
+      "Fabien Claude",
+      1089,
+      40,
+      15,
+      1561
+    ],
+    [
+      "Victor Brandt",
+      3526,
+      40,
+      15,
+      1561
+    ],
+    [
+      "Melker Nordgren",
+      5358,
+      42,
+      14,
+      1560
+    ],
+    [
+      "Tomas Mikyska",
+      3483,
+      42,
+      14,
+      1560
+    ],
+    [
+      "Elias Seidl",
+      4985,
+      44,
+      13,
+      1559
+    ],
+    [
+      "Vytautas Strolia",
+      1164,
+      44,
+      13,
+      1559
+    ],
+    [
+      "Otto Invenius",
+      3486,
+      46,
+      12,
+      1558
+    ],
+    [
+      "Jesper Nelin",
+      1266,
+      47,
+      10,
+      1556
+    ],
+    [
+      "Nicola Romanin",
+      1294,
+      47,
+      10,
+      1556
+    ],
+    [
+      "Jasper Fleming",
+      5173,
+      49,
+      8,
+      1554
+    ],
+    [
+      "Sondre Slettemark",
+      4691,
+      49,
+      8,
+      1554
+    ],
+    [
+      "Jeremy Finello",
+      1200,
+      51,
+      7,
+      1553
+    ],
+    [
+      "Mikulas Karlik",
+      3124,
+      52,
+      6,
+      1552
+    ],
+    [
+      "Philip Lindkvist-Fløtten",
+      5546,
+      53,
+      5,
+      1551
+    ],
+    [
+      "Arttu Heikkinen",
+      4789,
+      54,
+      4,
+      1550
+    ],
+    [
+      "Timofei Lapshin",
+      545,
+      54,
+      4,
+      1550
+    ],
+    [
+      "Lukas Haslinger",
+      4745,
+      56,
+      3,
+      1549
+    ],
+    [
+      "Jakub Borgula",
+      4974,
+      57,
+      2,
+      1548
+    ],
+    [
+      "Rene Zahkna",
+      1099,
+      58,
+      1,
+      1547
+    ],
+    [
+      "Sebastian Stalder",
+      1873,
+      58,
+      1,
+      1547
+    ]
+  ]
+}

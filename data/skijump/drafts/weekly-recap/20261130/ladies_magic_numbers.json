@@ -1,0 +1,292 @@
+{
+  "sheet_name": "Sheet1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Rank",
+    "Points",
+    "Magic #"
+  ],
+  "rows": [
+    [
+      "Anna Odine Strøm",
+      44,
+      1,
+      242,
+      2801
+    ],
+    [
+      "Nika Prevc",
+      426,
+      2,
+      220,
+      2779
+    ],
+    [
+      "Lisa Eder",
+      337,
+      3,
+      212,
+      2771
+    ],
+    [
+      "Ingvild Synnøve Midtskogen",
+      479,
+      4,
+      201,
+      2760
+    ],
+    [
+      "Eirin Maria Kvandal",
+      354,
+      5,
+      180,
+      2739
+    ],
+    [
+      "Nika Vodan",
+      266,
+      6,
+      172,
+      2731
+    ],
+    [
+      "Agnes Reisch",
+      259,
+      7,
+      134,
+      2693
+    ],
+    [
+      "Gyda Westvold Hansen",
+      382,
+      8,
+      120,
+      2679
+    ],
+    [
+      "Heidi Dyhre Tråserud",
+      366,
+      9,
+      119,
+      2678
+    ],
+    [
+      "Nozomi Maruyama",
+      222,
+      10,
+      117,
+      2676
+    ],
+    [
+      "Anna Twardosz",
+      288,
+      11,
+      91,
+      2650
+    ],
+    [
+      "Luisa Görlich",
+      240,
+      12,
+      86,
+      2645
+    ],
+    [
+      "Selina Freitag",
+      338,
+      13,
+      79,
+      2638
+    ],
+    [
+      "Ping Zeng",
+      438,
+      13,
+      79,
+      2638
+    ],
+    [
+      "Yuki Ito",
+      5,
+      15,
+      74,
+      2633
+    ],
+    [
+      "Josephine Pagnier",
+      280,
+      15,
+      74,
+      2633
+    ],
+    [
+      "Abigail Strate",
+      289,
+      17,
+      73,
+      2632
+    ],
+    [
+      "Hannah Wiegele",
+      396,
+      18,
+      72,
+      2631
+    ],
+    [
+      "Frida Westman",
+      296,
+      19,
+      55,
+      2614
+    ],
+    [
+      "Jenny Rautionaho",
+      145,
+      19,
+      55,
+      2614
+    ],
+    [
+      "Jessica Malsiner",
+      357,
+      21,
+      49,
+      2608
+    ],
+    [
+      "Maja Kovacic",
+      511,
+      22,
+      41,
+      2600
+    ],
+    [
+      "Ringo Miyajima",
+      427,
+      23,
+      39,
+      2598
+    ],
+    [
+      "Sara Takanashi",
+      3,
+      24,
+      38,
+      2597
+    ],
+    [
+      "Yuka Seto",
+      32,
+      25,
+      32,
+      2591
+    ],
+    [
+      "Sofia Mattila",
+      441,
+      26,
+      31,
+      2590
+    ],
+    [
+      "Alexandria Loutitt",
+      417,
+      27,
+      28,
+      2587
+    ],
+    [
+      "Katra Komar",
+      284,
+      28,
+      27,
+      2586
+    ],
+    [
+      "Julia Mühlbacher",
+      400,
+      29,
+      26,
+      2585
+    ],
+    [
+      "Bing Dong",
+      320,
+      30,
+      25,
+      2584
+    ],
+    [
+      "Anna-Fay Scharfenberg",
+      450,
+      31,
+      19,
+      2578
+    ],
+    [
+      "Juliane Seyfarth",
+      63,
+      32,
+      15,
+      2574
+    ],
+    [
+      "Kjersti Græsli",
+      481,
+      33,
+      12,
+      2571
+    ],
+    [
+      "Sina Arnet",
+      448,
+      34,
+      10,
+      2569
+    ],
+    [
+      "Oosa Thure",
+      544,
+      35,
+      9,
+      2568
+    ],
+    [
+      "Kira Maria Kapustikova",
+      547,
+      36,
+      8,
+      2567
+    ],
+    [
+      "Nicole Maurer",
+      275,
+      37,
+      6,
+      2565
+    ],
+    [
+      "Alvine Holz",
+      475,
+      38,
+      5,
+      2564
+    ],
+    [
+      "Taja Bodlaj",
+      449,
+      39,
+      3,
+      2562
+    ],
+    [
+      "Ajda Kosnjek",
+      477,
+      40,
+      1,
+      2560
+    ]
+  ]
+}
