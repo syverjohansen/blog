@@ -1,8 +1,9 @@
 MODEL-ZONE-UX-02 — native statistics article and partial score explorer
 
 Implementation base at task start: b6da8767adcffc6ebae501114c01a7324f38519b.
-PR204 corrections were retained and the feature branch will be rebased onto main
-including merged204 before the review PR is opened. No source/model policy edits.
+PR204 corrections are preserved on final feature base
+006556ac8a6f6775a79173a35f037f109b372695 (main including merged204).
+No duplicate correction commit remains in the redesign diff; no source/model policy edits.
 
 Main behavior:
 - Model Zone is the final named navigation item, immediately after Games.

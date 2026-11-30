@@ -19,6 +19,6 @@ test_unsupported_fitted_weights_are_rejected (test_model_zone.ModelZoneTests.tes
 test_variant_version_must_match_route (test_model_zone.ModelZoneTests.test_variant_version_must_match_route) ... ok
 
 ----------------------------------------------------------------------
-Ran 19 tests in 0.254s
+Ran 19 tests in 0.258s
 
 OK
