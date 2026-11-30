@@ -115,10 +115,6 @@ home = ["HTML", "RSS"] #Home page should be rendered in HTML and an RSS feed sho
   #For custom menu items for site's navigation.  Edits the top row on the site
   #Curiously, not all the menu items are up top there.
 [[params.addtional_menus]]
-title = "Model Zone"
-href = "/models"
-
-[[params.addtional_menus]]
 title = "About"
 href = "/about/"
 
@@ -149,6 +145,10 @@ href = "/skijump/"
 [[params.addtional_menus]]
 title = "Games"
 href = "/games/"
+
+[[params.addtional_menus]]
+title = "Model Zone"
+href = "/models"
 
 
 

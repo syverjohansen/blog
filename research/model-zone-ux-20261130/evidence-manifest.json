@@ -1,0 +1,18 @@
+{
+  "original_task_base": "b6da8767adcffc6ebae501114c01a7324f38519b",
+  "scenario_sha256": "6a0b1900cc11483408b6e2f597c8a2cbeef771f5d7732c55f4096a34cd6b25b2",
+  "screenshot_sha256": {
+    "history-weights-desktop.png": "f7e4d4b472d2105e40af3fa9e16274278b70fabbce5de7f1fd1b5bd183637b7c",
+    "native-race-table.png": "18403711f6eb90da1d9dd58602f64dfa799d479ec684cb4d8f18377a6a6f1614",
+    "explorer-desktop.png": "c10f69bd69cf05c56a2081c0115d5433a09c923c403f8a4e9270f98fae595ef9",
+    "reference-partial-history.png": "33458f363124f7feb7cf55e0b8be19a7dc5f3e1d23c0cbf836d91db3e76b0d88",
+    "native-recap-table.png": "beb6e8e51a8cfe246ee4b584d28d6c4b9a271683da2aa30b6c4255c6e4f9680b",
+    "period-scenario-desktop.png": "4eedc21a3497d0f5e8c81aec1b59d09fbd33078d1ebd001dd78c4ebe28801066",
+    "component-comparison-desktop.png": "8e6039fba34ad3f2303004ec6af78d66f96892ce74becffb470ddb9a86f13dad",
+    "explorer-mobile.png": "dcc9d4ea364b626991f5fa28d0ea3e1e9d11321596be5dabcb1688ecc9594833",
+    "native-methods-mobile.png": "4dbf0a7dfaca87373c0ce7ed2af51229043a6f70639675b258c18c24f6ad99cc",
+    "period-scenario-mobile.png": "024e54ee640d4de390f6ea76188a6cff3d97acddec50082e3b57005d27d1c153",
+    "component-comparison-mobile.png": "5dbbb647102b4e7266588f6cc4cc0cf6ea8699dc6d7266342d0661ff673f3deb",
+    "native-methods-desktop.png": "b6cf152af1e870c45e2b6f5eb3c732d6080228bd037fa6ba996fa6ec16c49c42"
+  }
+}

@@ -1,5 +1,4 @@
-<!doctype html>
-<html lang="en">
+<!doctype html><html lang="en">
 {{ partial "head.html" . }}
 <body class="model-zone-page">
 {{ partial "nav.html" . }}
@@ -9,37 +8,57 @@
 {{ $evaluationBytes := readFile "static/models/evaluation.json" }}
 {{ if ne (sha256 $registryBytes) $manifest.registry_sha256 }}{{ errorf "Model Zone registry hash mismatch: run pipelines/model_zone.py import" }}{{ end }}
 {{ if ne (sha256 $evaluationBytes) $manifest.evaluation_sha256 }}{{ errorf "Model Zone evaluation hash mismatch: run pipelines/model_zone.py import" }}{{ end }}
-{{ $registry := transform.Unmarshal $registryBytes }}
-{{ $evaluation := transform.Unmarshal $evaluationBytes }}
-{{ $sports := slice (dict "id" "skijump" "label" "Ski jumping") (dict "id" "cross-country" "label" "Cross-country") (dict "id" "biathlon" "label" "Biathlon") (dict "id" "alpine" "label" "Alpine") (dict "id" "nordic-combined" "label" "Nordic combined") }}
-<main class="mz" id="model-zone-main">
-  <header class="mz-intro">
-    <div><p class="mz-eyebrow">Behind the predictions</p><h1>Model Zone</h1><p class="mz-lead">Explore the inputs, score adjustments and evidence behind each sport’s predictions.</p></div>
-    <aside class="mz-note" aria-label="About these versions"><strong>An implementation snapshot</strong><p>Audited sources as of {{ $registry.audited_source_as_of.date }}. A fitted model and its evaluation can belong to a different version.</p><p>Missing retained values are shown as “Not recorded”.</p></aside>
-  </header>
-  <nav class="mz-nav" aria-label="Explore Model Zone"><a href="#browse-models">Browse models</a><a href="#athlete-examples">Athlete examples</a><a href="#historical-evaluation">Evaluation scores</a><a href="#model-sources">Sources</a></nav>
-  <section id="browse-models" aria-labelledby="browse-heading">
-    <h2 id="browse-heading">Find an event model</h2>
-    <div class="mz-filters" hidden>
-      <label for="model-sport">Sport<select id="model-sport"><option value="all">All sports</option>{{ range $sports }}<option value="{{ .id }}">{{ .label }}</option>{{ end }}</select></label>
-      <label for="model-event">Event<select id="model-event"><option value="all">All event models</option>{{ range $variant := $registry.variants }}{{ range $registry.routes }}{{ if eq .model_id $variant.model_id }}<option value="{{ $variant.variant_id }}" data-sport="{{ .sport_id }}">{{ partial "models/event-label.html" $variant }} · {{ .label }}</option>{{ end }}{{ end }}{{ end }}</select></label>
-      <button id="model-filter-reset" type="button">Reset filters</button>
+{{ $registry := transform.Unmarshal $registryBytes }}{{ $evaluation := transform.Unmarshal $evaluationBytes }}
+{{ $scenarioBytes := readFile "static/models/explorer.json" }}
+{{ $scenarioManifest := index .Site.Data.models "scenario-manifest" }}
+{{ if ne (sha256 $scenarioBytes) $scenarioManifest.sha256 }}{{ errorf "Model Zone scenario digest mismatch: import reviewed scenarios with pipelines/model_scenario.py" }}{{ end }}
+<main class="mz explorer" id="model-zone-main" data-scenario-url="{{ "models/explorer.json" | relURL }}?v={{ substr (sha256 $scenarioBytes) 0 12 }}">
+  <header class="explorer-heading"><h1>Model Zone</h1><p class="mz-lead">Follow the maths from recent results to a score. Then change the race conditions and see who moves.</p></header>
+  <section class="explorer-choose" aria-label="Choose an event and snapshot">
+    <label for="explorer-sport">Sport<select id="explorer-sport"><option value="cross-country">Cross-country</option><option value="skijump">Ski jumping</option><option value="biathlon">Biathlon</option><option value="alpine">Alpine</option><option value="nordic-combined">Nordic combined</option></select></label>
+    <label for="explorer-event">Event<select id="explorer-event">{{ range $v := $registry.variants }}{{ range $registry.routes }}{{ if eq .model_id $v.model_id }}<option value="{{ $v.variant_id }}" data-sport="{{ .sport_id }}">{{ partial "models/event-label.html" $v }}</option>{{ end }}{{ end }}{{ end }}</select></label>
+    <label for="explorer-snapshot">Dated inputs<select id="explorer-snapshot"><option value="">Choose a dated snapshot</option></select></label>
+  </section>
+  <div id="explorer-context" class="explorer-context" role="status" aria-live="polite"></div>
+  <section id="method-intro" class="explorer-method" aria-labelledby="equation-heading">
+    <h2 id="equation-heading">Recent form, with conditional adjustments</h2>
+    <div id="explorer-equation" class="explorer-equation">μ = clamp₀…₁₀₀( H + Δperiod + Δaltitude )</div>
+    <div id="explorer-terms" class="explorer-terms"></div>
+    <details class="mz-more"><summary>Where do the weights come from?</summary><div id="explorer-weight-maths"></div><div id="explorer-decay-chart"></div><p class="mz-status">A history weight controls how much a past result contributes. A fitted GAM coefficient describes a feature basis; a score adjustment is an addition in placing points. They are different quantities.</p></details>
+    <details class="mz-more"><summary>Full method and parameter settings</summary><div id="explorer-method-details"></div></details>
+  </section>
+  <section id="scenario-workspace" aria-labelledby="scenario-heading" hidden>
+    <div class="explorer-section-title"><div><h2 id="scenario-heading">Period &amp; elevation sensitivity</h2></div><button id="scenario-reset" type="button">Reset conditions</button></div>
+    <div class="scenario-controls">
+      <label for="scenario-period">Season period<select id="scenario-period"><option value="1">Period 1</option><option value="2">Period 2</option><option value="3">Period 3</option><option value="4">Period 4</option><option value="5">Period 5</option></select></label>
+      <label for="scenario-elevation">Elevation <output id="scenario-elevation-value" for="scenario-elevation"></output><input id="scenario-elevation" type="range" min="0" max="2500" step="1" value="0"><span id="scenario-altitude-band" class="mz-status"></span></label>
+      <p>Adjustments apply only when there is enough history and a Welch test passes. The altitude model uses two bands, split at 1,300 m.</p>
     </div>
-    <p id="model-filter-status" class="mz-status" role="status" aria-live="polite">All event models</p>
-    <p class="mz-status">Open an event to explore its method and parameters. “Candidate” inputs are distinct from variables retained in a fitted run.</p>
-    {{ range $sports }}{{ $sport := . }}
-    <section class="mz-sport" id="sport-{{ .id }}" data-model-sport="{{ .id }}" aria-labelledby="heading-{{ .id }}"><h3 id="heading-{{ .id }}">{{ .label }}</h3>
-      {{ range $route := $registry.routes }}{{ if eq $route.sport_id $sport.id }}{{ range $variant := $registry.variants }}{{ if eq $variant.model_id $route.model_id }}
-        {{ partial "models/variant.html" (dict "variant" $variant "route" $route "sources" $registry.sources) }}
-      {{ end }}{{ end }}{{ end }}{{ end }}
-    </section>{{ end }}
+    <p id="scenario-status" class="scenario-status" role="status" aria-live="polite"></p>
+    <p id="scenario-altitude-effect" class="mz-status"></p>
+    <p class="mz-status">This recalculates scores and their order in the supported comparison cohort. It does not rerun the race simulation or calculate new win probabilities.</p>
+    <section aria-labelledby="comparison-heading" class="athlete-comparison">
+      <div class="explorer-section-title"><h3 id="comparison-heading">Compare the ingredients</h3><div class="compare-selects"><label for="compare-a">Athlete<select id="compare-a"></select></label><label for="compare-b">Compare with<select id="compare-b"></select></label></div></div>
+      <div id="athlete-decompositions" class="athlete-decompositions"></div>
+    </section>
+    <section aria-labelledby="ranking-heading"><div class="explorer-section-title"><h3 id="ranking-heading">How the field stacks up</h3><label for="athlete-search">Filter supported athletes<input id="athlete-search" type="search" placeholder="Search by name"></label></div>
+      <p id="ranking-cohort" class="mz-status"></p>
+      <div class="mz-table" role="region" aria-label="Athlete baseline and scenario score ranks" tabindex="0"><table class="scenario-ranking"><caption>Score sensitivity · not a forecast finish order</caption><thead><tr><th scope="col">Athlete</th><th scope="col">Baseline score</th><th scope="col">Scenario score</th><th scope="col">Score change</th><th scope="col">Baseline rank</th><th scope="col">Scenario rank</th></tr></thead><tbody id="scenario-ranking-body"></tbody></table></div>
+    </section>
+    <details class="mz-more" id="reference-field"><summary>All reference-field athletes and available inputs</summary><label for="reference-search">Find an athlete<input type="search" id="reference-search" placeholder="Search all reference athletes"></label><div class="mz-table" role="region" aria-label="Full reference field and input coverage" tabindex="0"><table><caption>Reference field · available inputs, with no ranks assigned</caption><thead><tr><th scope="col">Athlete</th><th scope="col">Input date</th><th scope="col">Matching histories</th><th scope="col">Available Elo</th><th scope="col">Score support</th></tr></thead><tbody id="reference-field-body"></tbody></table></div></details>
+    <details class="mz-more" id="history-section"><summary>See an athlete’s history and recency weights</summary><label for="history-athlete">Athlete inputs<select id="history-athlete"></select></label><div id="athlete-history-chart"></div><div id="athlete-history-table"></div></details>
+    <details class="mz-more"><summary>Inputs, assumptions and calculation notes</summary><div id="scenario-input-notes"></div></details>
   </section>
-  {{ partial "models/examples.html" $registry }}
-  {{ partial "models/evaluation.html" $evaluation }}
-  <section class="mz-section" id="model-sources" aria-labelledby="sources-heading"><h2 id="sources-heading">Sources and versions</h2><p>Implementation descriptions are tied to the source revisions below. Archived examples and evaluations retain their own version information.</p>
-    <details class="mz-model"><summary>Browse implementation sources</summary><div class="mz-panel"><ul>{{ range $registry.sources }}<li><a href="{{ .url }}">{{ .label }}</a> <span class="mz-status">· {{ .repository }} · {{ substr .revision 0 12 }}</span></li>{{ end }}</ul></div></details>
-    <p class="mz-source-links"><a href="{{ "models/registry.json" | relURL }}">Download model data (JSON)</a><a href="{{ "models/evaluation.json" | relURL }}">Download evaluation data (JSON)</a></p>
-  </section>
+  <noscript><p class="explorer-context">Interactive scenarios need JavaScript. The model equations and dated data are available in the downloads below.</p></noscript>
+  <details class="explorer-secondary"><summary>Historical forecast performance</summary>{{ partial "models/evaluation.html" $evaluation }}</details>
+  <details class="explorer-secondary"><summary>Original November 29 forecast example</summary>{{ partial "models/examples.html" $registry }}</details>
+  <details class="explorer-secondary"><summary>Technical sources and downloads</summary><div class="mz-panel">
+    <p>Methods, dated input snapshots, original forecasts and evaluations can refer to different versions. Their exact bindings remain in the downloads.</p>
+    <div id="scenario-provenance"></div>
+    <p class="mz-source-links"><a href="{{ "models/explorer.json" | relURL }}">Dated scenario inputs and adjustments (JSON)</a><a href="{{ "models/registry.json" | relURL }}">Model methods and parameters (JSON)</a><a href="{{ "models/evaluation.json" | relURL }}">Historical evaluation (JSON)</a></p>
+    <ul>{{ range $registry.sources }}<li><a href="{{ .url }}">{{ .label }}</a></li>{{ end }}</ul>
+  </div></details>
   <footer class="mz-foot"><a href="/">Nordic Numbers</a> · <a href="/post/methods/race-picks/">Race picks methodology</a></footer>
 </main>
+<script id="model-registry-data" type="application/json">{{ $registryBytes | safeJS }}</script>
 </body></html>

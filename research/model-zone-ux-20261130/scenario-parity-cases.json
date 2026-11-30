@@ -1,0 +1,233 @@
+{
+  "scenario_id": "xc-men-davos-52101-current-data-20261130",
+  "source_called": true,
+  "actual_baseline_elevation_m": 1538,
+  "changed_elevation_m": 200,
+  "rank_scope": "complete-history supported subset only; tied means use equal minimum rank",
+  "cases": [
+    {
+      "athlete_id": "5164",
+      "name": "Johannes Høsflot Klæbo",
+      "baseline": {
+        "period": 1,
+        "elevation_m": 1538,
+        "base": 78.48274029095421,
+        "raw_sd": 23.315431914157926,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 78.48274029095421,
+        "simulation_sd": 22.961037349062725,
+        "mean_rank_supported_subset": 1,
+        "tied_mean_count": 1
+      },
+      "changed": {
+        "period": 5,
+        "elevation_m": 200,
+        "base": 78.48274029095421,
+        "raw_sd": 23.315431914157926,
+        "period_delta": 16.346757608894194,
+        "altitude_delta": 0,
+        "mean": 94.8294978998484,
+        "simulation_sd": 22.961037349062725,
+        "mean_rank_supported_subset": 1,
+        "tied_mean_count": 1
+      }
+    },
+    {
+      "athlete_id": "3646",
+      "name": "Jules Lapierre",
+      "baseline": {
+        "period": 1,
+        "elevation_m": 1538,
+        "base": 55.7810468190417,
+        "raw_sd": 29.91007499255058,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 55.7810468190417,
+        "simulation_sd": 28,
+        "mean_rank_supported_subset": 2,
+        "tied_mean_count": 1
+      },
+      "changed": {
+        "period": 5,
+        "elevation_m": 200,
+        "base": 55.7810468190417,
+        "raw_sd": 29.91007499255058,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 55.7810468190417,
+        "simulation_sd": 28,
+        "mean_rank_supported_subset": 3,
+        "tied_mean_count": 1
+      }
+    },
+    {
+      "athlete_id": "277",
+      "name": "Andrew Musgrave",
+      "baseline": {
+        "period": 1,
+        "elevation_m": 1538,
+        "base": 49.74910409735837,
+        "raw_sd": 20.0510808669619,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 49.74910409735837,
+        "simulation_sd": 19.74630443778408,
+        "mean_rank_supported_subset": 3,
+        "tied_mean_count": 1
+      },
+      "changed": {
+        "period": 5,
+        "elevation_m": 200,
+        "base": 49.74910409735837,
+        "raw_sd": 20.0510808669619,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 49.74910409735837,
+        "simulation_sd": 19.74630443778408,
+        "mean_rank_supported_subset": 4,
+        "tied_mean_count": 1
+      }
+    },
+    {
+      "athlete_id": "6018",
+      "name": "Hugo Lapalus",
+      "baseline": {
+        "period": 1,
+        "elevation_m": 1538,
+        "base": 56.99835045682395,
+        "raw_sd": 18.09868012138399,
+        "period_delta": -20.649015043007722,
+        "altitude_delta": 0,
+        "mean": 36.34933541381623,
+        "simulation_sd": 18,
+        "mean_rank_supported_subset": 6,
+        "tied_mean_count": 1
+      },
+      "changed": {
+        "period": 5,
+        "elevation_m": 200,
+        "base": 56.99835045682395,
+        "raw_sd": 18.09868012138399,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 56.99835045682395,
+        "simulation_sd": 18,
+        "mean_rank_supported_subset": 2,
+        "tied_mean_count": 1
+      }
+    },
+    {
+      "athlete_id": "3655",
+      "name": "Michal Novak",
+      "baseline": {
+        "period": 1,
+        "elevation_m": 1538,
+        "base": 39.417850118322946,
+        "raw_sd": 22.629656042453444,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 39.417850118322946,
+        "simulation_sd": 22.285685270608152,
+        "mean_rank_supported_subset": 4,
+        "tied_mean_count": 1
+      },
+      "changed": {
+        "period": 5,
+        "elevation_m": 200,
+        "base": 39.417850118322946,
+        "raw_sd": 22.629656042453444,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 39.417850118322946,
+        "simulation_sd": 22.285685270608152,
+        "mean_rank_supported_subset": 5,
+        "tied_mean_count": 1
+      }
+    },
+    {
+      "athlete_id": "1488",
+      "name": "Florian Notz",
+      "baseline": {
+        "period": 1,
+        "elevation_m": 1538,
+        "base": 38.65817696758359,
+        "raw_sd": 14.267241635593232,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 38.65817696758359,
+        "simulation_sd": 18,
+        "mean_rank_supported_subset": 5,
+        "tied_mean_count": 1
+      },
+      "changed": {
+        "period": 5,
+        "elevation_m": 200,
+        "base": 38.65817696758359,
+        "raw_sd": 14.267241635593232,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 38.65817696758359,
+        "simulation_sd": 18,
+        "mean_rank_supported_subset": 6,
+        "tied_mean_count": 1
+      }
+    },
+    {
+      "athlete_id": "5186",
+      "name": "Naoto Baba",
+      "baseline": {
+        "period": 1,
+        "elevation_m": 1538,
+        "base": 33.933294558280295,
+        "raw_sd": 20.819141034895512,
+        "period_delta": -22.508323895861807,
+        "altitude_delta": 0,
+        "mean": 11.424970662418488,
+        "simulation_sd": 20.5026900911651,
+        "mean_rank_supported_subset": 8,
+        "tied_mean_count": 1
+      },
+      "changed": {
+        "period": 5,
+        "elevation_m": 200,
+        "base": 33.933294558280295,
+        "raw_sd": 20.819141034895512,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 33.933294558280295,
+        "simulation_sd": 20.5026900911651,
+        "mean_rank_supported_subset": 7,
+        "tied_mean_count": 1
+      }
+    },
+    {
+      "athlete_id": "5553",
+      "name": "Thomas Hjalmar Westgård",
+      "baseline": {
+        "period": 1,
+        "elevation_m": 1538,
+        "base": 12.842792724365731,
+        "raw_sd": 17.13408870810664,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 12.842792724365731,
+        "simulation_sd": 18,
+        "mean_rank_supported_subset": 7,
+        "tied_mean_count": 1
+      },
+      "changed": {
+        "period": 5,
+        "elevation_m": 200,
+        "base": 12.842792724365731,
+        "raw_sd": 17.13408870810664,
+        "period_delta": 0,
+        "altitude_delta": 0,
+        "mean": 12.842792724365731,
+        "simulation_sd": 18,
+        "mean_rank_supported_subset": 8,
+        "tied_mean_count": 1
+      }
+    }
+  ]
+}

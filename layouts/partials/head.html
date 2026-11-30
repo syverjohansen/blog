@@ -92,8 +92,9 @@
 
     <link rel="stylesheet" href="{{ "css/custom.css" | relURL }}">
     {{ if .Params.modelzone }}
-    <link rel="stylesheet" href="{{ "models/zone.css" | relURL }}">
-    <script defer src="{{ "models/zone.js" | relURL }}"></script>
+    <link rel="stylesheet" href="{{ "models/zone.css" | relURL }}?v={{ substr (sha256 (readFile "static/models/zone.css")) 0 12 }}">
+    <script defer src="{{ "models/scenario-math.js" | relURL }}?v={{ substr (sha256 (readFile "static/models/scenario-math.js")) 0 12 }}"></script>
+    <script defer src="{{ "models/zone.js" | relURL }}?v={{ substr (sha256 (readFile "static/models/zone.js")) 0 12 }}"></script>
     {{ end }}
 
 </head>

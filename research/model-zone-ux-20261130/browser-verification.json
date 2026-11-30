@@ -1,0 +1,50 @@
+{
+  "coverage": {
+    "reference_athletes": 84,
+    "score_rank_cohort": 8,
+    "unsupported": 76,
+    "identity_unresolved": 1
+  },
+  "dated_inputs": {
+    "as_of": "2026-11-30",
+    "results_through": "2026-11-29",
+    "assumed_event": "DavosCC52101 2026-12-13 5km freestyle mass start",
+    "reference_field": "explicit Ruka2026-11-29 snapshot, not official Davos roster"
+  },
+  "observed_changes": {
+    "period1_to5": {
+      "Klaebo_mean": [
+        78.48274029095421,
+        94.8294978998484
+      ],
+      "Lapalus_mean": [
+        36.34933541381623,
+        56.99835045682395
+      ],
+      "Lapalus_supported_rank": [
+        6,
+        2
+      ]
+    },
+    "elevation_alone": "no changes; all supplied altitude gates inactive",
+    "reset": {
+      "period": 1,
+      "elevation_m": 1538,
+      "all_score_changes_zero": true
+    }
+  },
+  "browser_checks": [
+    "five-sport/event selection",
+    "one dated XC snapshot and method-only paths for other events",
+    "native disclosure keyboard Enter",
+    "range Home keyboard changes band",
+    "reset restores scores and controls",
+    "only8 ranked rows; all84 separate input rows",
+    "reference-search Amundsen shows16of18 with no total",
+    "identity-unresolved reference340 shows reason and no fabricated chart",
+    "mobile390 no page horizontal overflow",
+    "ModelZone immediately afterGames"
+  ],
+  "probabilities_recomputed": false,
+  "scope": "manual browser verification, not complete screen-reader/WCAG audit"
+}

@@ -2,7 +2,7 @@
 <section class="mz-section" id="historical-evaluation" aria-labelledby="evaluation-heading">
   <p class="mz-eyebrow">Historical diagnostic · separate versions</p><h2 id="evaluation-heading">How did the retained forecasts score?</h2>
   <p>{{ .short_explanation }}</p>
-  <div class="mz-disclaimer"><strong>Current implementation accuracy: Not recorded.</strong><p>{{ .model_binding.reason }}</p></div>
+  <p class="mz-status">These dated diagnostics are separate from the score sensitivity explorer. They do not establish the accuracy of the scenario scores above.</p>
   <details class="mz-model"><summary>What does a Brier score mean?</summary><div class="mz-panel">
     <p>{{ .metric_definitions.win_brier.explanation }}</p>
     <p>For each athlete, compare the forecast probability (0 to 1) with the result (1 if the outcome happened, 0 otherwise), then square the difference. A win chance of 0.7 for an athlete who wins gives (0.7 − 1)² = 0.09.</p>
