@@ -616,6 +616,7 @@ backtest_race <- function(race_info, chrono_data, params,
 
   # Get athletes who competed in this race
   field <- retained_race_field(race_info, retained_rosters)
+  if (is.null(sport)) backtest_contract_stop("Explicit sport required for evaluated source agreement")
   resolved <- resolve_evaluation_event_route(field, sport, race_type)
   if (!resolved$selected || resolved$team) backtest_contract_stop("Individual event contradicts actual execution route")
   athlete_ids <- field$athlete_id
@@ -682,6 +683,7 @@ backtest_races <- function(races, chrono_data, params,
   # Direct batch callers receive the actual dispatch gate before team history IO.
   for (i in seq_len(n_races)) {
     retained_race_field(races[i, , drop = FALSE], retained_rosters, team = team_route)
+    if (is.null(sport)) backtest_contract_stop("Explicit sport required for evaluated source agreement")
     field <- retained_rosters[as.character(retained_rosters$event_id) == as.character(races$event_id[i]), , drop = FALSE]
     resolved <- resolve_evaluation_event_route(field, sport, race_type)
     if (!resolved$selected || resolved$team != team_route) backtest_contract_stop("Selected event contradicts actual execution route")
@@ -722,6 +724,7 @@ evaluate_params <- function(params, races, chrono_data,
                             evaluation_context = NULL) {
 
   validate_evaluation_context(evaluation_context, sport, race_type)
+  if (is.null(sport)) backtest_contract_stop("Explicit sport required for evaluated source agreement")
   # Run backtests
   backtest_results <- backtest_races(
     races = races,
@@ -1056,7 +1059,8 @@ quick_evaluate_defaults <- function(sport, gender = "men", n_races = 50, evaluat
 
   # Evaluate
   cat(sprintf("Evaluating %d races for %s %s...\n", nrow(races), gender, sport))
-  metrics <- evaluate_params(default_params, races, chrono, n_simulations = 200, evaluation_context = evaluation_context)
+  metrics <- evaluate_params(default_params, races, chrono, n_simulations = 200,
+    sport = sport, gender = gender, evaluation_context = evaluation_context)
 
   cat(sprintf("Results: %s\n", format_metrics(metrics)))
 
@@ -1237,13 +1241,44 @@ normalize_evaluation_route_metadata <- function(rows) {
   rows
 }
 
+# Evaluate the registry expression with a distinct absent-field value. Inserting
+# ordinary NA is insufficient: is.na(absent) and absent %in% values must remain
+# unknown, while TRUE | unknown and FALSE & unknown are decisive.
 evaluation_source_route_match <- function(row, route_info) {
   predicate <- route_info$filter
-  columns <- setdiff(all.vars(body(predicate)), names(formals(predicate)))
-  if (!all(columns %in% names(row))) return(NA)
-  value <- tryCatch(predicate(row), error = function(e) backtest_contract_stop("Invalid retained route metadata: ", conditionMessage(e)))
-  if (!is.logical(value) || length(value) != 1L) backtest_contract_stop("Registry route predicate must return one logical value")
-  value
+  unknown <- function() list(known = FALSE, value = NA)
+  known <- function(value) list(known = TRUE, value = value)
+  truth <- function(x) {
+    if (!x$known) return(NA)
+    if (!is.logical(x$value) || length(x$value) != 1L) backtest_contract_stop("Registry predicate operand must be scalar logical")
+    x$value
+  }
+  visit <- function(expr) {
+    if (is.atomic(expr) || is.null(expr)) return(known(expr))
+    if (!is.call(expr)) backtest_contract_stop("Unsupported registry predicate symbol")
+    op <- as.character(expr[[1]])
+    if (op == "$" && is.symbol(expr[[2]]) && as.character(expr[[2]]) %in% names(formals(predicate))) {
+      col <- as.character(expr[[3]])
+      return(if (col %in% names(row)) known(row[[col]]) else unknown())
+    }
+    args <- lapply(as.list(expr)[-1L], visit)
+    if (op == "(") return(args[[1]])
+    if (op %in% c("|", "&")) {
+      values <- vapply(args, truth, logical(1))
+      if (length(values) != 2L) backtest_contract_stop("Binary registry predicate required")
+      value <- if (op == "|") values[1] | values[2] else values[1] & values[2]
+      if (is.na(value) && any(!vapply(args, function(x) x$known, logical(1)))) return(unknown())
+      return(known(value))
+    }
+    if (!op %in% c("!", "is.na", "%in%", "==", "!=", ">", "<", ">=", "<=", "c")) {
+      backtest_contract_stop("Unsupported registry predicate operation: ", op)
+    }
+    if (any(!vapply(args, function(x) x$known, logical(1)))) return(unknown())
+    known(do.call(op, lapply(args, function(x) x$value)))
+  }
+  result <- tryCatch(visit(body(predicate)), backtest_contract_error = function(e) stop(e),
+    error = function(e) backtest_contract_stop("Invalid retained route metadata: ", conditionMessage(e)))
+  truth(result)
 }
 
 resolve_evaluation_event_route <- function(field, sport = NULL, race_type = NULL) {
@@ -1278,7 +1313,7 @@ resolve_evaluation_event_route <- function(field, sport = NULL, race_type = NULL
   team_types <- Filter(function(x) isTRUE(x$is_team), types)
   source_team <- lapply(team_types, function(x) evaluation_source_route_match(row, x))
   known_team <- any(vapply(source_team, isTRUE, logical(1)))
-  known_individual <- length(source_team) > 0L && all(vapply(source_team, function(x) identical(x, FALSE), logical(1)))
+  known_individual <- all(vapply(source_team, function(x) identical(x, FALSE), logical(1)))
   if ((known_team && mode != "team") || (known_individual && mode != "individual")) {
     backtest_contract_stop("Retained source event family contradicts declared execution mode")
   }
@@ -1293,6 +1328,15 @@ resolve_evaluation_event_route <- function(field, sport = NULL, race_type = NULL
     FALSE
   } else {
     !identical(evaluation_source_route_match(row, types[[race_type]]), FALSE)
+  }
+  if (selected && !is.null(types)) {
+    target_match <- if (!is.null(route)) evaluation_source_route_match(row, types[[route]]) else {
+      individual_types <- Filter(function(x) !isTRUE(x$is_team), types)
+      any(vapply(individual_types, function(x) isTRUE(evaluation_source_route_match(row, x)), logical(1)))
+    }
+    if (!isTRUE(target_match) || (mode == "team" && !known_team) || (mode == "individual" && !known_individual)) {
+      backtest_contract_stop("Insufficient retained source evidence for evaluated execution route")
+    }
   }
   list(team = mode == "team", selected = selected, canonical = canonical, mode = mode)
 }

@@ -19,7 +19,7 @@ reject <- function(expr) {
 hash <- strrep('a',64)
 race <- data.frame(event_id='fixture:event',Date=as.Date('2022-01-01'),Sex='M',Season=2022,RaceType='Relay')
 field <- data.frame(event_id=race$event_id,athlete_id=c('team:A','team:B'),source_athlete_id=c('team:A','team:B'),
-  event_mode='team',source_namespace='fixture',source_event_id='event',stage='final',target='unconditional_final',
+  RaceType='Relay',Distance=7.5,event_mode='team',source_namespace='fixture',source_event_id='event',stage='final',target='unconditional_final',
   Date=race$Date,Sex='M',Season=2022,observed_at='2021-12-31T22:00:00Z',
   information_cutoff_at='2021-12-31T23:00:00Z',source_sha256=hash,event_scope_sha256=hash,roster_sha256=hash,
   retention_receipt_id='SYNTHETIC-TEST-ONLY-NOT-REAL-EVIDENCE',retention_verified=TRUE,

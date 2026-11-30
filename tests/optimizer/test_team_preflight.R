@@ -9,7 +9,7 @@ source(file.path(tree,'content/post/optimization/param-grid.R'),local=e)
 e$BACKTEST_N_SIMULATIONS<-2L
 hash<-strrep('a',64)
 race<-data.frame(event_id='fixture:selection',Date=as.Date('2020-01-01'),Sex='M',Season=2020,RaceType='Relay')
-field<-data.frame(event_id=race$event_id,athlete_id=c('team:A','team:B'),source_athlete_id=c('team:A','team:B'),source_namespace='fixture',source_event_id='selection',stage='final',target='unconditional_final',Date=race$Date,Sex='M',Season=2020,observed_at='2019-12-31T22:00:00Z',information_cutoff_at='2019-12-31T23:00:00Z',source_sha256=hash,event_scope_sha256=hash,roster_sha256=hash,retention_receipt_id='SYNTHETIC-ONLY',retention_verified=TRUE,MemberIDs=c('a,b','c,d'),membership_source_sha256=hash)
+field<-data.frame(RaceType='Relay',Distance=7.5,event_id=race$event_id,athlete_id=c('team:A','team:B'),source_athlete_id=c('team:A','team:B'),source_namespace='fixture',source_event_id='selection',stage='final',target='unconditional_final',Date=race$Date,Sex='M',Season=2020,observed_at='2019-12-31T22:00:00Z',information_cutoff_at='2019-12-31T23:00:00Z',source_sha256=hash,event_scope_sha256=hash,roster_sha256=hash,retention_receipt_id='SYNTHETIC-ONLY',retention_verified=TRUE,MemberIDs=c('a,b','c,d'),membership_source_sha256=hash)
 ctx<-list(train_end='2019-12-31',selection_start='2020-01-01',selection_end='2020-12-31',calibration_start='2021-01-01',calibration_end='2021-12-31',test_start='2022-01-01',test_end='2022-12-31',rosters=field,rating_state_provenance=list(status='supplied_historical_uncertified'))
 variants<-list(
  missing_membership_digest=function(f){f$membership_source_sha256<-NULL;f},
@@ -70,7 +70,7 @@ stopifnot(isTRUE(e$validate_evaluation_context(ctx,'biathlon','Relay')))
 # Mixed/default context: teams and individuals have independent mode/route.
 team<-field;team$race_type<-'Relay';team$event_mode<-'team'
 ind<-field;ind$event_id<-'fixture:individual';ind$source_event_id<-'individual';ind$athlete_id<-c('athlete:A','athlete:B');ind$source_athlete_id<-ind$athlete_id
-ind$race_type<-'Sprint';ind$event_mode<-'individual';ind$MemberIDs<-NA_character_;ind$membership_source_sha256<-NA_character_
+ind$race_type<-'Sprint';ind$event_mode<-'individual';ind$RaceType<-'Sprint';ind$Distance<-7.5;ind$MemberIDs<-NA_character_;ind$membership_source_sha256<-NA_character_
 mixed<-ctx;mixed$rosters<-rbind(team,ind)
 stopifnot(isTRUE(e$validate_evaluation_context(mixed,'biathlon',NULL)),
           isTRUE(e$validate_evaluation_context(mixed,'biathlon','Relay')))

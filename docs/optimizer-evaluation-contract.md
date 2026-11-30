@@ -46,6 +46,27 @@ selects **individual events only**; teams use explicit routes. Batch/sport
 orchestration can retain a legitimate mixed context, validating every field
 before logging, then selecting separate route cohorts.
 
+Partial predicates use three-valued evidence semantics. An absent column is
+unknown, not an ordinary retained `NA`: `TRUE | unknown` remains true,
+`FALSE & unknown` remains false, and unresolved expressions remain unknown.
+Missing operands to `is.na` and `%in%` stay unknown; they do not manufacture a
+positive result. Explicit retained `NA` values retain the registry's existing
+semantics (for example its explicit start-mode handling). Unsupported future
+predicate operations reject rather than bypassing the evidence gate.
+
+Evaluated events require a determinate positive match for their execution route
+and determinate family agreement. Individual evaluation cannot proceed while
+team-source predicates remain unresolved. Actual evaluation/backtest entry points
+require an explicit sport; it cannot be omitted to disable registry checks. The
+quick default wrapper forwards its sport and gender to evaluation. Default individual evaluation also
+requires at least one determinate individual-route match. An unknown expression
+is never accepted merely because it is not false. Decisive partial team evidence
+still triggers the full ordered membership/features gate. Missing optional
+columns are allowed when the remaining source evidence proves the required
+agreement; no universal all-columns requirement is imposed. Coherent out-of-scope
+mixed events remain excluded from execution, without erasing decisive contrary
+evidence.
+
 Route declarations and relevant source metadata must be constant within an
 event. Complete ordered membership, digest, retained-feature and cutoff checks
 apply to team fields before public caller side effects. All three backtest entry

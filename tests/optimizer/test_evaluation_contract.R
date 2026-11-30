@@ -34,6 +34,7 @@ race <- function(event="race",date="2021-01-01") data.frame(event_id=event,Date=
 roster <- function(ids=c("1","2"),event="race",date="2021-01-01",team=FALSE) {
   day <- as.Date(date)-1
   out <- data.frame(event_id=event,athlete_id=as.character(ids),source_athlete_id=paste0("fixture:",ids),
+    Distance=if(team) "Rel" else "20",Technique="C",MS=0,RaceType=if(team) "Relay" else "Individual",
     event_mode=if(team) "team" else "individual",source_namespace="fixture",source_event_id=event,stage="final",target="unconditional_final",
     Date=as.Date(date),Sex="M",observed_at=paste0(day,"T22:00:00Z"),
     information_cutoff_at=paste0(day,"T23:00:00Z"),source_sha256=hash,event_scope_sha256=hash,
@@ -119,7 +120,7 @@ cases$team_features_do_not_use_result_rating <- function() {
   "retained training rating1200 invariant to outcome-row rating mutation"
 }
 cases$event_eligibility_uses_roster_count <- function() {
-  e<-load_functions();e$get_sport_race_types<-function(...)list()
+  e<-load_functions()
   f<-roster(as.character(1:20));f$Season<-2021;f$Distance<-"10";f$Technique<-"C";f$City<-"fixture";f$MS<-0;f$Event<-"World Cup"
   h<-f;h$ID<-h$athlete_id;h$Place<-1:20
   run<-function(h)invoke(e$get_calibration_races,sport="cross-country",chrono_data=h,season_range=2021,min_field_size=2,retained_rosters=f)
