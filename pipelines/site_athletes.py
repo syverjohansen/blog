@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from typing import Any
 
@@ -130,9 +131,7 @@ COUNTRY_CODES = {
     "Yugoslavia": "yug",
     "Zimbabwe": "zim",
 }
-COUNTRY_NAMES_BY_CODE = {
-    code.casefold(): name for name, code in COUNTRY_CODES.items()
-}
+COUNTRY_NAMES_BY_CODE = {code.casefold(): name for name, code in COUNTRY_CODES.items()}
 
 
 class AthleteMetadataError(RuntimeError):
@@ -272,6 +271,35 @@ def _typed_value(
     return value
 
 
+def display_offseason_ratings(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Display each Summer regression once, without changing source/model rows.
+
+    Some accepted generations defer regression until next-season replay; others
+    already store it on the Summer row. Always derive display Elo from its Pelo.
+    """
+    output = []
+    for source in rows:
+        row = dict(source)
+        if (
+            row.get("Event") == "Offseason"
+            or row.get("RaceType") == "Offseason"
+            or row.get("City") == "Summer"
+        ):
+            for column in row:
+                if column != "Elo" and not column.endswith("_Elo"):
+                    continue
+                previous = column.replace("Elo", "Pelo")
+                raw = row.get(previous)
+                if raw is None or str(raw).strip() == "":
+                    continue
+                value = float(raw)
+                if not math.isfinite(value):
+                    raise AthleteMetadataError("nonfinite offseason rating")
+                row[column] = str(0.85 * value + 0.15 * 1300)
+        output.append(row)
+    return output
+
+
 def build_grouped_athlete_histories(
     rows: list[dict[str, str]],
     *,
@@ -287,6 +315,7 @@ def build_grouped_athlete_histories(
     if missing:
         raise AthleteMetadataError(f"athlete history is missing columns: {missing}")
 
+    rows = display_offseason_ratings(rows)
     maxima: dict[tuple[int, int, str], float] = {}
     for row in rows:
         try:
@@ -298,7 +327,9 @@ def build_grouped_athlete_histories(
                     key = (*race_key, column)
                     maxima[key] = max(maxima.get(key, value), value)
         except (KeyError, TypeError, ValueError) as error:
-            raise AthleteMetadataError("athlete history has invalid rating data") from error
+            raise AthleteMetadataError(
+                "athlete history has invalid rating data"
+            ) from error
 
     by_athlete: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
@@ -329,7 +360,6 @@ def build_grouped_athlete_histories(
             key=lambda row: (row["Date"], row["Season"], row["Race"]),
         )
         groups[athlete_group_key(athlete_id)][str(athlete_id)] = {
-            column: [row[column] for row in athlete_rows]
-            for column in athlete_rows[0]
+            column: [row[column] for row in athlete_rows] for column in athlete_rows[0]
         }
     return dict(sorted(groups.items()))

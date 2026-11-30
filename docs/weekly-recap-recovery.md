@@ -38,3 +38,11 @@ This validates the new post, tables, homepage preview and generated tag pages
 without repeatedly rendering unrelated historical posts or copying unchanged
 static data. Production deployment continues to build the full site. A bounded
 render of the recovered November 30 post matched all 24 tables and 1,352 rows.
+
+Athlete profile publication now shares `site_athletes.display_offseason_ratings`
+across all five sports. It derives each displayed Summer Elo from the matching
+Pelo using 85/15 regression toward 1300, including discipline columns. This makes
+delayed and already-regressed source generations display consistently without
+mutating accepted model histories or applying a second discount. Both full
+profile chunks and latest-season overlays use this rule; result archives and
+prediction model inputs retain their own source contracts.

@@ -22,6 +22,7 @@ from typing import Any
 
 from pipelines.site_all_time import build_all_time_elo
 from pipelines.site_athletes import (
+    display_offseason_ratings,
     COUNTRY_CODES,
     build_athlete_index,
     build_grouped_athlete_histories,
@@ -309,6 +310,7 @@ def build_athlete_history_updates(
     rows: list[dict[str, str]], season: int
 ) -> dict[str, dict[str, list[Any]]]:
     """Build the prior rollover plus requested-season profile overlay."""
+    rows = display_offseason_ratings(rows)
     prior_offseason = [
         row
         for row in rows
