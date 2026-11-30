@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+{{ partial "head.html" . }}
+<body class="model-zone-page">
+{{ partial "nav.html" . }}
+<a class="mz-skip" href="#model-zone-main">Skip to Model Zone</a>
+{{ $manifest := .Site.Data.models.manifest }}
+{{ $registryBytes := readFile "static/models/registry.json" }}
+{{ $evaluationBytes := readFile "static/models/evaluation.json" }}
+{{ if ne (sha256 $registryBytes) $manifest.registry_sha256 }}{{ errorf "Model Zone registry hash mismatch: run pipelines/model_zone.py import" }}{{ end }}
+{{ if ne (sha256 $evaluationBytes) $manifest.evaluation_sha256 }}{{ errorf "Model Zone evaluation hash mismatch: run pipelines/model_zone.py import" }}{{ end }}
+{{ $registry := transform.Unmarshal $registryBytes }}
+{{ $evaluation := transform.Unmarshal $evaluationBytes }}
+{{ $sports := slice (dict "id" "skijump" "label" "Ski jumping") (dict "id" "cross-country" "label" "Cross-country") (dict "id" "biathlon" "label" "Biathlon") (dict "id" "alpine" "label" "Alpine") (dict "id" "nordic-combined" "label" "Nordic combined") }}
+<main class="mz" id="model-zone-main">
+  <header class="mz-intro">
+    <div><p class="mz-eyebrow">Behind the predictions</p><h1>Model Zone</h1><p class="mz-lead">Explore the inputs, score adjustments and evidence behind each sport’s predictions.</p></div>
+    <aside class="mz-note" aria-label="About these versions"><strong>An implementation snapshot</strong><p>Audited sources as of {{ $registry.audited_source_as_of.date }}. A fitted model and its evaluation can belong to a different version.</p><p>Missing retained values are shown as “Not recorded”.</p></aside>
+  </header>
+  <nav class="mz-nav" aria-label="Explore Model Zone"><a href="#browse-models">Browse models</a><a href="#athlete-examples">Athlete examples</a><a href="#historical-evaluation">Evaluation scores</a><a href="#model-sources">Sources</a></nav>
+  <section id="browse-models" aria-labelledby="browse-heading">
+    <h2 id="browse-heading">Find an event model</h2>
+    <div class="mz-filters" hidden>
+      <label for="model-sport">Sport<select id="model-sport"><option value="all">All sports</option>{{ range $sports }}<option value="{{ .id }}">{{ .label }}</option>{{ end }}</select></label>
+      <label for="model-event">Event<select id="model-event"><option value="all">All event models</option>{{ range $variant := $registry.variants }}{{ range $registry.routes }}{{ if eq .model_id $variant.model_id }}<option value="{{ $variant.variant_id }}" data-sport="{{ .sport_id }}">{{ partial "models/event-label.html" $variant }} · {{ .label }}</option>{{ end }}{{ end }}{{ end }}</select></label>
+      <button id="model-filter-reset" type="button">Reset filters</button>
+    </div>
+    <p id="model-filter-status" class="mz-status" role="status" aria-live="polite">All event models</p>
+    <p class="mz-status">Open an event to explore its method and parameters. “Candidate” inputs are distinct from variables retained in a fitted run.</p>
+    {{ range $sports }}{{ $sport := . }}
+    <section class="mz-sport" id="sport-{{ .id }}" data-model-sport="{{ .id }}" aria-labelledby="heading-{{ .id }}"><h3 id="heading-{{ .id }}">{{ .label }}</h3>
+      {{ range $route := $registry.routes }}{{ if eq $route.sport_id $sport.id }}{{ range $variant := $registry.variants }}{{ if eq $variant.model_id $route.model_id }}
+        {{ partial "models/variant.html" (dict "variant" $variant "route" $route "sources" $registry.sources) }}
+      {{ end }}{{ end }}{{ end }}{{ end }}
+    </section>{{ end }}
+  </section>
+  {{ partial "models/examples.html" $registry }}
+  {{ partial "models/evaluation.html" $evaluation }}
+  <section class="mz-section" id="model-sources" aria-labelledby="sources-heading"><h2 id="sources-heading">Sources and versions</h2><p>Implementation descriptions are tied to the source revisions below. Archived examples and evaluations retain their own version information.</p>
+    <details class="mz-model"><summary>Browse implementation sources</summary><div class="mz-panel"><ul>{{ range $registry.sources }}<li><a href="{{ .url }}">{{ .label }}</a> <span class="mz-status">· {{ .repository }} · {{ substr .revision 0 12 }}</span></li>{{ end }}</ul></div></details>
+    <p class="mz-source-links"><a href="{{ "models/registry.json" | relURL }}">Download model data (JSON)</a><a href="{{ "models/evaluation.json" | relURL }}">Download evaluation data (JSON)</a></p>
+  </section>
+  <footer class="mz-foot"><a href="/">Nordic Numbers</a> · <a href="/post/methods/race-picks/">Race picks methodology</a></footer>
+</main>
+</body></html>

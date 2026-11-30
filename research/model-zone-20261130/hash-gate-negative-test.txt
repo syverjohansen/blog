@@ -1,0 +1,6 @@
+Start building sites … 
+hugo v0.134.1+extended darwin/amd64 BuildDate=2024-09-05T10:17:50Z VendorInfo=brew
+
+ERROR Model Zone registry hash mismatch: run pipelines/model_zone.py import
+Total in 1592 ms
+Error: error building site: logged 1 error(s)

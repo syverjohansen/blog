@@ -1,0 +1,36 @@
+{{ $sources := .sources }}
+<section class="mz-section" id="athlete-examples" aria-labelledby="athlete-heading">
+  <p class="mz-eyebrow">An archived forecast</p><h2 id="athlete-heading">Inside an athlete’s score</h2>
+  <p>A retained example shows how history and adjustments contributed to the score used in that forecast. It belongs to its original version, separate from the implementation snapshot above.</p>
+  {{ range .historical_examples }}{{ $example := . }}
+  <div class="mz-disclaimer"><span class="mz-badge">Archive example</span><h3>{{ if eq .example_id "xc-ruka-20261129-men-original" }}Ruka · November 29, 2026{{ else }}{{ .label }}{{ end }}</h3>
+    <p>The contributions below were reconstructed from the original inputs. The probabilities were recovered from the published forecast.</p>
+    <p class="mz-status">Original version: {{ .model_version }}</p>
+    <details class="mz-more"><summary>About this archive example</summary><ul>{{ range .limitations }}<li>{{ . }}</li>{{ end }}</ul></details>
+  </div>
+  {{ range .athletes }}{{ $athlete := . }}
+  <details class="mz-model"><summary>{{ .label }}<small>Final mean {{ partial "models/value.html" .final_mean }} {{ partial "models/unit.html" .final_mean.unit }} · archived forecast</small></summary><div class="mz-panel">
+    <div class="mz-table" role="region" aria-label="{{ .label }} score contributions" tabindex="0"><table>
+      <caption>{{ .label }} · retained score contributions</caption><thead><tr><th scope="col">Component</th><th scope="col">Value</th><th scope="col">Unit / evidence</th></tr></thead>
+      <tbody>{{ range .components }}<tr><th scope="row">{{ .label }}</th><td>{{ partial "models/value.html" . }}</td><td>{{ partial "models/unit.html" .unit }}</td></tr>{{ end }}</tbody>
+    </table></div>
+    <p class="mz-status">Contributions were reconstructed from the original inputs. Zero is a verified zero contribution; an absent value is “Not recorded”. Displayed values are rounded; the JSON download retains full precision.</p>
+    <details class="mz-more"><summary>History behind this score</summary>
+      <div class="mz-table" role="region" aria-label="{{ .label }} weighted historical results" tabindex="0"><table>
+        <caption>{{ .label }} · historical results used in the original calculation</caption>
+        <thead><tr><th scope="col">Date / venue</th><th scope="col">Event</th><th scope="col">Place</th><th scope="col">Points</th><th scope="col">Normalized weight</th><th scope="col">Base contribution</th><th scope="col">Period contribution</th></tr></thead>
+        <tbody>{{ range .history }}<tr><th scope="row">{{ .date }}<br>{{ .city }}</th><td>{{ .distance }} · {{ .technique }}</td><td>{{ .place }}</td><td>{{ .points }}</td><td>{{ partial "models/number.html" .normalized_weight }}</td><td>{{ partial "models/number.html" .base_contribution }}</td><td>{{ if eq .period_adjustment_contribution nil }}Not recorded{{ else }}{{ partial "models/number.html" .period_adjustment_contribution }}{{ end }}</td></tr>{{ end }}</tbody>
+      </table></div>
+    </details>
+    <details class="mz-more"><summary>Period test and simulation context</summary>
+      <dl class="mz-meta"><div><dt>Same-period history count</dt><dd>{{ .period_test.same_count }}</dd></div><div><dt>Other-period history count</dt><dd>{{ .period_test.other_count }}</dd></div><div><dt>Period test p-value</dt><dd>{{ if eq .period_test.p_value nil }}Not recorded{{ else }}{{ partial "models/number.html" .period_test.p_value }}{{ end }}</dd></div><div><dt>Test threshold</dt><dd>{{ .period_test.threshold }}</dd></div><div><dt>Adjustment applied</dt><dd>{{ if .period_test.applied }}Yes{{ else }}No{{ end }}</dd></div><div><dt>Simulation draws in this example</dt><dd>{{ $example.simulations }}</dd></div><div><dt>Raw score standard deviation</dt><dd>{{ partial "models/number.html" .distribution.raw_sd }}</dd></div><div><dt>Simulation score standard deviation</dt><dd>{{ partial "models/number.html" .distribution.simulation_sd }}</dd></div><div><dt>Historical results</dt><dd>{{ .distribution.history_count }}</dd></div><div><dt>GAM fills</dt><dd>{{ .distribution.gam_fill_count }}</dd></div><div><dt>Random seed</dt><dd>{{ partial "models/value.html" $example.random_seed }}</dd></div></dl>
+    </details>
+    <details class="mz-more"><summary>Original forecast and arithmetic</summary>
+      <p>Win probability: {{ .probabilities.win }} · Podium probability: {{ .probabilities.podium }}. These archived probabilities use a 0–1 scale.</p>
+      <p class="mz-status">Component sum {{ .reconciliation.component_sum }}; recorded target {{ .reconciliation.target }} {{ .reconciliation.unit }}; residual {{ .reconciliation.residual }} (tolerance {{ .reconciliation.tolerance }}).</p>
+      <dl class="mz-meta"><div><dt>Run</dt><dd>{{ $example.binding.run_id }}</dd></div><div><dt>Source event</dt><dd>{{ $example.binding.source_namespace }} · {{ $example.binding.source_event_id }}</dd></div><div><dt>Publication revision</dt><dd>{{ $example.binding.publication_revision }}</dd></div><div><dt>Model version</dt><dd>{{ $example.model_version }}</dd></div></dl>
+      {{ partial "models/sources.html" (dict "ids" $example.source_ids "sources" $sources) }}
+    </details>
+  </div></details>
+  {{ end }}{{ end }}
+</section>

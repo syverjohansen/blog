@@ -1,0 +1,5 @@
+{{ $definitions := .definitions }}{{ $record := .record }}
+<div class="mz-table" role="region" aria-label="{{ $record.label }} diagnostic metrics" tabindex="0"><table>
+<caption>{{ $record.label }} · historical diagnostic</caption><thead><tr><th scope="col">Metric</th><th scope="col">Score</th><th scope="col">Events scored</th><th scope="col">95% interval</th></tr></thead>
+<tbody>{{ range $id := slice "win_brier" "podium_brier" "winner_log_score_eps1e7" "ranking_pair_error" "win_ece" "podium_ece" }}{{ $metric := index $record.metrics $id }}{{ $definition := index $definitions $id }}<tr><th scope="row">{{ $definition.label }}</th><td>{{ if eq $metric.value nil }}Not recorded{{ else }}<span title="{{ $metric.value }}">{{ printf "%.5f" (float $metric.value) }}</span>{{ end }}</td><td>{{ $metric.n_events }}</td><td>{{ with $metric.interval_95 }}{{ printf "%.5f" (float .lower) }}–{{ printf "%.5f" (float .upper) }}<small>Event bootstrap percentile</small>{{ else }}Not recorded{{ end }}</td></tr>{{ end }}</tbody>
+</table></div>
