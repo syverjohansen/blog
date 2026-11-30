@@ -11,3 +11,23 @@ The daily supervisor now treats Monday's required recap as part of release compl
 Recap runtime is pinned to the workflow's exact commit. Publication uses a separate checkout of main and copies only validated recap data and the post, so testing a repaired workflow branch cannot push its code commits into main. A feature-branch recovery can publish the requested recap while the lifecycle code remains in a reviewable PR.
 
 Verification includes offline tests of dispatch wiring, date/receipt requirements, source immutability and accepted SJ input selection. Actual prepared histories for both sexes across all four sports reached November 29 before the November 30 recovery calculation.
+
+Generation also distinguishes identity/rating history from the model's numeric
+inputs. Biathlon, XC and ski jumping share `content/post/shared/recap_history.R`:
+offseason places produce scalar zero points; list-valued history is normalized;
+sparse disciplines use a finite model estimate or a logged athlete-history mean;
+missing model and history evidence stops generation. Open-season prediction
+cohorts use active athletes' latest accepted post-race ratings, because the new
+season does not yet have Summer rows. Empty training cohorts are handled before
+feature selection.
+
+The source checkout lists individual histories, schedules, elevation and alias
+files explicitly. It includes accepted SJ relay histories and the shared
+standings contract without downloading unrelated archive directories.
+
+For recovery verification, successful R processes and all six artifacts per
+sport are required before the combined post is rendered. After deployment,
+verify the canonical URL, the correct week and sport headings, and all 24 HTML
+tables against the retained JSON artifacts, including every row and visible
+numeric value. An older cached HTTP 200 page alone does not verify a newly
+published recovery.
