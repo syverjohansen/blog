@@ -319,7 +319,18 @@ jobs:
       - name: Render site candidate
         if: steps.detect.outputs.should_run == 'true'
         working-directory: blog
-        run: hugo --minify --destination "$RUNNER_TEMP/weekly-recap-site"
+        run: |
+          render_root="$RUNNER_TEMP/weekly-recap-render"
+          mkdir -p "$render_root/content/post/weekly-recap" "$render_root/static"
+          cp "content/post/weekly-recap/${{ steps.parameters.outputs.date_key }}.md" \
+            "$render_root/content/post/weekly-recap/"
+          printf 'dataDir = "%s/data"\nstaticDir = ["%s/static"]\n' \
+            "$PWD" "$render_root" > "$render_root/override.toml"
+          hugo --minify \
+            --config "config.toml,$render_root/override.toml" \
+            --contentDir "$render_root/content" \
+            --destination "$RUNNER_TEMP/weekly-recap-site"
+          test -s "$RUNNER_TEMP/weekly-recap-site/post/weekly-recap/${{ steps.parameters.outputs.date_key }}/index.html"
 
       - name: Check out publication base separately from recap runtime
         if: steps.detect.outputs.should_run == 'true'
