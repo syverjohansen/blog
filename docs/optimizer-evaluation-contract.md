@@ -22,19 +22,38 @@ train_end < selection_start <= selection_end < calibration_start
           <= calibration_end < test_start <= test_end
 ```
 
-Before any public caller side effects, validation receives the actual sport and
-explicit route. Scoped explicit-route contexts can omit a per-event mode. For
-default/mixed contexts every event must declare `event_mode` (`individual` or
-`team`) or canonical `race_type` (a key in that sport's optimizer registry).
-Canonical per-event routes allow mixed contexts to validate individual and team
-fields separately. When both fields are present they must agree, and declarations
-must be constant within an event. Source `RaceType` text is not silently converted
-to canonical route keys. Missing or unknown declarations reject; absence of
-membership does not establish an individual event. A retained adapter must bind
-these declarations to the event/roster evidence; these fields are not independent
-authentication. All team fields receive the complete ordered membership,
-membership digest, retained feature and cutoff gate before logging/history IO.
-Direct team `backtest_races` calls also preflight before individual-history IO.
+One shared resolver controls preflight, event selection, and execution coherence.
+It validates the retained source family using the existing registry predicates:
+team source evidence cannot be declared individual (relay leg lengths and hill
+sizes do not weaken this gate). A canonical per-event `race_type` must match its
+own retained-source predicate whenever that predicate can be evaluated.
+
+Explicit callers select an **exact canonical key** when one is declared. Other
+valid canonical events in a mixed context are excluded consistently, even if a
+broad source predicate overlaps. Canonical keys are not silently aliased:
+`Distance_Ms` and its technique-specific keys, or `Relay` and `Mixed_Relay`,
+remain separate declared cohorts. Existing source spellings accepted by the
+registry remain evidence aliases; they do not override canonical selection.
+An explicit context with no agreeing events rejects before logging or loading.
+
+Without a canonical key, explicit scoped contexts use their declared mode (or
+caller route if no mode was supplied), must agree with the known source family,
+and select only when mode and source predicate agree with execution. Default
+and mixed contexts require per-event `event_mode` (`individual` or `team`) or a
+canonical key. Missing/unknown/conflicting declarations reject; absence of
+membership does not establish an individual event. The default comparator
+selects **individual events only**; teams use explicit routes. Batch/sport
+orchestration can retain a legitimate mixed context, validating every field
+before logging, then selecting separate route cohorts.
+
+Route declarations and relevant source metadata must be constant within an
+event. Complete ordered membership, digest, retained-feature and cutoff checks
+apply to team fields before public caller side effects. All three backtest entry
+points enforce the resolved selected route before inference or history IO.
+The adapter must bind route/source declarations to retained event evidence;
+these checks do not independently authenticate that evidence. Historical events
+whose declarations contradict retained source semantics are unavailable until
+reviewed rather than being scored with a weaker fallback.
 
 It also contains `rosters` and `rating_state_provenance`. Parameter search sees
 selection events only. Calibration is evaluated separately; current code does

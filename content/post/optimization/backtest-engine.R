@@ -537,6 +537,8 @@ backtest_team_race <- function(race_info, team_chrono, individual_chrono, params
                                retained_rosters = NULL, train_end = NULL) {
   race_date <- as.Date(race_info$Date)
   current_rows <- retained_race_field(race_info, retained_rosters, team = TRUE)
+  resolved <- resolve_evaluation_event_route(current_rows, sport, race_type)
+  if (!resolved$selected || !resolved$team) backtest_contract_stop("Team event contradicts actual execution route")
   if (nrow(current_rows) < 2L) backtest_contract_stop("Team field must have at least two entrants")
   training_reference <- if (is.null(train_end)) race_date else min(race_date, as.Date(train_end) + 1)
   training_rows <- causal_history_prefix(team_chrono, training_reference, current_rows$information_cutoff_at[1])
@@ -614,6 +616,8 @@ backtest_race <- function(race_info, chrono_data, params,
 
   # Get athletes who competed in this race
   field <- retained_race_field(race_info, retained_rosters)
+  resolved <- resolve_evaluation_event_route(field, sport, race_type)
+  if (!resolved$selected || resolved$team) backtest_contract_stop("Individual event contradicts actual execution route")
   athlete_ids <- field$athlete_id
 
   if (length(athlete_ids) < 5) {
@@ -678,6 +682,9 @@ backtest_races <- function(races, chrono_data, params,
   # Direct batch callers receive the actual dispatch gate before team history IO.
   for (i in seq_len(n_races)) {
     retained_race_field(races[i, , drop = FALSE], retained_rosters, team = team_route)
+    field <- retained_rosters[as.character(retained_rosters$event_id) == as.character(races$event_id[i]), , drop = FALSE]
+    resolved <- resolve_evaluation_event_route(field, sport, race_type)
+    if (!resolved$selected || resolved$team != team_route) backtest_contract_stop("Selected event contradicts actual execution route")
   }
 
   if (!is.null(sport) && !is.null(race_type) && is_team_race_type(sport, race_type)) {
@@ -930,10 +937,14 @@ get_calibration_races <- function(sport, chrono_data,
   if (is.null(retained_rosters) || !all(c("event_id", "Date", "Sex", "Season") %in% names(retained_rosters))) {
     backtest_contract_stop("Calibration event eligibility requires retained roster metadata, including Season")
   }
+  selected_ids <- character()
   for (event in unique(as.character(retained_rosters$event_id))) {
     field <- retained_rosters[as.character(retained_rosters$event_id) == event, , drop = FALSE]
-    retained_race_field(field[1, , drop = FALSE], field)
+    resolved <- resolve_evaluation_event_route(field, sport, race_type)
+    retained_race_field(field[1, , drop = FALSE], field, team = resolved$team)
+    if (resolved$selected) selected_ids <- c(selected_ids, event)
   }
+  retained_rosters <- retained_rosters[as.character(retained_rosters$event_id) %in% selected_ids, , drop = FALSE]
   retained_rosters$Place <- NULL
   if (is.null(season_range)) {
     current_season <- lubridate::year(Sys.Date())
@@ -956,10 +967,10 @@ get_calibration_races <- function(sport, chrono_data,
   if (!"Distance" %in% names(filtered_data) && "HillSize" %in% names(filtered_data)) {
     filtered_data$Distance <- as.character(filtered_data$HillSize)
   } else if (!"Distance" %in% names(filtered_data)) {
-    filtered_data$Distance <- NA_character_
+    filtered_data$Distance <- rep(NA_character_, nrow(filtered_data))
   }
   if (!"Technique" %in% names(filtered_data)) {
-    filtered_data$Technique <- NA_character_
+    filtered_data$Technique <- rep(NA_character_, nrow(filtered_data))
   }
   if (!"Hill" %in% names(filtered_data) && "HillSize" %in% names(filtered_data)) {
     filtered_data$Hill <- dplyr::case_when(
@@ -1005,63 +1016,8 @@ get_calibration_races <- function(sport, chrono_data,
     ) %>%
     filter(n_competitors >= min_field_size)
 
-  # Apply race type filter if specified
-  if (!is.null(race_type)) {
-    # Get the filter function from RACE_TYPES defined in param-grid.R
-    race_types <- get_sport_race_types(sport)
-
-    if (!is.null(race_types) && race_type %in% names(race_types)) {
-      filter_func <- race_types[[race_type]]$filter
-      if (!is.null(filter_func)) {
-        # Apply the filter function row by row
-        keep_rows <- vapply(seq_len(nrow(races)), function(i) {
-          tryCatch({
-            result <- filter_func(races[i, ])
-            if (is.data.frame(result)) {
-              result <- unlist(result, use.names = FALSE)
-            } else if (is.list(result)) {
-              result <- unlist(result, use.names = FALSE)
-            }
-            result <- as.logical(result)
-            result <- result[!is.na(result)]
-            if (length(result) == 0) FALSE else result[1]
-          }, error = function(e) FALSE)
-        }, logical(1))
-        races <- races[keep_rows, ]
-      }
-    } else {
-      # Fallback: try to parse race_type string (e.g., "Sprint_C" -> Distance="Sprint", Technique="C")
-      parts <- strsplit(race_type, "_")[[1]]
-      if (length(parts) >= 2) {
-        distance_part <- parts[1]
-        technique_part <- parts[2]
-
-        if (distance_part == "Sprint") {
-          races <- races %>% filter(Distance == "Sprint")
-        } else if (distance_part == "Distance") {
-          races <- races %>% filter(!Distance %in% c("Sprint", "Rel", "Ts"))
-        }
-
-        if (technique_part == "C") {
-          races <- races %>% filter(Technique == "C")
-        } else if (technique_part == "F") {
-          races <- races %>% filter(Technique == "F")
-        }
-
-        # Check for mass start vs individual (third part)
-        if (length(parts) >= 3) {
-          if (parts[3] == "Ms") {
-            races <- races %>% filter(grepl("Ms|Mass", Distance, ignore.case = TRUE) |
-                                       grepl("Ms|Mass", Technique, ignore.case = TRUE))
-          } else if (parts[3] == "Ind") {
-            races <- races %>% filter(!grepl("Ms|Mass", Distance, ignore.case = TRUE) &
-                                       !grepl("Ms|Mass", Technique, ignore.case = TRUE))
-          }
-        }
-      }
-    }
-  }
-
+  # Route selection already used the same resolver as early preflight. Do not
+  # re-select events through overlapping source predicates or legacy aliases.
   return(races)
 }
 
@@ -1270,32 +1226,79 @@ validate_backtest_prediction_field <- function(predictions, field) {
   invisible(TRUE)
 }
 
-# Resolve mode from registered per-event route, explicit caller route, or an
-# explicit event mode for default/mixed contexts. Never infer individual from
-# the absence of membership: that could be the missing evidence being checked.
+# Shared event routing. Canonical keys define exact execution cohorts; the
+# registry's source predicates check evidence, not a second selection authority.
+normalize_evaluation_route_metadata <- function(rows) {
+  if (!"Distance" %in% names(rows) && "HillSize" %in% names(rows)) rows$Distance <- as.character(rows$HillSize)
+  if (!"Hill" %in% names(rows) && "HillSize" %in% names(rows)) {
+    rows$Hill <- ifelse(rows$HillSize >= 185, "Flying", ifelse(rows$HillSize >= 120, "Large", ifelse(rows$HillSize >= 85, "Normal", "Other")))
+  }
+  if (!"MS" %in% names(rows) && "MassStart" %in% names(rows)) rows$MS <- rows$MassStart
+  rows
+}
+
+evaluation_source_route_match <- function(row, route_info) {
+  predicate <- route_info$filter
+  columns <- setdiff(all.vars(body(predicate)), names(formals(predicate)))
+  if (!all(columns %in% names(row))) return(NA)
+  value <- tryCatch(predicate(row), error = function(e) backtest_contract_stop("Invalid retained route metadata: ", conditionMessage(e)))
+  if (!is.logical(value) || length(value) != 1L) backtest_contract_stop("Registry route predicate must return one logical value")
+  value
+}
+
+resolve_evaluation_event_route <- function(field, sport = NULL, race_type = NULL) {
+  field <- normalize_evaluation_route_metadata(field)
+  types <- if (is.null(sport)) NULL else get_sport_race_types(sport)
+  if (!is.null(race_type) && (length(race_type) != 1L || is.na(race_type) || !race_type %in% names(types))) {
+    backtest_contract_stop("Preflight requires a known sport and canonical race_type")
+  }
+  columns <- unique(c("event_mode", "race_type", unlist(lapply(types, function(x) setdiff(all.vars(body(x$filter)), names(formals(x$filter)))))))
+  for (col in intersect(columns, names(field))) {
+    if (length(unique(field[[col]])) != 1L) backtest_contract_stop("Inconsistent retained event routing metadata: ", col)
+  }
+  row <- field[1, , drop = FALSE]
+  declared <- if ("event_mode" %in% names(row)) as.character(row$event_mode) else NULL
+  if (!is.null(declared) && (length(declared) != 1L || is.na(declared) || !declared %in% c("individual", "team"))) {
+    backtest_contract_stop("Invalid roster event_mode")
+  }
+  canonical <- if ("race_type" %in% names(row)) as.character(row$race_type) else NULL
+  if (!is.null(canonical) && (length(canonical) != 1L || is.na(canonical) || !canonical %in% names(types))) {
+    backtest_contract_stop("Unknown canonical event race_type")
+  }
+  route <- if (!is.null(canonical)) canonical else race_type
+  mode <- if (!is.null(canonical)) {
+    if (isTRUE(types[[canonical]]$is_team)) "team" else "individual"
+  } else if (!is.null(declared)) declared else if (!is.null(route)) {
+    if (isTRUE(types[[route]]$is_team)) "team" else "individual"
+  } else NULL
+  if (is.null(mode)) backtest_contract_stop("Default/mixed preflight requires per-event event_mode or canonical race_type")
+  if (!is.null(declared) && !identical(mode, declared)) backtest_contract_stop("Roster event_mode contradicts execution route")
+  # Team predicates identify event families even where individual predicates
+  # overlap (e.g. relay leg distances or individual hill-size predicates).
+  team_types <- Filter(function(x) isTRUE(x$is_team), types)
+  source_team <- lapply(team_types, function(x) evaluation_source_route_match(row, x))
+  known_team <- any(vapply(source_team, isTRUE, logical(1)))
+  known_individual <- length(source_team) > 0L && all(vapply(source_team, function(x) identical(x, FALSE), logical(1)))
+  if ((known_team && mode != "team") || (known_individual && mode != "individual")) {
+    backtest_contract_stop("Retained source event family contradicts declared execution mode")
+  }
+  if (!is.null(canonical) && identical(evaluation_source_route_match(row, types[[canonical]]), FALSE)) {
+    backtest_contract_stop("Canonical event race_type contradicts retained source metadata")
+  }
+  # Default is the individual comparator. Teams use their explicit method; a
+  # mixed context remains valid, with separate exact canonical cohorts.
+  selected <- if (is.null(race_type)) mode == "individual" else if (!is.null(canonical)) {
+    identical(canonical, race_type)
+  } else if (mode != if (isTRUE(types[[race_type]]$is_team)) "team" else "individual") {
+    FALSE
+  } else {
+    !identical(evaluation_source_route_match(row, types[[race_type]]), FALSE)
+  }
+  list(team = mode == "team", selected = selected, canonical = canonical, mode = mode)
+}
+
 evaluation_roster_is_team <- function(row, sport = NULL, race_type = NULL) {
-  declared <- NULL
-  if ("event_mode" %in% names(row)) {
-    declared <- as.character(row$event_mode)
-    if (length(declared) != 1L || is.na(declared) ||
-        !declared %in% c("individual", "team")) backtest_contract_stop("Invalid roster event_mode")
-  }
-  route <- if ("race_type" %in% names(row)) as.character(row$race_type) else race_type
-  if (!is.null(route)) {
-    if (is.null(sport) || length(route) != 1L || is.na(route) ||
-        !route %in% names(get_sport_race_types(sport))) {
-      backtest_contract_stop("Preflight requires a known sport and canonical race_type")
-    }
-    team <- is_team_race_type(sport, route)
-    if (!is.null(declared) && !identical(declared, if (team) "team" else "individual")) {
-      backtest_contract_stop("Roster event_mode contradicts registered race_type")
-    }
-    return(team)
-  }
-  if (is.null(declared)) {
-    backtest_contract_stop("Default/mixed preflight requires per-event event_mode or canonical race_type")
-  }
-  declared == "team"
+  resolve_evaluation_event_route(row, sport, race_type)$team
 }
 
 validate_evaluation_context <- function(context, sport = NULL, race_type = NULL) {
@@ -1320,6 +1323,7 @@ validate_evaluation_context <- function(context, sport = NULL, race_type = NULL)
   if (!"event_id" %in% names(context$rosters) || anyNA(context$rosters$event_id)) {
     backtest_contract_stop("Retained rosters require explicit event identity")
   }
+  selected_events <- 0L
   for (event in unique(as.character(context$rosters$event_id))) {
     row <- context$rosters[as.character(context$rosters$event_id) == event, , drop = FALSE][1, , drop = FALSE]
     mode_cols <- intersect(c("event_mode", "race_type"), names(context$rosters))
@@ -1327,9 +1331,11 @@ validate_evaluation_context <- function(context, sport = NULL, race_type = NULL)
     for (col in mode_cols) if (anyNA(event_rows[[col]]) || length(unique(event_rows[[col]])) != 1L) {
       backtest_contract_stop("Inconsistent event roster mode: ", col)
     }
-    retained_race_field(row, context$rosters,
-      team = evaluation_roster_is_team(row, sport, race_type))
+    resolved <- resolve_evaluation_event_route(event_rows, sport, race_type)
+    retained_race_field(row, context$rosters, team = resolved$team)
+    selected_events <- selected_events + as.integer(resolved$selected)
   }
+  if (!is.null(race_type) && selected_events == 0L) backtest_contract_stop("No retained events agree with explicit execution route")
   provenance <- context$rating_state_provenance
   if (!is.list(provenance) || is.null(provenance$status) ||
       !provenance$status %in% c("supplied_historical_uncertified", "prefix_verified")) {
