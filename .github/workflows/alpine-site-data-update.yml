@@ -216,6 +216,8 @@ jobs:
           --schedule excel365/races.csv
           --men-chrono excel365/men_chrono.csv
           --ladies-chrono excel365/ladies_chrono.csv
+          --men-reference excel365/all_men_scrape.csv
+          --ladies-reference excel365/all_ladies_scrape.csv
           --aliases excel365/fis_identity_aliases.csv
           --as-of "${{ steps.parameters.outputs.as_of }}"
           --output-root "${{ steps.parameters.outputs.results_root }}"

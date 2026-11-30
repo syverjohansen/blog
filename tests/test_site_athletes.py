@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 from pipelines.site_athletes import (
     AthleteMetadataError,
@@ -150,6 +151,16 @@ class SiteAthletesTest(unittest.TestCase):
         self.assertEqual(history["Elo"], [1350.0, 1400.0])
         self.assertEqual(history["Elo_Pct"], [100.0, 87.5])
         self.assertEqual(groups["500_to_999_500"]["501"]["Elo_Pct"], [100.0])
+
+    def test_individual_neutral_athletes_keep_their_designation_and_have_a_flag(self):
+        rows = [row(athlete_id="3483279", skier="Neutral Athlete", nation="AIN", date="2026-11-29", season="2027", race="3")]
+        info = build_skier_info(rows, "L")[0]
+        lookup = build_skier_lookup(rows)[0]
+        self.assertEqual(info["nation"], "ain")
+        self.assertEqual(info["image"], "/img/flags/ain.svg")
+        self.assertEqual(lookup["nation"], "Individual Neutral Athletes")
+        self.assertEqual(lookup["nation_code"], "ain")
+        self.assertTrue((Path(__file__).resolve().parents[1] / "static/img/flags/ain.svg").is_file())
 
     def test_rejects_unknown_nations_instead_of_publishing_broken_flags(self) -> None:
         rows = [
