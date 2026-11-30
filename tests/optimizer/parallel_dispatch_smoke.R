@@ -12,7 +12,7 @@ pool<-data.frame(event_id="synthetic-selection",Date=as.Date("2020-01-01"),Sex="
 load_chrono_data<-function(...)pool
 get_calibration_races<-function(...)pool
 fields<-data.frame(event_id="synthetic-selection",athlete_id=c("fixture:A","fixture:B"),
-  source_athlete_id=c("fixture:A","fixture:B"),source_namespace="fixture",source_event_id="synthetic-selection",
+  event_mode="individual",source_athlete_id=c("fixture:A","fixture:B"),source_namespace="fixture",source_event_id="synthetic-selection",
   stage="final",target="unconditional_final",Date=as.Date("2020-01-01"),Sex="M",Season=2020,
   observed_at="2019-12-31T22:00:00Z",information_cutoff_at="2019-12-31T23:00:00Z",
   source_sha256=strrep("a",64),event_scope_sha256=strrep("a",64),roster_sha256=strrep("a",64),

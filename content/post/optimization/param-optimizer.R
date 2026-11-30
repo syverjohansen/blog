@@ -340,7 +340,7 @@ run_grid_search <- function(sport, gender, race_type = NULL,
                              parallel = TRUE,
                              verbose = TRUE, evaluation_context = NULL) {
 
-  validate_evaluation_context(evaluation_context)
+  validate_evaluation_context(evaluation_context, sport, race_type)
   optim_phase_start("Grid Search - Data Loading")
 
   # Load data
@@ -641,7 +641,7 @@ run_random_search <- function(sport, gender, race_type = NULL,
                                max_races = 100,
                                verbose = TRUE, evaluation_context = NULL) {
 
-  validate_evaluation_context(evaluation_context)
+  validate_evaluation_context(evaluation_context, sport, race_type)
   if (is.null(search_region)) {
     search_region <- DEFAULT_PARAM_GRID
   }
@@ -749,7 +749,7 @@ run_random_search <- function(sport, gender, race_type = NULL,
 #' @param verbose Print progress
 #' @return List with best parameters and full results
 optimize_params <- function(sport, gender, race_type = NULL, verbose = TRUE, evaluation_context = NULL) {
-  validate_evaluation_context(evaluation_context)
+  validate_evaluation_context(evaluation_context, sport, race_type)
 
   # Initialize logging for this optimization run
   init_optim_logging(sport, gender, race_type)
@@ -881,7 +881,7 @@ optimize_params <- function(sport, gender, race_type = NULL, verbose = TRUE, eva
 #' @param verbose Print progress
 #' @return List of results per race type
 optimize_sport <- function(sport, gender = "men", verbose = TRUE, evaluation_context = NULL) {
-  validate_evaluation_context(evaluation_context)
+  validate_evaluation_context(evaluation_context, sport, NULL)
 
   race_types <- get_optimizable_race_types(sport, gender)
 
@@ -1134,7 +1134,7 @@ generate_sport_params_file <- function(all_sport_results,
 #' @param gender Gender
 #' @return Test results
 test_optimization <- function(sport = "cross-country", gender = "men", evaluation_context = NULL) {
-  validate_evaluation_context(evaluation_context)
+  validate_evaluation_context(evaluation_context, sport, NULL)
   cat("Testing optimization pipeline (sequential)...\n\n")
 
   # Run minimal optimization
@@ -1169,7 +1169,7 @@ test_optimization <- function(sport = "cross-country", gender = "men", evaluatio
 #' @param gender Gender
 #' @return Results data frame with best sd_min/sd_max
 test_sd_ranges <- function(sport = "cross-country", gender = "men", evaluation_context = NULL) {
-  validate_evaluation_context(evaluation_context)
+  validate_evaluation_context(evaluation_context, sport, NULL)
   cat("================================================================================\n")
   cat("  TESTING SD PARAMETER RANGES (OVERLAPPING)\n")
   cat("================================================================================\n")
@@ -1240,7 +1240,7 @@ test_sd_ranges <- function(sport = "cross-country", gender = "men", evaluation_c
 #' @param gender Gender
 #' @return Results data frame
 test_parallel <- function(sport = "cross-country", gender = "men", evaluation_context = NULL) {
-  validate_evaluation_context(evaluation_context)
+  validate_evaluation_context(evaluation_context, sport, NULL)
   cat("================================================================================\n")
   cat("  TESTING PARALLEL EXECUTION\n")
   cat("================================================================================\n")
@@ -1301,7 +1301,7 @@ test_parallel <- function(sport = "cross-country", gender = "men", evaluation_co
 #' @param n_races Number of races for comparison
 #' @return Comparison data frame
 compare_to_default <- function(sport, gender, optimized_params, n_races = 50, evaluation_context = NULL) {
-  validate_evaluation_context(evaluation_context)
+  validate_evaluation_context(evaluation_context, sport, NULL)
   chrono <- load_chrono_data(sport, gender)
   races <- evaluation_stage_races(sport, chrono, NULL, evaluation_context, "test")
 
@@ -1348,7 +1348,7 @@ run_full_optimization <- function(sports = c("cross-country", "biathlon", "alpin
                                    genders = c("men", "ladies"),
                                    verbose = TRUE, evaluation_contexts = NULL, output_dir = RESULTS_DIR) {
   if (is.null(evaluation_contexts)) backtest_contract_stop("Provide evaluation_contexts for every sport/gender; no implicit final pool")
-  for (sport in sports) for (gender in genders) validate_evaluation_context(evaluation_contexts[[paste(sport, gender, sep = "_")]])
+  for (sport in sports) for (gender in genders) validate_evaluation_context(evaluation_contexts[[paste(sport, gender, sep = "_")]], sport, NULL)
 
   all_results <- list()
   start_time <- Sys.time()

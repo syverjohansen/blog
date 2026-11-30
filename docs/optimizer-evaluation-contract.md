@@ -22,6 +22,20 @@ train_end < selection_start <= selection_end < calibration_start
           <= calibration_end < test_start <= test_end
 ```
 
+Before any public caller side effects, validation receives the actual sport and
+explicit route. Scoped explicit-route contexts can omit a per-event mode. For
+default/mixed contexts every event must declare `event_mode` (`individual` or
+`team`) or canonical `race_type` (a key in that sport's optimizer registry).
+Canonical per-event routes allow mixed contexts to validate individual and team
+fields separately. When both fields are present they must agree, and declarations
+must be constant within an event. Source `RaceType` text is not silently converted
+to canonical route keys. Missing or unknown declarations reject; absence of
+membership does not establish an individual event. A retained adapter must bind
+these declarations to the event/roster evidence; these fields are not independent
+authentication. All team fields receive the complete ordered membership,
+membership digest, retained feature and cutoff gate before logging/history IO.
+Direct team `backtest_races` calls also preflight before individual-history IO.
+
 It also contains `rosters` and `rating_state_provenance`. Parameter search sees
 selection events only. Calibration is evaluated separately; current code does
 not fit a new probability calibrator. Final and default comparison use the test

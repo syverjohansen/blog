@@ -674,6 +674,11 @@ backtest_races <- function(races, chrono_data, params,
   results <- list()
   n_races <- nrow(races)
   individual_chrono <- NULL
+  team_route <- !is.null(sport) && !is.null(race_type) && is_team_race_type(sport, race_type)
+  # Direct batch callers receive the actual dispatch gate before team history IO.
+  for (i in seq_len(n_races)) {
+    retained_race_field(races[i, , drop = FALSE], retained_rosters, team = team_route)
+  }
 
   if (!is.null(sport) && !is.null(race_type) && is_team_race_type(sport, race_type)) {
     individual_chrono <- load_individual_chrono_for_team(sport, gender, race_type)
@@ -709,7 +714,7 @@ evaluate_params <- function(params, races, chrono_data,
                             sport = NULL, gender = NULL, race_type = NULL,
                             evaluation_context = NULL) {
 
-  validate_evaluation_context(evaluation_context)
+  validate_evaluation_context(evaluation_context, sport, race_type)
   # Run backtests
   backtest_results <- backtest_races(
     races = races,
@@ -1071,7 +1076,7 @@ get_calibration_races <- function(sport, chrono_data,
 #' @param n_races Number of races to sample (NULL = all)
 #' @return Metrics list
 quick_evaluate_defaults <- function(sport, gender = "men", n_races = 50, evaluation_context = NULL) {
-  validate_evaluation_context(evaluation_context)
+  validate_evaluation_context(evaluation_context, sport, NULL)
   # Load data
   chrono <- load_chrono_data(sport, gender)
 
@@ -1265,7 +1270,35 @@ validate_backtest_prediction_field <- function(predictions, field) {
   invisible(TRUE)
 }
 
-validate_evaluation_context <- function(context) {
+# Resolve mode from registered per-event route, explicit caller route, or an
+# explicit event mode for default/mixed contexts. Never infer individual from
+# the absence of membership: that could be the missing evidence being checked.
+evaluation_roster_is_team <- function(row, sport = NULL, race_type = NULL) {
+  declared <- NULL
+  if ("event_mode" %in% names(row)) {
+    declared <- as.character(row$event_mode)
+    if (length(declared) != 1L || is.na(declared) ||
+        !declared %in% c("individual", "team")) backtest_contract_stop("Invalid roster event_mode")
+  }
+  route <- if ("race_type" %in% names(row)) as.character(row$race_type) else race_type
+  if (!is.null(route)) {
+    if (is.null(sport) || length(route) != 1L || is.na(route) ||
+        !route %in% names(get_sport_race_types(sport))) {
+      backtest_contract_stop("Preflight requires a known sport and canonical race_type")
+    }
+    team <- is_team_race_type(sport, route)
+    if (!is.null(declared) && !identical(declared, if (team) "team" else "individual")) {
+      backtest_contract_stop("Roster event_mode contradicts registered race_type")
+    }
+    return(team)
+  }
+  if (is.null(declared)) {
+    backtest_contract_stop("Default/mixed preflight requires per-event event_mode or canonical race_type")
+  }
+  declared == "team"
+}
+
+validate_evaluation_context <- function(context, sport = NULL, race_type = NULL) {
   fields <- c("train_end", "selection_start", "selection_end", "calibration_start",
     "calibration_end", "test_start", "test_end", "rosters", "rating_state_provenance")
   if (is.null(context) || !all(fields %in% names(context))) {
@@ -1289,7 +1322,13 @@ validate_evaluation_context <- function(context) {
   }
   for (event in unique(as.character(context$rosters$event_id))) {
     row <- context$rosters[as.character(context$rosters$event_id) == event, , drop = FALSE][1, , drop = FALSE]
-    retained_race_field(row, context$rosters)
+    mode_cols <- intersect(c("event_mode", "race_type"), names(context$rosters))
+    event_rows <- context$rosters[as.character(context$rosters$event_id) == event, , drop = FALSE]
+    for (col in mode_cols) if (anyNA(event_rows[[col]]) || length(unique(event_rows[[col]])) != 1L) {
+      backtest_contract_stop("Inconsistent event roster mode: ", col)
+    }
+    retained_race_field(row, context$rosters,
+      team = evaluation_roster_is_team(row, sport, race_type))
   }
   provenance <- context$rating_state_provenance
   if (!is.list(provenance) || is.null(provenance$status) ||
@@ -1305,7 +1344,7 @@ validate_evaluation_context <- function(context) {
 }
 
 evaluation_stage_races <- function(sport, chrono, race_type, evaluation_context, stage) {
-  validate_evaluation_context(evaluation_context)
+  validate_evaluation_context(evaluation_context, sport, race_type)
   if (!stage %in% c("selection", "calibration", "test")) backtest_contract_stop("Unknown evaluation stage")
   races <- get_calibration_races(sport, chrono, season_range = unique(evaluation_context$rosters$Season),
     race_type = race_type, retained_rosters = evaluation_context$rosters)
@@ -1317,6 +1356,10 @@ evaluation_stage_races <- function(sport, chrono, race_type, evaluation_context,
     dates <= as.Date(evaluation_context[[paste0(stage, "_end")]]), , drop = FALSE]
   if (!nrow(races)) backtest_contract_stop("No eligible races in explicit ", stage, " window")
   # Validate every selected field before searching, including when model errors are caught.
-  for (i in seq_len(nrow(races))) retained_race_field(races[i, , drop = FALSE], evaluation_context$rosters)
+  for (i in seq_len(nrow(races))) {
+    row <- evaluation_context$rosters[as.character(evaluation_context$rosters$event_id) == as.character(races$event_id[i]), , drop = FALSE][1, , drop = FALSE]
+    retained_race_field(races[i, , drop = FALSE], evaluation_context$rosters,
+      team = evaluation_roster_is_team(row, sport, race_type))
+  }
   races[order(as.Date(races$Date), as.character(races$event_id)), , drop = FALSE]
 }

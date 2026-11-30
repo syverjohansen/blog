@@ -12,6 +12,7 @@ load_functions <- function() {
           is.symbol(expr[[2]]) && is.call(expr[[3]]) && identical(expr[[3]][[1]], as.name("function"))) eval(expr, env)
     }
   }
+  source(file.path(tree,"content/post/optimization/param-grid.R"),local=env)
   env$BACKTEST_N_SIMULATIONS <- 2L
   env$POSITION_THRESHOLDS <- c(1,3,5,10,30)
   env
@@ -33,7 +34,7 @@ race <- function(event="race",date="2021-01-01") data.frame(event_id=event,Date=
 roster <- function(ids=c("1","2"),event="race",date="2021-01-01",team=FALSE) {
   day <- as.Date(date)-1
   out <- data.frame(event_id=event,athlete_id=as.character(ids),source_athlete_id=paste0("fixture:",ids),
-    source_namespace="fixture",source_event_id=event,stage="final",target="unconditional_final",
+    event_mode=if(team) "team" else "individual",source_namespace="fixture",source_event_id=event,stage="final",target="unconditional_final",
     Date=as.Date(date),Sex="M",observed_at=paste0(day,"T22:00:00Z"),
     information_cutoff_at=paste0(day,"T23:00:00Z"),source_sha256=hash,event_scope_sha256=hash,
     roster_sha256=hash,retention_receipt_id="SYNTHETIC-TEST-RECEIPT",retention_verified=TRUE)
