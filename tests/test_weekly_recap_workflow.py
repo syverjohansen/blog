@@ -63,6 +63,15 @@ class WeeklyRecapWorkflowTests(unittest.TestCase):
         self.assertIn("validate_sport_artifacts", self.text)
         self.assertNotIn("git add .", self.text)
 
+    def test_render_checks_candidate_with_real_templates_and_data(self):
+        block = self.text.split("name: Render site candidate", 1)[1].split("name: Check out publication base", 1)[0]
+        self.assertIn('content/post/weekly-recap/${{ steps.parameters.outputs.date_key }}.md', block)
+        self.assertIn('--contentDir "$render_root/content"', block)
+        self.assertIn('--config "config.toml,$render_root/override.toml"', block)
+        self.assertIn('dataDir = "%s/data"', block)
+        self.assertIn('staticDir = ["%s/static"]', block)
+        self.assertIn('test -s "$RUNNER_TEMP/weekly-recap-site/post/weekly-recap/', block)
+
     def test_source_revisions_are_resolved_to_exact_commits(self) -> None:
         self.assertIn("ski_sha", self.text)
         self.assertIn("blog_sha", self.text)

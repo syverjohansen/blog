@@ -31,3 +31,10 @@ verify the canonical URL, the correct week and sport headings, and all 24 HTML
 tables against the retained JSON artifacts, including every row and visible
 numeric value. An older cached HTTP 200 page alone does not verify a newly
 published recovery.
+
+The pre-publication Hugo check renders the generated recap with the repository's
+real templates and data, using a temporary content root and an empty static root.
+This validates the new post, tables, homepage preview and generated tag pages
+without repeatedly rendering unrelated historical posts or copying unchanged
+static data. Production deployment continues to build the full site. A bounded
+render of the recovered November 30 post matched all 24 tables and 1,352 rows.
