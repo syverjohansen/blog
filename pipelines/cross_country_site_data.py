@@ -131,10 +131,29 @@ def _typed_value(column: str, value: str) -> Any:
     return value
 
 
+def display_offseason_ratings(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Show the rollover on Summer rows; replay continues to use source Pelo.
+
+    Source generations contain both delayed (Elo == Pelo) and already discounted
+    offseason rows. Derive from Pelo so the latter are never discounted twice.
+    """
+    output = []
+    for source in rows:
+        row = dict(source)
+        if row["Event"] == "Offseason":
+            for previous, current in CURRENT_RATINGS.items():
+                value = _number(row[previous])
+                if value is not None:
+                    row[current] = str(0.85 * value + 0.15 * 1300)
+        output.append(row)
+    return output
+
+
 def build_athlete_history_updates(
     rows: list[dict[str, str]], season: int
 ) -> dict[str, dict[str, list[Any]]]:
     """Build the prior offseason plus current-season profile overlay."""
+    rows = display_offseason_ratings(rows)
     prior_offseason = [
         row
         for row in rows
@@ -373,7 +392,7 @@ def write_site_data(
         current = build_current_table(rows, season)
         summaries, races = build_season_archive(rows, season)
         history_groups = build_grouped_athlete_histories(
-            rows,
+            display_offseason_ratings(rows),
             elo_columns=ELO_COLUMNS,
             integer_columns=INTEGER_COLUMNS,
             float_columns=FLOAT_COLUMNS,

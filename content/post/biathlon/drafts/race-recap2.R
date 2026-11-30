@@ -742,16 +742,33 @@ get_race_history <- function(skier_id, race_type, predictions_list, n_required =
   # Get predicted score from all_predictions
   pred_type <- paste0(gender, "_", race_type)
   
-  predicted_score <- predictions_list[[pred_type]] %>%
-    filter(Skier == skier_id) %>%
-    pull(predicted_points)
-  
-  if(length(real_results) > 1) {
-    variation_sd <- sd(unlist(real_results))
-  } else {
-    variation_sd <- predicted_score * 0.15
+  prediction_rows <- predictions_list[[pred_type]]
+  predicted_score <- if (is.null(prediction_rows)) numeric() else {
+    prediction_rows %>% filter(Skier == skier_id) %>% pull(predicted_points)
   }
-  
+  predicted_score <- predicted_score[is.finite(predicted_score)]
+  real_results <- real_results[is.finite(real_results)]
+  if (length(predicted_score) > 1) stop("Ambiguous biathlon prediction for ", skier_id)
+  if (length(predicted_score) == 0) {
+    fallback <- real_results
+    if (length(fallback) == 0) {
+      fallback <- chrono_with_points %>%
+        filter(Skier == skier_id, City != "Summer",
+               !grepl("Relay", RaceType, ignore.case = TRUE)) %>%
+        arrange(desc(Date)) %>% dplyr::slice_head(n = n_required) %>% pull(Points)
+      fallback <- fallback[is.finite(fallback)]
+    }
+    if (length(fallback) == 0) {
+      stop("No prediction or finite history for biathlon athlete ", skier_id,
+           " in ", race_type)
+    }
+    predicted_score <- mean(fallback)
+    cat("History-based prediction fallback:", skier_id, race_type,
+        "observations", length(fallback), "mean", predicted_score, "\n")
+  }
+  variation_sd <- if (length(real_results) > 1) sd(real_results) else abs(predicted_score) * 0.15
+  if (!is.finite(variation_sd)) stop("Invalid biathlon history variance for ", skier_id)
+
   n_to_generate <- n_required - length(real_results)
   generated_results <- numeric(n_to_generate)
   
