@@ -11,9 +11,15 @@ suppressPackageStartupMessages({
 })
 
 # Source dependencies
-source("~/blog/daehl-e/content/post/optimization/scoring-metrics.R")
-source("~/blog/daehl-e/content/post/optimization/backtest-engine.R")
-source("~/blog/daehl-e/content/post/optimization/param-grid.R")
+optimization_source_dir <- local({
+  paths <- lapply(sys.frames(), function(frame) frame$ofile)
+  paths <- Filter(function(p) !is.null(p) && length(p) == 1L, paths)
+  if (!length(paths)) stop("source this file by its explicit path")
+  dirname(normalizePath(tail(paths, 1L)[[1]], mustWork = TRUE))
+})
+source(file.path(optimization_source_dir, "scoring-metrics.R"))
+source(file.path(optimization_source_dir, "backtest-engine.R"))
+source(file.path(optimization_source_dir, "param-grid.R"))
 
 # =============================================================================
 # CONFIGURATION
@@ -332,8 +338,9 @@ run_grid_search <- function(sport, gender, race_type = NULL,
                              n_simulations = COARSE_N_SIMS,
                              max_races = 100,
                              parallel = TRUE,
-                             verbose = TRUE) {
+                             verbose = TRUE, evaluation_context = NULL) {
 
+  validate_evaluation_context(evaluation_context)
   optim_phase_start("Grid Search - Data Loading")
 
   # Load data
@@ -341,6 +348,7 @@ run_grid_search <- function(sport, gender, race_type = NULL,
   chrono <- tryCatch({
     load_chrono_data(sport, gender, race_type = race_type)
   }, error = function(e) {
+      if (inherits(e, "backtest_contract_error")) stop(e)
     log_optim_error("Data Loading", e$message)
     return(NULL)
   })
@@ -352,7 +360,7 @@ run_grid_search <- function(sport, gender, race_type = NULL,
 
   # Get calibration races
   log_info("Getting calibration races...")
-  races <- get_calibration_races(sport, chrono, race_type = race_type)
+  races <- evaluation_stage_races(sport, chrono, race_type, evaluation_context, "selection")
 
   if (nrow(races) == 0) {
     log_optim_warning("Data Loading", "No calibration races found")
@@ -403,23 +411,28 @@ run_grid_search <- function(sport, gender, race_type = NULL,
   }
 
   if (use_parallel) {
+    on.exit({
+      if (!is.null(cl)) try(stopCluster(cl), silent = TRUE)
+      foreach::registerDoSEQ()
+    }, add = TRUE)
     registerDoParallel(cl)
 
     # Load the same source files on each worker so helper functions stay in sync.
+    clusterExport(cl, "optimization_source_dir", envir = environment())
     clusterEvalQ(cl, {
       suppressPackageStartupMessages({
         library(dplyr)
         library(lubridate)
         library(mgcv)
       })
-      source("~/blog/daehl-e/content/post/optimization/scoring-metrics.R")
-      source("~/blog/daehl-e/content/post/optimization/backtest-engine.R")
-      source("~/blog/daehl-e/content/post/optimization/param-grid.R")
+      source(file.path(optimization_source_dir, "scoring-metrics.R"))
+      source(file.path(optimization_source_dir, "backtest-engine.R"))
+      source(file.path(optimization_source_dir, "param-grid.R"))
       NULL
     })
 
     clusterExport(cl, c(
-      "chrono", "races", "n_simulations", "sport", "gender", "race_type"
+      "chrono", "races", "n_simulations", "sport", "gender", "race_type", "evaluation_context"
     ), envir = environment())
 
     eval_start <- Sys.time()
@@ -434,6 +447,7 @@ run_grid_search <- function(sport, gender, race_type = NULL,
         exists("evaluate_params") && exists("calculate_all_metrics") && exists("is_team_race_type")
       })
     }, error = function(e) {
+      if (inherits(e, "backtest_contract_error")) stop(e)
       log_optim_error("Worker Test", e$message)
       return(NULL)
     })
@@ -445,55 +459,30 @@ run_grid_search <- function(sport, gender, race_type = NULL,
     }
     log_info("Worker setup verified successfully")
 
-    results <- foreach(i = 1:n_combos,
-                       .combine = rbind,
-                       .packages = c("dplyr", "lubridate", "mgcv"),
-                       .errorhandling = "pass") %dopar% {
-
-      tryCatch({
+    results <- tryCatch({
+      foreach(i = 1:n_combos,
+              .combine = rbind,
+              .export = "evaluate_params",
+              .packages = c("dplyr", "lubridate", "mgcv"),
+              .errorhandling = "stop") %dopar% {
         params <- as.list(combinations[i, ])
         metrics <- evaluate_params(params, races, chrono, n_simulations,
-                                   sport = sport, gender = gender, race_type = race_type)
-
-        data.frame(
-          combo_id = i,
-          composite_score = metrics$composite_score,
-          brier_score = metrics$brier_score,
-          log_loss = metrics$log_loss,
-          calibration_ece = metrics$calibration_ece,
-          n_races = metrics$n_races,
-          n_predictions = metrics$n_predictions,
-          decay_lambda = params$decay_lambda,
-          sd_scale_factor = params$sd_scale_factor,
-          sd_min = as.integer(round(params$sd_min)),
-          sd_max = as.integer(round(params$sd_max)),
-          n_history_required = as.integer(round(params$n_history_required)),
-          gam_fill_weight_factor = params$gam_fill_weight_factor,
-          stringsAsFactors = FALSE
-        )
-      }, error = function(e) {
-        # Return error info instead of failing silently
-        data.frame(
-          combo_id = i,
-          composite_score = NA,
-          brier_score = NA,
-          log_loss = NA,
-          calibration_ece = NA,
-          n_races = 0,
-          n_predictions = 0,
-          decay_lambda = NA,
-          sd_scale_factor = NA,
-          sd_min = NA,
-          sd_max = NA,
-          n_history_required = NA,
-          gam_fill_weight_factor = NA,
-          error_msg = e$message,
-          stringsAsFactors = FALSE
-        )
-      })
-    }
+          sport = sport, gender = gender, race_type = race_type, evaluation_context = evaluation_context)
+        data.frame(combo_id = i, composite_score = metrics$composite_score,
+          brier_score = metrics$brier_score, log_loss = metrics$log_loss,
+          calibration_ece = metrics$calibration_ece, n_races = metrics$n_races,
+          n_predictions = metrics$n_predictions, decay_lambda = params$decay_lambda,
+          sd_scale_factor = params$sd_scale_factor, sd_min = as.integer(round(params$sd_min)),
+          sd_max = as.integer(round(params$sd_max)), n_history_required = as.integer(round(params$n_history_required)),
+          gam_fill_weight_factor = params$gam_fill_weight_factor, stringsAsFactors = FALSE)
+      }
+    }, error = function(e) {
+      backtest_contract_stop("Parallel grid aborted; no partial results accepted: ", conditionMessage(e))
+    })
 
     stopCluster(cl)
+    cl <- NULL
+    foreach::registerDoSEQ()
 
     eval_duration <- as.numeric(difftime(Sys.time(), eval_start, units = "secs"))
     log_info("")
@@ -543,8 +532,9 @@ run_grid_search <- function(sport, gender, race_type = NULL,
       params <- as.list(combinations[i, ])
       metrics <- tryCatch({
         evaluate_params(params, races, chrono, n_simulations,
-                        sport = sport, gender = gender, race_type = race_type)
+                        sport = sport, gender = gender, race_type = race_type, evaluation_context = evaluation_context)
       }, error = function(e) {
+      if (inherits(e, "backtest_contract_error")) stop(e)
         log_optim_error(sprintf("Combo %d", i), e$message)
         return(list(composite_score = Inf, brier_score = NA, log_loss = NA,
                     calibration_ece = NA, n_races = 0, n_predictions = 0))
@@ -649,8 +639,9 @@ run_random_search <- function(sport, gender, race_type = NULL,
                                n_samples = 50,
                                n_simulations = FINE_N_SIMS,
                                max_races = 100,
-                               verbose = TRUE) {
+                               verbose = TRUE, evaluation_context = NULL) {
 
+  validate_evaluation_context(evaluation_context)
   if (is.null(search_region)) {
     search_region <- DEFAULT_PARAM_GRID
   }
@@ -671,7 +662,7 @@ run_random_search <- function(sport, gender, race_type = NULL,
 
   # Load data
   chrono <- load_chrono_data(sport, gender, race_type = race_type)
-  races <- get_calibration_races(sport, chrono, race_type = race_type)
+  races <- evaluation_stage_races(sport, chrono, race_type, evaluation_context, "selection")
 
   if (!is.null(max_races) && nrow(races) > max_races) {
     races <- races[sample(nrow(races), max_races), ]
@@ -693,8 +684,9 @@ run_random_search <- function(sport, gender, race_type = NULL,
     params <- as.list(samples[i, ])
       metrics <- tryCatch({
         evaluate_params(params, races, chrono, n_simulations,
-                        sport = sport, gender = gender, race_type = race_type)
+                        sport = sport, gender = gender, race_type = race_type, evaluation_context = evaluation_context)
     }, error = function(e) {
+      if (inherits(e, "backtest_contract_error")) stop(e)
       log_optim_error(sprintf("Sample %d", i), e$message)
       return(list(composite_score = Inf, brier_score = NA, log_loss = NA,
                   calibration_ece = NA, n_races = 0, n_predictions = 0))
@@ -756,7 +748,8 @@ run_random_search <- function(sport, gender, race_type = NULL,
 #' @param race_type Optional race type (NULL = optimize all)
 #' @param verbose Print progress
 #' @return List with best parameters and full results
-optimize_params <- function(sport, gender, race_type = NULL, verbose = TRUE) {
+optimize_params <- function(sport, gender, race_type = NULL, verbose = TRUE, evaluation_context = NULL) {
+  validate_evaluation_context(evaluation_context)
 
   # Initialize logging for this optimization run
   init_optim_logging(sport, gender, race_type)
@@ -775,7 +768,7 @@ optimize_params <- function(sport, gender, race_type = NULL, verbose = TRUE) {
     n_simulations = COARSE_N_SIMS,
     max_races = 80,
     parallel = TRUE,
-    verbose = verbose
+    verbose = verbose, evaluation_context = evaluation_context
   )
 
   if (nrow(coarse_results) == 0) {
@@ -809,7 +802,7 @@ optimize_params <- function(sport, gender, race_type = NULL, verbose = TRUE) {
     n_samples = 30,
     n_simulations = FINE_N_SIMS,
     max_races = 100,
-    verbose = verbose
+    verbose = verbose, evaluation_context = evaluation_context
   )
 
   # Combine and get overall best
@@ -836,13 +829,17 @@ optimize_params <- function(sport, gender, race_type = NULL, verbose = TRUE) {
   log_info(sprintf("  Simulations: %d", FINAL_N_SIMS))
 
   chrono <- load_chrono_data(sport, gender, race_type = race_type)
-  races <- get_calibration_races(sport, chrono, race_type = race_type)
+  calibration_races <- evaluation_stage_races(sport, chrono, race_type, evaluation_context, "calibration")
+  calibration_metrics <- evaluate_params(best_params, calibration_races, chrono,
+    n_simulations = FINAL_N_SIMS, sport = sport, gender = gender, race_type = race_type,
+    evaluation_context = evaluation_context)
+  races <- evaluation_stage_races(sport, chrono, race_type, evaluation_context, "test")
 
-  log_info(sprintf("  Races: %d", nrow(races)))
+  log_info(sprintf("  Held-out test races: %d", nrow(races)))
 
   final_metrics <- evaluate_params(best_params, races, chrono,
                                    n_simulations = FINAL_N_SIMS,
-                                   sport = sport, gender = gender, race_type = race_type)
+                                   sport = sport, gender = gender, race_type = race_type, evaluation_context = evaluation_context)
 
   optim_phase_end("Final Validation",
                   sprintf("Composite: %.4f, Brier: %.4f", final_metrics$composite_score, final_metrics$brier_score))
@@ -855,7 +852,7 @@ optimize_params <- function(sport, gender, race_type = NULL, verbose = TRUE) {
   log_info("COMPARISON TO DEFAULTS:")
   default_metrics <- evaluate_params(DEFAULT_PARAMS, races, chrono,
                                      n_simulations = 500,
-                                     sport = sport, gender = gender, race_type = race_type)
+                                     sport = sport, gender = gender, race_type = race_type, evaluation_context = evaluation_context)
   log_comparison("Default", default_metrics, "Optimized", final_metrics)
 
   # Update global best score
@@ -867,6 +864,9 @@ optimize_params <- function(sport, gender, race_type = NULL, verbose = TRUE) {
 
   return(list(
     best_params = best_params,
+    calibration_metrics = calibration_metrics,
+    evaluation_windows = evaluation_context[setdiff(names(evaluation_context), "rosters")],
+    evidence_status = "corrected_evaluator_only_not_production_accuracy_or_adoption",
     final_metrics = final_metrics,
     coarse_results = coarse_results,
     random_results = random_results,
@@ -880,7 +880,8 @@ optimize_params <- function(sport, gender, race_type = NULL, verbose = TRUE) {
 #' @param gender "men" or "ladies"
 #' @param verbose Print progress
 #' @return List of results per race type
-optimize_sport <- function(sport, gender = "men", verbose = TRUE) {
+optimize_sport <- function(sport, gender = "men", verbose = TRUE, evaluation_context = NULL) {
+  validate_evaluation_context(evaluation_context)
 
   race_types <- get_optimizable_race_types(sport, gender)
 
@@ -897,7 +898,7 @@ optimize_sport <- function(sport, gender = "men", verbose = TRUE) {
   # First optimize overall (all race types combined)
   log_info("")
   log_info(">>> OPTIMIZING: DEFAULT (all race types combined) <<<")
-  results[["default"]] <- optimize_params(sport, gender, race_type = NULL, verbose = verbose)
+  results[["default"]] <- optimize_params(sport, gender, race_type = NULL, verbose = verbose, evaluation_context = evaluation_context)
 
   # Then optimize each race type
   for (rt_idx in seq_along(race_types)) {
@@ -907,8 +908,9 @@ optimize_sport <- function(sport, gender = "men", verbose = TRUE) {
     log_info(sprintf(">>> OPTIMIZING RACE TYPE %d/%d: %s <<<", rt_idx, length(race_types), rt))
 
     results[[rt]] <- tryCatch({
-      optimize_params(sport, gender, race_type = rt, verbose = verbose)
+      optimize_params(sport, gender, race_type = rt, verbose = verbose, evaluation_context = evaluation_context)
     }, error = function(e) {
+      if (inherits(e, "backtest_contract_error")) stop(e)
       log_optim_error(rt, e$message)
       list(best_params = DEFAULT_PARAMS, final_metrics = NULL)
     })
@@ -955,10 +957,10 @@ optimize_sport <- function(sport, gender = "men", verbose = TRUE) {
 #' @param sport Sport name
 #' @param gender Gender
 #' @param filename Optional custom filename
-save_results <- function(results, sport, gender, filename = NULL) {
+save_results <- function(results, sport, gender, filename = NULL, output_dir = RESULTS_DIR) {
   # Ensure results directory exists
-  if (!dir.exists(RESULTS_DIR)) {
-    dir.create(RESULTS_DIR, recursive = TRUE)
+  if (!dir.exists(output_dir)) {
+    dir.create(output_dir, recursive = TRUE)
   }
 
   if (is.null(filename)) {
@@ -966,7 +968,7 @@ save_results <- function(results, sport, gender, filename = NULL) {
     filename <- sprintf("optimization_%s_%s_%s.rds", sport, gender, timestamp)
   }
 
-  filepath <- file.path(RESULTS_DIR, filename)
+  filepath <- file.path(output_dir, filename)
   saveRDS(results, filepath)
   cat(sprintf("Results saved to: %s\n", filepath))
 
@@ -1131,7 +1133,8 @@ generate_sport_params_file <- function(all_sport_results,
 #' @param sport Sport to test
 #' @param gender Gender
 #' @return Test results
-test_optimization <- function(sport = "cross-country", gender = "men") {
+test_optimization <- function(sport = "cross-country", gender = "men", evaluation_context = NULL) {
+  validate_evaluation_context(evaluation_context)
   cat("Testing optimization pipeline (sequential)...\n\n")
 
   # Run minimal optimization
@@ -1149,7 +1152,7 @@ test_optimization <- function(sport = "cross-country", gender = "men") {
     n_simulations = 100,
     max_races = 30,
     parallel = FALSE,
-    verbose = TRUE
+    verbose = TRUE, evaluation_context = evaluation_context
   )
 
   cat("\nTest complete!\n")
@@ -1165,7 +1168,8 @@ test_optimization <- function(sport = "cross-country", gender = "men") {
 #' @param sport Sport to test
 #' @param gender Gender
 #' @return Results data frame with best sd_min/sd_max
-test_sd_ranges <- function(sport = "cross-country", gender = "men") {
+test_sd_ranges <- function(sport = "cross-country", gender = "men", evaluation_context = NULL) {
+  validate_evaluation_context(evaluation_context)
   cat("================================================================================\n")
   cat("  TESTING SD PARAMETER RANGES (OVERLAPPING)\n")
   cat("================================================================================\n")
@@ -1190,7 +1194,7 @@ test_sd_ranges <- function(sport = "cross-country", gender = "men") {
     n_simulations = 100,
     max_races = 40,
     parallel = TRUE,
-    verbose = TRUE
+    verbose = TRUE, evaluation_context = evaluation_context
   )
 
   cat("\n================================================================================\n")
@@ -1235,7 +1239,8 @@ test_sd_ranges <- function(sport = "cross-country", gender = "men") {
 #' @param sport Sport to test
 #' @param gender Gender
 #' @return Results data frame
-test_parallel <- function(sport = "cross-country", gender = "men") {
+test_parallel <- function(sport = "cross-country", gender = "men", evaluation_context = NULL) {
+  validate_evaluation_context(evaluation_context)
   cat("================================================================================\n")
   cat("  TESTING PARALLEL EXECUTION\n")
   cat("================================================================================\n")
@@ -1262,9 +1267,10 @@ test_parallel <- function(sport = "cross-country", gender = "men") {
       n_simulations = 50,
       max_races = 20,
       parallel = TRUE,
-      verbose = TRUE
+      verbose = TRUE, evaluation_context = evaluation_context
     )
   }, error = function(e) {
+      if (inherits(e, "backtest_contract_error")) stop(e)
     cat(sprintf("\n\nERROR: %s\n", e$message))
     return(NULL)
   })
@@ -1294,9 +1300,10 @@ test_parallel <- function(sport = "cross-country", gender = "men") {
 #' @param optimized_params Optimized parameter list
 #' @param n_races Number of races for comparison
 #' @return Comparison data frame
-compare_to_default <- function(sport, gender, optimized_params, n_races = 50) {
+compare_to_default <- function(sport, gender, optimized_params, n_races = 50, evaluation_context = NULL) {
+  validate_evaluation_context(evaluation_context)
   chrono <- load_chrono_data(sport, gender)
-  races <- get_calibration_races(sport, chrono)
+  races <- evaluation_stage_races(sport, chrono, NULL, evaluation_context, "test")
 
   if (nrow(races) > n_races) {
     races <- races[sample(nrow(races), n_races), ]
@@ -1304,11 +1311,11 @@ compare_to_default <- function(sport, gender, optimized_params, n_races = 50) {
 
   cat("Evaluating default parameters...\n")
   default_metrics <- evaluate_params(DEFAULT_PARAMS, races, chrono, n_simulations = 500,
-                                     sport = sport, gender = gender, race_type = NULL)
+                                     sport = sport, gender = gender, race_type = NULL, evaluation_context = evaluation_context)
 
   cat("Evaluating optimized parameters...\n")
   optimized_metrics <- evaluate_params(optimized_params, races, chrono, n_simulations = 500,
-                                       sport = sport, gender = gender, race_type = NULL)
+                                       sport = sport, gender = gender, race_type = NULL, evaluation_context = evaluation_context)
 
   comparison <- compare_metrics(default_metrics, optimized_metrics,
                                  name1 = "Default", name2 = "Optimized")
@@ -1328,9 +1335,9 @@ compare_to_default <- function(sport, gender, optimized_params, n_races = 50) {
   ))
 }
 
-#' Run full optimization for all sports
+#' Run research optimization for all sports without production parameter generation
 #'
-#' Optimizes parameters for all 5 sports and generates updated sport_params.R
+#' Evaluates registered sport/gender contexts and saves research results only
 #'
 #' @param sports Vector of sports to optimize (default: all)
 #' @param genders Vector of genders (default: c("men", "ladies"))
@@ -1339,7 +1346,9 @@ compare_to_default <- function(sport, gender, optimized_params, n_races = 50) {
 run_full_optimization <- function(sports = c("cross-country", "biathlon", "alpine",
                                               "skijump", "nordic-combined"),
                                    genders = c("men", "ladies"),
-                                   verbose = TRUE) {
+                                   verbose = TRUE, evaluation_contexts = NULL, output_dir = RESULTS_DIR) {
+  if (is.null(evaluation_contexts)) backtest_contract_stop("Provide evaluation_contexts for every sport/gender; no implicit final pool")
+  for (sport in sports) for (gender in genders) validate_evaluation_context(evaluation_contexts[[paste(sport, gender, sep = "_")]])
 
   all_results <- list()
   start_time <- Sys.time()
@@ -1383,11 +1392,11 @@ run_full_optimization <- function(sports = c("cross-country", "biathlon", "alpin
       log_info("")
 
       tryCatch({
-        results <- optimize_sport(sport, gender, verbose = verbose)
+        results <- optimize_sport(sport, gender, verbose = verbose, evaluation_context = evaluation_contexts[[key]])
         all_results[[key]] <- results
 
         # Save intermediate results
-        filepath <- save_results(results, sport, gender)
+        filepath <- save_results(results, sport, gender, output_dir = output_dir)
         log_info(sprintf("Results saved: %s", basename(filepath)))
 
         sport_duration <- as.numeric(difftime(Sys.time(), sport_start, units = "hours"))
@@ -1398,6 +1407,7 @@ run_full_optimization <- function(sports = c("cross-country", "biathlon", "alpin
                          current_combo, total_combinations, toupper(sport), gender, sport_duration))
 
       }, error = function(e) {
+      if (inherits(e, "backtest_contract_error")) stop(e)
         log_optim_error(sprintf("%s %s", sport, gender), e$message)
         all_results[[key]] <- list(error = e$message)
         sport_timings[[key]] <- NA
@@ -1412,26 +1422,8 @@ run_full_optimization <- function(sports = c("cross-country", "biathlon", "alpin
     }
   }
 
-  # Aggregate results by sport (combine genders by averaging)
-  log_info("")
-  log_info(">>> AGGREGATING RESULTS <<<")
-  sport_results <- aggregate_gender_results(all_results, sports, genders)
-  merged_sport_results <- merge_with_saved_sport_results(
-    current_sport_results = sport_results,
-    sports = SUPPORTED_SPORTS,
-    preferred_genders = genders
-  )
-
-  output_path <- NULL
-  if (length(merged_sport_results) > 0) {
-    log_info("")
-    log_info(">>> GENERATING sport_params.R <<<")
-    output_path <- generate_sport_params_file(merged_sport_results)
-    log_info(sprintf("Generated: %s", output_path))
-  } else {
-    log_warn("No valid sport results were produced; sport_params.R was not regenerated")
-  }
-
+  # Research results only. Never merge unvalidated old RDS cohorts or rewrite
+  # production sport_params.R as a side effect of chronological evaluation.
   end_time <- Sys.time()
   duration <- as.numeric(difftime(end_time, start_time, units = "hours"))
 
@@ -1453,7 +1445,7 @@ run_full_optimization <- function(sports = c("cross-country", "biathlon", "alpin
   }
   log_info("##")
   log_info("##  Output Files:")
-  log_info(sprintf("##    Parameters: %s", ifelse(is.null(output_path), "NOT GENERATED", output_path)))
+  log_info("##    Parameters: NOT GENERATED (research only)")
   log_info(sprintf("##    Master Log: %s", master_log_file))
   log_info("##")
   log_info("################################################################################")
@@ -1629,24 +1621,17 @@ merge_event_into_sport_result <- function(sport, gender, race_type = NULL, event
   existing_result
 }
 
-#' Optimize a single event and update saved sport params
+#' Retired optimize-and-publish API: rejects before IO
 #'
 #' @param sport Sport name
 #' @param gender Gender
 #' @param race_type Race type, or NULL for default/all-race sport block
 #' @param verbose Print progress
-#' @return List with event result, saved result path, and sport_params path
+#' @return Always raises backtest_contract_error; use research evaluation API
 optimize_event_and_update_sport_params <- function(sport, gender, race_type = NULL, verbose = TRUE) {
-  event_result <- optimize_params(sport, gender, race_type = race_type, verbose = verbose)
-  updated_sport_result <- merge_event_into_sport_result(sport, gender, race_type, event_result)
-  saved_result_path <- save_results(updated_sport_result, sport, gender)
-  sport_params_path <- regenerate_sport_params()
-
-  list(
-    event_result = event_result,
-    saved_result_path = saved_result_path,
-    sport_params_path = sport_params_path
-  )
+  backtest_contract_stop(paste("Legacy optimize-and-publish shortcut retired:",
+    "use optimize_params with explicit evaluation_context and save_results for research;",
+    "production adoption requires separate independent review"))
 }
 
 #' Load the latest valid optimization result for a sport

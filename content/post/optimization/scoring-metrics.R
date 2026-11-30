@@ -20,12 +20,11 @@ calculate_brier_score <- function(predictions, actuals, threshold) {
   prob_col <- paste0("prob_top_", threshold)
 
   if (!prob_col %in% names(predictions)) {
-    warning(paste("Column", prob_col, "not found in predictions"))
-    return(NA)
+    metric_contract_stop("Missing required probability column: ", prob_col)
   }
 
   merged <- predictions %>%
-    inner_join(actuals, by = "athlete_id") %>%
+    metric_actuals_join(actuals, threshold) %>%
     mutate(
       outcome = as.numeric(Place <= threshold),
       squared_error = (.data[[prob_col]] - outcome)^2
@@ -45,26 +44,11 @@ calculate_brier_score <- function(predictions, actuals, threshold) {
 #' @param threshold Position threshold
 #' @return Aggregate Brier score
 calculate_brier_score_aggregate <- function(backtest_results, threshold) {
-  all_squared_errors <- c()
-
-  for (result in backtest_results) {
-    prob_col <- paste0("prob_top_", threshold)
-
-    if (!prob_col %in% names(result$predictions)) next
-
-    merged <- result$predictions %>%
-      inner_join(result$actuals, by = "athlete_id") %>%
-      mutate(
-        outcome = as.numeric(Place <= threshold),
-        squared_error = (.data[[prob_col]] - outcome)^2
-      )
-
-    all_squared_errors <- c(all_squared_errors, merged$squared_error)
-  }
-
-  if (length(all_squared_errors) == 0) return(NA)
-
-  return(mean(all_squared_errors, na.rm = TRUE))
+  cases <- aggregate_metric_cases(backtest_results, threshold)
+  if (!nrow(cases)) return(NA_real_)
+  outcome <- as.numeric(cases$Place <= threshold)
+  # Preserve legacy pooled-entry weighting, including every explicit DNS entry.
+  mean((cases[[paste0("prob_top_", threshold)]] - outcome)^2)
 }
 
 # =============================================================================
@@ -82,12 +66,11 @@ calculate_log_loss <- function(predictions, actuals, threshold, eps = 1e-7) {
   prob_col <- paste0("prob_top_", threshold)
 
   if (!prob_col %in% names(predictions)) {
-    warning(paste("Column", prob_col, "not found in predictions"))
-    return(NA)
+    metric_contract_stop("Missing required probability column: ", prob_col)
   }
 
   merged <- predictions %>%
-    inner_join(actuals, by = "athlete_id") %>%
+    metric_actuals_join(actuals, threshold) %>%
     mutate(
       outcome = as.numeric(Place <= threshold),
       # Clip probabilities to avoid log(0)
@@ -110,27 +93,12 @@ calculate_log_loss <- function(predictions, actuals, threshold, eps = 1e-7) {
 #' @param eps Small value to prevent log(0)
 #' @return Aggregate log loss
 calculate_log_loss_aggregate <- function(backtest_results, threshold, eps = 1e-7) {
-  all_log_losses <- c()
-
-  for (result in backtest_results) {
-    prob_col <- paste0("prob_top_", threshold)
-
-    if (!prob_col %in% names(result$predictions)) next
-
-    merged <- result$predictions %>%
-      inner_join(result$actuals, by = "athlete_id") %>%
-      mutate(
-        outcome = as.numeric(Place <= threshold),
-        prob_clipped = pmax(eps, pmin(1 - eps, .data[[prob_col]])),
-        log_loss_i = -(outcome * log(prob_clipped) + (1 - outcome) * log(1 - prob_clipped))
-      )
-
-    all_log_losses <- c(all_log_losses, merged$log_loss_i)
-  }
-
-  if (length(all_log_losses) == 0) return(NA)
-
-  return(mean(all_log_losses, na.rm = TRUE))
+  if (length(eps) != 1L || !is.finite(eps) || eps <= 0 || eps >= .5) metric_contract_stop("Invalid log-loss epsilon")
+  cases <- aggregate_metric_cases(backtest_results, threshold)
+  if (!nrow(cases)) return(NA_real_)
+  outcome <- as.numeric(cases$Place <= threshold)
+  prob <- pmax(eps, pmin(1 - eps, cases[[paste0("prob_top_", threshold)]]))
+  mean(-(outcome * log(prob) + (1 - outcome) * log(1 - prob)))
 }
 
 # =============================================================================
@@ -151,12 +119,11 @@ calculate_calibration_ece <- function(predictions, actuals, threshold, n_bins = 
   prob_col <- paste0("prob_top_", threshold)
 
   if (!prob_col %in% names(predictions)) {
-    warning(paste("Column", prob_col, "not found in predictions"))
-    return(NA)
+    metric_contract_stop("Missing required probability column: ", prob_col)
   }
 
   merged <- predictions %>%
-    inner_join(actuals, by = "athlete_id") %>%
+    metric_actuals_join(actuals, threshold) %>%
     mutate(
       outcome = as.numeric(Place <= threshold),
       prob = .data[[prob_col]],
@@ -200,17 +167,11 @@ calculate_calibration_ece <- function(predictions, actuals, threshold, n_bins = 
 #' @param n_bins Number of probability bins
 #' @return Aggregate ECE
 calculate_calibration_ece_aggregate <- function(backtest_results, threshold, n_bins = 10) {
-  # Combine all predictions and actuals
-  all_preds <- bind_rows(lapply(backtest_results, function(r) r$predictions))
-  all_actuals <- bind_rows(lapply(backtest_results, function(r) r$actuals))
-
-  # Remove duplicate athlete_ids (take first occurrence for actuals)
-  all_actuals <- all_actuals %>%
-    group_by(athlete_id) %>%
-    slice(1) %>%
-    ungroup()
-
-  return(calculate_calibration_ece(all_preds, all_actuals, threshold, n_bins))
+  cases <- aggregate_metric_cases(backtest_results, threshold)
+  if (!nrow(cases)) return(NA_real_)
+  actual_cols <- intersect(c("event_id", "athlete_id", "Place", "Status"), names(cases))
+  prediction_cols <- c("event_id", "athlete_id", paste0("prob_top_", threshold))
+  calculate_calibration_ece(cases[, prediction_cols, drop = FALSE], cases[, actual_cols, drop = FALSE], threshold, n_bins)
 }
 
 # =============================================================================
@@ -244,6 +205,54 @@ calculate_race_metrics <- function(predictions, actuals,
 #' @param threshold_weights Weights for each threshold (should sum to 1)
 #' @param metric_weights Weights for Brier, LogLoss, ECE (should sum to 1)
 #' @return List with all metrics including composite score
+# Report member appearances per event/team, never unique athletes across events.
+# Missing legacy metadata is explicitly unrecorded, not evidence of zero gaps.
+collect_feature_coverage <- function(backtest_results) {
+  events <- lapply(backtest_results, function(result) {
+    status <- result$feature_coverage_status
+    if (is.null(status)) status <- "not_recorded"
+    if (!status %in% c("recorded_team_member_coverage", "not_applicable_individual_method", "not_recorded")) {
+      stop("Invalid feature coverage status")
+    }
+    rows <- result$feature_coverage
+    if (status == "recorded_team_member_coverage") {
+      required <- c("event_id", "athlete_id", "team_member_count", "team_prev_points_weighted_count",
+        "team_missing_history_count", "team_missing_history_ids")
+      if (!is.data.frame(rows) || !all(required %in% names(rows)) ||
+          nrow(rows) != nrow(result$predictions) || anyNA(rows[, required])) stop("Incomplete feature coverage report")
+      rows$athlete_id <- canonical_backtest_ids(rows$athlete_id, "coverage athlete ID")
+      if (anyDuplicated(rows$athlete_id) || !setequal(rows$athlete_id, as.character(result$predictions$athlete_id)) ||
+          any(rows$event_id != result$event_id)) stop("Feature coverage event/athlete mismatch")
+      counts <- rows[, c("team_member_count", "team_prev_points_weighted_count", "team_missing_history_count")]
+      if (any(!vapply(counts, is.numeric, logical(1))) || any(!is.finite(as.matrix(counts))) ||
+          any(as.matrix(counts) < 0) || any(as.matrix(counts) != floor(as.matrix(counts))) ||
+          any(rows$team_member_count < 1) ||
+          any(rows$team_member_count != rows$team_prev_points_weighted_count + rows$team_missing_history_count)) {
+        stop("Inconsistent feature coverage counts")
+      }
+      for (i in seq_len(nrow(rows))) {
+        ids <- rows$team_missing_history_ids[i]
+        if (rows$team_missing_history_count[i] == 0) {
+          if (!identical(ids, "")) stop("Unexpected missing-history IDs")
+        } else {
+          parsed <- strsplit(paste0(ids, ",END"), ",", fixed = TRUE)[[1]]
+          parsed <- canonical_backtest_ids(head(parsed, -1L), "missing-history member ID")
+          if (length(parsed) != rows$team_missing_history_count[i] || anyDuplicated(parsed)) stop("Missing-history ID count mismatch")
+        }
+      }
+    } else if (!is.null(rows)) stop("Coverage rows require recorded status")
+    list(event_id = result$event_id, status = status, rows = rows)
+  })
+  recorded <- Filter(function(x) x$status == "recorded_team_member_coverage", events)
+  rows <- if (length(recorded)) do.call(rbind, lapply(recorded, function(x) x$rows)) else NULL
+  list(events = events, recorded_event_count = length(recorded),
+    not_recorded_event_count = sum(vapply(events, function(x) x$status == "not_recorded", logical(1))),
+    count_unit = "member_appearances_per_event_team",
+    total_member_count = if (is.null(rows)) NULL else sum(rows$team_member_count),
+    usable_history_count = if (is.null(rows)) NULL else sum(rows$team_prev_points_weighted_count),
+    missing_usable_history_count = if (is.null(rows)) NULL else sum(rows$team_missing_history_count))
+}
+
 calculate_all_metrics <- function(backtest_results,
                                    thresholds = c(1, 3, 5, 10, 30),
                                    threshold_weights = c(0.30, 0.25, 0.20, 0.15, 0.10),
@@ -299,6 +308,7 @@ logloss_scores[is.na(logloss_scores)] <- 10.0
     composite_score = composite_score,
 
     # Metadata
+    feature_coverage = collect_feature_coverage(backtest_results),
     n_races = length(backtest_results),
     n_predictions = sum(sapply(backtest_results, function(r) nrow(r$predictions)))
   ))
@@ -365,20 +375,12 @@ compare_metrics <- function(metrics1, metrics2,
 get_calibration_data <- function(backtest_results, threshold, n_bins = 10) {
   prob_col <- paste0("prob_top_", threshold)
 
-  # Combine all results
-  all_data <- bind_rows(lapply(backtest_results, function(r) {
-    r$predictions %>%
-      inner_join(r$actuals, by = "athlete_id") %>%
-      mutate(
-        outcome = as.numeric(Place <= threshold),
-        prob = .data[[prob_col]]
-      ) %>%
-      select(athlete_id, prob, outcome)
-  }))
-
-  if (nrow(all_data) == 0) {
-    return(data.frame())
-  }
+  # Calibration plots must use the same validated targets as reported losses.
+  all_data <- aggregate_metric_cases(backtest_results, threshold)
+  if (!nrow(all_data)) return(data.frame())
+  all_data <- all_data %>%
+    mutate(outcome = as.numeric(Place <= threshold), prob = .data[[prob_col]]) %>%
+    select(event_id, athlete_id, prob, outcome)
 
   # Create bins
   breaks <- seq(0, 1, length.out = n_bins + 1)
@@ -402,3 +404,123 @@ get_calibration_data <- function(backtest_results, threshold, n_bins = 10) {
 }
 
 cat("scoring-metrics.R loaded successfully\n")
+
+
+metric_contract_stop <- function(...) {
+  stop(structure(list(message = paste0(...), call = NULL),
+    class = c("backtest_contract_error", "error", "condition")))
+}
+
+check_backtest_id_type <- function(values, label = "athlete ID", scalar = FALSE) {
+  if (!is.null(dim(values)) || is.list(values) ||
+      (is.object(values) && !is.factor(values)) ||
+      !typeof(values) %in% c("integer", "double", "character")) {
+    metric_contract_stop("Unsupported scalar/vector type for ", label)
+  }
+  if (scalar && length(values) != 1L) metric_contract_stop("Exactly one scalar required for ", label)
+  invisible(TRUE)
+}
+
+canonical_backtest_ids <- function(values, label = "athlete ID", scalar = FALSE, allow_empty = FALSE) {
+  # One representation at BOTH lookup boundaries. Only an already numeric,
+  # exact positive safe integer is rendered as full decimal. Character/factor
+  # labels stay opaque: no parsing scientific strings, stripping zeros or
+  # translating namespaces. Typed containers are not flattened.
+  check_backtest_id_type(values, label, scalar)
+  if (!length(values)) {
+    if (allow_empty) return(character())
+    metric_contract_stop("Empty ", label)
+  }
+  if (anyNA(values)) metric_contract_stop("Missing ", label)
+  if (is.factor(values)) values <- as.character(values)
+  if (is.numeric(values)) {
+    if (any(!is.finite(values) | values <= 0 | values != floor(values) | values > 2^53 - 1)) {
+      metric_contract_stop("Numeric ", label, " must be exact positive safe integers")
+    }
+    values <- sprintf("%.0f", values)
+  }
+  ids <- as.character(values)
+  if (any(!nzchar(ids)) || any(ids != trimws(ids)) ||
+      any(!grepl("^[[:alnum:]_][[:alnum:]_.:+/-]*$", ids)) ||
+      any(toupper(ids) %in% c("NA", "NAN", "INF", "NULL", "UNDEFINED"))) {
+    metric_contract_stop("Empty/malformed ", label)
+  }
+  unname(ids)
+}
+
+metric_actuals_join <- function(predictions, actuals, threshold) {
+  required <- c("athlete_id")
+  if (!all(required %in% names(predictions)) || !all(c(required, "Place") %in% names(actuals))) {
+    metric_contract_stop("Missing scoring identity/Place")
+  }
+  predictions$athlete_id <- canonical_backtest_ids(predictions$athlete_id, "forecast athlete ID", allow_empty = TRUE)
+  actuals$athlete_id <- canonical_backtest_ids(actuals$athlete_id, "outcome athlete ID", allow_empty = TRUE)
+  if (!"event_id" %in% names(predictions) && !"event_id" %in% names(actuals)) {
+    # Backwards-compatible single-event metrics only. Aggregate entry point requires keys.
+    predictions$event_id <- ".single_event"
+    actuals$event_id <- ".single_event"
+  }
+  if (!"event_id" %in% names(predictions) || !"event_id" %in% names(actuals)) metric_contract_stop("Both score tables require event_id")
+  for (table in list(predictions, actuals)) {
+    if (anyNA(table$event_id) || anyNA(table$athlete_id) || any(!nzchar(as.character(table$event_id))) ||
+        any(!nzchar(as.character(table$athlete_id))) || anyDuplicated(table[, c("event_id", "athlete_id")])) {
+      metric_contract_stop("Duplicate/missing event+athlete scoring identity")
+    }
+  }
+  prob <- paste0("prob_top_", threshold)
+  if (!prob %in% names(predictions) || anyNA(predictions[[prob]]) ||
+      any(!is.finite(predictions[[prob]])) || any(predictions[[prob]] < 0 | predictions[[prob]] > 1)) {
+    metric_contract_stop("Invalid forecast probabilities")
+  }
+  extra <- attr(actuals, "unforecast_outcomes")
+  if (!is.null(extra) && any(!is.na(extra$Place) & extra$Place > 0 & extra$Place <= threshold)) {
+    metric_contract_stop("Official threshold outcome absent from locked forecast field")
+  }
+  unforecast <- dplyr::anti_join(actuals, predictions, by = c("event_id", "athlete_id"))
+  if (any(!is.na(unforecast$Place) & unforecast$Place > 0 & unforecast$Place <= threshold)) {
+    metric_contract_stop("Official threshold outcome absent from locked forecast field")
+  }
+  # Preserve forecast field. Never inner-join away unknown statuses or missing outcomes.
+  cases <- merge(predictions, actuals, by = c("event_id", "athlete_id"), all.x = TRUE, sort = FALSE)
+  if (nrow(cases) != nrow(predictions)) metric_contract_stop("Scoring join cardinality changed")
+  known_place <- !is.na(cases$Place) & is.finite(cases$Place) & cases$Place >= 1
+  status <- if ("Status" %in% names(cases)) toupper(as.character(cases$Status)) else rep("UNKNOWN", nrow(cases))
+  known_loss <- !is.na(status) & status %in% c("DNS", "DNF", "DSQ")
+  if (any(known_place & known_loss)) {
+    metric_contract_stop("Contradictory classified Place and nonfinish status")
+  }
+  if (any(!known_place & !known_loss)) {
+    metric_contract_stop("Unknown outcome in locked forecast field; complete official target/status evidence required")
+  }
+  cases$Place[!known_place & known_loss] <- Inf
+  cases
+}
+
+keyed_metric_result <- function(result) {
+  event <- result$event_id
+  if (is.null(event) && !is.null(result$race_info$event_id)) event <- result$race_info$event_id
+  if (is.null(event) || length(event) != 1L || is.na(event) || !nzchar(as.character(event))) {
+    metric_contract_stop("Aggregate metrics require an explicit event_id per result")
+  }
+  for (slot in c("predictions", "actuals")) {
+    table <- result[[slot]]
+    if ("event_id" %in% names(table) && any(as.character(table$event_id) != as.character(event))) {
+      metric_contract_stop("Result event_id does not match scoring rows")
+    }
+    table$event_id <- as.character(event)
+    result[[slot]] <- table
+  }
+  result
+}
+
+aggregate_metric_cases <- function(backtest_results, threshold) {
+  if (!length(backtest_results)) return(data.frame())
+  keyed <- lapply(backtest_results, keyed_metric_result)
+  events <- vapply(keyed, function(result) as.character(result$predictions$event_id[1]), character(1))
+  if (anyNA(events) || anyDuplicated(events)) metric_contract_stop("Duplicate aggregate event_id")
+  # Validate each event before binding, preserving coverage-evidence attributes.
+  # Every aggregate loss and ECE then consumes the same normalized DNS/status
+  # targets and the complete locked-field population.
+  cases <- lapply(keyed, function(result) metric_actuals_join(result$predictions, result$actuals, threshold))
+  dplyr::bind_rows(cases)
+}
