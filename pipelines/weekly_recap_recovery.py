@@ -1,0 +1,130 @@
+"""Resume publication only from proven, compatible weekly model artifacts."""
+from __future__ import annotations
+import argparse
+import base64
+import hashlib
+import json
+import math
+import re
+import shutil
+import subprocess
+import tempfile
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+from pipelines.weekly_recap_publication import (
+    GENDERS, SUPPORTED_SPORTS, WeeklyRecapError, validate_sport_artifacts,
+)
+ROOT = Path(__file__).resolve().parents[1]
+MODEL_FILES = tuple(f"content/post/{sport}/drafts/race-recap2.R" for sport in SUPPORTED_SPORTS) + (
+    "content/post/shared/recap_history.R", "static/python/excel_to_hugo_multiple_sheets.py",
+)
+
+
+def github(endpoint: str) -> dict:
+    result = subprocess.run(["gh", "api", endpoint], check=True, capture_output=True, text=True, timeout=45)
+    return json.loads(result.stdout)
+
+
+def download(repo: str, run_id: str, day: date, destination: Path) -> None:
+    subprocess.run(["gh", "run", "download", run_id, "--repo", repo, "--name",
+                    f"weekly-recap-{day:%Y%m%d}-{run_id}", "--dir", str(destination)],
+                   check=True, capture_output=True, text=True, timeout=120)
+
+
+def history_signature(report: dict, day: date, sports: tuple[str, ...]) -> dict:
+    if report.get("logical_date") != str(day):
+        raise WeeklyRecapError("recovery artifacts belong to another week")
+    signature = {}
+    for row in report.get("histories", []):
+        key = (row["sport"], row["gender"])
+        if key in signature:
+            raise WeeklyRecapError("duplicate recovery history receipt")
+        if row.get("cutoff") != str(day - timedelta(days=1)):
+            raise WeeklyRecapError("recovery history cutoff differs")
+        signature[key] = tuple(row.get(field) for field in (
+            "source_sha256", "rows", "latest_result_date", "cutoff"))
+    if set(signature) != {(sport, gender) for sport in sports for gender in GENDERS}:
+        raise WeeklyRecapError("recovery history coverage differs")
+    return signature
+
+
+def recover(*, repo: str, run_id: str, logical_date: date, sports: tuple[str, ...],
+            data_root: Path, input_report: Path, blog_root: Path = ROOT) -> dict:
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo) or not re.fullmatch(r"[1-9][0-9]*", run_id):
+        raise WeeklyRecapError("invalid recovery repository/run ID")
+    today = datetime.now(timezone.utc).date()
+    if logical_date != today - timedelta(days=today.weekday()):
+        raise WeeklyRecapError("recovery must target the current UTC week Monday")
+    if not sports or len(set(sports)) != len(sports) or set(sports) - set(SUPPORTED_SPORTS):
+        raise WeeklyRecapError("invalid recovery sport coverage")
+    run = github(f"repos/{repo}/actions/runs/{run_id}")
+    if (run.get("repository", {}).get("full_name") != repo or
+        run.get("head_repository", {}).get("full_name") != repo or
+        run.get("path", "").split("@", 1)[0] != ".github/workflows/weekly-recap.yml" or
+        run.get("event") not in {"workflow_dispatch", "schedule"} or
+        run.get("status") != "completed"):
+        raise WeeklyRecapError("recovery requires a completed trusted weekly workflow")
+    jobs = github(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+    if not any(any(step.get("name") == "Generate and validate per-sport recap artifacts" and
+                   step.get("conclusion") == "success" for step in job.get("steps", [])) for job in jobs):
+        raise WeeklyRecapError("source run did not complete model generation/validation")
+    head = run.get("head_sha", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", head):
+        raise WeeklyRecapError("invalid recovery source revision")
+    model_hashes = {}
+    for relative in MODEL_FILES:
+        response = github(f"repos/{repo}/contents/{relative}?ref={head}")
+        old = base64.b64decode("".join(response["content"].split()), validate=True)
+        current = (blog_root / relative).read_bytes()
+        if old != current:
+            raise WeeklyRecapError(f"model/converter changed since generation: {relative}")
+        model_hashes[relative] = hashlib.sha256(current).hexdigest()
+    expected = history_signature(json.loads(input_report.read_text()), logical_date, sports)
+    with tempfile.TemporaryDirectory(prefix="weekly-recap-recovery-") as temporary:
+        downloaded = Path(temporary)
+        download(repo, run_id, logical_date, downloaded)
+        candidates = [path for path in (downloaded / "weekly-recap-json", downloaded)
+                      if (path / "input-report.json").is_file()]
+        if len(candidates) != 1:
+            raise WeeklyRecapError("recovery input receipt is missing or ambiguous")
+        source = candidates[0]
+        observed = history_signature(json.loads((source / "input-report.json").read_text()), logical_date, sports)
+        if observed != expected:
+            raise WeeklyRecapError("accepted histories changed; fresh model generation is required")
+        files = []
+        # Validate every sport before copying any recovered payload.
+        for sport in sports:
+            for path in validate_sport_artifacts(source, sport):
+                document = json.loads(path.read_text())
+                if any(isinstance(value, (int, float)) and not math.isfinite(value)
+                       for row in document["rows"] for value in row):
+                    raise WeeklyRecapError(f"nonfinite recovered scores: {path.name}")
+                files.append((sport, path))
+        payload_hashes = {}
+        for sport, path in files:
+            target = data_root / sport / path.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+            payload_hashes[f"{sport}/{path.name}"] = hashlib.sha256(target.read_bytes()).hexdigest()
+    report = {"logical_date": str(logical_date), "source_run_id": run_id,
+              "source_head_sha": head, "sports": list(sports), "model_sha256": model_hashes,
+              "artifact_sha256": payload_hashes, "status": "recovered_validated_models"}
+    (data_root / "recovery-report.json").write_text(json.dumps(report, indent=2) + "\n")
+    return report
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", required=True)
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument("--logical-date", required=True, type=date.fromisoformat)
+    parser.add_argument("--sports", required=True)
+    parser.add_argument("--data-root", required=True, type=Path)
+    parser.add_argument("--input-report", required=True, type=Path)
+    args = vars(parser.parse_args())
+    args["sports"] = tuple(args["sports"].split(","))
+    print(json.dumps(recover(**args), indent=2))
+
+if __name__ == "__main__":
+    main()

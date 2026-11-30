@@ -38,3 +38,13 @@ This validates the new post, tables, homepage preview and generated tag pages
 without repeatedly rendering unrelated historical posts or copying unchanged
 static data. Production deployment continues to build the full site. A bounded
 render of the recovered November 30 post matched all 24 tables and 1,352 rows.
+
+To resume after model generation passed but rendering/publication failed, dispatch
+with `reuse_run_id` set to the completed source run. Recovery requires a trusted
+weekly workflow, a successful generation-and-validation step, byte-identical R
+models/shared helper/converter, identical accepted history hashes and complete
+sport/gender coverage for the current UTC week. Every artifact is validated before
+any payload is copied. The retained `recovery-report.json` records the source run,
+revision and model/payload hashes. Changed inputs or code require fresh generation.
+Recovery skips R installation and model execution, then uses the same coverage,
+render and publication checks as normal generation.

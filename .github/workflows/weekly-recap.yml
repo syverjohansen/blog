@@ -9,6 +9,10 @@ on:
         description: Monday of the current UTC week (YYYY-MM-DD); defaults to most recent Monday
         required: false
         type: string
+      reuse_run_id:
+        description: Completed weekly run with validated models to recover; verifies code, history hashes and coverage
+        required: false
+        type: string
       ski_ref:
         description: Ski branch, tag, or commit to use
         required: true
@@ -154,12 +158,12 @@ jobs:
         run: uv pip install --system beautifulsoup4 numpy openpyxl pandas requests
 
       - uses: r-lib/actions/setup-r@v2
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id == ''
         with:
           r-version: "4.5.1"
 
       - name: Install R recap dependencies
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id == ''
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
           packages: |
@@ -183,9 +187,23 @@ jobs:
             --report "$RUNNER_TEMP/weekly-recap-json/input-report.json" \
             --output-root "$NORDIC_RECAP_INPUT_ROOT"
 
+      - name: Recover validated model artifacts
+        if: steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id != ''
+        working-directory: blog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+        run: |
+          python3 -m pipelines.weekly_recap_recovery \
+            --repo "$GITHUB_REPOSITORY" --run-id "$REUSE_RUN_ID" \
+            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
+            --sports "${{ steps.detect.outputs.sports }}" \
+            --data-root "$NORDIC_RECAP_JSON_ROOT" \
+            --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json"
+
       - name: Prepare elevation-enriched recap histories
         if: >-
-          steps.detect.outputs.should_run == 'true' &&
+          steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id == '' &&
           (contains(steps.detect.outputs.sports, 'cross-country') ||
           contains(steps.detect.outputs.sports, 'skijump') ||
           contains(steps.detect.outputs.sports, 'biathlon'))
@@ -207,7 +225,7 @@ jobs:
 
       - name: Generate and validate per-sport recap artifacts
         id: generate
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id == ''
         working-directory: blog
         env:
           LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
@@ -292,17 +310,27 @@ jobs:
           sports_csv=$(IFS=,; echo "${successful[*]}")
           echo "sports=$sports_csv" >> "$GITHUB_OUTPUT"
 
+      - name: Verify complete recap coverage
+        id: coverage
+        if: steps.detect.outputs.should_run == 'true'
+        working-directory: blog
+        env:
+          REQUESTED_SPORTS: ${{ steps.detect.outputs.sports }}
+        run: |
+          python3 -c 'import os; from pathlib import Path; from pipelines.weekly_recap_publication import validate_sport_artifacts; [validate_sport_artifacts(Path(os.environ["NORDIC_RECAP_JSON_ROOT"]), sport) for sport in os.environ["REQUESTED_SPORTS"].split(",")]'
+          echo "sports=$REQUESTED_SPORTS" >> "$GITHUB_OUTPUT"
+
       - name: Build combined recap post
         if: steps.detect.outputs.should_run == 'true'
         working-directory: blog
         run: |
           python3 -m pipelines.weekly_recap_publication build \
             --logical-date "${{ steps.parameters.outputs.logical_date }}" \
-            --sports "${{ steps.generate.outputs.sports }}" \
+            --sports "${{ steps.coverage.outputs.sports }}" \
             --data-root "$NORDIC_RECAP_JSON_ROOT" \
             --output "content/post/weekly-recap/${{ steps.parameters.outputs.date_key }}.md"
 
-          IFS=',' read -ra sports <<< "${{ steps.generate.outputs.sports }}"
+          IFS=',' read -ra sports <<< "${{ steps.coverage.outputs.sports }}"
           for sport in "${sports[@]}"; do
             destination="data/$sport/drafts/weekly-recap/${{ steps.parameters.outputs.date_key }}"
             mkdir -p "$destination"
@@ -349,7 +377,7 @@ jobs:
         env:
           DATE_KEY: ${{ steps.parameters.outputs.date_key }}
           SKI_SHA: ${{ steps.source.outputs.ski_sha }}
-          SUCCESSFUL_SPORTS: ${{ steps.generate.outputs.sports }}
+          SUCCESSFUL_SPORTS: ${{ steps.coverage.outputs.sports }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
