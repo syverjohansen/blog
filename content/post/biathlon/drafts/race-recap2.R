@@ -26,6 +26,7 @@ logical_date <- as.Date(Sys.getenv(
   unset = format(as.POSIXct(Sys.time(), tz = "GMT"), "%Y-%m-%d")
 ))
 base_dir <- Sys.getenv("NORDIC_BLOG_ROOT", unset = path.expand("~/blog/daehl-e"))
+source(file.path(base_dir, "content/post/shared/recap_history.R"))
 men_chrono_path <- file.path(data_root, "men_chrono_elevation.csv")
 ladies_chrono_path <- file.path(data_root, "ladies_chrono_elevation.csv")
 races_path <- file.path(data_root, "races.csv")
@@ -193,7 +194,7 @@ replace_na_with_quartile <- function(x) {
 
 # Create points conversion function for biathlon
 place_to_points <- Vectorize(function(place, race_type) {
-  if (is.na(place)) return(0)
+  if (is.na(place) || place < 1) return(0)
   
   # Use mass start points for Mass Start races, regular points for others
   points_system <- if(race_type == "Mass Start") mass_start_points else regular_points
@@ -269,6 +270,10 @@ create_pelo_percentages <- function(df) {
 
 # Function to select best features and create GAM
 select_gam_features <- function(df, points_col = "Points") {
+  if (nrow(df) < 10) {
+    return(list(gam_model = NULL, selected_features = character()))
+  }
+
   # Get predictor columns (all Pelo percentages and weighted average)
   predictors <- c(
     names(df)[grepl("Pelo_Pct$", names(df))],
@@ -369,11 +374,7 @@ generate_race_predictions <- function(chrono_data, race_type, gender) {
   model_results <- select_gam_features(train_df, "Points")
   
   # Process test data
-  test_df <- chrono_data %>%
-    filter(
-      City == "Summer",
-      Season == max(Season)
-    )
+  test_df <- recap_prediction_cohort(chrono_data)
   
   # Update Elo columns (convert Pelo to Elo for current season)
   pelo_cols <- names(test_df)[grep("Pelo$", names(test_df))]
@@ -731,54 +732,17 @@ get_race_history <- function(skier_id, race_type, predictions_list, n_required =
   
   print(paste("Race type:", race_type))
   
-  # If we have enough results, return them
-  if(length(real_results) >= n_required) {
-    print("Met the requirement")
-    return(real_results)
-  } else {
-    print(paste("The skier has participated in:", length(real_results)))
-  }
-  
-  # Get predicted score from all_predictions
   pred_type <- paste0(gender, "_", race_type)
-  
   prediction_rows <- predictions_list[[pred_type]]
   predicted_score <- if (is.null(prediction_rows)) numeric() else {
     prediction_rows %>% filter(Skier == skier_id) %>% pull(predicted_points)
   }
-  predicted_score <- predicted_score[is.finite(predicted_score)]
-  real_results <- real_results[is.finite(real_results)]
-  if (length(predicted_score) > 1) stop("Ambiguous biathlon prediction for ", skier_id)
-  if (length(predicted_score) == 0) {
-    fallback <- real_results
-    if (length(fallback) == 0) {
-      fallback <- chrono_with_points %>%
-        filter(Skier == skier_id, City != "Summer",
-               !grepl("Relay", RaceType, ignore.case = TRUE)) %>%
-        arrange(desc(Date)) %>% dplyr::slice_head(n = n_required) %>% pull(Points)
-      fallback <- fallback[is.finite(fallback)]
-    }
-    if (length(fallback) == 0) {
-      stop("No prediction or finite history for biathlon athlete ", skier_id,
-           " in ", race_type)
-    }
-    predicted_score <- mean(fallback)
-    cat("History-based prediction fallback:", skier_id, race_type,
-        "observations", length(fallback), "mean", predicted_score, "\n")
-  }
-  variation_sd <- if (length(real_results) > 1) sd(real_results) else abs(predicted_score) * 0.15
-  if (!is.finite(variation_sd)) stop("Invalid biathlon history variance for ", skier_id)
-
-  n_to_generate <- n_required - length(real_results)
-  generated_results <- numeric(n_to_generate)
-  
-  for(i in 1:n_to_generate) {
-    new_score <- predicted_score + rnorm(1, 0, variation_sd)
-    generated_results[i] <- pmin(pmax(round(new_score), 0), 90)  # Biathlon max is 90
-  }
-  
-  all_results <- c(real_results, generated_results)
-  return(all_results)
+  fallback <- chrono_with_points %>%
+    filter(Skier == skier_id, City != "Summer",
+           !grepl("Relay|Team", RaceType, ignore.case = TRUE)) %>%
+    arrange(desc(Date)) %>% dplyr::slice_head(n = n_required) %>% pull(Points)
+  complete_recap_history(real_results, predicted_score, fallback, n_required,
+                         90, paste(gender, skier_id, race_type))
 }
 
 # Create storage for all histories
