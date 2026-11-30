@@ -8,6 +8,11 @@ on:
       - 'content/post/cross-country/drafts/race-picks-simulation.R'
       - 'content/post/shared/sport_params.R'
       - 'pipelines/model_run_evidence*'
+      - 'pipelines/xc_model_capture.py'
+      - 'pipelines/model_capture_crypto.py'
+      - 'pipelines/requirements-model-capture.txt'
+      - '.github/workflows/xc-model-capture.yml'
+      - '.github/model-capture-recipient.pem'
       - 'pipelines/requirements-model-evidence.txt'
       - 'pipelines/requirements-model-zone.txt'
       - 'tests/test_model_run_evidence*.py'
@@ -21,6 +26,11 @@ on:
       - 'content/post/cross-country/drafts/race-picks-simulation.R'
       - 'content/post/shared/sport_params.R'
       - 'pipelines/model_run_evidence*'
+      - 'pipelines/xc_model_capture.py'
+      - 'pipelines/model_capture_crypto.py'
+      - 'pipelines/requirements-model-capture.txt'
+      - '.github/workflows/xc-model-capture.yml'
+      - '.github/model-capture-recipient.pem'
       - 'pipelines/requirements-model-evidence.txt'
       - 'pipelines/requirements-model-zone.txt'
       - 'tests/test_model_run_evidence*.py'
@@ -50,14 +60,14 @@ jobs:
             any::jsonlite
             any::digest
       - name: Install evidence validation dependencies
-        run: python3 -m pip install -r pipelines/requirements-model-evidence.txt
+        run: python3 -m pip install -r pipelines/requirements-model-capture.txt
       - name: Require R and execute constructed-model parity and failure checks
         run: |
           Rscript -e 'library(dplyr); library(jsonlite); library(digest)'
           python3 - <<'PY'
           import sys, unittest
           suite = unittest.defaultTestLoader.discover('tests', pattern='test_model_run_evidence*.py')
-          if suite.countTestCases() < 24:
+          if suite.countTestCases() < 32:
               raise SystemExit('Expected full bounded evidence suite')
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           sys.exit(0 if result.wasSuccessful() and not result.skipped else 1)

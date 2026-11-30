@@ -86,6 +86,7 @@ def _snapshot_inputs(
     workflow_file: Path,
     synthetic=False,
     logical_date=None,
+    workflow_path=WORKFLOW,
 ):
     if not (root / "plan-receipt.json").exists():
         begin(root, data_root / "races.csv", logical_date, run_id)
@@ -99,6 +100,10 @@ def _snapshot_inputs(
             bool(re.fullmatch("[0-9a-f]{40}", revision)),
             "Exact full source revisions required",
         )
+    require(
+        workflow_path in (WORKFLOW, ".github/workflows/xc-model-capture.yml"),
+        "Unknown invoked workflow route",
+    )
     paths = {
         "code/" + ENTRY: blog_root / ENTRY,
         "code/pipelines/model_run_evidence.R": blog_root
@@ -109,8 +114,29 @@ def _snapshot_inputs(
         / "pipelines/model_run_evidence.schema.json",
         "code/content/post/shared/sport_params.R": blog_root
         / "content/post/shared/sport_params.R",
-        "invoked_workflow/" + WORKFLOW: workflow_file,
+        "invoked_workflow/" + workflow_path: workflow_file,
     }
+    if workflow_path != WORKFLOW:
+        for relative in (
+            "pipelines/xc_model_capture.py",
+            "pipelines/model_capture_crypto.py",
+            ".github/model-capture-recipient.pem",
+        ):
+            paths["code/" + relative] = blog_root / relative
+    if not synthetic and workflow_path != WORKFLOW:
+        workflow_blob = subprocess.check_output(
+            [
+                "git",
+                "-C",
+                str(blog_root),
+                "show",
+                workflow_revision + ":" + workflow_path,
+            ]
+        )
+        require(
+            hashlib.sha256(workflow_blob).hexdigest() == digest(workflow_file),
+            "Invoked workflow differs from pinned revision",
+        )
     for filename in [
         "races.csv",
         "men_chrono_elevation.csv",
@@ -185,7 +211,7 @@ def _snapshot_inputs(
             "blog_revision": blog_revision,
             "ski_revision": ski_revision,
             "workflow_revision": workflow_revision,
-            "workflow_path": WORKFLOW,
+            "workflow_path": workflow_path,
             "entry_path": ENTRY,
             "snapshot_at": utc_now(),
             "source_mode": "synthetic_fixture"

@@ -1,0 +1,153 @@
+name: XC capture only (no publication)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ski_revision:
+        description: Reviewed exact accepted ski commit (40 hex characters)
+        required: true
+        default: '5034096435eccc877fa557f403356a63a33584ab'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cross-country-individual-predictions
+  cancel-in-progress: false
+
+jobs:
+  capture-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CAPTURE_WORK: ${{ runner.temp }}/xc-capture
+      CAPTURE_RUN_ID: github-actions:syverjohansen-blog:${{ github.run_id }}:${{ github.run_attempt }}
+      BLOG_REVISION: ${{ github.workflow_sha }}
+      SKI_REVISION: ${{ inputs.ski_revision }}
+      AS_OF_LABEL: '2026-11-30'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - name: Initialize honest capture-only pending evidence
+        run: |
+          python3 - <<'PY'
+          import json,os,tempfile
+          from pathlib import Path
+          root=Path(os.environ['CAPTURE_WORK'])
+          (root/'private').mkdir(parents=True,exist_ok=True)
+          (root/'upload/public').mkdir(parents=True,exist_ok=True)
+          value={'run_id':os.environ['CAPTURE_RUN_ID'],'status':'pending_unverified_capture','publication_disabled':True,'plan_scope':'requested_not_verified','requested_event_id':'fis:CC:52101:final','independent_retention':None}
+          for path in (root/'private/bootstrap-ledger.json',root/'upload/public/bootstrap.json'):
+              fd,tmp=tempfile.mkstemp(dir=path.parent,prefix='.pending-')
+              with os.fdopen(fd,'w') as out:
+                  json.dump(value,out);out.flush();os.fsync(out.fileno())
+              os.replace(tmp,path)
+          PY
+      - name: Retain public pending marker only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xc-capture-pending-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/xc-capture/upload/public/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Check out exact reviewed workflow and code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: blog
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install capture validation and encryption
+        run: python3 -m pip install -r blog/pipelines/requirements-model-capture.txt
+      - name: Validate reviewed recipient and source pin before acquisition
+        working-directory: blog
+        run: |
+          python3 - <<'PY'
+          import os,re
+          from pipelines.model_capture_crypto import recipient
+          recipient('.github/model-capture-recipient.pem')
+          from pipelines.xc_model_capture import ACCEPTED_SKI_REVISION
+          if not re.fullmatch('[0-9a-f]{40}',os.environ['SKI_REVISION']) or os.environ['SKI_REVISION'] != ACCEPTED_SKI_REVISION:
+              raise SystemExit('Exact reviewed source revision required')
+          PY
+      - name: Check out accepted primary data (read only credentials)
+        uses: actions/checkout@v4
+        with:
+          repository: syverjohansen/ski
+          ref: ${{ inputs.ski_revision }}
+          path: ski
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /elo/python/ski/polars/excel365/men_chrono.csv
+            /elo/python/ski/polars/excel365/ladies_chrono.csv
+            /elo/python/ski/polars/excel365/elevation.csv
+            /elo/python/ski/polars/excel365/races.csv
+            /elo/python/ski/polars/excel365/fis_identity_aliases.csv
+      - name: Acquire exact retained reference field (not entry list)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            'repos/syverjohansen/blog/contents/data/cross-country/drafts/race-picks/20261129/men_position_probabilities.json?ref=5371929836609784850e576cc476e1f36505d420' \
+            > "$CAPTURE_WORK/private/reference.json"
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.5.1'
+      - name: Install actual production R dependencies
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::dplyr
+            any::tidyr
+            any::openxlsx
+            any::mgcv
+            any::leaps
+            any::logger
+            any::purrr
+            any::lubridate
+            any::jsonlite
+            any::digest
+      - name: Execute one bounded fit and1000-draw capture; no publishing caller
+        id: calculation
+        working-directory: blog
+        run: |
+          python3 -m pipelines.xc_model_capture run \
+            --blog "$PWD" --ski "$GITHUB_WORKSPACE/ski" --work "$CAPTURE_WORK" \
+            --reference "$CAPTURE_WORK/private/reference.json" --recipient .github/model-capture-recipient.pem \
+            --blog-revision "$BLOG_REVISION" --ski-revision "$SKI_REVISION" \
+            --run-id "$CAPTURE_RUN_ID" --as-of "$AS_OF_LABEL"
+      - name: Encrypt raw evidence and expose only the closed public projection
+        if: always()
+        run: |
+          if [[ -f blog/pipelines/xc_model_capture.py ]] && python3 -c 'import cryptography, jsonschema'; then
+            cd blog
+            python3 -m pipelines.xc_model_capture retain \
+              --blog "$PWD" --ski "$GITHUB_WORKSPACE/ski" --work "$CAPTURE_WORK" \
+              --reference "$CAPTURE_WORK/private/reference.json" --recipient .github/model-capture-recipient.pem \
+              --blog-revision "$BLOG_REVISION" --ski-revision "$SKI_REVISION" \
+              --run-id "$CAPTURE_RUN_ID" --as-of "$AS_OF_LABEL"
+          else
+            python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ['CAPTURE_WORK'])/'upload/public'
+          root.mkdir(parents=True,exist_ok=True)
+          (root/'failure.json').write_text(json.dumps({'run_id':os.environ['CAPTURE_RUN_ID'],'status':'failed_before_encrypted_retention','private_evidence_uploaded':False,'publication_disabled':True,'independent_retention':None}))
+          PY
+          fi
+      - name: Retain ciphertext and whitelisted public files only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xc-capture-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/xc-capture/upload/
+          if-no-files-found: error
+          retention-days: 14

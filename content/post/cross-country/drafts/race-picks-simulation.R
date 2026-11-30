@@ -44,6 +44,8 @@ LOG_ROOT <- path.expand(Sys.getenv(
   file.path(SKI_DATA_ROOT, "race-picks-simulation")
 ))
 LOGICAL_DATE <- Sys.getenv("NORDIC_LOGICAL_DATE", "")
+# Capture-only mode is opt-in; normal production continues to fit both sexes.
+CAPTURE_ONLY <- identical(Sys.getenv("NORDIC_CAPTURE_ONLY", ""), "1")
 
 source(file.path(BLOG_ROOT, "pipelines/model_run_evidence.R"))
 
@@ -77,7 +79,7 @@ load_env <- function(env_path = Sys.getenv("NORDIC_ENV_FILE", "~/ski/elo/.env"))
 }
 
 # Load .env file
-env_loaded <- load_env()
+env_loaded <- if (CAPTURE_ONLY) FALSE else load_env()
 
 # Get TEST_MODE from environment (defaults to FALSE if not set)
 TEST_MODE <- tolower(Sys.getenv("TEST_MODE", "false")) == "true"
@@ -160,7 +162,7 @@ relay_points <- c(200, 160, 120, 100, 90, 80, 72, 64, 58, 52, 48, 44, 40, 36,
 # Try to load enhanced logging utilities (optional, falls back to basic if not available)
 ENHANCED_LOGGING <- FALSE
 logging_utils_path <- file.path(BLOG_ROOT, "content/post/shared/logging-utils.R")
-if (file.exists(path.expand(logging_utils_path))) {
+if (!CAPTURE_ONLY && file.exists(path.expand(logging_utils_path))) {
   tryCatch({
     source(logging_utils_path)
     ENHANCED_LOGGING <- TRUE
@@ -2053,9 +2055,12 @@ if(PROCESS_INDIVIDUAL) {
   men_models <- list()
   ladies_models <- list()
 
+  if (CAPTURE_ONLY && (nrow(individual_races) != 1 || PROCESS_RELAY || PROCESS_TEAM_SPRINT || PROCESS_MIXED_RELAY)) {
+    stop("Capture-only scope requires exactly one individual event")
+  }
   for (race_type_key in today_race_types) {
-    men_models[[race_type_key]] <- train_points_gam(men_chrono, race_type_key, "men")
-    ladies_models[[race_type_key]] <- train_points_gam(ladies_chrono, race_type_key, "ladies")
+    if (!CAPTURE_ONLY || nrow(men_individual) > 0) men_models[[race_type_key]] <- train_points_gam(men_chrono, race_type_key, "men")
+    if (!CAPTURE_ONLY || nrow(ladies_individual) > 0) ladies_models[[race_type_key]] <- train_points_gam(ladies_chrono, race_type_key, "ladies")
   }
 
   log_info(paste("Trained", sum(!sapply(men_models, is.null)), "men's models"))
