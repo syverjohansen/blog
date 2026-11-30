@@ -45,6 +45,8 @@ LOG_ROOT <- path.expand(Sys.getenv(
 ))
 LOGICAL_DATE <- Sys.getenv("NORDIC_LOGICAL_DATE", "")
 
+source(file.path(BLOG_ROOT, "pipelines/model_run_evidence.R"))
+
 ski_data_path <- function(filename) file.path(SKI_DATA_ROOT, filename)
 team_data_path <- function(filename) file.path(TEAM_DATA_ROOT, filename)
 
@@ -531,6 +533,9 @@ train_points_gam <- function(chrono_data, race_type_key, gender) {
 
     points_model <- gam(gam_formula, data = filtered_data, method = "REML")
 
+    if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_fit(
+      gender, race_type_key, points_model, positive_vars, filtered_data, explanatory_vars))
+
     # Get residual SD for distribution building
     residual_sd <- sqrt(points_model$sig2)
     if (is.null(residual_sd) || is.na(residual_sd)) {
@@ -756,6 +761,11 @@ build_athlete_distribution <- function(athlete_id, race_type_key, chrono_data,
     weighted_mean <- adjusted_mean
   }
 
+  if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_distribution(
+    athlete_id, athlete_history, all_points, all_weights, n_history, n_missing_history,
+    n_gam_samples, adjusted_mean, weighted_sd, weighted_mean, period_adj, altitude_adj,
+    adjustment, today_race))
+
   return(list(
     athlete_id = athlete_id,
     mean = adjusted_mean,
@@ -853,6 +863,8 @@ simulate_race_positions <- function(athlete_distributions, n_simulations = N_SIM
                  "| means:", length(means), "| sds:", length(scaled_sds)))
 
   # Generate random draws
+  if (NN_EVIDENCE_ENABLED && !is.null(NN_EVIDENCE$event))
+    nn_evidence_safe(nn_evidence_rng_before())
   random_draws <- rnorm(n_athletes * n_simulations)
 
   # Create matrix
@@ -897,6 +909,10 @@ simulate_race_positions <- function(athlete_distributions, n_simulations = N_SIM
     threshold <- position_thresholds[t_idx]
     position_counts[, t_idx] <- rowSums(ranks_matrix <= threshold)
   }
+
+  if (NN_EVIDENCE_ENABLED && !is.null(NN_EVIDENCE$event)) nn_evidence_safe(
+    nn_evidence_counts(athlete_ids, means, scaled_sds, position_counts,
+                       position_thresholds, n_simulations))
 
   # Convert to probabilities
   position_probs <- position_counts / n_simulations
@@ -2124,6 +2140,9 @@ if(PROCESS_INDIVIDUAL) {
       next
     }
 
+    if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_begin_event(
+      race, gender, race_type_key, race_params, startlist))
+
     athlete_ids <- unique(startlist$ID)
     log_info(paste("Building distributions for", length(athlete_ids), "athletes (with condition adjustments)"))
 
@@ -2189,6 +2208,9 @@ if(PROCESS_INDIVIDUAL) {
           log_tracer_gam(athlete_id, gender, race_type_key, athlete_features, gam_prediction, model_info$residual_sd)
         }
       }, error = function(e) NULL)
+
+      if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_input(
+        athlete_id, athlete_features, gam_prediction, model_info$residual_sd, model_info$features))
 
       # Build distribution with condition-specific adjustments calculated internally
       # Uses race-type-specific optimized parameters
@@ -2263,6 +2285,8 @@ if(PROCESS_INDIVIDUAL) {
       log_warn(paste("Simulation returned no results for", gender, race_type_key, "- skipping"))
       next
     }
+
+    if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_end_event())
 
     # Preserve the calculation before the website's narrower column selection.
     audit <- race_results %>%
@@ -3284,3 +3308,6 @@ if (ENHANCED_LOGGING) {
 }
 
 log_info("=== RACE-PICKS-SIMULATION.R COMPLETE ===")
+
+# Final side-channel status; does not consume or restore RNG state.
+if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_finish())
