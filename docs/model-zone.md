@@ -83,3 +83,7 @@ Use production config/layouts/data/static files with `--noBuildLock
 --panicOnWarning`. The first-release logs, source hashes, counterexample tests,
 render checks and browser screenshots are in `research/model-zone-20261130/`.
 The earlier UI-audit evidence is preserved separately and unchanged.
+
+## Retained archive and outcome integrity
+
+The first-release archive uses a narrow code-reviewed receipt binding the original event, run, model/variant, publication revision and published artifact digest together. Adding an archive requires updating that reviewed contract; independently editing payload identities is rejected. The diagnostic cohort requires unique field/outcome IDs, a classified winner and complete three-athlete podium, an exact classified/unknown partition, and coverage/counts derived from those sets. This is the retained cohort policy, not general support for tied or incomplete future podium targets. Future-run mandatory identities are enforced by the validator independently of payload-supplied requirements; cutoff and retention timestamps must be timezone-aware UTC. These internal checks do not certify the authenticity of external outcomes or receipts.

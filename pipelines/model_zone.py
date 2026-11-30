@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +23,29 @@ STATUSES = {
     "not_recorded",
     "not_applicable",
 }
+# Reviewed retained archive binding. Expanding the archive requires an explicit
+# code-reviewed receipt, rather than independently editable payload identities.
+ARCHIVE_BINDING = {
+    "event_id": "fis:CC:52091:final",
+    "source_event_id": "52091",
+    "source_namespace": "FIS:CC",
+    "run_id": "github-actions:syverjohansen/blog:46204812154",
+    "forecast_snapshot_id": "blog-publication:5371929836609784850e576cc476e1f36505d420:cross-country-men-20261129",
+    "publication_revision": "5371929836609784850e576cc476e1f36505d420",
+    "blog_revision": "7d90c6f8b978be316fa00e8fbc6c548bad917bba",
+    "ski_revision": "fa67c435ef001b13cdad97acf2c4167f3473c1e9",
+}
+RUN_BINDING_FIELDS = (
+    "run_id",
+    "forecast_snapshot_id",
+    "model_id",
+    "model_version",
+    "variant_id",
+    "event_id",
+    "roster_sha256",
+    "information_cutoff_at",
+    "artifact_sha256",
+)
 
 
 class ModelZoneError(ValueError):
@@ -147,6 +171,30 @@ def validate(registry, evaluation):
             "Historical variant/family mismatch",
         )
         binding = example["binding"]
+        require(
+            example["example_id"] == "xc-ruka-20261129-men-original"
+            and example["model_id"] == "xc-individual"
+            and example["variant_id"] == "xc-individual:distance-ms"
+            and example["model_version"] == "blog-7d90c6f8b978-ski-fa67c435ef00"
+            and binding == ARCHIVE_BINDING,
+            "Archive retained event/run/snapshot receipt mismatch",
+        )
+        publication = sources.get("original-published-men", {})
+        require(
+            "original-published-men" in example["source_ids"]
+            and publication.get("revision") == binding["publication_revision"]
+            and publication.get("path")
+            == "data/cross-country/drafts/race-picks/20261129/men_position_probabilities.json"
+            and publication.get("sha256")
+            == "8c60fd04bf2631b55f057c667ae1d167b5c14b2bb1b69f64f5ac8b1f425bade3"
+            and publication.get("repository") == "syverjohansen/blog"
+            and publication.get("url")
+            == "https://github.com/syverjohansen/blog/blob/"
+            + binding["publication_revision"]
+            + "/"
+            + publication["path"],
+            "Archive retained publication artifact mismatch",
+        )
         snapshot = registry["source_snapshots"]["historical_original"]
         require(
             example["model_version"] == snapshot["model_version"],
@@ -315,6 +363,44 @@ def validate(registry, evaluation):
                 "Selected forecast version mismatch",
             )
         field = event["field_membership"]
+        membership = {}
+        for key, ids in field.items():
+            require(len(ids) == len(set(ids)), f"Duplicate outcome membership: {key}")
+            membership[key] = set(ids)
+        predicted = membership["forecast_participant_ids"]
+        classified = membership["classified_result_ids"]
+        unknown = membership["unknown_status_ids"]
+        winners = membership["winner_ids"]
+        podium = membership["podium_ids"]
+        require(
+            winners <= podium <= classified and len(winners) == 1 and len(podium) == 3,
+            "Incomplete or inconsistent winner/podium outcome membership",
+        )
+        require(
+            unknown == predicted - classified, "Classified/unknown partition mismatch"
+        )
+        expected_counts = {
+            "n_events": 1,
+            "n_entries": len(predicted),
+            "n_unknown_status_entries": len(unknown),
+            "n_classified_result_entries": len(classified),
+            "n_matched_entries": len(predicted & classified),
+            "n_unforecast_classified_entries": len(classified - predicted),
+            "winner_covered_events": int(winners <= predicted),
+            "podium_covered_events": int(podium <= predicted),
+        }
+        for key, count in expected_counts.items():
+            require(event["sample"][key] == count, f"Outcome-derived {key} mismatch")
+        for metric in ("win_brier", "winner_log_score_eps1e7", "win_ece"):
+            require(
+                event["metrics"][metric]["value"] is None or winners <= predicted,
+                "Win metric lacks covered winner evidence",
+            )
+        for metric in ("podium_brier", "podium_ece"):
+            require(
+                event["metrics"][metric]["value"] is None or podium <= predicted,
+                "Podium metric lacks complete covered podium evidence",
+            )
         require(
             len(field["forecast_participant_ids"]) == event["sample"]["n_entries"],
             "Forecast field size mismatch",
@@ -391,9 +477,12 @@ def validate_run_export(run, registry):
     require(
         run["schema_version"] == "nordicnumbers.model-run/v1", "Unsupported run export"
     )
-    required = registry["latest_run_adapter_contract"]["required_binding"]
     require(
-        all(run.get(key) for key in required), "Run export lacks explicit attribution"
+        all(
+            isinstance(run.get(key), str) and run[key].strip()
+            for key in RUN_BINDING_FIELDS
+        ),
+        "Run export lacks explicit attribution",
     )
     require(
         isinstance(run["immutable_retention_receipt"], dict),
@@ -427,6 +516,18 @@ def validate_run_export(run, registry):
         and bool(receipt.get("retained_at")),
         "Missing immutable receipt location/time",
     )
+    for label, value in (
+        ("information_cutoff_at", run["information_cutoff_at"]),
+        ("retained_at", receipt["retained_at"]),
+    ):
+        try:
+            parsed = datetime.fromisoformat(value)
+            valid = parsed.tzinfo is not None and parsed.utcoffset() == UTC.utcoffset(
+                parsed
+            )
+        except (AttributeError, TypeError, ValueError):
+            valid = False
+        require(valid, f"Invalid UTC {label}")
     return run
 
 
