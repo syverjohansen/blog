@@ -35,6 +35,18 @@ class WeeklyRecapWorkflowTests(unittest.TestCase):
         self.assertIn("/elo/python/skijump/polars/standings_scrape.py", self.text)
         self.assertIn("/elo/python/biathlon/polars/standings_scrape.py", self.text)
 
+    def test_recap_checkout_fetches_exact_inputs_instead_of_archive_directories(self):
+        block = self.text.split("name: Check out bounded recap inputs", 1)[1].split("name: Resolve logical date", 1)[0]
+        for sport in ("alpine", "ski", "skijump", "biathlon"):
+            prefix = f"/elo/python/{sport}/polars/excel365/"
+            self.assertNotIn(prefix + "\n", block)
+            self.assertIn(prefix + "races.csv", block)
+        for sport in ("alpine", "ski", "biathlon"):
+            for gender in ("men", "ladies"):
+                self.assertIn(f"/elo/python/{sport}/polars/excel365/{gender}_chrono.csv", block)
+        for gender in ("men", "ladies"):
+            self.assertIn(f"/elo/python/skijump/polars/relay/excel365/{gender}_chrono.csv", block)
+
     def test_generation_uses_isolated_outputs_and_validates_before_publish(
         self,
     ) -> None:
