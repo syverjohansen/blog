@@ -78,3 +78,8 @@ body.model-zone-page { background:#fff !important; margin:0 !important; color:#4
 @media(max-width:767px) { .explorer-choose label,.explorer-choose label:first-child,.explorer-choose label:nth-child(2),.explorer-choose label:last-child { flex:1 1 100%; } }
 .mz .component-table { font-size:13px; }
 .mz .component-table th,.mz .component-table td { padding:6px; }
+
+/* Keep chart text in CSS pixels; narrow screens scroll instead of shrinking labels. */
+.mz .chart-scroll { max-width:100%; overflow-x:auto; margin:12px 0; }
+.mz .chart-scroll svg { max-width:none; flex-shrink:0; }
+@media(max-width:767px) { .mz .chart-scroll::after { content:"Scroll horizontally to see the full chart"; display:block; font-size:13px; color:#666; padding:8px 0; } }

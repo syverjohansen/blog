@@ -37,9 +37,9 @@
       "xc-individual:sprint-f": "Sprint · freestyle",
     })[variant.variant_id] || variant.label;
   const svg = (width, height, description, content) =>
-    `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escape(description)}" xmlns="http://www.w3.org/2000/svg">${content}</svg>`;
+    `<div class="chart-scroll" role="region" aria-label="${escape(description)} · scroll horizontally if needed" tabindex="0"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escape(description)}" xmlns="http://www.w3.org/2000/svg">${content}</svg></div>`;
   const text = (x, y, value, extra = "") =>
-    `<text x="${x}" y="${y}" font-size="12" fill="#555" ${extra}>${escape(value)}</text>`;
+    `<text x="${x}" y="${y}" font-size="14" fill="#555" ${extra}>${escape(value)}</text>`;
   function target() {
     return {
       period: Number($("scenario-period").value),
@@ -80,7 +80,7 @@
         "Days before the assumed event",
         'text-anchor="middle"',
       ) +
-      text(left, 11, "Relative weight");
+      text(left, 14, "Relative weight");
     $("explorer-decay-chart").innerHTML =
       svg(
         width,
@@ -137,7 +137,9 @@
       definitions = [
         [
           "μᵢ · athlete/team mean",
-          "The selected model path supplies a mean from weighted history and fills, or a fitted team GAM. See the event method below.",
+          route.model_id.endsWith("-team")
+            ? "The fitted team generalized additive model (GAM) predicts the mean from member-point and team-rating features. The documented fallback mean is 10 placing points."
+            : "Matching placing-point histories and GAM-generated fills supply the mean. A generalized additive model (GAM) fits smooth relationships between input features and points.",
         ],
         [
           "σᵢ · simulation spread",
@@ -175,10 +177,16 @@
     const lambda =
       scenario?.parameters.decay_lambda ??
       variant.parameters.find((p) => p.key === "decay_lambda")?.value;
-    $("explorer-weight-maths").innerHTML =
-      lambda === null || lambda === undefined
-        ? "<p>This model path uses member/feature weights rather than an exponential history decay. Its fitted weights belong to a particular run.</p>"
-        : `<p><span class="explorer-equation">H = Σᵣ wᵣqᵣ / Σᵣ wᵣ, &nbsp; wᵣ = exp(−λdᵣ)</span></p><p>qᵣ is a past race’s placing points; dᵣ is its age in days at the assumed event. Normalize the weights so they sum to one. For complete histories, this is the full base score. Sparse histories need GAM-generated fills; they are not assumed to be zero.</p>`;
+    if (route.model_id.includes("classifier")) {
+      $("explorer-weight-maths").innerHTML =
+        "<p>This classifier path combines member probabilities using learned or fallback leg importance, then applies threshold-specific normalization. These are not history-decay weights or additive score bumps.</p>";
+    } else if (route.model_id.endsWith("-team")) {
+      $("explorer-weight-maths").innerHTML =
+        "<p><span class=\"explorer-equation\">μteam = GAM(member-point features, team-rating features)</span></p><p>A generalized additive model (GAM) fits smooth relationships between these inputs and team placing points. Recency weighting can contribute to the input history features; a weighted history average is not the predicted team mean. The simulation uses the fitted team GAM mean and residual standard deviation, with the documented fallback mean of 10 placing points. This path does not build its mean by filling missing individual history slots.</p>";
+    } else {
+      $("explorer-weight-maths").innerHTML =
+        `<p><span class="explorer-equation">H = Σᵣ wᵣqᵣ / Σᵣ wᵣ, &nbsp; wᵣ = exp(−λdᵣ)</span></p><p>qᵣ is a past race’s placing points; dᵣ is its age in days at the assumed event. Normalize the weights so they sum to one. For complete histories, this is the full base score. Sparse histories need GAM-generated fills; they are not assumed to be zero. A generalized additive model (GAM) fits smooth relationships between input features and placing points.</p>`;
+    }
     if (scenario)
       $("explorer-weight-maths").innerHTML +=
         `<p>For these complete histories, the simulation spread is σsim = min(${scenario.parameters.sd_max}, max(${scenario.parameters.sd_min}, ${scenario.parameters.sd_scale_factor} × σraw)), where σraw is the weighted population SD with a 5-point floor. This spread stays fixed when only period/elevation changes.</p>`;
@@ -203,7 +211,7 @@
     const names = ["History", "Period", "Altitude", "Bounds", "Mean"];
     const lo = Math.min(0, ...starts, ...ends),
       hi = Math.max(100, ...starts, ...ends);
-    const width = 430,
+    const width = 390,
       height = 235,
       left = 45,
       top = 20,
@@ -213,11 +221,11 @@
     for (let i = 0; i <= 4; i++) {
       let v = lo + ((hi - lo) * i) / 4;
       content +=
-        `<line x1="${left}" x2="420" y1="${y(v)}" y2="${y(v)}" stroke="#eee"/>` +
+        `<line x1="${left}" x2="380" y1="${y(v)}" y2="${y(v)}" stroke="#eee"/>` +
         text(left - 7, y(v) + 4, Math.round(v), 'text-anchor="end"');
     }
     ends.forEach((end, i) => {
-      const x = 58 + i * 73,
+      const x = 53 + i * 65,
         a = y(starts[i]),
         b = y(end);
       content +=
@@ -225,9 +233,9 @@
         text(x + 22, 193, names[i], 'text-anchor="middle"');
     });
     content +=
-      text(left, 11, "Placing points") +
+      text(left, 14, "Placing points") +
       text(
-        230,
+        195,
         222,
         "Additions change the cumulative mean",
         'text-anchor="middle"',
@@ -308,10 +316,14 @@
         y = top + plotHeight - (h.normalized_weight / max) * plotHeight;
       content += `<rect x="${x + 2}" y="${y}" width="${Math.max(1, barWidth - 4)}" height="${top + plotHeight - y}" fill="#337ab7"><title>${escape(h.date)}: ${(h.normalized_weight * 100).toFixed(2)}% of observed-history weight, ${h.points} points</title></rect>`;
       if (i === 0 || i === hist.length - 1 || i === Math.floor(hist.length / 2))
-        content += text(x + barWidth / 2, 191, h.date, 'text-anchor="middle"');
+        content += text(
+          i === 0 ? left : i === hist.length - 1 ? width - 15 : x + barWidth / 2,
+          191, h.date,
+          `text-anchor="${i === 0 ? "start" : i === hist.length - 1 ? "end" : "middle"}"`,
+        );
     });
     content +=
-      text(left, 12, "Observed-history weight") +
+      text(left, 14, "Observed-history weight") +
       text(
         400,
         220,
