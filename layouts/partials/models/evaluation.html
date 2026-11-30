@@ -1,0 +1,30 @@
+{{ $evaluation := . }}
+<section class="mz-section" id="historical-evaluation" aria-labelledby="evaluation-heading">
+  <p class="mz-eyebrow">Historical diagnostic · separate versions</p><h2 id="evaluation-heading">How did the retained forecasts score?</h2>
+  <p>{{ .short_explanation }}</p>
+  <div class="mz-disclaimer"><strong>Current implementation accuracy: Not recorded.</strong><p>{{ .model_binding.reason }}</p></div>
+  <details class="mz-model"><summary>What does a Brier score mean?</summary><div class="mz-panel">
+    <p>{{ .metric_definitions.win_brier.explanation }}</p>
+    <p>For each athlete, compare the forecast probability (0 to 1) with the result (1 if the outcome happened, 0 otherwise), then square the difference. A win chance of 0.7 for an athlete who wins gives (0.7 − 1)² = 0.09.</p>
+    <p>Here, each race’s score is the average over its forecast entries. The displayed cohort score is then the average of those race scores, with each race weighted equally. Field size affects the scale; a lower number in a different cohort does not by itself establish a better model.</p>
+    <p>Podium Brier uses a top-three result instead of a win. Neither score converts into an “accuracy %”.</p>
+    {{ range .metric_definitions }}<h4>{{ .label }}</h4><p>{{ .explanation }}</p><p class="mz-status">Units: {{ .units }}<br>Definition: {{ .formula }}</p>{{ end }}
+  </div></details>
+  <h3>Choose a diagnostic cohort</h3><p class="mz-status">These groups overlap. Their scores describe the listed historical forecasts, not event models selected above.</p>
+  <label id="evaluation-filter" hidden for="evaluation-cohort">Diagnostic cohort<select id="evaluation-cohort">{{ range .cohorts }}<option value="{{ .cohort_id }}">{{ .label }} · {{ .sample.n_events }} {{ if eq (int .sample.n_events) 1 }}event{{ else }}events{{ end }}</option>{{ end }}</select></label>
+  {{ range .cohorts }}{{ $cohort := . }}
+  <details class="mz-model" id="{{ .cohort_id }}" data-evaluation-cohort><summary>{{ .label }}<small>{{ .dates.start }} to {{ .dates.end }} · {{ .sample.n_events }} {{ if eq (int .sample.n_events) 1 }}event{{ else }}events{{ end }} · {{ .sample.n_entries }} forecast entries</small></summary><div class="mz-panel">
+    <p>{{ .sample_warning }}</p>
+    {{ partial "models/metrics.html" (dict "record" . "definitions" $evaluation.metric_definitions) }}
+    <dl class="mz-meta"><div><dt>Matched classified entries</dt><dd>{{ .sample.n_matched_entries }}</dd></div><div><dt>Unknown finish status</dt><dd>{{ .sample.n_unknown_status_entries }}</dd></div><div><dt>Classified athletes absent from forecasts</dt><dd>{{ .sample.n_unforecast_classified_entries }}</dd></div><div><dt>Events with actual winner in field</dt><dd>{{ .sample.winner_covered_events }} of {{ .sample.n_events }}</dd></div></dl>
+    <p class="mz-status">{{ $evaluation.ui_contract.winner_coverage_explanation }} {{ $evaluation.ui_contract.unknown_status_explanation }}</p>
+    <details class="mz-more"><summary>Included events and forecast versions</summary>
+      {{ range .event_ids }}{{ $id := . }}{{ range $evaluation.events }}{{ if eq .event_id $id }}
+      <h4>{{ .label }}</h4><div class="mz-source-links">{{ range .source_links }}<a href="{{ .url }}">{{ .label }}</a>{{ end }}</div>
+      {{ partial "models/metrics.html" (dict "record" . "definitions" $evaluation.metric_definitions) }}
+      {{ end }}{{ end }}{{ end }}
+    </details>
+    <details class="mz-more"><summary>Evaluation attribution</summary><dl class="mz-meta"><div><dt>Evaluation</dt><dd>{{ .evaluation_id }}</dd></div><div><dt>Evaluator run</dt><dd>{{ $evaluation.run_id }}</dd></div><div><dt>Forecast snapshot</dt><dd>{{ .forecast_snapshot_id }}</dd></div><div><dt>Generating model version</dt><dd>Not recorded</dd></div></dl></details>
+  </div></details>{{ end }}
+  <details class="mz-model"><summary>Coverage and limitations</summary><div class="mz-panel"><ul>{{ range .limitations }}<li>{{ . }}</li>{{ end }}</ul></div></details>
+</section>

@@ -1,0 +1,22 @@
+test_archive_does_not_inherit_current_implementation (test_model_zone.ModelZoneTests.test_archive_does_not_inherit_current_implementation) ... ok
+test_cannot_attach_diagnostic_by_model_family (test_model_zone.ModelZoneTests.test_cannot_attach_diagnostic_by_model_family) ... ok
+test_cohort_cannot_drop_unknown_entries (test_model_zone.ModelZoneTests.test_cohort_cannot_drop_unknown_entries) ... ok
+test_cohort_must_keep_exact_snapshot (test_model_zone.ModelZoneTests.test_cohort_must_keep_exact_snapshot) ... ok
+test_contributions_reconcile_on_same_scale (test_model_zone.ModelZoneTests.test_contributions_reconcile_on_same_scale) ... ok
+test_dangling_source_rejected (test_model_zone.ModelZoneTests.test_dangling_source_rejected) ... ok
+test_event_identity_cannot_be_replaced_by_date (test_model_zone.ModelZoneTests.test_event_identity_cannot_be_replaced_by_date) ... ok
+test_forecast_revision_must_match_manifest (test_model_zone.ModelZoneTests.test_forecast_revision_must_match_manifest) ... ok
+test_future_run_requires_exact_receipt_not_sport_date (test_model_zone.ModelZoneTests.test_future_run_requires_exact_receipt_not_sport_date) ... ok
+test_history_rows_must_reconcile_to_components (test_model_zone.ModelZoneTests.test_history_rows_must_reconcile_to_components) ... ok
+test_metric_normalization_is_fixed (test_model_zone.ModelZoneTests.test_metric_normalization_is_fixed) ... ok
+test_no_single_event_bootstrap_interval (test_model_zone.ModelZoneTests.test_no_single_event_bootstrap_interval) ... ok
+test_retained_export_is_consistent (test_model_zone.ModelZoneTests.test_retained_export_is_consistent) ... ok
+test_unknown_is_not_zero (test_model_zone.ModelZoneTests.test_unknown_is_not_zero) ... ok
+test_unsupported_current_accuracy_flag (test_model_zone.ModelZoneTests.test_unsupported_current_accuracy_flag) ... ok
+test_unsupported_fitted_weights_are_rejected (test_model_zone.ModelZoneTests.test_unsupported_fitted_weights_are_rejected) ... ok
+test_variant_version_must_match_route (test_model_zone.ModelZoneTests.test_variant_version_must_match_route) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.118s
+
+OK

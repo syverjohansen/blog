@@ -91,6 +91,10 @@
     {{ end }}
 
     <link rel="stylesheet" href="{{ "css/custom.css" | relURL }}">
+    {{ if .Params.modelzone }}
+    <link rel="stylesheet" href="{{ "models/zone.css" | relURL }}">
+    <script defer src="{{ "models/zone.js" | relURL }}"></script>
+    {{ end }}
 
 </head>
 

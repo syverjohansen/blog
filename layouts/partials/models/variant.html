@@ -1,0 +1,46 @@
+{{ $v := .variant }}{{ $route := .route }}{{ $sources := .sources }}
+<details class="mz-model" id="model-{{ $v.variant_id | anchorize }}" data-model-variant="{{ $v.variant_id }}" data-sport="{{ $route.sport_id }}">
+  <summary>{{ partial "models/event-label.html" $v }}<small>{{ $route.label }}</small></summary>
+  <div class="mz-panel">
+    {{ if in $v.hosted_status "not_dispatched" }}<p class="mz-disclaimer"><strong>Legacy route.</strong> This implementation is not dispatched by the audited hosted workflow.</p>{{ end }}
+    <dl class="mz-meta">
+      <div><dt>Implementation version</dt><dd>{{ $v.model_version }}</dd></div>
+      <div><dt>Model route</dt><dd>{{ $route.label }}</dd></div>
+      <div><dt>Training cohort</dt><dd>{{ $v.cohort.label }}</dd></div>
+      <div><dt>Fitted run receipt</dt><dd>{{ partial "models/value.html" $v.fitted.receipt }}</dd></div>
+    </dl>
+    <details class="mz-more"><summary>How this model works</summary>
+      <p>{{ $v.cohort.description }}</p>
+      {{ range $v.mechanics }}<h4>{{ .label }}</h4><p>{{ .description }}</p>{{ partial "models/sources.html" (dict "ids" .source_ids "sources" $sources) }}{{ end }}
+    </details>
+    <details class="mz-more"><summary>Inputs and selected variables</summary>
+      <p>Candidate inputs are available to the fitting process. Selected variables and coefficients belong to a particular fitted run. A smooth GAM term does not have one fixed weight across all athletes.</p>
+      <div class="mz-table" role="region" aria-label="{{ $v.label }} candidate inputs" tabindex="0"><table>
+        <caption>Candidate inputs · {{ $v.label }}</caption><thead><tr><th scope="col">Variable</th><th scope="col">Use</th><th scope="col">Unit</th></tr></thead>
+        <tbody>{{ range $v.candidate_features }}<tr><th scope="row">{{ .label }}</th><td>{{ .description }}</td><td>{{ partial "models/unit.html" .unit }}</td></tr>{{ end }}</tbody>
+      </table></div>
+      <dl class="mz-meta">
+        <div><dt>Retained selected variables</dt><dd>{{ partial "models/value.html" $v.fitted.selected_features }}</dd></div>
+        <div><dt>Retained coefficients</dt><dd>{{ partial "models/value.html" $v.fitted.coefficients }}</dd></div>
+        <div><dt>Retained intercept</dt><dd>{{ partial "models/value.html" $v.fitted.intercept }}</dd></div>
+      </dl>
+      <p class="mz-status">{{ $v.fitted.selected_features.reason }}</p>
+    </details>
+    <details class="mz-more"><summary>Parameters and score adjustments</summary>
+      <p>{{ $v.parameter_selection.description }}</p>
+      <div class="mz-table" role="region" aria-label="{{ $v.label }} parameters" tabindex="0"><table>
+        <caption>Parameters in this audited route · {{ $v.label }}</caption><thead><tr><th scope="col">Parameter</th><th scope="col">Value</th><th scope="col">Unit / meaning</th></tr></thead>
+        <tbody>{{ range $v.parameters }}<tr><th scope="row">{{ .label }}</th><td>{{ partial "models/value.html" . }}</td><td>{{ partial "models/unit.html" .unit }}{{ with .reason }}<small>{{ . }}</small>{{ end }}</td></tr>{{ end }}</tbody>
+      </table></div>
+    </details>
+    <details class="mz-more"><summary>Evaluation for this version</summary>
+      <p><strong>Not recorded.</strong> The retained diagnostic scores below have no verified model-version binding to this implementation snapshot.</p>
+      <a href="#historical-evaluation">Explore the historical diagnostic</a>
+    </details>
+    <details class="mz-more"><summary>Sources and version</summary>
+      <p class="mz-status">Model identifier: {{ $v.model_id }}<br>Event variant: {{ $v.variant_id }}</p>
+      {{ partial "models/sources.html" (dict "ids" $v.source_ids "sources" $sources) }}
+      {{ partial "models/sources.html" (dict "ids" $route.source_ids "sources" $sources) }}
+    </details>
+  </div>
+</details>

@@ -1,0 +1,881 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nordic-numbers:model-registry:1.0.0",
+  "title": "Public audited model registry v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "registry_id",
+    "label",
+    "audited_source_as_of",
+    "source_snapshots",
+    "sources",
+    "routes",
+    "variants",
+    "historical_examples",
+    "evaluation_references",
+    "evaluation_attachment_policy",
+    "latest_run_adapter_contract"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "registry_id": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "audited_source_as_of": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "status": {
+          "const": "audited_snapshot"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "status",
+        "description"
+      ]
+    },
+    "source_snapshots": {
+      "type": "object"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/route"
+      }
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/variant"
+      }
+    },
+    "historical_examples": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/example"
+      }
+    },
+    "evaluation_references": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "evaluation_attachment_policy": {
+      "type": "string"
+    },
+    "latest_run_adapter_contract": {
+      "type": "object",
+      "required": [
+        "status",
+        "required_binding",
+        "required_evidence",
+        "contribution_semantics",
+        "metrics_attachment_rule"
+      ]
+    }
+  },
+  "$defs": {
+    "null_record": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "null"
+        },
+        "status": {
+          "enum": [
+            "not_recorded",
+            "not_applicable"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "status",
+        "reason"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "source_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        }
+      },
+      "required": [
+        "source_id",
+        "label",
+        "repository",
+        "revision",
+        "path",
+        "sha256",
+        "url"
+      ]
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "observed",
+            "source_verified",
+            "reconstructed_original",
+            "not_recorded",
+            "not_applicable"
+          ]
+        },
+        "unit": {
+          "type": "string"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "value",
+        "status",
+        "unit",
+        "reason",
+        "source_ids"
+      ]
+    },
+    "feature": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "unit",
+        "description",
+        "source_ids"
+      ]
+    },
+    "fitted": {
+      "type": "object",
+      "properties": {
+        "selected_features": {
+          "$ref": "#/$defs/null_record"
+        },
+        "coefficients": {
+          "$ref": "#/$defs/null_record"
+        },
+        "intercept": {
+          "$ref": "#/$defs/null_record"
+        },
+        "receipt": {
+          "$ref": "#/$defs/null_record"
+        }
+      },
+      "required": [
+        "selected_features",
+        "coefficients",
+        "intercept",
+        "receipt"
+      ]
+    },
+    "route": {
+      "type": "object",
+      "properties": {
+        "model_id": {
+          "type": "string"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "sport_id": {
+          "enum": [
+            "alpine",
+            "biathlon",
+            "cross-country",
+            "skijump",
+            "nordic-combined"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "entry_path": {
+          "type": "string"
+        },
+        "workflow_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence_status": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "version_kind": {
+          "const": "audited_implementation_snapshot"
+        },
+        "latest_run": {
+          "$ref": "#/$defs/null_record"
+        }
+      },
+      "required": [
+        "model_id",
+        "model_version",
+        "sport_id",
+        "label",
+        "entry_path",
+        "workflow_path",
+        "source_ids",
+        "evidence_status",
+        "description",
+        "version_kind",
+        "latest_run"
+      ]
+    },
+    "variant": {
+      "type": "object",
+      "properties": {
+        "variant_id": {
+          "type": "string"
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "event_type": {
+          "type": "string"
+        },
+        "hosted_status": {
+          "type": "string"
+        },
+        "parameter_selection": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string"
+            },
+            "requested_key": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "active_key": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode",
+            "requested_key",
+            "active_key",
+            "description"
+          ]
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/parameter"
+          }
+        },
+        "candidate_features": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/feature"
+          }
+        },
+        "fitted": {
+          "$ref": "#/$defs/fitted"
+        },
+        "mechanics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "mechanic_id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "source_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "mechanic_id",
+              "label",
+              "description",
+              "source_ids"
+            ]
+          }
+        },
+        "cohort": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "evidence_status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label",
+            "description",
+            "evidence_status"
+          ]
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "variant_id",
+        "model_id",
+        "model_version",
+        "label",
+        "event_type",
+        "hosted_status",
+        "parameter_selection",
+        "parameters",
+        "candidate_features",
+        "fitted",
+        "mechanics",
+        "cohort",
+        "source_ids"
+      ]
+    },
+    "component": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "placing_points"
+        },
+        "status": {
+          "enum": [
+            "observed",
+            "source_verified",
+            "reconstructed_original",
+            "not_recorded",
+            "not_applicable"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "value",
+        "unit",
+        "status",
+        "reason",
+        "source_ids"
+      ]
+    },
+    "history": {
+      "type": "object",
+      "properties": {
+        "history_event_id": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "distance": {
+          "type": "string"
+        },
+        "technique": {
+          "type": "string"
+        },
+        "mass_start": {
+          "type": "integer"
+        },
+        "place": {
+          "type": "integer"
+        },
+        "days_ago": {
+          "type": "integer"
+        },
+        "period": {
+          "type": "integer"
+        },
+        "points": {
+          "type": "number"
+        },
+        "weight": {
+          "type": "number"
+        },
+        "normalized_weight": {
+          "type": "number"
+        },
+        "base_contribution": {
+          "type": "number"
+        },
+        "period_adjustment_contribution": {
+          "type": "number"
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence_status": {
+          "const": "reconstructed_original"
+        }
+      },
+      "required": [
+        "history_event_id",
+        "date",
+        "city",
+        "distance",
+        "technique",
+        "mass_start",
+        "place",
+        "days_ago",
+        "period",
+        "points",
+        "weight",
+        "normalized_weight",
+        "base_contribution",
+        "period_adjustment_contribution",
+        "source_ids",
+        "evidence_status"
+      ]
+    },
+    "athlete": {
+      "type": "object",
+      "properties": {
+        "athlete_id": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/component"
+          }
+        },
+        "final_mean": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "placing_points"
+            },
+            "status": {
+              "enum": [
+                "observed",
+                "source_verified",
+                "reconstructed_original",
+                "not_recorded",
+                "not_applicable"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "unit",
+            "status"
+          ]
+        },
+        "reconciliation": {
+          "type": "object",
+          "properties": {
+            "unit": {
+              "const": "placing_points"
+            },
+            "tolerance": {
+              "type": "number"
+            },
+            "component_sum": {
+              "type": "number"
+            },
+            "target": {
+              "type": "number"
+            },
+            "residual": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "unit",
+            "tolerance",
+            "component_sum",
+            "target",
+            "residual"
+          ]
+        },
+        "distribution": {
+          "type": "object",
+          "properties": {
+            "raw_sd": {
+              "type": "number"
+            },
+            "simulation_sd": {
+              "type": "number"
+            },
+            "history_count": {
+              "type": "integer"
+            },
+            "gam_fill_count": {
+              "type": "integer"
+            },
+            "status": {
+              "enum": [
+                "observed",
+                "source_verified",
+                "reconstructed_original",
+                "not_recorded",
+                "not_applicable"
+              ]
+            },
+            "unit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "raw_sd",
+            "simulation_sd",
+            "history_count",
+            "gam_fill_count",
+            "status",
+            "unit"
+          ]
+        },
+        "period_test": {
+          "type": "object",
+          "properties": {
+            "same_count": {
+              "type": "integer"
+            },
+            "other_count": {
+              "type": "integer"
+            },
+            "p_value": {
+              "type": "number"
+            },
+            "threshold": {
+              "type": "number"
+            },
+            "applied": {
+              "type": "boolean"
+            },
+            "status": {
+              "enum": [
+                "observed",
+                "source_verified",
+                "reconstructed_original",
+                "not_recorded",
+                "not_applicable"
+              ]
+            }
+          },
+          "required": [
+            "same_count",
+            "other_count",
+            "p_value",
+            "threshold",
+            "applied",
+            "status"
+          ]
+        },
+        "probabilities": {
+          "type": "object",
+          "properties": {
+            "win": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "podium": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "status": {
+              "const": "observed"
+            },
+            "unit": {
+              "const": "probability_0_1"
+            },
+            "source_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "precision": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "win",
+            "podium",
+            "status",
+            "unit",
+            "source_ids",
+            "precision"
+          ]
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/history"
+          }
+        }
+      },
+      "required": [
+        "athlete_id",
+        "label",
+        "components",
+        "final_mean",
+        "reconciliation",
+        "distribution",
+        "period_test",
+        "probabilities",
+        "history"
+      ]
+    },
+    "example": {
+      "type": "object",
+      "properties": {
+        "example_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "evidence_status": {
+          "type": "string"
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "variant_id": {
+          "type": "string"
+        },
+        "binding": {
+          "type": "object",
+          "properties": {
+            "event_id": {
+              "type": "string"
+            },
+            "source_event_id": {
+              "type": "string"
+            },
+            "source_namespace": {
+              "type": "string"
+            },
+            "run_id": {
+              "type": "string"
+            },
+            "forecast_snapshot_id": {
+              "type": "string"
+            },
+            "publication_revision": {
+              "type": "string"
+            },
+            "blog_revision": {
+              "type": "string"
+            },
+            "ski_revision": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "event_id",
+            "source_event_id",
+            "source_namespace",
+            "run_id",
+            "forecast_snapshot_id",
+            "publication_revision",
+            "blog_revision",
+            "ski_revision"
+          ]
+        },
+        "random_seed": {
+          "$ref": "#/$defs/null_record"
+        },
+        "simulations": {
+          "type": "integer"
+        },
+        "athletes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/athlete"
+          }
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "fitted": {
+          "$ref": "#/$defs/fitted"
+        }
+      },
+      "required": [
+        "example_id",
+        "label",
+        "evidence_status",
+        "model_id",
+        "model_version",
+        "variant_id",
+        "binding",
+        "random_seed",
+        "simulations",
+        "athletes",
+        "source_ids",
+        "limitations",
+        "parameters",
+        "fitted"
+      ]
+    }
+  }
+}

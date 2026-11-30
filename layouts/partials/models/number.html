@@ -1,0 +1,1 @@
+{{- if eq . nil -}}Not recorded{{- else if eq (float .) (math.Floor (float .)) -}}{{ printf "%.0f" (float .) }}{{- else -}}<span title="{{ . }}">{{ printf "%.4f" (float .) }}</span>{{- end -}}

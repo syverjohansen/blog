@@ -1,0 +1,2 @@
+{{- $units := dict "placing_points" "placing points" "race_count" "races" "day^-1" "per day" "fraction_of_race_max" "fraction of race maximum" "percent_of_race_max" "percent of race maximum" "dimensionless" "dimensionless" -}}
+{{- with index $units . -}}{{ . }}{{- else -}}{{ . }}{{- end -}}

@@ -1,0 +1,15 @@
+{
+  "base_sha": "1fe63e5c082b6518f294875c8340a0f8363992fc",
+  "registry_sha256": "3b07030a82a4014ff7aabcc62d84097f8cd904522d45fa17c8902f9ecd11e20f",
+  "evaluation_sha256": "a7e3246544e65160b50ec114cbddd487573461b5d0ca82fe4c81534365f2fce2",
+  "screenshots_sha256": {
+    "large-hill-desktop.png": "84715249322e114416e1b1e36260e53a9f33f0a7ff029684fafb3e7545f25fd7",
+    "overview-desktop.png": "73a27660ffcb15abb5e814d69fed47832769a7688000984754d6a84eb0c21a96",
+    "large-hill-parameters-mobile.png": "395224778bffc3295b0c2bd595b8878af788c617161d354baf1cf47413bda9aa",
+    "brier-explanation-mobile.png": "750311a47e3fda30d57359dd6abdc4a1ef490e6b03265378538ff6488adac85e",
+    "athlete-contributions-mobile.png": "44d4e1753c4fa5c1e4704bec778307697ea2b5ac181438b96f7b9ba37c02a934",
+    "mobile-navigation.png": "e93b5b9619927f684dace4706b6ca9e62670ca0128922265416201415c1b8c4c",
+    "overview-mobile.png": "a12e044619d80519839ca35764208c4cd6c010913ca475fa551d19aa7efab03b",
+    "large-hill-diagnostic-desktop.png": "23d4dc49cb178db6e8823a81f6189420a22e2b73ae7bc14caa01e10340b33575"
+  }
+}
