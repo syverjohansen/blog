@@ -1,0 +1,13 @@
+# Weekly recap publication and recovery
+
+The November 30, 2026 recap had no workflow run. Its old `workflow_run` hook did not fire after the explicitly dispatched prediction chain. The repaired lifecycle explicitly dispatches from Monday team-prediction completion and also has an independent Monday schedule. Manual dispatch accepts the current UTC week's Monday, including recovery later in that week.
+
+A recap requires successful, dated results receipts through Sunday for every eligible sport. Inputs are prepared outside the source checkout, with Monday/later rows excluded. Ski-jumping history comes from accepted `relay/excel365` results rather than its stale forecast cache. The input report records source hashes, row counts and latest result dates. Accepted source histories remain unchanged.
+
+The current recap covers its existing four sports: Alpine, cross-country, ski jumping and biathlon. Every eligible sport must produce all validated artifacts before publication. Per-sport model logs and input/receipt reports are retained. A failed sport causes an incomplete-recap error rather than a silent partial post.
+
+The daily supervisor now treats Monday's required recap as part of release completion: missing posts receive bounded recovery, active runs suppress duplicates, and the public page must contain the week dates and expected sport headings. Its checkout includes weekly recap posts for that check.
+
+Recap runtime is pinned to the workflow's exact commit. Publication uses a separate checkout of main and copies only validated recap data and the post, so testing a repaired workflow branch cannot push its code commits into main. A feature-branch recovery can publish the requested recap while the lifecycle code remains in a reviewable PR.
+
+Verification includes offline tests of dispatch wiring, date/receipt requirements, source immutability and accepted SJ input selection. Actual prepared histories for both sexes across all four sports reached November 29 before the November 30 recovery calculation.

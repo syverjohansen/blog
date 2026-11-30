@@ -39,6 +39,7 @@ jobs:
             /.github/scripts/
             /race-picks/fragments/
             /content/post/race-picks/
+            /content/post/weekly-recap/
 
       - name: Check out current sport schedules
         uses: actions/checkout@v4

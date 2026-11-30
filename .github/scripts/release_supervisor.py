@@ -165,6 +165,14 @@ def evaluate(snapshot, state, now, policy):
             overall = "complete"
         else:
             overall = "deploying"
+    weekly = snapshot.get("weekly", {})
+    if overall == "complete" and weekly.get("required"):
+        if weekly.get("active"):
+            overall = "waiting_for_weekly_recap"
+        elif not weekly.get("post"):
+            overall = recover("weekly/publication", "weekly-recap.yml", {"logical_date": snapshot["date"]}, "Monday weekly recap is missing")
+        elif not weekly.get("public"):
+            overall = "deploying_weekly_recap"
     if now >= deadline and overall != "complete":
         problems.append({"stage": "daily-release", "reason": "publication_deadline_missed", "detail": statuses})
     if problems:
@@ -221,6 +229,20 @@ def collect(repo, ski_root, blog_root, day, now):
             snapshot["public"] = public_ready(fetched.stdout, day, snapshot["required"])
         else:
             snapshot["public_fetch_error"] = fetched.stderr[-500:]
+    if day.weekday() == 0:
+        weekly_sports = sorted({sport for offset in range(1, 8)
+                               for sport in required_fragments(ski_root, day - timedelta(days=offset))
+                               if sport != "nordic-combined"})
+        weekly = {"required": weekly_sports, "post": (blog_root / f"content/post/weekly-recap/{day:%Y%m%d}.md").is_file(),
+                  "public": False, "active": any(r["status"] != "completed" for r in runs("weekly-recap.yml"))}
+        if weekly["post"]:
+            url = f"https://www.daehl-e.com/post/weekly-recap/{day:%Y%m%d}/?health={int(now.timestamp())}"
+            result = subprocess.run(["curl", "-fsSL", "--max-time", "20", url], text=True, capture_output=True, timeout=25)
+            page = Headings(); page.feed(result.stdout)
+            dates = [(day - timedelta(days=offset)).strftime("%m/%d/%Y") for offset in (7, 1)]
+            labels = {"alpine": "Alpine", "cross-country": "Cross Country", "skijump": "Ski Jumping", "biathlon": "Biathlon"}
+            weekly["public"] = result.returncode == 0 and any(all(d in text for d in dates) for tag,text in page.values if tag == "h1") and {labels[s] for s in weekly_sports} <= {text for tag,text in page.values if tag == "h2"}
+        snapshot["weekly"] = weekly
     return snapshot
 
 

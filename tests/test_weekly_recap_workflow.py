@@ -11,8 +11,22 @@ class WeeklyRecapWorkflowTests(unittest.TestCase):
         cls.text = WORKFLOW.read_text(encoding="utf-8")
 
     def test_runs_after_daily_prediction_chain_and_is_manually_runnable(self) -> None:
-        self.assertIn('workflows: ["Cross-country team predictions"]', self.text)
+        self.assertIn('cron: "30 3 * * 1"', self.text)
+        self.assertNotIn("workflow_run:", self.text)
+        team = (ROOT / ".github/workflows/cross-country-team-predictions.yml").read_text()
+        self.assertIn("gh workflow run weekly-recap.yml", team)
+        self.assertIn('-f logical_date="$LOGICAL_DATE"', team)
         self.assertIn("workflow_dispatch:", self.text)
+
+    def test_fresh_histories_and_complete_coverage_are_required(self):
+        self.assertIn("pipelines.weekly_recap_publication prepare-histories", self.text)
+        self.assertIn("/elo/python/skijump/polars/relay/excel365/men_chrono.csv", self.text)
+        self.assertIn("${#successful[@]} -ne ${#sports[@]}", self.text)
+        self.assertIn("NORDIC_RECAP_INPUT_ROOT", self.text)
+        self.assertIn("model.log", self.text)
+        self.assertIn("verify-results", self.text)
+        self.assertIn("working-directory: publication", self.text)
+        self.assertIn("path: publication", self.text)
 
     def test_checkout_contains_shared_standings_contract_and_all_sports(self) -> None:
         self.assertIn("/elo/python/standings_contract.py", self.text)
