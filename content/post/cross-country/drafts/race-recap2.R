@@ -12,6 +12,7 @@ library(leaps)    # for feature selection
 library(lubridate) # for date handling
 
 BLOG_ROOT <- path.expand(Sys.getenv("NORDIC_BLOG_ROOT", "~/blog/daehl-e"))
+source(file.path(BLOG_ROOT, "content/post/shared/recap_history.R"))
 DATA_ROOT <- path.expand(Sys.getenv(
   "NORDIC_RECAP_DATA_ROOT",
   "~/ski/elo/python/ski/polars/excel365"
@@ -223,9 +224,9 @@ replace_na_with_quartile <- function(x) {
 create_points_columns <- function(df) {
   df %>%
     mutate(
-      Points = map_dbl(Place, ~if(.x <= length(wc_points)) wc_points[.x] else 0),
-      Stage_Points = map_dbl(Place, ~if(.x <= length(stage_points)) stage_points[.x] else 0),
-      TdS_Points = map_dbl(Place, ~if(.x <= length(tds_points)) tds_points[.x] else 0)
+      Points = map_dbl(Place, ~if(is.finite(.x) && .x >= 1 && .x <= length(wc_points)) wc_points[.x] else 0),
+      Stage_Points = map_dbl(Place, ~if(is.finite(.x) && .x >= 1 && .x <= length(stage_points)) stage_points[.x] else 0),
+      TdS_Points = map_dbl(Place, ~if(is.finite(.x) && .x >= 1 && .x <= length(tds_points)) tds_points[.x] else 0)
     )
 }
 
@@ -332,6 +333,10 @@ create_pelo_percentages <- function(df) {
 
 # Function to select best features and create GAM with specified points type
 select_gam_features <- function(df, points_col = "Points") {
+  if (nrow(df) < 10) {
+    return(list(gam_model = NULL, selected_features = character()))
+  }
+
   # Get predictor columns (all Pelo percentages and weighted average)
   predictors <- c(
     names(df)[grepl("Pelo_Pct$", names(df))],
@@ -461,13 +466,13 @@ generate_race_predictions <- function(chrono_data, race_type, points_type = "wc"
   
   # Build model
   model_results <- select_gam_features(train_df, points_col)
+  if (is.null(model_results$gam_model)) {
+    return(list(predictions = data.frame(Skier=character(), ID=numeric(), predicted_points=numeric()),
+                model = model_results, feature_summary = "Insufficient discipline history"))
+  }
   
   # Process test data
-  test_df <- chrono_data %>%
-    filter(
-      City == "Summer",
-      Season == max(Season)
-    )
+  test_df <- recap_prediction_cohort(chrono_data)
   
   # Update Elo columns
   pelo_cols <- names(test_df)[grep("Pelo$", names(test_df))]
@@ -574,13 +579,13 @@ generate_tds_predictions <- function(chrono_data, gender) {
       # Build TDS-specific model using TdS_Points as response
       model_results <- select_gam_features(train_df %>% 
                                          mutate(Points = TdS_Points))
+      if (is.null(model_results$gam_model)) {
+        return(list(predictions = data.frame(Skier=character(), ID=numeric(), predicted_tds_points=numeric()),
+                    model = model_results, feature_summary = "Insufficient Tour history"))
+      }
 
   # Process test data
-  test_df <- chrono_data %>%
-    filter(
-      City == "Summer",
-      Season == max(Season)
-    )
+  test_df <- recap_prediction_cohort(chrono_data)
   
   # Update Elo columns
   pelo_cols <- names(test_df)[grep("Pelo$", names(test_df))]
@@ -749,17 +754,17 @@ all_predictions
 # Function to get race history for any point system
 # Fix the points conversion function first
 place_to_points <- Vectorize(function(place) {
-    if (is.na(place)) return(0)
+    if (is.na(place) || place < 1) return(0)
     if (place <= length(wc_points)) wc_points[place] else 0
 })
 
 stage_to_points <- Vectorize(function(place) {
-    if (is.na(place)) return(0)
+    if (is.na(place) || place < 1) return(0)
     if (place <= length(stage_points)) stage_points[place] else 0
 })
 
 tds_to_points <- Vectorize(function(place) {
-    if (is.na(place)) return(0)
+    if (is.na(place) || place < 1) return(0)
     if (place <= length(tds_points)) tds_points[place] else 0
 })
 
@@ -1115,16 +1120,6 @@ get_race_history <- function(skier_id, race_type, predictions_list, points_type 
     }
     
     print(race_type)
-    # If we have enough results, return them
-    if(length(real_results) >= n_required) {
-      print("Met the requirement")
-        return(real_results)
-    }
-    else{
-      print("The skier has participated in: ")
-      print(length(real_results))
-    }
-    
    # Get predicted score from all_predictions
     pred_type <- if(points_type == "wc") {
         paste0(gender, "_WC_", race_type)  # Add gender prefix
@@ -1145,35 +1140,15 @@ get_race_history <- function(skier_id, race_type, predictions_list, points_type 
     
     
 
-    predicted_score <- predictions_list[[pred_type]] %>%
-        filter(Skier == skier_id) %>%
-        pull(!!sym(pred_col))
-    
-    # Rest of the function remains the same
-    if(length(real_results) > 1) {
-        variation_sd <- sd(unlist(real_results))
-    } else {
-        variation_sd <- predicted_score * 0.15
+    prediction_rows <- predictions_list[[pred_type]]
+    predicted_score <- if (is.null(prediction_rows)) numeric() else {
+      prediction_rows %>% filter(Skier == skier_id) %>% pull(!!sym(pred_col))
     }
-    
-    n_to_generate <- n_required - length(real_results)
-
-    generated_results <- numeric(n_to_generate)
-    
-    max_points <- case_when(
-        points_type == "wc" ~ 100,
-        points_type == "stage" ~ 50,
-        points_type == "tds" ~ 300
-    )
-    
-    for(i in 1:n_to_generate) {
-        new_score <- predicted_score + rnorm(1, 0, variation_sd)
-        generated_results[i] <- pmin(pmax(round(new_score), 0), max_points)
-    }
-    
-    all_results <- c(real_results, generated_results)
-    return(all_results)
-
+    fallback <- chrono_with_points %>% filter(Skier == skier_id, City != "Summer") %>%
+      arrange(desc(Date)) %>% dplyr::slice_head(n = n_required) %>% pull(!!sym(points_col))
+    max_points <- switch(points_type, wc = 100, stage = 50, tds = 300)
+    complete_recap_history(real_results, predicted_score, fallback, n_required,
+                           max_points, paste(gender, skier_id, race_type, points_type))
 }
 standings_df <- read_csv(file.path(DATA_ROOT, "men_standings.csv"))
 ladies_standings_df <- read_csv(file.path(DATA_ROOT, "ladies_standings.csv"))
