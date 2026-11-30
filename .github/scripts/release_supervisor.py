@@ -123,7 +123,10 @@ def evaluate(snapshot, state, now, policy):
             statuses[sport] = "running"; continue
         fact = snapshot["results"].get(sport, {})
         if fact.get("status") != "success":
-            statuses[sport] = recover(f"{sport}/results", spec[0], {"as_of": snapshot["cutoff"]}, fact.get("run_url", "No completed results receipt for cutoff"))
+            inputs = {"as_of": snapshot["cutoff"]}
+            if sport == "cross-country":
+                inputs["force_site_refresh"] = "true"
+            statuses[sport] = recover(f"{sport}/results", spec[0], inputs, fact.get("run_url", "No completed results receipt for cutoff"))
             continue
         if sport in SITE_WORKFLOWS and snapshot.get("site", {}).get(sport, {}).get("status") != "success":
             if fact.get("completed_at") and (now - stamp(fact["completed_at"])).total_seconds() < 600:

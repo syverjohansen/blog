@@ -44,6 +44,13 @@ class ReleaseSupervisorTests(unittest.TestCase):
         self.assertEqual(action['workflow'], 'ski-jumping-schedule-update.yml')
         self.assertEqual(action['inputs'], {'as_of': '2026-11-28'})
 
+    def test_xc_retry_rebuilds_site_after_results_were_already_committed(self):
+        self.snapshot['results']['cross-country'] = {'status': 'failure', 'run_url': 'failed-site-run'}
+        action, = self.evaluate()['actions']
+        self.assertEqual(action['inputs'], {'as_of': '2026-11-28', 'force_site_refresh': 'true'})
+        workflow = (ROOT / '.github/workflows' / action['workflow']).read_text()
+        self.assertIn('      force_site_refresh:', workflow)
+
     def test_forecast_dispatches_match_workflow_input_contracts(self):
         self.snapshot['fragments'] = []
         for action in self.evaluate()['actions']:
