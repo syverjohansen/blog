@@ -54,6 +54,14 @@ recalculating Elo or claiming its own independent rating audit.
 - `rating_transitions`: eligible only; DNS1 has no transition. Missing eligible
   member/state rejects the whole requested input, not a successful intersection.
 - `checkpoint`, full `post_state` and `latest_rating_state`: all eight finite streams (no new rating floor); exact sex-scoped string IDs. No default1300 or inferred newcomer.
+- Sole reviewed N1/P1 cold-checkpoint type: `last_event:null`, scoped effective
+  event L131579/2026-11-14, token `fis-l-245736`, declared provenance, exact root
+  policy receipt digest and provided eight1300/Exp0 values. The consumer validates
+  the closed shape; it never creates values, admits an identity or reserves a
+  namespace. The first transition must exactly match that effective event.
+  A null-date checkpoint is unavailable for date-based inference; only a real
+  subsequent post-transition state can become available. This is not recovered
+  prior history, career experience or a general archive-only cold-start rule.
 - `classified_performance`: original `legacy_row`, unchanged Place/Points, own
   event's pre/post state and observation/transition hashes.
 - `men_classified_history` / `ladies_classified_history`: historical prefix plus

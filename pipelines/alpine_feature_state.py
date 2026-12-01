@@ -89,6 +89,22 @@ def parse_json(text):
                       parse_constant=lambda value: (_ for _ in ()).throw(FeatureStateError("nonfinite JSON constant")))
 
 
+def cold_checkpoint(row):
+    if row.get("last_event") is not None:
+        return False
+    effective = row.get("admission_effective_event")
+    require(isinstance(effective, dict), "missing cold admission effective event")
+    require(identity(row) == ("L", "fis-l-245736")
+            and row.get("admission_provenance") == "declared_cold_start_not_recovered_prior"
+            and row.get("admission_receipt_sha256") == "ca534ca62460f766833338051c45125ff1143dbd68479a91d47ba7fc98aaaf89"
+            and event(effective) == "FIS:AL:race:131579:final:L"
+            and effective.get("date") == "2026-11-14"
+            and row.get("experience") == 0
+            and all(value == 1300 for value in ratings(row.get("ratings")).values()),
+            "unsupported/unbound cold checkpoint scope; no inferred prior")
+    return True
+
+
 def load_rows(path):
     if path.suffix == ".jsonl":
         return [parse_json(line) for line in path.read_text().splitlines() if line.strip()]
@@ -153,8 +169,9 @@ def read_bundle(manifest_path):
         require(key not in checkpoints, "duplicate checkpoint athlete")
         require(type(r.get("experience")) is int and r["experience"] >= 0, "invalid checkpoint experience")
         require(r.get("state_sha256") == row_digest(r, "state_sha256"), "checkpoint row hash mismatch")
-        require(isinstance(r.get("last_event"), dict), "missing checkpoint event")
-        day(r["last_event"].get("date"))
+        if not cold_checkpoint(r):
+            require(isinstance(r.get("last_event"), dict), "missing checkpoint event")
+            day(r["last_event"].get("date"))
         checkpoints[key] = r
     transitions = {}; by_athlete = {}; previous = dict(checkpoints)
     # Ordering is part of the receipt; never silently sort malformed input.
@@ -190,11 +207,17 @@ def read_bundle(manifest_path):
         require(r.get("predecessor_state_sha256") == predhash and r["pre_ratings"] == pre, "broken state predecessor")
         order = (day(r["date"]), r["event_id"])
         require(ident not in last_order or order > last_order[ident], "out-of-order athlete state")
-        require(day(predecessor.get("last_event", predecessor).get("date")) < day(r["date"]), "same-date/late predecessor not supported")
+        if cold_checkpoint(predecessor):
+            effective = predecessor["admission_effective_event"]
+            require(all(effective.get(k) == r.get(k) for k in ("event_id", "source_namespace", "source_event_id", "stage", "sex", "date", "season", "race", "discipline")), "cold checkpoint used outside effective first event")
+        else:
+            require(day(predecessor["last_event"]["date"]) < day(r["date"]), "same-date/late predecessor not supported")
         post_state = r.get("post_state")
         require(isinstance(post_state, dict) and identity(post_state) == ident, "missing/mismatched post-state")
         require(post_state.get("state_sha256") == row_digest(post_state, "state_sha256")
                 and r.get("post_state_sha256") == post_state["state_sha256"], "post-state hash mismatch")
+        require(all(post_state.get(k) == predecessor.get(k) for k in
+                    ("admission_receipt_sha256", "admission_effective_event", "admission_provenance")), "admission provenance changed")
         require(post_state.get("ratings") == r["post_ratings"]
                 and isinstance(post_state.get("last_event"), dict)
                 and all(post_state["last_event"].get(k) == registry[ev].get(k) for k in ("event_id", "source_namespace", "source_event_id", "stage", "sex", "date", "season", "race", "discipline")), "post-state event/ratings mismatch")
@@ -271,7 +294,7 @@ def prepare(manifest_path, cutoff, output, expected_manifest_sha256):
         histories[gender] = (fields, selected); counts[gender] = len(selected)
     states = []
     for ident, cp in checkpoint.items():
-        chosen = cp if day(cp["last_event"]["date"]) < cutoff else None
+        chosen = cp if cp.get("last_event") is not None and day(cp["last_event"]["date"]) < cutoff else None
         for t in transitions.get(ident, []):
             if day(t["date"]) < cutoff:
                 chosen = t["post_state"]

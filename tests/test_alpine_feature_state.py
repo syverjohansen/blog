@@ -78,6 +78,23 @@ def fixture(root):
     return dict(root=root,rows=rows,manifest=manifest,histories=histories,fields=fields)
 
 
+def cold_fixture(root):
+    # Policy-shaped synthetic receipt only, never a real admission or saved state.
+    x=fixture(root)
+    ev=dict(event_id="FIS:AL:race:131579:final:L",source_namespace="FIS:AL",source_event_id="131579",stage="final",sex="L",date="2026-11-14",season=2027,race=2,discipline="Slalom")
+    cp=signed(dict(sex="L",canonical_athlete_id="fis-l-245736",ratings={s:1300 for s in f.STREAMS},experience=0,last_event=None,
+                   admission_effective_event=copy.deepcopy(ev),admission_provenance="declared_cold_start_not_recovered_prior",
+                   admission_receipt_sha256="ca534ca62460f766833338051c45125ff1143dbd68479a91d47ba7fc98aaaf89"),"state_sha256")
+    cp_hash=hashlib.sha256(f.canonical(cp)+b"\n").hexdigest()
+    o=signed(dict(**ev,canonical_athlete_id=cp["canonical_athlete_id"],fis_competitor_id="245736",fis_code="715185",result_status="DNF1",official_place=None,elo_eligible=True,placing_points_eligible=False,elo_order=1),"observation_sha256")
+    post=copy.deepcopy(cp);post.update(last_event=ev,experience=1);signed(post,"state_sha256")
+    t=copy.deepcopy(x["rows"]["rating_transitions"][0]);t.update(**ev,canonical_athlete_id=cp["canonical_athlete_id"],fis_competitor_id="245736",fis_code="715185",result_status="DNF1",observation_sha256=o["observation_sha256"],checkpoint_sha256=cp_hash,predecessor_state_sha256=cp["state_sha256"],pre_ratings=cp["ratings"],post_ratings=post["ratings"],pre_experience=0,post_experience=1,post_state=post,post_state_sha256=post["state_sha256"]);signed(t,"transition_sha256")
+    x["manifest"]["checkpoint_sha256"]=cp_hash
+    x["rows"].update(checkpoint=[cp],observations=[o],rating_transitions=[t],classified_performance=[],latest_rating_state=[copy.deepcopy(post)],event_registry=[ev])
+    x["histories"]["men_classified_history"]=x["histories"]["men_classified_history"][:1]
+    return x
+
+
 def emit(x):
     root=x["root"];root.mkdir(exist_ok=True)
     for key, rows in x["rows"].items():
@@ -213,6 +230,34 @@ class FeatureStateTests(unittest.TestCase):
         self.x["rows"]["event_registry"].append(copy.deepcopy(self.x["rows"]["event_registry"][0]))
         with self.assertRaisesRegex(f.FeatureStateError,"duplicate/empty event registry"):
             self.prepare()
+
+    def test_cold_checkpoint_has_no_fabricated_prior_date(self):
+        self.x=cold_fixture(self.root/"bundle")
+        r=self.prepare("2026-11-14")
+        self.assertEqual(0,r["state_rows"])
+        m=emit(self.x)
+        later=f.prepare(m,"2026-11-15",self.root/"later",f.digest(m))
+        self.assertEqual(1,later["state_rows"])
+        with Path(later["files"]["inference-state.csv"]["path"]).open() as h: states=list(csv.DictReader(h))
+        self.assertEqual("2026-11-14",states[0]["state_date"])
+        self.assertIsNone(self.x["rows"]["checkpoint"][0]["last_event"])
+
+    def test_cold_checkpoint_cannot_be_retagged_to_another_first_event(self):
+        self.x=cold_fixture(self.root/"bundle")
+        cp=self.x["rows"]["checkpoint"][0]
+        cp["admission_effective_event"]["date"]="2026-11-13";signed(cp,"state_sha256")
+        self.x["manifest"]["checkpoint_sha256"]=hashlib.sha256(f.canonical(cp)+b"\n").hexdigest()
+        with self.assertRaisesRegex(f.FeatureStateError,"cold checkpoint scope"):
+            self.prepare()
+
+    def test_cold_checkpoint_requires_exact_numeric_receipt_scope(self):
+        original=cold_fixture(self.root/"bundle")
+        for field,value in (("admission_receipt_sha256","0"*64),("experience",True),("ratings",{s:True for s in f.STREAMS})):
+            with self.subTest(field=field):
+                self.x=copy.deepcopy(original);cp=self.x["rows"]["checkpoint"][0];cp[field]=value;signed(cp,"state_sha256")
+                self.x["manifest"]["checkpoint_sha256"]=hashlib.sha256(f.canonical(cp)+b"\n").hexdigest()
+                with self.assertRaises(f.FeatureStateError): self.prepare()
+                self.assertFalse((self.root/"prepared").exists())
 
     def test_namespace_stage_and_source_identity_controls(self):
         original=copy.deepcopy(self.x)
