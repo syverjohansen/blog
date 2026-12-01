@@ -283,7 +283,9 @@ def run_guarded(command,log,env=None,wall_seconds=1200,memory_bytes=4*1024**3):
   finally:os.close(read_fd)
   register_guard_child(scope,child)
   registered_descendants(scope,child.pid,known)
-  if child.pid not in known:raise RuntimeError('Durable launch registration missing; no ACK')
+  observed=process_snapshot().get(child.pid);registered=known.get(child.pid)
+  if observed is None or registered is None or observed['parent']!=os.getpid()or registered['parent']!=os.getpid()or observed['start']!=registered['start']:
+   raise RuntimeError('Durable current-PID ownership registration missing/mismatched; no ACK')
   acknowledge_guard_child(ack_fd,deadline)
   os.close(ack_fd);ack_fd=None
   peak=0;reason=None

@@ -199,8 +199,8 @@ implementation neither changes the frozen field nor certifies its semantics.
 Any real batch, subsequent retry, statistical policy/adoption or public summary
 requires its own root decision. This PR does not release computation.
 
-The guard correction has thirteen **Python-only** lifecycle tests covering
-real nested timeout/RSS/error/cancellation/clean-exit processes, PID safety, delayed
+The guard correction has fourteen **Python-only** lifecycle tests covering
+real nested timeout/RSS/error/cancellation/clean-exit processes, PID safety, delayed/mismatched
 registration, parent death before registration/ACK, expired launch and malformed
 ACK/EOF controls. Child+grandchild late-marker checks and an unrelated live
 process control remain required. Guard-only review/regression runs exclude the

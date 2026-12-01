@@ -121,6 +121,19 @@ else:inner()
             with (self.root/'ack-cancel.log').open('w')as log:
                 with self.assertRaises(KeyboardInterrupt)as caught:h.run_guarded(self.target_command(),log,wall_seconds=2)
         self.assertTrue(caught.exception.guard_cleanup['termination_confirmed']);self.assertFalse((self.root/'must-not-exec.marker').exists())
+    def test_mismatched_registration_identity_never_ACKs_or_executes_target(self):
+        original=h.register_guard_child
+        def mismatch(scope,child):
+            original(scope,child)
+            for path in scope.glob('child-*.json'):
+                record=json.loads(path.read_text())
+                if record['child']['pid']==child.pid:
+                    record['child']['start']='not this bootstrap generation';path.write_text(json.dumps(record))
+        with patch.object(h,'register_guard_child',side_effect=mismatch),patch.object(h,'acknowledge_guard_child')as ack:
+            with (self.root/'bad-identity.log').open('w')as log:
+                with self.assertRaisesRegex(RuntimeError,'ownership registration')as caught:h.run_guarded(self.target_command(),log,wall_seconds=2)
+            ack.assert_not_called()
+        self.assertTrue(caught.exception.guard_cleanup['termination_confirmed']);self.assertFalse((self.root/'must-not-exec.marker').exists())
     def test_registration_wall_timeout_never_ACKs_expired_launch(self):
         original=h.register_guard_child
         def stalled(scope,child):time.sleep(.35);original(scope,child)
