@@ -171,6 +171,7 @@ def guard_registry():
    owner=json.loads((path/'owner.json').read_text())
    records=[json.loads(p.read_text())for p in path.glob('child-*.json')if not p.is_symlink()]
    if owner=={'pid':me['pid'],'start':me['start']}or any(r['child']['pid']==me['pid']and r['child']['start']==me['start']for r in records):return path,False
+  raise RuntimeError('Inherited guard scope lacks acknowledged ownership; refusing detached scope')
  path=Path(tempfile.mkdtemp(prefix='nn-process-guard-'));path.chmod(0o700)
  fd=os.open(path/'owner.json',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
  with os.fdopen(fd,'wb')as f:f.write(canonical({'pid':me['pid'],'start':me['start']}))
@@ -179,7 +180,7 @@ def guard_registry():
 
 def register_guard_child(scope,child):
  rows=process_snapshot();record=rows.get(child.pid)
- if record is None:return  # very short child: its original process group is still inspected
+ if record is None:raise RuntimeError('Bootstrap exited before ownership registration')
  if record['parent']!=os.getpid():raise RuntimeError('Guard child ownership mismatch')
  value={'parent':{'pid':os.getpid(),'start':rows[os.getpid()]['start']},'child':record}
  temp=scope/('pending-'+uuid.uuid4().hex);fd=os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
@@ -247,15 +248,45 @@ def terminate_guard_tree(child,scope,known):
   raise GuardCleanupError({'termination_confirmed':False,'phase':'cleanup_observation_or_wait','failure_type':type(exc).__name__})from exc
 
 
+
+# The target is exec'd in the SAME registered PID only after exact ACK+EOF.
+# No target/worker imports, forks or model code execute on the pending side.
+GUARD_ACK=b'NN-GUARD-ACK-v1\n'
+GUARD_BOOTSTRAP="""import os,sys,select,time
+fd=int(sys.argv[1]);deadline=float(sys.argv[2]);token=b'NN-GUARD-ACK-v1\\n';data=b''
+while len(data)<=len(token):
+ remaining=deadline-time.monotonic()
+ if remaining<=0 or not select.select([fd],[],[],remaining)[0]:sys.exit(125)
+ part=os.read(fd,len(token)+1-len(data))
+ if not part:break
+ data+=part
+os.close(fd)
+if data!=token or time.monotonic()>=deadline:sys.exit(125)
+os.execvpe(sys.argv[3],sys.argv[3:],os.environ)
+"""
+
+
+def acknowledge_guard_child(fd,deadline):
+ if time.monotonic()>=deadline:raise TimeoutError('Launch registration exceeded wall budget; no ACK')
+ if os.write(fd,GUARD_ACK)!=len(GUARD_ACK):raise RuntimeError('Incomplete launch acknowledgment')
+
+
 def run_guarded(command,log,env=None,wall_seconds=1200,memory_bytes=4*1024**3):
  # Every nested guard shares private ownership records; sessions remain isolated.
  cpu=subprocess.run([sys.executable,'-c','import resource;resource.setrlimit(resource.RLIMIT_CPU,(1200,1200))'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=5).returncode==0
- scope,owns_scope=guard_registry();child=None;known={};cleanup=None
+ scope,owns_scope=guard_registry();child=None;known={};cleanup=None;ack_fd=None
  try:
-  child=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,env={**(os.environ if env is None else env),'NN_GUARD_SCOPE':str(scope)},start_new_session=True,preexec_fn=limit_cpu if cpu else None)
+  start=time.monotonic();deadline=start+wall_seconds
+  read_fd,ack_fd=os.pipe()
+  try:
+   child=subprocess.Popen([sys.executable,'-I','-S','-c',GUARD_BOOTSTRAP,str(read_fd),str(deadline),*command],stdout=log,stderr=subprocess.STDOUT,env={**(os.environ if env is None else env),'NN_GUARD_SCOPE':str(scope)},start_new_session=True,preexec_fn=limit_cpu if cpu else None,pass_fds=(read_fd,))
+  finally:os.close(read_fd)
   register_guard_child(scope,child)
   registered_descendants(scope,child.pid,known)
-  start=time.monotonic();peak=0;reason=None
+  if child.pid not in known:raise RuntimeError('Durable launch registration missing; no ACK')
+  acknowledge_guard_child(ack_fd,deadline)
+  os.close(ack_fd);ack_fd=None
+  peak=0;reason=None
   try:
    while child.poll()is None:
     registered_descendants(scope,child.pid,known);observe_owned(child.pid,process_snapshot(),known)
@@ -273,10 +304,12 @@ def run_guarded(command,log,env=None,wall_seconds=1200,memory_bytes=4*1024**3):
    raise
   return {'returncode':child.returncode,'termination_reason':reason,'peak_monitored_tree_RSS_bytes':peak,'memory_guard':'process_tree_RSS_monitor_NOT_address_space_hard_limit','memory_threshold_bytes':memory_bytes,'wall_timeout_seconds':wall_seconds,'cpu_limit_seconds':1200 if cpu else None,'poll_interval_seconds':.1,'cleanup':cleanup}
  except BaseException as exc:
+  if ack_fd is not None:os.close(ack_fd);ack_fd=None  # EOF blocks target on parent failure
   if child is not None and cleanup is None and not isinstance(exc,GuardCleanupError):
    cleanup=terminate_guard_tree(child,scope,known);exc.guard_cleanup=cleanup
   raise
  finally:
+  if ack_fd is not None:os.close(ack_fd)
   # Keep ownership evidence if containment could not be confirmed.
   if owns_scope and(child is None or cleanup and cleanup['termination_confirmed']):
    for p in scope.iterdir():p.unlink()
