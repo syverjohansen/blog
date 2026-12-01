@@ -1,0 +1,14 @@
+{
+  "status": "complete-personally-reviewed",
+  "final_path": "blog-checkout/handoffs/BLOG-PREDICTION-METHODOLOGY.md",
+  "reviewed_content_sha256": "6bf7f1d8c726d89068fb73a3fea69ebb1383c5160b7a68a11afa424fd22b405d",
+  "final_file_sha256": "d999d3af52e5c9a425cc510479f29835db323aeb5937dc3500df188c9f3756f0",
+  "review_report": "ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/report.md",
+  "review_report_sha256": "b8568ba5fb4b38be362fde91b5654004f08dca19d766996972650946321d1236",
+  "finalized_at": "2026-12-01T00:07:44.457728+00:00",
+  "changes_after_review": "Review status header and change-log metadata only; exact reversal equals approved frozen file.",
+  "methodology_changed_after_review": false,
+  "source_scope": "blog8ce9ba3ea15f4d145bef00f8eb95d933feab4ca5 / ski5034096435eccc877fa557f403356a63a33584ab",
+  "limits": "Source reference, not certification of all runtime/notebook branches, causal ratings, actual full fit or predictive gains.",
+  "persistence": "Dated documentation packaging snapshot; see doc-persist-20261201 manifest for source and portable file hashes."
+}

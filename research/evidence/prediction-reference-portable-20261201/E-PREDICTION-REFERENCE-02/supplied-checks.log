@@ -1,0 +1,6 @@
+PASS Biathlon actual history-only constructor: two-row mean 82.4925 ; absent mean/SD 5 16
+PASS skijump actual complete-history and absent-history constructors/settings, no RNG draws
+PASS nordic-combined actual complete-history and absent-history constructors/settings, no RNG draws
+PASS XC actual complete-history constructor and actual team logit/derivative propagation: p=.5 score=0 SD=1; no-model fallback p=.25
+PASS Alpine actual normalizer targets for feasible40-athlete field; actual start ceiling/multiplication disabled despite1% Start
+No model fits, probability/race simulations or nonzero random draws executed.

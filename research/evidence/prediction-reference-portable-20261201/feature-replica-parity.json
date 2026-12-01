@@ -1,0 +1,247 @@
+{
+  "checks": [
+    {
+      "sex": "M",
+      "ID": "13",
+      "source_line": 47065,
+      "literal_prior_row_loop": 0,
+      "recurrence": 0.0,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "M",
+      "ID": "13",
+      "source_line": 47198,
+      "literal_prior_row_loop": 0,
+      "recurrence": 0.0,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "M",
+      "ID": "13",
+      "source_line": 64482,
+      "literal_prior_row_loop": 32.55140088328422,
+      "recurrence": 32.55140088328421,
+      "absolute_difference": 7.105427357601002e-15
+    },
+    {
+      "sex": "M",
+      "ID": "13",
+      "source_line": 91923,
+      "literal_prior_row_loop": 12.966976399472802,
+      "recurrence": 12.966976399472799,
+      "absolute_difference": 3.552713678800501e-15
+    },
+    {
+      "sex": "M",
+      "ID": "13",
+      "source_line": 91944,
+      "literal_prior_row_loop": 12.764355217170106,
+      "recurrence": 12.7643552171701,
+      "absolute_difference": 5.329070518200751e-15
+    },
+    {
+      "sex": "M",
+      "ID": "158",
+      "source_line": 54118,
+      "literal_prior_row_loop": 0,
+      "recurrence": 0.0,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "M",
+      "ID": "158",
+      "source_line": 54278,
+      "literal_prior_row_loop": 0.0,
+      "recurrence": 0.0,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "M",
+      "ID": "158",
+      "source_line": 74667,
+      "literal_prior_row_loop": 0.5471069044826197,
+      "recurrence": 0.5471069044826194,
+      "absolute_difference": 2.220446049250313e-16
+    },
+    {
+      "sex": "M",
+      "ID": "158",
+      "source_line": 91922,
+      "literal_prior_row_loop": 19.69851189600466,
+      "recurrence": 19.69851189600466,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "M",
+      "ID": "158",
+      "source_line": 91935,
+      "literal_prior_row_loop": 19.15239670056194,
+      "recurrence": 19.15239670056194,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "M",
+      "ID": "1912",
+      "source_line": 56055,
+      "literal_prior_row_loop": 0,
+      "recurrence": 0.0,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "M",
+      "ID": "1912",
+      "source_line": 56861,
+      "literal_prior_row_loop": 0.0,
+      "recurrence": 0.0,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "M",
+      "ID": "1912",
+      "source_line": 77231,
+      "literal_prior_row_loop": 52.10918258111492,
+      "recurrence": 52.10918258111492,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "M",
+      "ID": "1912",
+      "source_line": 91905,
+      "literal_prior_row_loop": 46.06954060354184,
+      "recurrence": 46.06954060354184,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "M",
+      "ID": "1912",
+      "source_line": 91928,
+      "literal_prior_row_loop": 47.01342449169379,
+      "recurrence": 47.01342449169378,
+      "absolute_difference": 7.105427357601002e-15
+    },
+    {
+      "sex": "L",
+      "ID": "109",
+      "source_line": 47058,
+      "literal_prior_row_loop": 0,
+      "recurrence": 0.0,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "L",
+      "ID": "109",
+      "source_line": 49476,
+      "literal_prior_row_loop": 0.0,
+      "recurrence": 0.0,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "L",
+      "ID": "109",
+      "source_line": 64779,
+      "literal_prior_row_loop": 0.6296300824644159,
+      "recurrence": 0.6296300824644159,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "L",
+      "ID": "109",
+      "source_line": 81531,
+      "literal_prior_row_loop": 0.004130066135080168,
+      "recurrence": 0.004130066135080169,
+      "absolute_difference": 8.673617379884035e-19
+    },
+    {
+      "sex": "L",
+      "ID": "109",
+      "source_line": 81957,
+      "literal_prior_row_loop": 0.003019302390401403,
+      "recurrence": 0.0030193023904014024,
+      "absolute_difference": 4.336808689942018e-19
+    },
+    {
+      "sex": "L",
+      "ID": "127",
+      "source_line": 44655,
+      "literal_prior_row_loop": 0,
+      "recurrence": 0.0,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "L",
+      "ID": "127",
+      "source_line": 47013,
+      "literal_prior_row_loop": 0,
+      "recurrence": 0.0,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "L",
+      "ID": "127",
+      "source_line": 67904,
+      "literal_prior_row_loop": 26.16973234458799,
+      "recurrence": 26.169732344587985,
+      "absolute_difference": 7.105427357601002e-15
+    },
+    {
+      "sex": "L",
+      "ID": "127",
+      "source_line": 81644,
+      "literal_prior_row_loop": 57.724685579180466,
+      "recurrence": 57.72468557918047,
+      "absolute_difference": 7.105427357601002e-15
+    },
+    {
+      "sex": "L",
+      "ID": "127",
+      "source_line": 81674,
+      "literal_prior_row_loop": 52.64538954064154,
+      "recurrence": 52.645389540641546,
+      "absolute_difference": 7.105427357601002e-15
+    },
+    {
+      "sex": "L",
+      "ID": "132",
+      "source_line": 20035,
+      "literal_prior_row_loop": 0,
+      "recurrence": 0.0,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "L",
+      "ID": "132",
+      "source_line": 21933,
+      "literal_prior_row_loop": 0.0,
+      "recurrence": 0.0,
+      "absolute_difference": 0.0
+    },
+    {
+      "sex": "L",
+      "ID": "132",
+      "source_line": 37452,
+      "literal_prior_row_loop": 27.164215514810454,
+      "recurrence": 27.164215514810458,
+      "absolute_difference": 3.552713678800501e-15
+    },
+    {
+      "sex": "L",
+      "ID": "132",
+      "source_line": 81334,
+      "literal_prior_row_loop": 0.003688683082738158,
+      "recurrence": 0.003688683082738161,
+      "absolute_difference": 3.0357660829594124e-18
+    },
+    {
+      "sex": "L",
+      "ID": "132",
+      "source_line": 81335,
+      "literal_prior_row_loop": 4.994685048988755,
+      "recurrence": 4.994685048988755,
+      "absolute_difference": 0.0
+    }
+  ],
+  "count": 30,
+  "tolerance": 1e-09,
+  "limits": "Python algebra/loop parity only; R not executed; no GAM fit or forecast evaluation. Stable source row order on equal dates reproduces same-race prior-row inclusion; not a causal model correction."
+}

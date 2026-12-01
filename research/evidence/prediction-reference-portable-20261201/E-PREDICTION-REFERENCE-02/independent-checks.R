@@ -1,0 +1,40 @@
+a<-commandArgs(TRUE);src<-file.path(a[1],'source/blog');suppressPackageStartupMessages(library(dplyr))
+load<-function(sport){e<-new.env(parent=globalenv());file<-file.path(src,'content/post',sport,'drafts',if(sport=='alpine')'champs-predictions.R'else'champs-predictions-simulation.R');xs<-parse(file)
+ for(x in xs)if(is.call(x)&&identical(x[[1]],as.name('<-'))&&is.symbol(x[[2]])){
+ name<-as.character(x[[2]]);rhs<-x[[3]]
+ if(is.call(rhs)&&identical(rhs[[1]],as.name('function')))eval(x,e)
+ else if(is.atomic(rhs) || (grepl('(_DISCIPLINES|_HILLS|_THRESHOLDS|_points)$',name)&&is.call(rhs)&&identical(rhs[[1]],as.name('c'))))eval(x,e)
+ }
+ for(n in c('gam','glm','lm','regsubsets','sample','simulate_race_positions','simulate_team_race','simulate_team_positions'))assign(n,function(...)stop('Forbidden fit/simulation/RNG'),e)
+ e$rnorm<-function(n,...)if(n==0)numeric()else stop('Forbidden random draw')
+ for(n in c('log_info','log_warn','log_error'))assign(n,function(...)NULL,e)
+ e}
+had_seed<-exists('.Random.seed',globalenv(),inherits=FALSE);if(had_seed)seed_before<-get('.Random.seed',globalenv())
+x<-load('cross-country')
+predict.E_known<-function(object,...)object$p
+members<-data.frame(ID=1:4,Skier=paste0('E-only',1:4),prev_points_weighted=c(10,20,30,40))
+ps<-c(.2,.4,.6,.8);w<-c(.1,.2,.3,.4)
+models<-list(models=setNames(lapply(ps,function(p)list(model=structure(list(p=p),class='E_known'))),paste0('leg_',1:4)))
+z<-x$build_team_distribution_hybrid(members,models,w)
+p<-sum(w*ps);want_sd<-sqrt(sum(w*w*ps*(1-ps)))/(p*(1-p));stopifnot(abs(z$team_prob-p)<1e-14,abs(z$mean-log(p/(1-p)))<1e-14,abs(z$sd-want_sd)<1e-14)
+cat('PASS actual XC unequal-leg logit derivative: p',p,'score',z$mean,'SD',z$sd,'\n')
+# Exactly two members use TS bounds, not relay or point-unit SD bounds.
+models<-list(models=list(leg_1=list(model=structure(list(p=.5),class='E_known')),leg_2=list(model=structure(list(p=.5),class='E_known'))))
+z<-x$build_team_distribution_hybrid(members[1:2,],models,c(.5,.5),n_members=2,technique='F');stopifnot(z$mean==0,z$sd==.8)
+f<-x$build_team_distribution_hybrid(members,NULL,rep(.25,4));stopifnot(abs(f$team_prob-.25)<1e-14,abs(f$mean-log(1/3))<1e-14,abs(f$sd-(.1/(.25*.75)))<1e-14)
+cat('PASS actual XC team-sprint upper SD bound .8 and no-model history-based fallback scale\n')
+sj<-load('skijump');team<-sj$build_team_distribution('E-synthetic',data.frame(Nation=character()),data.frame(Avg_Pelo_pct=.6,Avg_Large_Pelo_pct=.8),as.Date('2026-01-20'));stopifnot(abs(team$mean-49)<1e-12,team$sd==6)
+no_elo<-sj$build_team_distribution('E-synthetic',data.frame(Nation=character()),data.frame(Nation='E-synthetic'),as.Date('2026-01-20'));stopifnot(no_elo$mean==10,no_elo$sd==12)
+cat('PASS actual SJ team Avg-Pelo fraction location49, no-history/no-Elo fallback10/12\n')
+b<-load('biathlon');h<-data.frame(ID=1,Date=as.Date('2026-01-01'),RaceType='Sprint',Points=90,Place=1)
+one<-b$build_athlete_distribution(1,'Sprint',h,as.Date('2026-01-20'));none<-b$build_athlete_distribution(2,'Sprint',h,as.Date('2026-01-20'));stopifnot(one$mean==90,one$sd==8,none$mean==5,none$sd==16)
+cat('PASS actual Biathlon single-history90/8 and absent-history5/16 without learned fills\n')
+al<-load('alpine');pred<-data.frame(prob_top1=rep(2.5,40),prob_top3=7.5,prob_top5=12.5,prob_top10=25,prob_top30=75,Race1_Prob=.001)
+n<-al$normalize_position_probabilities(pred,'Race1_Prob',c(1,3,5,10,30));stopifnot(all(abs(n$start_prob-.1)<1e-12),all(abs(n$prob_top1-2.5)<1e-12),all(abs(colSums(n[paste0('prob_top',c(1,3,5,10,30))])-100*c(1,3,5,10,30))<1e-8))
+cat('PASS actual Alpine output not multiplied by .1% start or capped to computed start ceiling; feasible field totals match\n')
+# Source's literal period self-comparison averages all nonmissing residuals.
+Period<-c(1,1,1,2,2,2);prob_diff<-c(-.3,-.2,.1,.2,.3,.4)
+actual<-mean(prob_diff[Period==Period],na.rm=TRUE);stopifnot(actual==mean(prob_diff),actual!=mean(prob_diff[Period==1]))
+cat('PASS Alpine literal correction is whole-vector residual mean, not target-period mean\n')
+stopifnot(identical(exists('.Random.seed',globalenv(),inherits=FALSE),had_seed));if(had_seed)stopifnot(identical(get('.Random.seed',globalenv()),seed_before))
+cat('PASS no RNG state created/consumed; no fit or simulation executed\n')

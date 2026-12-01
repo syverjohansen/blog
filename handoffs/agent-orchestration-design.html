@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font:14px/1.55 var(--font-sans);color:var(--foreground);margin:0}
+h2{font-size:18px;margin:24px 0 8px}h3{font-size:14px;margin:0 0 5px}
+p{margin:6px 0 12px}.muted{color:var(--muted-foreground)}.node{padding:12px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
+.root{border-color:var(--primary);text-align:center}.arrow{text-align:center;color:var(--muted-foreground);padding:4px}
+.workers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.workers .node{padding:10px;font-size:12px}.small{font-size:12px}
+section{margin-top:20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}ol,ul{padding-left:20px;margin:8px 0}li{margin:7px 0}code{font-family:var(--font-mono);font-size:12px;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:600;margin:8px 0}.rule{border-top:1px solid var(--border);margin-top:22px;padding-top:12px}
+@media(max-width:520px){.workers{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+</style></head><body>
+<p class="muted small">OPERATING DESIGN · Worker registry updated November 30, 2026</p>
+<div class="node root"><h3>This thread: orchestrator</h3>Own the goal, dependency graph, decisions, integration and concise updates.</div>
+<div class="arrow">↓ dispatch bounded tasks · receive completion events ↑</div>
+<div class="node"><strong>Durable run manifest + ready-task queue</strong><br><span class="small">Exact revisions, artifact hashes, ownership, dependencies, deadlines and next action.</span></div>
+<div class="arrow">↓ start only tasks whose inputs are ready</div>
+<div class="workers" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+<div class="node"><h3>Data quality</h3>Official finals, canonical athletes, history continuity and observed-data correctness.</div>
+<div class="node"><h3>Prediction research</h3>Explain current forecasts; propose testable changes to models and rating methods.</div>
+<div class="node"><h3>Independent evaluation</h3>Causal chronological baseline, held-out comparisons, calibration and subgroup regressions.</div>
+</div>
+<div class="arrow">↓ reviewed artifacts, pinned to input hashes</div>
+<div class="node"><strong>One release runner</strong><br>Publish serially → await deployment outside the chat → verify live output → emit the release result.</div>
+<p class="muted small">T3 supplies asynchronous tasks, isolation, cancellation and completion notifications. Four user-created analytical/UI threads are running bounded work. Serialize heavy model jobs and publication; the general dispatcher remains proposed.</p>
+<section class="grid"><div><h2>Worker contract</h2>
+<p>Every task receives a compact brief and a bounded scope:</p>
+<ul><li>Task/run ID, module, objective and dependencies.</li><li>Exact source commits and input artifact hashes.</li><li>Allowed paths and permitted mutations; publication authority is explicit.</li><li>Required output schema, acceptance checks, deadline and retry limit.</li><li>Return artifact locations/hashes, tests, findings, PRs and any concrete decision needed.</li></ul>
+<p class="small">Each implementation task gets its own T3-managed worktree. A task brief is a coordination boundary; CI allowlists and credential separation enforce write boundaries.</p></div>
+<div><h2>Keep the chat responsive</h2>
+<ul><li>Dispatch asynchronously, acknowledge the jobs, then yield the turn.</li><li>Run long R calculations and builds in CI. Return the run ID and resume condition.</li><li>Use completion events. A bounded scheduled check can cover providers without callbacks.</li><li>Read a compact manifest for status; retain detailed logs with the worker artifacts.</li><li>Resume only work affected by changed upstream hashes.</li></ul>
+<p class="small">A finished agent turn is not sufficient evidence that its assigned job finished. Waiting on an external job remains an explicit task state.</p></div></section>
+<section><h2>Release correctness</h2>
+<p><strong>Official final → accepted results → recalculated ratings → deployed tables.</strong> Verification covers this whole chain, including race identity and final-result semantics.</p>
+<p>Track <code>queued → running → artifact_ready → reviewed → published → verified</code>. External waits, failures, cancellations and decisions needed are separate states. A single release lease prevents competing publishers; production checks match the requested commit and artifact hashes.</p>
+<p>Retry transient failures at most twice initially. Semantic failures—ambiguous identities, wrong race pages, mismatched dates—preserve evidence and hold that release for a specific decision. Reuse verified outputs when their dependencies remain unchanged.</p></section>
+<details><summary>First prediction audit</summary>
+<ol><li>Start the accepted-data audit, current-model explanation audit and evaluation-contract work in separate bounded workers.</li><li>Freeze a validated code/data baseline; identify original pre-race forecasts and label reconstructed forecasts explicitly.</li><li>Run chronological baseline evaluation; submit testable model candidates for independent comparison.</li><li>Review sample sizes, probability calibration and subgroup regressions before choosing a candidate.</li><li>Use the single release runner for an accepted change; this thread handles integration and concrete decisions.</li></ol></details>
+<details><summary>Current scope</summary><p>Belvedere is deprioritized. T3 and GitHub Actions provide the proposed execution path. The user-created analytical and UI worker threads are now running. The general dispatcher/manifest implementation remains proposed. Prediction improvement requires independent out-of-sample evidence; the recent recovery established data/publication correctness.</p></details>
+<div class="rule"><strong>Recommended rollout</strong><p>First define manifests and reusable briefs, then trial three workers on one repair. Add the single publisher and completion bridge next. Expand concurrency after measuring queueing, contention and cost. Isolated workers improve responsiveness but add integration work; explicit contracts keep that manageable.</p></div>
+</body></html>
