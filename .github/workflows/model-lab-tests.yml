@@ -51,7 +51,7 @@ jobs:
           python3 - <<'PY'
           import unittest
           suite = unittest.defaultTestLoader.discover('tests/model_lab', pattern='test_*.py')
-          if suite.countTestCases() < 11:
+          if suite.countTestCases() < 12:
               raise SystemExit('Full production-declaration fixture suite required')
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           raise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)

@@ -117,6 +117,22 @@ class ModelLabTests(unittest.TestCase):
             def select(self,arm):raise lab.LabError('injected selection failure')
         report=self.blocked('adapter-failed',adapter=Broken())
         self.assertIn('injected',report['failure_reason'])
+    def test_partial_forecast_failure_preserves_completed_and_blocked_cells(self):
+        target=self.root/'partial-forecast-failure'
+        class Partial(lab.ProductionAdapter):
+            def forecast(self,arm,fit,data,event,index):
+                if event['role']=='calibration':raise lab.LabError('injected forecast failure')
+                return super().forecast(arm,fit,data,event,index)
+        report=lab.run_fixture(self.m,target,data=self.data,adapter=Partial(self.m,target))
+        self.assertEqual(report['status'],'blocked');self.assertIsNone(report['metrics'])
+        cells={(r['variant_id'],r['event_id']):r['status'] for r in report['terminal_event_arm_cells']}
+        self.assertEqual(len(cells),6)
+        self.assertEqual(cells[('legacy','synthetic:selection')],'completed')
+        self.assertEqual(cells[('legacy','synthetic:calibration')],'failed')
+        self.assertEqual(sum(v=='blocked' for v in cells.values()),4)
+        records=[json.loads(x) for x in (target/'attempts.jsonl').read_text().splitlines()]
+        self.assertTrue(any(r['stage']=='forecast' and r['status']=='failed' for r in records))
+
     def test_manual_metrics_with_DNS_and_ties(self):
         event={'athlete_ids':['a','b','c','d']}
         outcomes=[{'athlete_id':a,'Place':i+1 if i<3 else None,'Status':'FINISHED' if i<3 else 'DNS'} for i,a in enumerate(event['athlete_ids'])]
