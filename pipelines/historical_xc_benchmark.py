@@ -12,6 +12,8 @@ import signal
 import subprocess
 import sys
 import time
+import tempfile
+import uuid
 from datetime import date
 from itertools import groupby
 
@@ -119,32 +121,167 @@ def prepare(manifest,history,elevation,output):
 def limit_cpu():
  resource.setrlimit(resource.RLIMIT_CPU,(1200,1200))
 
-def process_tree_rss(pid):
- text=subprocess.check_output(['ps','-axo','pid=,ppid=,pgid=,rss='],text=True,timeout=5)
- rows=[tuple(map(int,line.split()))for line in text.splitlines()if line.strip()]
- members={pid};changed=True
+class GuardCleanupError(RuntimeError):
+ """No terminal report may claim containment while owned work is still active."""
+ def __init__(self,receipt):
+  super().__init__('Guard could not confirm descendant termination')
+  self.guard_cleanup=receipt
+
+
+def process_snapshot():
+ text=subprocess.check_output(['ps','-axo','pid=,ppid=,pgid=,rss=,stat=,lstart='],text=True,timeout=5)
+ rows={}
+ for line in text.splitlines():
+  fields=line.split(None,5)
+  if len(fields)!=6:raise RuntimeError('Malformed process observation')
+  pid,parent,group,rss=map(int,fields[:4]);rows[pid]={'pid':pid,'parent':parent,'group':group,'rss':rss*1024,'state':fields[4],'start':fields[5]}
+ return rows
+
+
+def observe_owned(pid,rows,known):
+ # PID+start identity guards against signalling a later process reusing a PID.
+ members={p for p,r in known.items() if p in rows and rows[p]['start']==r['start']}
+ root_owned=(pid in known and(pid not in rows or rows[pid]['start']==known[pid]['start']))or(pid not in known and pid in rows and rows[pid]['parent']==os.getpid())
+ groups={pid} if root_owned else set()
+ changed=True
  while changed:
-  before=len(members);members.update(p for p,parent,group,rss in rows if parent in members or group==pid);changed=len(members)>before
- return sum(rss*1024 for p,parent,group,rss in rows if p in members)
+  before=(len(members),len(groups))
+  for p,r in rows.items():
+   if(p==pid and root_owned)or r['parent']in members or r['group']in groups:
+    if p in (0,1,os.getpid()):continue
+    if p==pid and p in known and r['start']!=known[p]['start']:continue
+    members.add(p);known[p]=r
+    if r['group']==p:groups.add(p)
+  changed=(len(members),len(groups))!=before
+ return known
+
+
+def process_tree_rss(pid):
+ rows=process_snapshot();owned=observe_owned(pid,rows,{})
+ return sum(r['rss']for r in owned.values())
+
+
+def guard_registry():
+ # Cooperative nested guards register launches before their parent can exit.
+ # This covers a new-session stage reparented before the outer poll sees it.
+ rows=process_snapshot();me=rows[os.getpid()];inherited=os.environ.get('NN_GUARD_SCOPE')
+ if inherited:
+  path=Path(inherited)
+  if path.is_dir()and not path.is_symlink()and not(path.stat().st_mode&0o077):
+   owner=json.loads((path/'owner.json').read_text())
+   records=[json.loads(p.read_text())for p in path.glob('child-*.json')if not p.is_symlink()]
+   if owner=={'pid':me['pid'],'start':me['start']}or any(r['child']['pid']==me['pid']and r['child']['start']==me['start']for r in records):return path,False
+ path=Path(tempfile.mkdtemp(prefix='nn-process-guard-'));path.chmod(0o700)
+ fd=os.open(path/'owner.json',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+ with os.fdopen(fd,'wb')as f:f.write(canonical({'pid':me['pid'],'start':me['start']}))
+ return path,True
+
+
+def register_guard_child(scope,child):
+ rows=process_snapshot();record=rows.get(child.pid)
+ if record is None:return  # very short child: its original process group is still inspected
+ if record['parent']!=os.getpid():raise RuntimeError('Guard child ownership mismatch')
+ value={'parent':{'pid':os.getpid(),'start':rows[os.getpid()]['start']},'child':record}
+ temp=scope/('pending-'+uuid.uuid4().hex);fd=os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+ with os.fdopen(fd,'wb')as f:f.write(canonical(value))
+ os.replace(temp,scope/('child-'+uuid.uuid4().hex+'.json'))
+
+
+def registered_descendants(scope,root,known):
+ records=[json.loads(p.read_text())for p in scope.glob('child-*.json')if not p.is_symlink()]
+ changed=True
+ while changed:
+  before=len(known)
+  for r in records:
+   parent=r['parent'];c=r['child'];p=c['pid']
+   if p==root or(parent['pid']in known and known[parent['pid']]['start']==parent['start']):
+    if p not in (0,1,os.getpid())and c['parent']==parent['pid']:
+     known.setdefault(p,c)
+  changed=len(known)>before
+ return known
+
+
+def terminate_guard_tree(child,scope,known):
+ """Quiesce creation, kill only identity-checked owned PIDs across sessions, verify.
+ Direct children are waitpid-reaped here; other dead descendants are reaped by
+ their parent/OS. Zombies cannot execute and are explicitly reported if pending.
+ """
+ deadline=time.monotonic()+5;stopped=set()
+ try:
+  # Stop root first, then repeat discovery until all observed descendants stop.
+  while True:
+   rows=process_snapshot();registered_descendants(scope,child.pid,known);observe_owned(child.pid,rows,known)
+   live={p:r for p,r in known.items()if p in rows and rows[p]['start']==r['start']and not rows[p]['state'].startswith('Z')}
+   new=set(live)-stopped
+   for p in sorted(new,key=lambda x:x!=child.pid):
+    current=process_snapshot().get(p)
+    if current and current['start']==known[p]['start']:
+     try:os.kill(p,signal.SIGSTOP)
+     except ProcessLookupError:pass
+    stopped.add(p)
+   if not new:break
+   if time.monotonic()>=deadline:raise GuardCleanupError({'termination_confirmed':False,'phase':'quiescence'})
+  # Root is last; no stopped ancestor can create additional work during killing.
+  for p in sorted(stopped,key=lambda x:x==child.pid):
+   current=process_snapshot().get(p)
+   if current and current['start']==known[p]['start']:
+    try:os.kill(p,signal.SIGKILL)
+    except ProcessLookupError:pass
+  child.wait(timeout=max(.1,deadline-time.monotonic()))
+  while True:
+   rows=process_snapshot();registered_descendants(scope,child.pid,known);observe_owned(child.pid,rows,known)
+   remaining=[p for p,r in known.items()if p in rows and rows[p]['start']==r['start']and not rows[p]['state'].startswith('Z')]
+   if not remaining:break
+   # Discover a previously unseen descendant only through owned parent/registry.
+   for p in remaining:
+    current=process_snapshot().get(p)
+    if current and current['start']==known[p]['start']:
+     try:os.kill(p,signal.SIGKILL)
+     except ProcessLookupError:pass
+   if time.monotonic()>=deadline:raise GuardCleanupError({'termination_confirmed':False,'remaining_active_pids':remaining})
+   time.sleep(.01)
+  zombies=[p for p,r in known.items()if p in rows and rows[p]['start']==r['start']and rows[p]['state'].startswith('Z')]
+  return {'termination_confirmed':True,'direct_child_reaped':child.returncode is not None,'owned_processes_observed':len(known),'terminated_descendant_count':len(stopped-{child.pid}),'remaining_active_pids':[],'OS_reaper_pending_pids':zombies,'scope':'identity_checked_descendants_across_sessions'}
+ except GuardCleanupError:raise
+ except BaseException as exc:
+  raise GuardCleanupError({'termination_confirmed':False,'phase':'cleanup_observation_or_wait','failure_type':type(exc).__name__})from exc
+
 
 def run_guarded(command,log,env=None,wall_seconds=1200,memory_bytes=4*1024**3):
- # CPU support is probed using a tiny no-R process; wall and RSS guards always apply.
+ # Every nested guard shares private ownership records; sessions remain isolated.
  cpu=subprocess.run([sys.executable,'-c','import resource;resource.setrlimit(resource.RLIMIT_CPU,(1200,1200))'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=5).returncode==0
- child=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,env=env,start_new_session=True,preexec_fn=limit_cpu if cpu else None)
- start=time.monotonic();peak=0;reason=None
+ scope,owns_scope=guard_registry();child=None;known={};cleanup=None
  try:
-  while child.poll()is None:
-   if time.monotonic()-start>wall_seconds:reason='parent_wall_timeout';break
-   rss=process_tree_rss(child.pid);peak=max(peak,rss)
-   if rss>=memory_bytes:reason='monitored_process_tree_RSS_exceeded';break
-   time.sleep(.1)
-  if reason is not None:os.killpg(child.pid,signal.SIGKILL)
-  code=child.wait(timeout=5)
- except BaseException:
-  try:os.killpg(child.pid,signal.SIGKILL)
-  except ProcessLookupError:pass
-  child.wait(timeout=5);raise
- return {'returncode':code,'termination_reason':reason,'peak_monitored_tree_RSS_bytes':peak,'memory_guard':'process_tree_RSS_monitor_NOT_address_space_hard_limit','memory_threshold_bytes':memory_bytes,'wall_timeout_seconds':wall_seconds,'cpu_limit_seconds':1200 if cpu else None,'poll_interval_seconds':.1}
+  child=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,env={**(os.environ if env is None else env),'NN_GUARD_SCOPE':str(scope)},start_new_session=True,preexec_fn=limit_cpu if cpu else None)
+  register_guard_child(scope,child)
+  registered_descendants(scope,child.pid,known)
+  start=time.monotonic();peak=0;reason=None
+  try:
+   while child.poll()is None:
+    registered_descendants(scope,child.pid,known);observe_owned(child.pid,process_snapshot(),known)
+    if time.monotonic()-start>wall_seconds:reason='parent_wall_timeout';break
+    rss=process_tree_rss(child.pid);peak=max(peak,rss)
+    if rss>=memory_bytes:reason='monitored_process_tree_RSS_exceeded';break
+    time.sleep(.1)
+   # Also contain known descendants when their direct parent exited normally.
+   cleanup=terminate_guard_tree(child,scope,known)
+   if reason is None and cleanup['terminated_descendant_count']:reason='descendants_active_after_child_exit'
+  except BaseException as exc:
+   if not isinstance(exc,GuardCleanupError):
+    cleanup=terminate_guard_tree(child,scope,known)
+    exc.guard_cleanup=cleanup
+   raise
+  return {'returncode':child.returncode,'termination_reason':reason,'peak_monitored_tree_RSS_bytes':peak,'memory_guard':'process_tree_RSS_monitor_NOT_address_space_hard_limit','memory_threshold_bytes':memory_bytes,'wall_timeout_seconds':wall_seconds,'cpu_limit_seconds':1200 if cpu else None,'poll_interval_seconds':.1,'cleanup':cleanup}
+ except BaseException as exc:
+  if child is not None and cleanup is None and not isinstance(exc,GuardCleanupError):
+   cleanup=terminate_guard_tree(child,scope,known);exc.guard_cleanup=cleanup
+  raise
+ finally:
+  # Keep ownership evidence if containment could not be confirmed.
+  if owns_scope and(child is None or cleanup and cleanup['termination_confirmed']):
+   for p in scope.iterdir():p.unlink()
+   scope.rmdir()
+
 
 def execute(work):
  work=Path(work);dry=json.loads((work/'dry-run.json').read_text());request=json.loads((work/'request.json').read_text())

@@ -228,9 +228,10 @@ class BatchFixture(unittest.TestCase):
         from cryptography.hazmat.primitives.asymmetric import rsa
         key=rsa.generate_private_key(public_exponent=65537,key_size=3072);pub=self.root/'supervisor-synthetic.pub';pub.write_bytes(key.public_key().public_bytes(serialization.Encoding.PEM,serialization.PublicFormat.SubjectPublicKeyInfo))
         def fail(*args,**kwargs):
-            if raise_error:raise OSError('injected monitor failure')
+            if raise_error:
+                exc=OSError('injected monitor failure');exc.guard_cleanup={'termination_confirmed':True};raise exc
             ledger={'status':'started','cells':b.schedule(self.p),'metrics':None,'retry_authorized':False};ledger['cells'][2]['status']='running';b.atomic(self.work/'attempt-ledger.json',ledger)
-            return {'returncode':-9,'termination_reason':'parent_wall_timeout'}
+            return {'returncode':-9,'termination_reason':'parent_wall_timeout','cleanup':{'termination_confirmed':True}}
         argv=['batch','execute','--work',str(self.work),'--release',str(self.release),'--release-sha256',self.release_hash,'--recipient-public-key',str(pub),'--public-output',str(self.root/'supervisor-public')]
         with patch.object(b.sys,'argv',argv),patch.object(h,'run_guarded',side_effect=fail):
             with self.assertRaises(SystemExit) as caught:b.main()
@@ -242,6 +243,16 @@ class BatchFixture(unittest.TestCase):
         other=self.root/'copied-work';shutil.copytree(self.work,other)
         with self.assertRaisesRegex(ValueError,'copied-work retries'):b.run_batch(other,self.release,self.release_hash,driver_factory=FakeDriver)
         self.assertEqual(FakeDriver.calls,[])
+
+    def test_unconfirmed_termination_withholds_terminal_failure_sealing(self):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        key=rsa.generate_private_key(public_exponent=65537,key_size=3072);pub=self.root/'unverified-synthetic.pub';pub.write_bytes(key.public_key().public_bytes(serialization.Encoding.PEM,serialization.PublicFormat.SubjectPublicKeyInfo))
+        argv=['batch','execute','--work',str(self.work),'--release',str(self.release),'--release-sha256',self.release_hash,'--recipient-public-key',str(pub),'--public-output',str(self.root/'must-not-seal')]
+        with patch.object(b.sys,'argv',argv),patch.object(h,'run_guarded',side_effect=h.GuardCleanupError({'termination_confirmed':False})),patch.object(b,'seal_work') as seal:
+            with self.assertRaises(h.GuardCleanupError):b.main()
+            seal.assert_not_called()
+        self.assertFalse((self.root/'must-not-seal').exists());ledger=b.read(self.work/'attempt-ledger.json');self.assertEqual(ledger['status'],'termination_unverified');self.assertIsNone(ledger['metrics'])
 
 
 class ActualRBatchFixture(unittest.TestCase):

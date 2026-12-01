@@ -72,6 +72,16 @@ released real-data entry point. Process-group timeout/memory kill behavior is
 covered by existing no-R guard regressions. Caps are not runtime estimates. The
 prior actual one-event2.435s/~460MiB observation is not extrapolated.
 
+Nested guards retain separate sessions and share a private0700 launch registry.
+Cancellation stops the owned tree to prevent new work, checks PID/start identities
+before signalling across sessions, waits/reaps the direct child, and confirms no
+active registered/observed descendants remain. Non-child descendants are reaped
+by their parent/OS; any pending zombies are reported separately and cannot run.
+The same cleanup runs after monitor exceptions, keyboard cancellation and a clean
+parent exit with an active stage. An unrelated process is never a cleanup target.
+If termination cannot be confirmed, private state is `termination_unverified`;
+there is no terminal/public failure sealing or implied retry permission.
+
 ## Exact stages and artifacts
 
 The recipe stays frozen: six earlier selection dates, six later pilot dates,
@@ -178,3 +188,10 @@ QA runs separately and can block acceptance if it finds a contradiction; this
 implementation neither changes the frozen field nor certifies its semantics.
 Any real batch, subsequent retry, statistical policy/adoption or public summary
 requires its own root decision. This PR does not release computation.
+
+The guard correction also has six real-OS **Python-only** nested-process tests
+(timeout, actual RSS breach, monitor error, keyboard cancellation, clean-parent
+exit and PID-identity safety), with child+grandchild late-marker checks and an
+unrelated live process control. Guard-only review/regression runs exclude the
+actual-source GAM fixture; source integration fit evidence remains attributed to
+the preceding reviewed head unless separately rerun.

@@ -452,7 +452,7 @@ def run_batch(work, release_path, release_sha256, *, driver_factory=RStageDriver
         for cell in ledger['cells']:
             if cell['status'] == 'running':
                 cell['status'] = 'failed'
-        ledger.update(status='failed', metrics=None, failure_type=type(exc).__name__)
+        ledger.update(status='termination_unverified' if isinstance(exc,h.GuardCleanupError) else 'failed', metrics=None, failure_type=type(exc).__name__)
         atomic(work/'attempt-ledger.json', ledger); persist()
         raise
 
@@ -618,9 +618,13 @@ def main():
         try:
             guard=h.run_guarded([sys.executable,'-m','pipelines.historical_xc_batch','_worker','--work',str(a.work),'--release',str(a.release),'--release-sha256',a.release_sha256],log,env={**os.environ,**{k:'1' for k in THREADS},'NN_STUDY_SUPERVISOR_PID':str(os.getpid())},wall_seconds=3600,memory_bytes=4294967296)
         except BaseException as exc:
-            # run_guarded already kills/waits for its process group on exception.
-            guard={'returncode':None,'termination_reason':'supervisor_exception','failure_type':type(exc).__name__}
+            guard={'returncode':None,'termination_reason':'supervisor_exception','failure_type':type(exc).__name__,'cleanup':getattr(exc,'guard_cleanup',{'termination_confirmed':False})}
     atomic(a.work/'supervisor-resource.json',guard)
+    if guard.get('cleanup',{}).get('termination_confirmed') is not True:
+        ledger=read(a.work/'attempt-ledger.json') if (a.work/'attempt-ledger.json').exists() else {'cells':schedule(read(a.work/'proposal.json')),'retry_authorized':False}
+        ledger.update(status='termination_unverified',metrics=None,failure_type='containment_unverified')
+        atomic(a.work/'attempt-ledger.json',ledger)
+        raise h.GuardCleanupError(guard.get('cleanup',{}))  # no terminal/public sealed packet
     if guard['returncode'] or guard['termination_reason']:
         ledger=read(a.work/'attempt-ledger.json') if (a.work/'attempt-ledger.json').exists() else {'schema_id':'nordicnumbers.study-attempt-ledger/v1','cells':schedule(read(a.work/'proposal.json')),'retry_authorized':False}
         reconcile_progress(a.work,ledger)
