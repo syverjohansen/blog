@@ -180,3 +180,49 @@ settings learning. No silent rating rebuild or causality claim is introduced.
 The original broad chronological evaluation goal remains open; neither six pilot
 races nor the combined twelve selection/pilot events establishes accuracy or
 supports production adoption.
+
+## Receipt correction: v2 evidence-bound API
+
+The reviewed v1 membership/date check could accept a nonwinning registered vector
+or preparation half-life. V2 intentionally rejects those partial legacy
+receipts/plans. There are no operational batch callers; the tests and future
+adapter interface are migrated together. Statistical recipe, grid, event roles,
+objectives, structural settings, production R and sport parameters are unchanged.
+
+`study-plan` now emits a versioned plan ID/content digest bound to the complete
+canonical proposal, source/history, parameter-policy and RNG identities. It
+hashes the exact earlier preparation input projection/count/window and each
+selection event's recorded label values as well as ordered field/prefix identity.
+This materialization only constructs hashes/counts: no real loss calculation,
+settings learning, fitting or draws. No private training rows are exported.
+
+`learn_preparation_decay(rows, proposal, metadata)` requires that frozen plan and
+exact learner-input rowset. Its closed v2 receipt retains all five losses, error
+sums/counts, objective, label window, training rowset, proposal/plan IDs and digest.
+Validation checks full coverage, finite nonnegative losses, sum/count agreement,
+and recomputes the minimum-MSE/ascending-half-life winner. Retagging a different
+half-life or stripping evidence is rejected.
+
+`select_study_candidate(metrics, proposal, metadata, preparation_receipt,
+selection_evidence)` requires six external fit receipts and24 forecast receipts,
+not merely repeated arbitrary fit hashes in a metric table. Those closed indexed
+receipts bind source/history/prefix/preparation/policy/field/label/fit identities,
+registered seeds and output hashes. Complete24-cell metrics must agree with that
+retained evidence. The learned setting retains the entire cell ledger and
+recomputed summaries/winner, with plan/proposal/preparation/evidence digests.
+
+`validate_study_settings_for_event(receipt, date, proposal, preparation_receipt,
+metadata=..., selection_evidence=...)` requires the external frozen plan/evidence
+again, revalidates the complete preparation chain, reruns deterministic selection
+from the retained cells and requires exact receipt equality. Changed registered
+winners, scores, source/history/seed/proposal, plan, missing schema/version/
+authority, contradictory evidence and unregistered event/role are rejected.
+Positive genuine-learned and deterministic tie roundtrips remain valid.
+
+Digests verify **content consistency, not independent authenticity**. No signature,
+trusted timestamp, actual model execution or approved status is inferred. The
+future executor must verify referenced private model/forecast/label artifact
+bytes and use the reviewed frozen plan; these self-contained consistency helpers
+do not establish those external facts or release compute. All receipt types
+retain execution_authority=false. Batch execution, actual-data learning and
+computation remain unimplemented/unreleased pending separate root/E decisions.

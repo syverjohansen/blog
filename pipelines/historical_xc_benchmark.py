@@ -205,57 +205,164 @@ def study_candidates(proposal):
  return [{'candidate_id':f'H{H}_half{half}', 'n_history_required':H,'decay_lambda':math.log(2)/half,'history_half_life_days':half,**fixed}for H in spec['history_lengths']for half in spec['half_lives_days']]
 
 
-def learn_preparation_decay(rows,proposal):
- """Training-only one-step POINT squared loss, not downstream probability loss.
+def study_hash(value):
+ return hashlib.sha256(canonical(value)).hexdigest()
 
- Pure helper tested on synthetic rows; study-plan never calls it on real data.
- """
- policy=proposal['preparation_decay'];cutoff=policy['fit_before']
- if any(r['Date']>=cutoff for r in rows):raise ValueError('Preparation setting sees selection/future labels')
- targets=[r for r in rows if row_route(r)and r['Date']>=policy['loss_window_start']]
+
+def study_parameter_policy_hash(proposal):
+ return study_hash({k:proposal[k]for k in ['preparation_decay','distribution_candidates','selection_objective','arms','calibration','seed','point_target_policy']})
+
+
+def preparation_row_evidence(rows,proposal):
+ """Hash the exact learner input projection; export no actual training rows."""
+ keys=['ID','Date','Distance','Technique','MS','points','_source_line'];normalized=[];seen=set();policy=proposal['preparation_decay']
+ for row in rows:
+  r={k:row[k]for k in keys}
+  if type(r['_source_line'])is not int or r['_source_line']in seen or not isinstance(r['ID'],str)or not r['ID']:raise ValueError('Malformed/duplicate preparation row identity')
+  if r['Date']>=policy['fit_before']:raise ValueError('Preparation setting sees selection/future labels')
+  date.fromisoformat(r['Date'])
+  if type(r['points'])not in (int,float)or not math.isfinite(r['points'])or not 0<=r['points']<=100:raise ValueError('Invalid preparation point target')
+  r['points']=float(r['points']);normalized.append(r);seen.add(r['_source_line'])
+ normalized.sort(key=lambda r:r['_source_line'])
+ targets=[r for r in normalized if row_route(r)and r['Date']>=policy['loss_window_start']]
  if not targets:raise ValueError('No training point-loss observations')
- losses=[]
+ return {'training_rows_sha256':study_hash(normalized),'training_row_reference_sha256':study_hash([(r['_source_line'],r['ID'],r['Date'])for r in normalized]),'training_rows_count':len(normalized),'rows_scored':len(targets),'label_max_date':max(r['Date']for r in normalized),'label_cutoff_exclusive':policy['fit_before'],'loss_window_start':policy['loss_window_start'],'projection_policy':'strict_prefix_point_rows_v1'}
+
+
+def bind_study_plan(metadata,proposal,preparation_evidence):
+ """Content identity, not a signature, trusted timestamp or execution approval."""
+ m=dict(metadata);m.pop('plan_sha256',None)
+ m.update(schema_id='nordicnumbers.historical-no-fit-plan/v2',version=2,proposal_sha256=study_hash(proposal),plan_id='historical-pilot:'+study_hash(proposal),source_sha256=proposal['source_sha256'],history_sha256=proposal['history_sha256'],parameter_policy_sha256=study_parameter_policy_hash(proposal),seed=proposal['seed'],preparation_evidence=preparation_evidence)
+ m['plan_sha256']=study_hash(m);return m
+
+
+def validate_frozen_study_plan(metadata,proposal):
+ if not isinstance(metadata,dict):raise ValueError('Frozen external plan required')
+ identity={'schema_id':'nordicnumbers.historical-no-fit-plan/v2','version':2,'proposal_sha256':study_hash(proposal),'plan_id':'historical-pilot:'+study_hash(proposal),'source_sha256':proposal['source_sha256'],'history_sha256':proposal['history_sha256'],'parameter_policy_sha256':study_parameter_policy_hash(proposal),'seed':proposal['seed'],'fits_executed':0,'draws_executed':0,'settings_selection_executed':False,'approval_status':'pending_root_and_E'}
+ if any(metadata.get(k)!=v for k,v in identity.items()):raise ValueError('Stale proposal/source/history/seed or plan identity')
+ if metadata.get('plan_sha256')!=study_hash({k:v for k,v in metadata.items()if k!='plan_sha256'}):raise ValueError('Frozen plan digest mismatch')
+ events={e['event_key']['Date']:e for e in metadata.get('events',[])}
+ if len(events)!=len(proposal['events']):raise ValueError('Frozen event plan incomplete')
+ for expected in proposal['events']:
+  day=expected['event_key']['Date'];e=events.get(day,{})
+  if any(e.get(k)!=v for k,v in expected.items()):raise ValueError('Frozen event identity/role mismatch')
+  for key in ['cohort_sha256','recorded_labels_sha256','prior_row_reference_sha256']:
+   if not re.fullmatch(r'[0-9a-f]{64}',e.get(key,'')):raise ValueError('Frozen cohort/labels/prefix hash missing')
+  if e.get('fit_seed')!=study_seed(proposal,day,'fit')or e.get('simulation_seed')!=study_seed(proposal,day,'simulation')or e.get('prior_max_date','9999')>=day:raise ValueError('Frozen seed/cutoff mismatch')
+ prep=metadata.get('preparation_evidence',{});keys={'training_rows_sha256','training_row_reference_sha256','training_rows_count','rows_scored','label_max_date','label_cutoff_exclusive','loss_window_start','projection_policy'}
+ if set(prep)!=keys or prep['label_cutoff_exclusive']!=proposal['preparation_decay']['fit_before']or prep['loss_window_start']!=proposal['preparation_decay']['loss_window_start']or prep['label_max_date']>=prep['label_cutoff_exclusive']or prep['projection_policy']!='strict_prefix_point_rows_v1':raise ValueError('Frozen preparation training window/evidence mismatch')
+ for key in ['training_rows_sha256','training_row_reference_sha256']:
+  if not re.fullmatch(r'[0-9a-f]{64}',prep[key]):raise ValueError('Preparation rowset digest missing')
+ if type(prep['rows_scored'])is not int or type(prep['training_rows_count'])is not int or not 0<prep['rows_scored']<=prep['training_rows_count']:raise ValueError('Preparation sample counts invalid')
+ return events
+
+
+def indexed_study_receipt(schema,payload):
+ r={'schema_id':schema,'version':2,**payload};r['receipt_id']='sha256:'+study_hash(r);return r
+
+
+def check_study_receipt(receipt,schema,keys):
+ if not isinstance(receipt,dict)or set(receipt)!=(set(keys)|{'schema_id','version','receipt_id'})or receipt['schema_id']!=schema or type(receipt['version'])is not int or receipt['version']!=2:raise ValueError('Complete versioned receipt/evidence required')
+ if receipt['receipt_id']!='sha256:'+study_hash({k:v for k,v in receipt.items()if k!='receipt_id'}):raise ValueError('Receipt content digest mismatch')
+
+
+def study_receipt_context(proposal,metadata):
+ return {'proposal_sha256':study_hash(proposal),'plan_id':metadata['plan_id'],'plan_sha256':metadata['plan_sha256'],'source_sha256':proposal['source_sha256'],'history_sha256':proposal['history_sha256'],'parameter_policy_sha256':study_parameter_policy_hash(proposal),'seed':proposal['seed']}
+
+
+def learn_preparation_decay(rows,proposal,metadata=None):
+ """Only synthetic calls are authorized now. Complete frozen plan required."""
+ validate_frozen_study_plan(metadata,proposal);binding=preparation_row_evidence(rows,proposal)
+ if binding!=metadata['preparation_evidence']:raise ValueError('Preparation learner input differs from frozen training rowset')
+ policy=proposal['preparation_decay'];targets=[r for r in rows if row_route(r)and r['Date']>=policy['loss_window_start']];losses=[]
  for half in policy['half_life_days_grid']:
-  lags=strict_lag(rows,math.log(2)/half)
-  losses.append({'half_life_days':half,'training_point_MSE':math.fsum((r['points']-lags[r['_source_line']])**2 for r in targets)/len(targets)})
- selected=min(losses,key=lambda x:(x['training_point_MSE'],x['half_life_days']))
- return {'schema_id':'nordicnumbers.training-preparation-setting/v1','label_max_date':max(r['Date']for r in rows),'label_cutoff_exclusive':cutoff,'half_life_days':selected['half_life_days'],'decay_lambda':math.log(2)/selected['half_life_days'],'losses':losses,'rows_scored':len(targets),'training_rows_sha256':hashlib.sha256(canonical(rows)).hexdigest(),'objective':'training_point_MSE_not_probability_loss','execution_authority':False}
+  lags=strict_lag(rows,math.log(2)/half);total=math.fsum((r['points']-lags[r['_source_line']])**2 for r in targets)
+  losses.append({'half_life_days':half,'squared_error_sum':total,'rows_scored':len(targets),'training_point_MSE':total/len(targets)})
+ best=min(losses,key=lambda x:(x['training_point_MSE'],x['half_life_days']))
+ return indexed_study_receipt('nordicnumbers.training-preparation-setting/v2',{**study_receipt_context(proposal,metadata),**binding,'half_life_days':best['half_life_days'],'decay_lambda':math.log(2)/best['half_life_days'],'losses':losses,'loss_evidence_sha256':study_hash(losses),'objective':'training_point_MSE_not_probability_loss','execution_authority':False})
 
 
-def select_study_candidate(metrics,proposal,metadata):
- """Select on ALL six earlier events only; no missing-cell/intersection tuning."""
- candidates=study_candidates(proposal);ids={c['candidate_id']for c in candidates}
- if metadata['proposal_sha256']!=hashlib.sha256(canonical(proposal)).hexdigest():raise ValueError('Frozen plan mismatch')
- frozen_cohorts={e['event_key']['Date']:e['cohort_sha256']for e in metadata['events']}
- events={e['event_key']['Date']:e for e in proposal['events']if e['role']=='settings_selection'}
- expected={(day,c)for day in events for c in ids};seen=set();by_candidate={c:[]for c in ids};by_event={}
+def validate_preparation_receipt(prep,proposal,metadata):
+ validate_frozen_study_plan(metadata,proposal);context=study_receipt_context(proposal,metadata);binding=metadata['preparation_evidence']
+ keys=set(context)|set(binding)|{'half_life_days','decay_lambda','losses','loss_evidence_sha256','objective','execution_authority'}
+ check_study_receipt(prep,'nordicnumbers.training-preparation-setting/v2',keys)
+ if any(prep[k]!=v for k,v in {**context,**binding}.items())or prep['execution_authority']is not False or prep['objective']!='training_point_MSE_not_probability_loss':raise ValueError('Preparation identity/window/objective contradiction')
+ losses=prep['losses'];grid=proposal['preparation_decay']['half_life_days_grid']
+ if not isinstance(losses,list)or len(losses)!=len(grid)or {x.get('half_life_days')for x in losses}!=set(grid)or prep['loss_evidence_sha256']!=study_hash(losses):raise ValueError('Complete preparation candidate loss evidence required')
+ for x in losses:
+  if set(x)!={'half_life_days','squared_error_sum','rows_scored','training_point_MSE'}or x['rows_scored']!=binding['rows_scored']:raise ValueError('Preparation loss coverage/count contradiction')
+  if any(type(x[k])not in (int,float)or not math.isfinite(x[k])or x[k]<0 for k in ['squared_error_sum','training_point_MSE']):raise ValueError('Preparation loss must be finite and nonnegative')
+  if x['training_point_MSE']!=x['squared_error_sum']/x['rows_scored']:raise ValueError('Preparation MSE disagrees with retained sum/count')
+ best=min(losses,key=lambda x:(x['training_point_MSE'],x['half_life_days']))
+ if prep['half_life_days']!=best['half_life_days']or prep['decay_lambda']!=math.log(2)/best['half_life_days']:raise ValueError('Preparation setting is not deterministic winner')
+ return prep
+
+
+def study_event_receipt_context(proposal,metadata,prep,day):
+ e=next(e for e in metadata['events']if e['event_key']['Date']==day)
+ return {**study_receipt_context(proposal,metadata),'event_date':day,'event_key_sha256':study_hash(e['event_key']),'cohort_sha256':e['cohort_sha256'],'label_values_sha256':e['recorded_labels_sha256'],'prefix_row_reference_sha256':e['prior_row_reference_sha256'],'training_label_max_date':e['prior_max_date'],'preparation_receipt_sha256':study_hash(prep),'fit_seed':e['fit_seed'],'simulation_seed':e['simulation_seed']}
+
+
+def validate_selection_evidence(evidence,proposal,metadata,prep):
+ """Logical/hash bindings only; future executor must also verify retained files."""
+ events=validate_frozen_study_plan(metadata,proposal);validate_preparation_receipt(prep,proposal,metadata);context=study_receipt_context(proposal,metadata)
+ check_study_receipt(evidence,'nordicnumbers.study-selection-evidence/v2',set(context)|{'preparation_receipt_sha256','fit_receipts','forecast_receipts','execution_authority'})
+ if any(evidence[k]!=v for k,v in context.items())or evidence['preparation_receipt_sha256']!=study_hash(prep)or evidence['execution_authority']is not False:raise ValueError('Selection evidence context/preparation mismatch')
+ if not isinstance(evidence['fit_receipts'],list)or not isinstance(evidence['forecast_receipts'],list):raise ValueError('Complete fit/forecast evidence lists required')
+ days={d for d,e in events.items()if e['role']=='settings_selection'};fits={};forecasts={};candidates={c['candidate_id']:c for c in study_candidates(proposal)}
+ for f in evidence['fit_receipts']:
+  day=f.get('event_date');expected=study_event_receipt_context(proposal,metadata,prep,day)if day in days else {}
+  check_study_receipt(f,'nordicnumbers.study-fit-evidence/v2',set(expected)|{'model_sha256','prepared_history_sha256','automatic_fit_policy','fit_count','execution_authority'})
+  if day not in days or day in fits or any(f[k]!=v for k,v in expected.items())or type(f['fit_count'])is not int or f['fit_count']!=1 or f['execution_authority']is not False :raise ValueError('Fit evidence identity/prefix/seed/policy mismatch')
+  if f['automatic_fit_policy']!='production_automatic_BIC_positive_filter_REML_once_shared':raise ValueError('Wrong automatic fitting policy')
+  for name in ['model_sha256','prepared_history_sha256']:
+   if not re.fullmatch(r'[0-9a-f]{64}',f[name]):raise ValueError('Fit artifact hash missing')
+  fits[day]=f
+ if set(fits)!=days:raise ValueError('Complete six earlier fit receipts required')
+ for f in evidence['forecast_receipts']:
+  day=f.get('event_date');candidate=f.get('candidate_id');expected=study_event_receipt_context(proposal,metadata,prep,day)if day in days else {}
+  check_study_receipt(f,'nordicnumbers.study-forecast-evidence/v2',set(expected)|{'candidate_id','candidate_settings_sha256','fit_receipt_sha256','output_artifact_sha256','arm','n_simulations','cell','execution_authority'})
+  key=(day,candidate)
+  if day not in days or candidate not in candidates or key in forecasts or any(f[k]!=v for k,v in expected.items())or f['candidate_settings_sha256']!=study_hash(candidates[candidate])or f['fit_receipt_sha256']!=study_hash(fits[day])or f['execution_authority']is not False:raise ValueError('Forecast evidence source/preparation/fit/seed mismatch')
+  if not re.fullmatch(r'[0-9a-f]{64}',f['output_artifact_sha256']):raise ValueError('Forecast artifact hash missing')
+  if f['arm']!='current_extra_mean'or type(f['n_simulations'])is not int or f['n_simulations']!=proposal['n_simulations']:raise ValueError('Selection baseline arm or simulation budget mismatch')
+  forecasts[key]=f
+ if set(forecasts)!={(d,c)for d in days for c in candidates}:raise ValueError('Complete24 forecast evidence receipts required')
+ return fits,forecasts
+
+
+def select_study_candidate(metrics,proposal,metadata,preparation_receipt=None,selection_evidence=None):
+ candidates=study_candidates(proposal);ids={c['candidate_id']for c in candidates};fits,forecasts=validate_selection_evidence(selection_evidence,proposal,metadata,preparation_receipt)
+ events={e['event_key']['Date']:e for e in proposal['events']if e['role']=='settings_selection'};seen=set();by_candidate={c:[]for c in ids}
+ cell_keys={'event_date','candidate_id','role','training_label_max_date','n_entries','forecasted_entries','cohort_sha256','fit_sha256','podium_brier_entry_mean','win_brier_entry_mean'}
  for m in metrics:
+  if not isinstance(m,dict)or set(m)!=(cell_keys|{'forecast_receipt_sha256'}):raise ValueError('Complete selection cell required')
+  if type(m['n_entries'])is not int or type(m['forecasted_entries'])is not int:raise ValueError('Integer field counts required')
   key=(m['event_date'],m['candidate_id'])
-  if key not in expected or key in seen or m['role']!='settings_selection':raise ValueError('Selection/evaluation role, grid or duplicate cell violation')
-  if m['training_label_max_date']>=m['event_date']or m['event_date']>=proposal['selection_freeze_exclusive']:raise ValueError('Selection label cutoff violation')
-  if m['n_entries']!=events[m['event_date']]['expected_observed_entries']or m['forecasted_entries']!=m['n_entries']:raise ValueError('Selection field incomplete')
-  if not re.fullmatch(r'[0-9a-f]{64}',m['cohort_sha256'])or not re.fullmatch(r'[0-9a-f]{64}',m['fit_sha256']):raise ValueError('Cohort/fit receipt hash required')
-  if m['cohort_sha256']!=frozen_cohorts[m['event_date']]:raise ValueError('Changed frozen observed field')
-  pair=(m['cohort_sha256'],m['fit_sha256'])
-  if m['event_date']in by_event and by_event[m['event_date']]!=pair:raise ValueError('Changed cohort or fit across settings')
-  by_event[m['event_date']]=pair
+  if key not in forecasts or key in seen or m['role']!='settings_selection':raise ValueError('Selection/evaluation role, grid or duplicate cell violation')
+  f=forecasts[key];day=m['event_date'];cell={k:m[k]for k in cell_keys}
+  if m['forecast_receipt_sha256']!=study_hash(f)or cell!=f['cell']:raise ValueError('Selection cell contradicts retained forecast evidence')
+  if m['training_label_max_date']!=f['training_label_max_date']or m['event_date']>=proposal['selection_freeze_exclusive']:raise ValueError('Selection label cutoff violation')
+  if m['n_entries']!=events[day]['expected_observed_entries']or m['forecasted_entries']!=m['n_entries']:raise ValueError('Selection field incomplete')
+  if m['cohort_sha256']!=f['cohort_sha256']or m['fit_sha256']!=fits[day]['model_sha256']:raise ValueError('Changed frozen observed field or intended fit')
   for name in ['podium_brier_entry_mean','win_brier_entry_mean']:
    if type(m[name])not in (int,float)or not math.isfinite(m[name])or not 0<=m[name]<=1:raise ValueError('Invalid selection proper loss')
   seen.add(key);by_candidate[m['candidate_id']].append(m)
- if seen!=expected:raise ValueError('Incomplete selection attempt ledger')
- scores=[{'candidate_id':c,'podium':math.fsum(x['podium_brier_entry_mean']for x in rows)/len(rows),'win':math.fsum(x['win_brier_entry_mean']for x in rows)/len(rows)}for c,rows in by_candidate.items()]
+ if seen!=set(forecasts):raise ValueError('Incomplete selection attempt ledger')
+ scores=[{'candidate_id':c,'podium':math.fsum(x['podium_brier_entry_mean']for x in by_candidate[c])/len(by_candidate[c]),'win':math.fsum(x['win_brier_entry_mean']for x in by_candidate[c])/len(by_candidate[c])}for c in sorted(ids)]
  best=min(scores,key=lambda x:(x['podium'],x['win'],x['candidate_id']))
- return {'schema_id':'nordicnumbers.training-only-distribution-setting/v1','selected_candidate_id':best['candidate_id'],'settings':next(c for c in candidates if c['candidate_id']==best['candidate_id']),'selection_event_dates':sorted(events),'label_max_date':max(events),'label_cutoff_exclusive':proposal['selection_freeze_exclusive'],'selection_objective':'equal_event_podium_Brier_entry_mean_then_win_then_ID','scores':scores,'execution_authority':False}
+ return indexed_study_receipt('nordicnumbers.training-only-distribution-setting/v2',{**study_receipt_context(proposal,metadata),'selected_candidate_id':best['candidate_id'],'settings':next(c for c in candidates if c['candidate_id']==best['candidate_id']),'selection_event_dates':sorted(events),'label_max_date':max(events),'label_cutoff_exclusive':proposal['selection_freeze_exclusive'],'selection_objective':'equal_event_podium_Brier_entry_mean_then_win_then_ID','scores':scores,'selection_cells':sorted(metrics,key=lambda m:(m['event_date'],m['candidate_id'])),'selection_evidence_sha256':study_hash(selection_evidence),'preparation_receipt_sha256':study_hash(preparation_receipt),'execution_authority':False})
 
 
-def validate_study_settings_for_event(receipt,event_date,proposal,preparation_receipt):
- expected=sorted(e['event_key']['Date']for e in proposal['events']if e['role']=='settings_selection')
- if receipt['label_cutoff_exclusive']!=proposal['selection_freeze_exclusive']or receipt['selection_event_dates']!=expected or receipt['label_max_date']!=max(expected)or receipt['label_max_date']>=receipt['label_cutoff_exclusive']or receipt['label_cutoff_exclusive']>=event_date:raise ValueError('Learned settings cross future/evaluation boundary')
- allowed={c['candidate_id']:c for c in study_candidates(proposal)}
- if receipt['selected_candidate_id']not in allowed or receipt['settings']!=allowed[receipt['selected_candidate_id']]:raise ValueError('Unregistered learned configuration')
- policy=proposal['preparation_decay'];prep=preparation_receipt
- if prep['label_cutoff_exclusive']!=policy['fit_before']or prep['label_max_date']>=policy['fit_before']or prep['half_life_days']not in policy['half_life_days_grid']or prep['decay_lambda']!=math.log(2)/prep['half_life_days']:raise ValueError('Preparation setting sees future labels or unregistered decay')
- return {**receipt['settings'],'preparation_decay_lambda':prep['decay_lambda']}
+def validate_study_settings_for_event(receipt,event_date,proposal,preparation_receipt,*,metadata=None,selection_evidence=None):
+ events=validate_frozen_study_plan(metadata,proposal)
+ if event_date not in events or events[event_date]['role']!='rolling_development'or proposal['selection_freeze_exclusive']>=event_date:raise ValueError('Registered later pilot event required')
+ context=study_receipt_context(proposal,metadata);keys=set(context)|{'selected_candidate_id','settings','selection_event_dates','label_max_date','label_cutoff_exclusive','selection_objective','scores','selection_cells','selection_evidence_sha256','preparation_receipt_sha256','execution_authority'}
+ check_study_receipt(receipt,'nordicnumbers.training-only-distribution-setting/v2',keys)
+ expected=select_study_candidate(receipt['selection_cells'],proposal,metadata,preparation_receipt,selection_evidence)
+ if receipt!=expected:raise ValueError('Learned distribution winner/evidence contradict deterministic selection')
+ return {**expected['settings'],'preparation_decay_lambda':preparation_receipt['decay_lambda']}
+
 
 
 def materialize_study_plan(proposal,history,output):
@@ -270,7 +377,8 @@ def materialize_study_plan(proposal,history,output):
  cutoff=proposal['reserved_later_window']['start']
  if max(e['event_key']['Date']for e in selection)>=proposal['selection_freeze_exclusive']or proposal['selection_freeze_exclusive']>=min(e['event_key']['Date']for e in development)or max(e['event_key']['Date']for e in development)>=cutoff:raise ValueError('Chronological split violation')
  if proposal['preparation_decay']['fit_before']!=min(e['event_key']['Date']for e in selection):raise ValueError('Preparation fit crosses selection period')
- records=[];fields={e['event_key']['Date']:[]for e in events};unknown={d:0 for d in fields};inventory={}
+ records=[];fields={e['event_key']['Date']:[]for e in events};unknown={d:0 for d in fields};inventory={};prep_rows=[];label_values={d:[]for d in fields}
+ point_values=[float(x.strip())for x in re.search(r'wc_points\s*<-\s*c\(([^)]+)\)',SOURCE.read_text()).group(1).split(',')]
  with Path(history).open()as f:
   for line,row in enumerate(csv.DictReader(f),2):
    # Reserved/future labels and predictors are never accessed by this planner.
@@ -282,15 +390,18 @@ def materialize_study_plan(proposal,history,output):
     e=next(e for e in events if e['event_key']['Date']==row['Date'])
     if all(row[k]==e['event_key'][k]for k in EVENT_KEYS):
      if not row['Place'].isdigit()or int(row['Place'])<1:unknown[row['Date']]+=1
-     fields[row['Date']].append((line,row['ID']))
+     fields[row['Date']].append((line,row['ID']));label_values[row['Date']].append({'athlete_id':row['ID'],'place':row['Place'],'status':'recorded_classified'if row['Place'].isdigit()and int(row['Place'])>0 else'unknown'})
    if row['Place']=='0'or row['Distance']=='0':continue
    records.append({'line':line,'ID':row['ID'],'Date':row['Date'],'Season':int(row['Season']),'route':row_route(row)})
+   if row['Date']<proposal['preparation_decay']['fit_before']:
+    place=number(row['Place']);points=point_values[int(place)-1]if place is not None and place>=1 and place==int(place)and place<=len(point_values)else 0.0
+    prep_rows.append({'ID':row['ID'],'Date':row['Date'],'Distance':row['Distance'],'Technique':row['Technique'],'MS':row['MS'],'points':points,'_source_line':line})
  materialized=[]
  for e in events:
   day=e['event_key']['Date'];field=fields[day];ids=[x[1]for x in field]
   if len(field)!=e['expected_observed_entries']or len(set(ids))!=len(ids)or unknown[day]:raise ValueError('Observed field data quality mismatch')
   prior=[r for r in records if r['Date']<day];floor=max(r['Season']for r in prior)-10;window=[r for r in prior if r['Season']>=floor]
-  materialized.append({**e,'event_id':'fis:CC:'+e['source_event_id']+':individual-overall','cohort_sha256':hashlib.sha256(canonical(ids)).hexdigest(),'source_row_identity_sha256':hashlib.sha256(canonical(field)).hexdigest(),'prior_max_date':max(r['Date']for r in prior),'retained_season_floor':floor,'prior_window_rows':len(window),'prior_target_route_rows':sum(r['route']for r in window),'prior_row_reference_sha256':hashlib.sha256(canonical([(r['line'],r['ID'],r['Date'])for r in window])).hexdigest(),'unknown_recorded_status_rows':unknown[day],'conditioning':'all_recorded_classified_field_not_participation','fit_seed':study_seed(proposal,day,'fit'),'simulation_seed':study_seed(proposal,day,'simulation'),'fill_seed_recipe':'SHA256(base|event_date|fill|source_athlete_ID) first32bits mod(2^31-1); reset perID, build once and share arms'})
+  materialized.append({**e,'event_id':'fis:CC:'+e['source_event_id']+':individual-overall','cohort_sha256':hashlib.sha256(canonical(ids)).hexdigest(),'recorded_labels_sha256':study_hash(label_values[day]),'source_row_identity_sha256':hashlib.sha256(canonical(field)).hexdigest(),'prior_max_date':max(r['Date']for r in prior),'retained_season_floor':floor,'prior_window_rows':len(window),'prior_target_route_rows':sum(r['route']for r in window),'prior_row_reference_sha256':hashlib.sha256(canonical([(r['line'],r['ID'],r['Date'])for r in window])).hexdigest(),'unknown_recorded_status_rows':unknown[day],'conditioning':'all_recorded_classified_field_not_participation','fit_seed':study_seed(proposal,day,'fit'),'simulation_seed':study_seed(proposal,day,'simulation'),'fill_seed_recipe':'SHA256(base|event_date|fill|source_athlete_ID) first32bits mod(2^31-1); reset perID, build once and share arms'})
  candidates=study_candidates(proposal)
  inventory_events=[];verified={tuple(e['event_key'][k]for k in EVENT_KEYS):e for e in events};excluded={e['Date']:e for e in proposal.get('known_excluded_candidates',[])}
  for key,entry in sorted(inventory.items()):
@@ -298,6 +409,7 @@ def materialize_study_plan(proposal,history,output):
   inventory_events.append({'event_key':event,'date':event['Date'],'venue':event['City'],'season':event['Season'],'distance_km':event['Distance'],'ISO_weekend_block':f'{week.year}-W{week.week:02}','recorded_rows':entry['rows'],'unique_recorded_ids':len(entry['ids']),'duplicate_event_identity_rows':entry['rows']-len(entry['ids']),'unknown_recorded_status_rows':entry['unknown_status'],'format_status':'official_interval_nonpursuit_verified'if checked else'official_pursuit_excluded'if event['Date']in excluded else'metadata_route_candidate_only_may_include_pursuit','official_source_url':checked['source_url']if checked else excluded[event['Date']]['official_source_url']if event['Date']in excluded else None,'performance_scores_computed':False})
  seasons=sorted({e['season']for e in inventory_events});inventory_receipt={'schema_id':'nordicnumbers.historical-route-inventory/v1','cutoff_exclusive':cutoff,'event_inclusion':'all_available_pre2026_men_WorldCup_F_MS0_nonsprint_route_rows_not_all_verified_nonpursuit','candidate_events':len(inventory_events),'verified_interval_events':len(verified),'verified_pursuit_exclusions':len(excluded),'season_summaries':[{'season':season,'route_candidate_events':sum(e['season']==season for e in inventory_events),'weekend_blocks':len({e['ISO_weekend_block']for e in inventory_events if e['season']==season})}for season in seasons],'events':inventory_events,'scores_computed':False,'fits':0,'draws':0,'limitation':'Unverified route counts can include pursuit/miscoded formats; no exhaustive official fetch, eligibility or power claim.'}
  plan={'schema_id':'nordicnumbers.historical-no-fit-plan/v1','phase':'development_pilot_only_not_accuracy_or_adoption_study','power_evaluated':False,'adoption_eligible':False,'proposal_sha256':hashlib.sha256(canonical(proposal)).hexdigest(),'approval_status':'pending_root_and_E','fits_executed':0,'draws_executed':0,'settings_selection_executed':False,'settings_source':'declared_train_only_recipe_no_current_tuned_parameter_values','events':materialized,'candidate_vectors':candidates,'preparation_decay_recipe':proposal['preparation_decay'],'selection_objective':proposal['selection_objective'],'budget':proposal['budget'],'reserved_later_window':proposal['reserved_later_window'],'actual_training_feature_path':'strict_lag + historical race normalizers + source automatic BIC/positive-filter/REML per prefix','existing_R_adapter_blockers':['215 execute path intentionally remains one-event DEVELOPMENT only','Study batch fit-cache and all-six-selection forecast receipt adapter not enabled in this proposal','Future execution must inject complete learned settings and training-only prep decay; never call current sport_params as fallback'],'learned_settings_available':False,'distance_shift':'selection15km/10km/20km; later development10km; no distance predictor or field-strength solution claimed','runtime_claim':'budget caps only; prior2.435s460MiB smoke is not an estimate for this study'}
+ plan=bind_study_plan(plan,proposal,preparation_row_evidence(prep_rows,proposal));validate_frozen_study_plan(plan,proposal)
  out=Path(output);out.mkdir(mode=0o700,parents=False,exist_ok=False);write(out/'plan.json',plan);write(out/'proposal.json',proposal);write(out/'inventory.json',inventory_receipt)
  return plan
 
