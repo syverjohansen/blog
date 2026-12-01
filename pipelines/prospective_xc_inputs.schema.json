@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "content_kind",
+    "run_id",
+    "cohort",
+    "source_namespace",
+    "source_event_id",
+    "route",
+    "source_url",
+    "stage_target_status",
+    "request_sha256",
+    "status",
+    "ready",
+    "model_execution_enabled",
+    "publication_disabled",
+    "independent_retention",
+    "history_availability",
+    "rating_chronology",
+    "registration",
+    "requested_information_cutoff",
+    "cutoff_status",
+    "source_observed_at",
+    "clock_status",
+    "local_written_at",
+    "event_body_sha256",
+    "roster_body_sha256",
+    "mapping_sha256",
+    "input_set_sha256",
+    "encrypted_artifact_sha256",
+    "recipient_sha256",
+    "facts",
+    "attempts",
+    "recorder_source_sha256"
+  ],
+  "properties": {
+    "schema_id": {
+      "const": "nordicnumbers.prospective-input-summary/v1"
+    },
+    "content_kind": {
+      "const": "inputs_only"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9:_-]+$"
+    },
+    "cohort": {
+      "enum": [
+        "dec4-classic-observation",
+        "jan29-freestyle-candidate"
+      ]
+    },
+    "source_namespace": {
+      "const": "FIS:CC"
+    },
+    "source_event_id": {
+      "enum": [
+        "52093",
+        "52139"
+      ]
+    },
+    "route": {
+      "enum": [
+        "Distance_C_Ind",
+        "Distance_F_Ind"
+      ]
+    },
+    "source_url": {
+      "type": "string",
+      "enum": [
+        "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=52093",
+        "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=52139"
+      ]
+    },
+    "stage_target_status": {
+      "const": "declared_or_missing_not_verified"
+    },
+    "request_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "status": {
+      "enum": [
+        "inputs_only_unready",
+        "acquisition_failed_unready"
+      ]
+    },
+    "ready": {
+      "const": false
+    },
+    "model_execution_enabled": {
+      "const": false
+    },
+    "publication_disabled": {
+      "const": true
+    },
+    "independent_retention": {
+      "type": "null"
+    },
+    "history_availability": {
+      "const": "unknown"
+    },
+    "rating_chronology": {
+      "const": "unknown"
+    },
+    "registration": {
+      "const": "not_approved"
+    },
+    "requested_information_cutoff": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "cutoff_status": {
+      "const": "requested_not_independently_frozen"
+    },
+    "source_observed_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "clock_status": {
+      "const": "producer_clock"
+    },
+    "local_written_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "event_body_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "roster_body_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "mapping_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "input_set_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "encrypted_artifact_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "recipient_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "page_date",
+        "page_clock",
+        "page_clock_timezone",
+        "scheduled_start_utc",
+        "actual_start_utc",
+        "stage_target_verified"
+      ],
+      "properties": {
+        "page_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page_clock": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page_clock_timezone": {
+          "const": "unknown"
+        },
+        "scheduled_start_utc": {
+          "type": "null"
+        },
+        "actual_start_utc": {
+          "type": "null"
+        },
+        "stage_target_verified": {
+          "const": false
+        }
+      }
+    },
+    "attempts": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "status"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "event_page",
+              "roster",
+              "identity_mapping",
+              "input_hashes",
+              "encryption"
+            ]
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "collected",
+              "missing",
+              "failed",
+              "blocked"
+            ]
+          }
+        }
+      }
+    },
+    "recorder_source_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

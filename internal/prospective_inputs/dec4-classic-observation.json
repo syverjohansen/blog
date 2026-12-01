@@ -1,0 +1,12 @@
+{
+  "schema_id": "nordicnumbers.prospective-input-request/v1",
+  "run_id": "manual-inputs-dec4-classic-observation-001",
+  "cohort": "dec4-classic-observation",
+  "declared_stage": null,
+  "declared_target": null,
+  "requested_information_cutoff": null,
+  "recipient_sha256": "c011a297c0d95e4b76551dc952241f559720a6e9cb83093270beb27390570a85",
+  "roster_url": null,
+  "identity_mapping": null,
+  "inputs": []
+}
