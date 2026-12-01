@@ -311,6 +311,7 @@ def run_fixture(m: dict, output: Path, *, data: dict | None=None, adapter: Any=_
         for key in ('selected_features','coefficients','coefficient_names','training_rows','recipe'):
             require(fits[ARMS[0]][key]==fits[ARMS[1]][key], f'Learned fits differ outside allowed toggle: {key}')
         for arm in ARMS:
+            record('calibration','started',arm)
             calibration={'method':'identity_frozen_no_fit','split':m['windows']['calibration'],'events_sha256':digest([e['event_id'] for e in data['events'] if e['role']=='calibration']),'artifact_sha256':digest({'method':'identity'}),'final_outcomes_used_for_fit':False}
             write(out/f'{arm}-calibration-receipt.json',calibration)
             record('calibration','completed',arm,receipt_sha256=digest(calibration))
