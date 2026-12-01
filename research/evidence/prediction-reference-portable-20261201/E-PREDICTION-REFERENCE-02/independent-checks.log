@@ -1,0 +1,7 @@
+PASS actual XC unequal-leg logit derivative: p 0.6 score 0.4054651 SD 1.00692
+PASS actual XC team-sprint upper SD bound .8 and no-model history-based fallback scale
+PASS actual SJ team Avg-Pelo fraction location49, no-history/no-Elo fallback10/12
+PASS actual Biathlon single-history90/8 and absent-history5/16 without learned fills
+PASS actual Alpine output not multiplied by .1% start or capped to computed start ceiling; feasible field totals match
+PASS Alpine literal correction is whole-vector residual mean, not target-period mean
+PASS no RNG state created/consumed; no fit or simulation executed

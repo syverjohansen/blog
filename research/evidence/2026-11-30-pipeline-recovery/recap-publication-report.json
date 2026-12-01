@@ -1,0 +1,60 @@
+{
+  "logical_date": "2026-11-30",
+  "recomputed_sports": [
+    "skijump"
+  ],
+  "reused_sports": [
+    "alpine",
+    "biathlon",
+    "cross-country"
+  ],
+  "source_histories": {
+    "logical_date": "2026-11-30",
+    "histories": [
+      {
+        "sport": "skijump",
+        "gender": "men",
+        "source": "temporary-artifact/ski-blog-identity-ski/elo/python/skijump/polars/relay/excel365/men_chrono.csv",
+        "source_sha256": "417a1d4d878ef61be9153bcc334e68c49304ba7b27c8444f31681291392cfbb5",
+        "rows": 71980,
+        "latest_result_date": "2026-11-29",
+        "cutoff": "2026-11-29"
+      },
+      {
+        "sport": "skijump",
+        "gender": "ladies",
+        "source": "temporary-artifact/ski-blog-identity-ski/elo/python/skijump/polars/relay/excel365/ladies_chrono.csv",
+        "source_sha256": "3b9ec7b835d8af58ebd81021581713189643018773297592ed275f035808e185",
+        "rows": 14332,
+        "latest_result_date": "2026-11-29",
+        "cutoff": "2026-11-29"
+      }
+    ]
+  },
+  "artifacts": {
+    "alpine/men_standings_predictions.json": "439023079925047bd941d6c42f0c095cbd200f80fa2001177a35d57bd11d32b0",
+    "alpine/men_magic_numbers.json": "9093a4475a40abaa2d2d3b16f062a2243304bb2e88b1e993721baf72b15bf682",
+    "alpine/men_elo_change.json": "97a0d187f922cfd538ff0626737dc0aba8e70df4c978ad200ed27a18ab9e68ec",
+    "alpine/ladies_standings_predictions.json": "6edb4e325c7003e19742db0ebef14b56b9ad286dbc937f11d5c2cc2005e65cac",
+    "alpine/ladies_elo_change.json": "554ef375555eeeaa18c9b7e54f4d4ec18ebbb7068c5b73ec3582d42e26e7099b",
+    "alpine/ladies_magic_numbers.json": "6855b6c070b4a11974f9e873681cf9a9e8d095680216814e9cb6990ce96c0b7e",
+    "biathlon/men_standings_predictions.json": "8fa1a9033e0db7b1cbdad83fc96eff6513f51e08656416ab5340c53f89ba1f37",
+    "biathlon/men_magic_numbers.json": "165763279d20d3c906e1a588c992c2446cda0494e0909d4e4284cf2a29879296",
+    "biathlon/men_elo_change.json": "08e2011dc14829f4c3042b1f42eb93819ec23c14376b9427fa375ec9c8e034d6",
+    "biathlon/ladies_standings_predictions.json": "a0dff55dc6789adaf91c82e572dbcc574fe9e75777cb430eb63cbc8d87e4b602",
+    "biathlon/ladies_elo_change.json": "075068c1443c4189c1d1ab7a34f0d20b65cfad4ab9918049f0fd6e81ad6e2a16",
+    "biathlon/ladies_magic_numbers.json": "16d0b3496be9eeeb5b659b5b33032e469ad5892debf7a393d2ad6156999f53d3",
+    "cross-country/men_standings_predictions.json": "b261c9e99ccc473c2180f94ce762eab4f777b0fa95c308f7244454be51b80ee2",
+    "cross-country/men_magic_numbers.json": "d0081c4cae4281b5a31ace4d73a6a061cfa07519e50ed4c1a98dd52fc96a8322",
+    "cross-country/men_elo_change.json": "c2e158fffc7dec74d607372b2791c0ba14b58a523fe8d5b66b5a27cce303f837",
+    "cross-country/ladies_standings_predictions.json": "5486b7d025a9008ae922e7bbdbfd57e972dbd7d01158f04fd422fdfacffe5bac",
+    "cross-country/ladies_elo_change.json": "7a00987a4ac07792d807aa73479bda7232b4490a561292d63a115b4240305455",
+    "cross-country/ladies_magic_numbers.json": "dc7897f24ada759c8c7036f6b5020e9423554be301d41762c87371ae65bccd81",
+    "skijump/men_standings_predictions.json": "ee4879fb1d34b9900f0c7e9b2515fb58585973d2e618aafe089e9fcff4b13bc7",
+    "skijump/men_magic_numbers.json": "e2933f1471e6dfba914f3542d3a799bc9598e8c21dd4a6bbef72b9f954f267a2",
+    "skijump/men_elo_change.json": "4d31588c6c5fd98e58fdb8d729d1ab8d0aa8d4b354843f6c3fd0daa196718910",
+    "skijump/ladies_standings_predictions.json": "bcdba0ee4633c4aac6dd6fff43e6dfb6e501159a4abcd2558ef6ba5e9682faea",
+    "skijump/ladies_elo_change.json": "731a7cf1bbbf17d549fdf1ac9b3a7acda82dd166b0fbd2dcfa5b555866b77f93",
+    "skijump/ladies_magic_numbers.json": "618626b93d12ef2e165e150455b579f1a90045a5aecf264588b4d8b933cdbcc5"
+  }
+}

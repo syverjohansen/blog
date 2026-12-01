@@ -1,0 +1,658 @@
+--- canonical-source/handoffs/BLOG-AGENT-COORDINATION.md
++++ portable-snapshot/handoffs/BLOG-AGENT-COORDINATION.md
+@@ -8,7 +8,7 @@
+
+ The [master](BLOG-MASTER.md) and [registry](active-workers.json) are the current state. A-D are the user-created implementation lanes; E is the dedicated independent reviewer and must personally execute code reviews. Root does not substitute background reviewers. E currently owns direct assignment `E-PR206-bedea07`; the last delegated attempt was cancellation-requested. Prior delegated results below are historical evidence only. PR205 and PR207 are reviewed/open; PR206 awaits E's direct review of its latest correction. Generated-data publication, full fit/capture and 84-athlete scoring remain incomplete.
+
+-Canonical docs are local/uncommitted; new checkouts must use the absolute shared path. The checkpoint log below is historical; statements about running audits, hub-only E or proposed delegated review routing are superseded by this section.
++This repository copy is a dated canonical snapshot, not a live task feed; see README.md for its capture receipt. The checkpoint log below is historical; statements about running audits, hub-only E or proposed delegated review routing are superseded by this section.
+
+ ## Ownership
+
+@@ -72,9 +72,9 @@
+
+ ## Completed audit intake — November 30
+
+-A delivered DQ-20261130-01 at `ski-artifacts/audit/2026-11-30`; the orchestrator verified all 20 manifest artifacts and independently counted 187 men's plus 182 ladies' duplicated Olympic keys with identical places/Elo/Pelo. Duplicate Elo application or training impact remains unproven. The next assigned task DQ-20261130-02 is an isolated Alpine final-classification and candidate uniqueness guard PR, with negative fixtures and consumer tracing. Historical deduplication/replay, DOB changes and publication are excluded. Pending #159 also has a missing-catalog prediction fail-open finding requiring resolution before integration.
+-
+-B delivered the methodology report under `ski-artifacts/research/model-audit-20261130`; all 74 artifact hashes passed orchestrator verification. Original deterministic scores are reproduced, while original RNG probabilities were recovered only. Period shrinkage, continuous ranking, sparse/inactivity pooling, event routing and joint XC-team modeling remain hypotheses awaiting chronological evaluation. No accuracy improvement is established.
++A delivered DQ-20261130-01 at `ski-artifacts/audit/2026-11-30`; the orchestrator verified all 20 manifest artifacts and independently counted 187 men's plus 182 ladies' duplicated Olympic keys with identical places/Elo/Pelo. Duplicate Elo application or training impact remains unproven. The next assigned task DQ-20261130-02 is an isolated Alpine final-classification and candidate uniqueness guard PR, with negative fixtures and consumer tracing. Historical deduplication/replay, DOB changes and publication are excluded. Pending #159 also has a missing-catalog prediction fail-open finding requiring resolution before integration.
++
++B delivered the methodology report under `ski-artifacts/research/model-audit-20261130`; all 74 artifact hashes passed orchestrator verification. Original deterministic scores are reproduced, while original RNG probabilities were recovered only. Period shrinkage, continuous ranking, sparse/inactivity pooling, event routing and joint XC-team modeling remain hypotheses awaiting chronological evaluation. No accuracy improvement is established.
+
+ C reports diagnostic scoring of 17 individual events and 1,221 entries, with four exclusions. Later XC file overwrites require selecting eligible earlier Git blobs. Exact start times remain unverified. Four optimizer defects have worker reproductions; final independent tests/report/checksums are pending.
+
+@@ -84,7 +84,7 @@
+ UI release checkpoint: PR [#202](https://github.com/syverjohansen/blog/pull/202) merged by user at 2026-11-30 20:16:18 UTC as `1fe63e5c082b6518f294875c8340a0f8363992fc`. Main CI and Cloudflare production deployment were still in progress when checked. Prior isolated render/browser evidence remains valid for the PR head; production live verification is pending.
+
+
+-Evaluator acceptance checkpoint: eval-20261130-01 is artifact-ready and diagnostic-only. The orchestrator verified its manifest SHA `0d48ed16677d8de4066d7d89dfdb05b6105961a40547ad1f13cda3c810caa65c`, all 22 artifact hashes, and reran all 10 Python tests successfully. Root: `ski-artifacts/evaluation/2026-11-30-baseline`. Exact race starts, original training provenance, current-code causal replay and a complete status ledger remain unverified. The four optimizer reproductions are reported at pinned-source locations (fallback393/team579; survivor field523; ECE202–219; final pool839–847), superseding stale working-tree line references above. Next assigned eval-20261130-02 is a prospective registration draft with subgroup margins, power limitations and timing/runtime proofs; no model runs or adoption are authorized by that task.
++Evaluator acceptance checkpoint: eval-20261130-01 is artifact-ready and diagnostic-only. The orchestrator verified its manifest SHA `0d48ed16677d8de4066d7d89dfdb05b6105961a40547ad1f13cda3c810caa65c`, all 22 artifact hashes, and reran all 10 Python tests successfully. Root: `ski-artifacts/evaluation/2026-11-30-baseline`. Exact race starts, original training provenance, current-code causal replay and a complete status ledger remain unverified. The four optimizer reproductions are reported at pinned-source locations (fallback393/team579; survivor field523; ECE202–219; final pool839–847), superseding stale working-tree line references above. Next assigned eval-20261130-02 is a prospective registration draft with subgroup margins, power limitations and timing/runtime proofs; no model runs or adoption are authorized by that task.
+
+ DQ-02 confirmed isolated checkout `implementation/DQ-20261130-02`, branch `codex/alpine-final-classification-guards`, base ski `a42b30e8`. The retained fixture is insufficient to establish final semantics; worker captured official markup with selected event metadata and final-result table headings. New candidate guards must preserve existing historical rows.
+
+@@ -150,7 +150,7 @@
+ EVAL-FIX-03 delivered cumulative patch996121565898cad2c18b1902922b1570260de40d3da22d0dbfb59d3afb2bee08 against pinnedblog99818. Worker213bounded cases, realparallel smoke and4reviewcounterexamples fail02/pass03. Separate independent bounded re-review running; no currentmain port/source PR/model fit/adoption yet.
+
+
+-EVAL-FIX-03 independent correction review passed: priorfindings resolved,213cases and realworker smoke verified. C assigned EVAL-INTEGRATE-01 in existingrootownedclone `temporary-artifact/ski-blog-identity-blog` for deliberate currentmain source PR port, caller compatibility and persisted finalreport membership coverage. Preserve current statistical/points policy; no blind cumulativepatch application or real optimization/adoption. Integration review follows concrete PR.
++EVAL-FIX-03 independent correction review passed: priorfindings resolved,213cases and realworker smoke verified. C assigned EVAL-INTEGRATE-01 in existingrootownedclone `temporary-artifact/ski-blog-identity-blog` for deliberate currentmain source PR port, caller compatibility and persisted finalreport membership coverage. Preserve current statistical/points policy; no blind cumulativepatch application or real optimization/adoption. Integration review follows concrete PR.
+
+
+ RUN-EXPORT-02 artifactready at research/model-run-export-20261130-v2, patche75182d69393a52dadd8ec2a9671a0f8de4abc0bbf943322bba180d3a016e25e. Independent bounded re-review running; worker18tests/8counterexamples and expanded actualfunctionRNGparity, no fits. Fullcoverage currentfit recommendation is proposal, not run: afterintegration publicationdisabled actualfitted receipts/fullfield contributions; exporter requirescounts/N, existingtop-levelfitsbothsexes, strictsinglemodelrunner notimplemented. No heavyjob reserved/started.
+@@ -171,7 +171,7 @@
+ RUN-EXPORT-03 reviewfixedpriorbootstrap/targetissues,24tests/62hashes verified,1P2fallbackindexselfhash remains. Bassignedsmallfix excludingindexself/transients+atomicreplace withactual finalpostreconciliation rehash source/schedule/checkoutfailures. Ereceivedreportdirectly/queueupdated; no duplicatereview. Sourceintegration/fullfit/hostedproof pending.
+
+
+-Ehubnotified PR206correctedheadb955409 focusedre-reviewtask53f4cb81running. B03smallselfhashfix deliveredimmutablev3-fix1: exactpostreconciliationprobe0mismatches/prior24tests, noRschemapolicychange. BassignedRUN-EXPORT-INTEGRATE-01 exclusiveexistingrootclone `temporary-artifact/weekly-recap-publication-local` currentmainsourcePRport; noactualfit/dispatch/publicationauthority. Sourceintegrationreviewwillverifyfixandcurrentcallers, Etracksqueue.
++Ehubnotified PR206correctedheadb955409 focusedre-reviewtask53f4cb81running. B03smallselfhashfix deliveredimmutablev3-fix1: exactpostreconciliationprobe0mismatches/prior24tests, noRschemapolicychange. BassignedRUN-EXPORT-INTEGRATE-01 exclusiveexistingrootclone `temporary-artifact/weekly-recap-publication-local` currentmainsourcePRport; noactualfit/dispatch/publicationauthority. Sourceintegrationreviewwillverifyfixandcurrentcallers, Etracksqueue.
+
+
+ PR206b955409re-reviewfixesoriginal3counterexamplesbutfindsP2explicitRelay/per-eventSprintindividualcontradiction weakenspreflight whileactualselectionincludes event. Cassigned consistentselection/preflightmodepolicy withcrossproduct/beforeIOguards; Ereceivedreportdirectly. Mergeblocked, nooperationalcausalcertification.
+@@ -235,3 +235,6 @@
+
+
+ December1 userContinue checkpoint: reference complete/personallyreviewed;208stillOPEN, nofit/dispatchbeforeusermerge. DassignedDOC-PERSIST-01focusedportablehandoff/referencePR; CassignedMODEL-LAB-02workingminimalinternalrunnerwithsyntheticproof/noactualexperiments; Bpreparesread-onlyexactcapturepreflight. No new backgroundreviewers; concretePRs go directlyE.
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/BLOG-BELVEDERE-DOGFOOD.md
++++ portable-snapshot/handoffs/BLOG-BELVEDERE-DOGFOOD.md
+@@ -179,3 +179,6 @@
+ R/Hugo prerequisites, and atomic installation mechanism. Do not request
+ redeployment until those target-specific results are reviewable.
+
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/BLOG-DATA-PLATFORM.md
++++ portable-snapshot/handoffs/BLOG-DATA-PLATFORM.md
+@@ -205,3 +205,6 @@
+ have been reviewed. Personal production provider selection and PostgreSQL
+ provisioning are separate later decisions.
+
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/BLOG-MASTER.md
++++ portable-snapshot/handoffs/BLOG-MASTER.md
+@@ -12,7 +12,7 @@
+ - [Prediction accuracy](BLOG-PROJ-prediction-accuracy.md): original audit scope and evaluation constraints; current task states are in the registry.
+ - [Daily reliability](BLOG-PROJ-daily-pipeline-reliability.md): verified recovery evidence and operational risk history.
+
+-These canonical documentation updates are local and uncommitted. New worktrees must read the absolute shared handoff path until a separate documentation change is committed. A proposed generic dispatcher is not implemented.
++This is a dated repository snapshot of the canonical handoffs. Ongoing local edits are not automatically synchronized; see the snapshot receipt in README.md. A proposed generic dispatcher is not implemented.
+
+ ## Current release state
+
+@@ -34,11 +34,11 @@
+ ## Current work and review ownership
+
+ 1. **Model Zone PR [#205](https://github.com/syverjohansen/blog/pull/205):** MERGED as `cc3ea43d03e48ebc34e2ce7194bd7f3d03d72091`, head `a548ff8046816a2796ed94d3b65dbdfd85674911`. Native Hugo statistics-article styling, last menu entry after Games, equations/charts and partial scenario explorer. Earlier independent reviews cleared its bounded corrections; all seven checks passed at the last CI check. Merged by user; production/live verification remains separate.
+-2. **Evaluator PR [#206](https://github.com/syverjohansen/blog/pull/206):** MERGED as `533cc87ecacb9278a45b31d187cbd7d6cfb67722`, current head `bedea079ce58a8b8dc9d2dd4fca553e139d43762`. Prior reviews found partial-source team/individual routing gaps. C delivered general missing-field/three-valued correction. **E personally completed `E-PR206-bedea07` with no bounded blockers**, against parent `8df1200ee136ca238faf5e099270f02148bb355b`. Report: `ski-artifacts/reviews/E-PR206-bedea07/report.md`; all seven checks passed before user merge. Real numerical/operational proof remains separate. The previous background re-review task was cancellation-requested at the user's instruction. Do not start replacements or duplicate E's review.
++2. **Evaluator PR [#206](https://github.com/syverjohansen/blog/pull/206):** MERGED as `533cc87ecacb9278a45b31d187cbd7d6cfb67722`, current head `bedea079ce58a8b8dc9d2dd4fca553e139d43762`. Prior reviews found partial-source team/individual routing gaps. C delivered general missing-field/three-valued correction. **E personally completed `E-PR206-bedea07` with no bounded blockers**, against parent `8df1200ee136ca238faf5e099270f02148bb355b`. Report: `ski-artifacts/reviews/E-PR206-bedea07/report.md`; all seven checks passed before user merge. Real numerical/operational proof remains separate. The previous background re-review task was cancellation-requested at the user's instruction. Do not start replacements or duplicate E's review.
+ 3. **XC exporter PR [#207](https://github.com/syverjohansen/blog/pull/207):** MERGED as `8ce9ba3ea15f4d145bef00f8eb95d933feab4ca5`, non-draft, head `8549c9d0fd6c047889904d812dce8138b1267b61`. B integrated corrected run evidence exporter/workflow and dedicated 24-test no-skip CI gate. Earlier independent source-integration review cleared this pinned head; all eight hosted checks passed. Merged by user. No real fitted run, hosted failure-retention proof or full athlete capture has run.
+-4. **Scenario data:** DATA-SCENARIO-01 frozen at `ski-artifacts/audit/model-zone-scenarios-20261130`, SHA `6a0b1900cc11483408b6e2f597c8a2cbeef771f5d7732c55f4096a34cd6b25b2`. All 84 Ruka reference rows retained under future Davos assumptions; not official Davos entries or an issued forecast. Only 8 fully scored, 76 lack real GAM/fill contributions, one reference identity unresolved. No mixed scored/unscored rankings or invented probability changes.
++4. **Scenario data:** DATA-SCENARIO-01 frozen at `ski-artifacts/audit/model-zone-scenarios-20261130`, SHA `6a0b1900cc11483408b6e2f597c8a2cbeef771f5d7732c55f4096a34cd6b25b2`. All 84 Ruka reference rows retained under future Davos assumptions; not official Davos entries or an issued forecast. Only 8 fully scored, 76 lack real GAM/fill contributions, one reference identity unresolved. No mixed scored/unscored rankings or invented probability changes.
+
+-E's direct review/report queue: `ski-artifacts/reviews/REVIEW-QUEUE.md`. E owns its queue and independent findings; root owns canonical handoffs, CI/release checks and assignment routing. E must review personally, not merely track delegated reviewers. Earlier delegated reports are retained evidence, not a policy for future assignments.
++E's direct review/report queue: `ski-artifacts/reviews/REVIEW-QUEUE.md`. E owns its queue and independent findings; root owns canonical handoffs, CI/release checks and assignment routing. E must review personally, not merely track delegated reviewers. Earlier delegated reports are retained evidence, not a policy for future assignments.
+
+ Original audit/evaluation exports remain immutable. The 17-event/1,221-entry retained-output diagnostic is small, with unverified exact starts, and is not current-code causal replay or proof of improvement. Current PR states were checked directly at the updated time above; CI pass statements refer to their recorded checks, not a new hosted model run.
+
+@@ -57,10 +57,13 @@
+
+ ## Separate FantasyXC feature
+
+-The interactive FantasyXC team builder remains planned separately from Model Zone: complete eligible pools, valid roster/budget, editable personal start probabilities, expected team points and uncertainty, browser-local controls and reset. Canonical original scope: [Interactive FantasyXC team builder](external-coordination/handoffs/NORDIC-NUMBERS-MODERNIZATION.md:612). Team uncertainty must use joint outcome information or explicitly justified covariance assumptions, not summed standard deviations. This work has not been assigned or replaced by Model Zone.
++The interactive FantasyXC team builder remains planned separately from Model Zone: complete eligible pools, valid roster/budget, editable personal start probabilities, expected team points and uncertainty, browser-local controls and reset. Canonical original scope: Interactive FantasyXC team builder (external coordination reference `handoffs/NORDIC-NUMBERS-MODERNIZATION.md`, line612; not bundled). Team uncertainty must use joint outcome information or explicitly justified covariance assumptions, not summed standard deviations. This work has not been assigned or replaced by Model Zone.
+
+ ## Earlier verified production recovery
+
+ Ski160 merged as `a42b30e8d8d07fcd71d97bf00fb11825999ade98`: distinct SJ/NC Startlist/Results and strict finals.358SJ classified places/Elo repaired;138NC places already matched. Athlete publication75f8bcc4 and recap99818a7 deployed and live-verified:185publicJSON byte matches,24recap tables/1331rows, Summer candidate checks across20911athletes/80581rows/388435ratingvalues. These establish that recovery's publication correctness, not predictive improvement or current universal health.
+
+ [Retained recovery evidence](../research/evidence/2026-11-30-pipeline-recovery/README.md). [Earlier master](archive/BLOG-MASTER-2026-11-29.md). [Pipelines](BLOG-PIPELINES.md). [UI project](BLOG-PROJ-ui-prediction-experience.md). [Inactive Belvedere history](BLOG-BELVEDERE-DOGFOOD.md).
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/BLOG-PIPELINES.md
++++ portable-snapshot/handoffs/BLOG-PIPELINES.md
+@@ -171,3 +171,6 @@
+ run the already-tested round trip against that endpoint before Catalog
+ registration. No public bucket or publication permission is needed yet.
+
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/BLOG-PREDICTION-METHODOLOGY.md
++++ portable-snapshot/handoffs/BLOG-PREDICTION-METHODOLOGY.md
+@@ -225,13 +225,13 @@
+ | Women slalom |596→594|1968-01-06|
+ | Women speed |905→861|1983-12-07|
+
+-Other affected streams' projected differences begin in the 2026 season. These are projected counts/formula dependencies, not recomputed accepted rating streams. Bounded R previous-points feature replicas changed324 men + 460 women retained inputs, with 30 replica parity checks; no GAM fit or forecast accuracy gain was established. See [bounded input impact](../../../.t3/projects/ski/audit/2026-11-30-repair-candidate/bounded-input-impact.json), [replay dependencies](../../../.t3/projects/ski/audit/2026-11-30-repair-candidate/replay-dependencies.json), and [feature replica parity](../../../.t3/projects/ski/audit/2026-11-30-repair-candidate/feature-replica-parity.json). Its manifest SHA256 is `53290dcb4421e74f87bb619cb9dabbbcd5d0d1478c6028452978810f80f519d8`. Replay policy/range and causal K choice require a separate model/rating decision; this task does not select a new policy.
++Other affected streams' projected differences begin in the 2026 season. These are projected counts/formula dependencies, not recomputed accepted rating streams. Bounded R previous-points feature replicas changed324 men + 460 women retained inputs, with 30 replica parity checks; no GAM fit or forecast accuracy gain was established. See [bounded input impact](../research/evidence/prediction-reference-portable-20261201/bounded-input-impact.json), [replay dependencies](../research/evidence/prediction-reference-portable-20261201/replay-dependencies.json), and [feature replica parity](../research/evidence/prediction-reference-portable-20261201/feature-replica-parity.json). Its manifest SHA256 is `53290dcb4421e74f87bb619cb9dabbbcd5d0d1478c6028452978810f80f519d8`. Replay policy/range and causal K choice require a separate model/rating decision; this task does not select a new policy.
+
+ ### 3.8. Exact frozen XC scenario: 8 supported of 84 retained
+
+ This is a **current-data future-event what-if**, not an issued Davos forecast, actual Davos entrylist, live fit receipt, or retrospectively certified pre-race output. It assumes Davos male FIS event CC52101 on 2026-12-13, 5 km freestyle mass start; reference field is the exact 84-row Nov29 Ruka forecast artifact bound to FIS52091 and its full event key, not joined by sport/date. Inputs were observed 2026-11-30T21:24:58Z, results through Nov29; label cutoff is not independent historical availability proof.
+
+-The complete provenance, exact source/blob/data hashes, retained roster and deterministic generation scripts live in frozen [the frozen scenario receipt](../../../.t3/projects/ski/audit/model-zone-scenarios-20261130/scenarios.json). Its public snapshot uses original source-linked evidence and current prep from primary history. Parameter source and actual invoked code are the frozen b6da source, not newly relabeled8ce9 output.
++The complete provenance, exact source/blob/data hashes, retained roster and deterministic generation scripts live in frozen [the frozen scenario receipt](../static/models/explorer.json). Its public snapshot uses original source-linked evidence and current prep from primary history. Parameter source and actual invoked code are the frozen b6da source, not newly relabeled8ce9 output.
+
+ Historical feature construction in the invoked production XC code:
+
+@@ -643,7 +643,7 @@
+
+ ### 14.2 Change log
+
+-- **Personal review completed:** E approved the revised reference with no remaining blockers. [Review report](ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/report.md). Reviewed-content SHA256: `6bf7f1d8c726d89068fb73a3fea69ebb1383c5160b7a68a11afa424fd22b405d`. Finalization changes only review-status metadata; the reviewed equations, sources and method descriptions are unchanged.
++- **Personal review completed:** E approved the revised reference with no remaining blockers. [Review report](../research/evidence/prediction-reference-portable-20261201/E-PREDICTION-REFERENCE-02/report.md). Reviewed-content SHA256: `6bf7f1d8c726d89068fb73a3fea69ebb1383c5160b7a68a11afa424fd22b405d`. Finalization changes only review-status metadata; the reviewed equations, sources and method descriptions are unchanged.
+
+ - **2026-11-30, initial reference draft:** fresh accepted main/source inventory; current hosted daily/team/weekend/FantasyXC methods, manually invoked and source-only products; original Nov29 explanation; corrected research-evaluator distinctions; current8/84 scenario and pending real capture; internal design-testing direction. No fits, new forecasts, dispatches, source changes or predictive policy adoption for this documentation task. Initial review requested revisions; these were resolved in the approved revised freeze.
+
+--- canonical-source/handoffs/BLOG-PROJ-daily-pipeline-reliability.md
++++ portable-snapshot/handoffs/BLOG-PROJ-daily-pipeline-reliability.md
+@@ -371,10 +371,10 @@
+ publication was avoided because the next main-based job would restore corrupt
+ ratings. November 29 podiums: Embacher/Langmo/Hörl; Prevc/Fettner/Reisch.
+
+-Local retained evidence: temporary-artifact/jp-final-repair (official HTML/results),
+-temporary-artifact/jp-final-identity (all mapped identities),
+-temporary-artifact/jp-final-candidate (reconciled/replayed CSVs and receipt),
+-temporary-artifact/jp-final-site-candidate (generated site JSON). Source-repair receipt
++Local retained evidence: temporary-artifact/jp-final-repair (official HTML/results),
++temporary-artifact/jp-final-identity (all mapped identities),
++temporary-artifact/jp-final-candidate (reconciled/replayed CSVs and receipt),
++temporary-artifact/jp-final-site-candidate (generated site JSON). Source-repair receipt
+ is checked into docs/evidence/skijump-finals-20261130.json in PR #160.
+
+ ### November 30: shared profile publication and explicit result URLs
+@@ -404,7 +404,7 @@
+ Recomputed only SJ's weekly recap models from repaired accepted histories;
+ unchanged sports reuse byte-identical validated hosted artifacts. Actual R
+ calculation passed; six SJ tables validated; bounded Hugo render matched all 24
+-tables and 1,331 rows. Ready under temporary-artifact/jp-corrected-recap; awaiting the
++tables and 1,331 rows. Ready under temporary-artifact/jp-corrected-recap; awaiting the
+ athlete deployment before recap publication. Final public proof supersedes these
+ pending notes. PRs #160 and #201 still require user merge for future main jobs.
+
+@@ -413,7 +413,7 @@
+ 75f8bcc4b0 and 99818a7be0; Cloudflare checks remain in progress. Public Svahn
+ Summer row still old at last fetch, including cache-bypassing request; HTTP uses
+ max-age=0,must-revalidate, so do not claim live repair yet. Full live checks are
+-ready in temporary-artifact/verify-live-athlete-publication.py and the recap verifier.
++ready in temporary-artifact/verify-live-athlete-publication.py and the recap verifier.
+
+ Automatic bound-thread follow-up scheduled for 2026-11-30 19:50:05 UTC (14:50 EST),
+ one-off task scheduled-task:ad24cfe2-9e91-4d9e-ac38-2e52deca7a90. It will finish
+@@ -431,9 +431,9 @@
+ Embacher / Isak Andreas Langmo / Jan Hörl; ladies is Nika Prevc / Lisa Eder
+ (the existing canonical identity for Lisa Fettner) / Agnes Reisch.
+
+-Full public-file hash report: temporary-artifact/verified-athlete-publication/report.json.
+-Spot-check proof: temporary-artifact/verified-athlete-publication/spot-checks.json.
+-Public recap snapshot: temporary-artifact/jp-corrected-recap/live.html.
++Full public-file hash report: temporary-artifact/verified-athlete-publication/report.json.
++Spot-check proof: temporary-artifact/verified-athlete-publication/spot-checks.json.
++Public recap snapshot: temporary-artifact/jp-corrected-recap/live.html.
+
+ Ski PR #160 merged at 19:49:10 UTC as a42b30e8d8d07fcd71d97bf00fb11825999ade98.
+ Blog PR #201 remains open with all seven checks passing; it must merge so future
+@@ -441,3 +441,6 @@
+ were rewritten with actual deployed proof. The one-off follow-up task
+ scheduled-task:ad24cfe2-9e91-4d9e-ac38-2e52deca7a90 is disabled; no further run
+ is scheduled, and no PR watches are active.
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/BLOG-PROJ-model-zone.md
++++ portable-snapshot/handoffs/BLOG-PROJ-model-zone.md
+@@ -28,7 +28,7 @@
+ First-release checkpoint: [blog #203](https://github.com/syverjohansen/blog/pull/203), head `970c803228ef2195028d4b8c9c42203a00519965`, base `1fe63e5c082b6518f294875c8340a0f8363992fc`. Worker reports17 meaningful tests plus schema/hash-gate/render/mobile verification. Independent delegated review running (see active-workers.json). Latest fitted state/automatic run producer integration remains outstanding under RUN-EXPORT-01; current cards say Not recorded and historical scores remain separate. No merge or production publication.
+
+
+-Independent review corrections pushed as `3388e2898b9edaf59012e4d206403835a505ee0b`: pin reviewed archive event/run/model/variant/publication artifact binding, derive/check outcome coverage and partitions, harden mandatory future-run identities and UTC timestamp types.19tests, lint and schema/semantic checks pass; static public payloads unchanged. Review report is `ski-artifacts/reviews/PR203-970c803` (file). No second delegate requested for these direct fixes. Hosted CI pending; no merge/publication.
++Independent review corrections pushed as `3388e2898b9edaf59012e4d206403835a505ee0b`: pin reviewed archive event/run/model/variant/publication artifact binding, derive/check outcome coverage and partitions, harden mandatory future-run identities and UTC timestamp types.19tests, lint and schema/semantic checks pass; static public payloads unchanged. Review report is `ski-artifacts/reviews/PR203-970c803` (file). No second delegate requested for these direct fixes. Hosted CI pending; no merge/publication.
+
+
+ Model Zone release ancestry correction: PR203 merged970c803 at20:47:25 as b6da8767, before3388e2898b review corrections were pushed. Root opened [blog #204](https://github.com/syverjohansen/blog/pull/204) with only those corrections; public JSON unchanged. No automatic merge/publication. Main does not yet contain the corrected import guards; no live verification claimed.
+@@ -49,7 +49,7 @@
+ DATA-SCENARIO-01 coverage checkpoint: current prepared primary/elevation history produces only8/84complete-history athletes (18required),76need actual fitted GAMfill contributions, includingAmundsen16/18. This is prototype coverage, not fulfillment of full current-athlete explorer. Preserve84reference members, no unsupported totals/zero fills, no ranking mixed scored/unscored athletes. Any comparison ranks are explicitly within8supported subset. Need reviewed exporter integration and bounded actual fitted current-run receipt to close coverage; no heavy job started. Cached committed elevation history is stale; actual hosted primary-to-elevation helper on ownedcopies is the declared lineage. Scenario field is Ruka reference, not officialDavosentries.
+
+
+-Frozen DATA-SCENARIO-01 payload SHA `6a0b1900cc11483408b6e2f597c8a2cbeef771f5d7732c55f4096a34cd6b25b2` at `ski-artifacts/audit/model-zone-scenarios-20261130`. Public copy allowlist: scenarios.json, parity-cases.json, validation-receipt.json, public-manifest.json.84reference rows,8fullyscored/76sparse,83resolved/1identityunresolved (reference340). Worker5060checks and independentRprocess byte reproduction; root verified scenario hash, independent semantic review remains part of upcoming UI integration review. All altitude gates inactive, so control must not invent a change. Actual source-called period effects and supported-subset mean order only; no fullfield ranking or win probabilities. Full fitted export required to fulfill broader user explorer.
++Frozen DATA-SCENARIO-01 payload SHA `6a0b1900cc11483408b6e2f597c8a2cbeef771f5d7732c55f4096a34cd6b25b2` at `ski-artifacts/audit/model-zone-scenarios-20261130`. Public copy allowlist: scenarios.json, parity-cases.json, validation-receipt.json, public-manifest.json.84reference rows,8fullyscored/76sparse,83resolved/1identityunresolved (reference340). Worker5060checks and independentRprocess byte reproduction; root verified scenario hash, independent semantic review remains part of upcoming UI integration review. All altitude gates inactive, so control must not invent a change. Actual source-called period effects and supported-subset mean order only; no fullfield ranking or win probabilities. Full fitted export required to fulfill broader user explorer.
+
+
+ UX02 delivered [blog #205](https://github.com/syverjohansen/blog/pull/205), base006556a/head3676701a29487035f9dc82ca047dbce7e8564d87. Worker nativeHugo/navafterGames/equations/visuals/partialscenario implementation,8JS+8import+19preserved tests and bounded render/browser evidence. Separate independent review running; no merge/publication. Actual fullcurrentathlete coverage still outstanding (8/84only). Evidence `research/model-zone-ux-20261130` in isolated UIcheckout.
+@@ -84,3 +84,6 @@
+
+
+ Public/internal boundary: user explicitly confirms Testing Zone is internal tooling and must NOT become a website page or navigation item. Public Model Zone explains shipped models and their validated evaluation; the separate FantasyXC builder supports reader team selection. Internal model experiments/reports remain outside the site.
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/BLOG-PROJ-pipeline-modernization.md
++++ portable-snapshot/handoffs/BLOG-PROJ-pipeline-modernization.md
+@@ -278,3 +278,6 @@
+ until that hosted parity evidence is accepted.
+
+
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/BLOG-PROJ-prediction-accuracy.md
++++ portable-snapshot/handoffs/BLOG-PROJ-prediction-accuracy.md
+@@ -2,7 +2,7 @@
+
+ **Updated:** 2026-11-30 22:43 UTC
+ **Parent:** [Master handoff](BLOG-MASTER.md)
+-**Status:** Data-quality, model-research and independent-evaluation threads are running; see the [active registry](BLOG-AGENT-COORDINATION.md#active-worker-registry). No new accepted out-of-sample baseline or predictive improvement has yet been established.
++**Status:** Data-quality, model-research and independent-evaluation threads are running; see the [active registry](BLOG-AGENT-COORDINATION.md#historical-initial-worker-registry). No new accepted out-of-sample baseline or predictive improvement has yet been established.
+
+ ## Current checkpoint
+
+@@ -20,7 +20,7 @@
+
+ ### 1. Ski — Results and athlete data quality
+
+-> Read `blog-checkout/handoffs/BLOG-MASTER.md` and this project first. Audit the accepted results and athlete identities used by prediction pipelines across all five sports. Check final-result selection, identity continuity, returning athletes and season transitions. Produce prioritized demonstrated problems, evidence and regression cases. Own observed-data correctness; coordinate rating-formula changes with the prediction thread. Record exact code/data revisions and unresolved evidence. Do not merge or publish from this worker.
++> Read `blog-checkout/handoffs/BLOG-MASTER.md` and this project first. Audit the accepted results and athlete identities used by prediction pipelines across all five sports. Check final-result selection, identity continuity, returning athletes and season transitions. Produce prioritized demonstrated problems, evidence and regression cases. Own observed-data correctness; coordinate rating-formula changes with the prediction thread. Record exact code/data revisions and unresolved evidence. Do not merge or publish from this worker.
+
+ First deliverable: a bounded audit of the current accepted dataset and known pending identity integration, with concrete examples and severity. Existing SJ/NC final-result fixes and open XC PRs are starting evidence, not proof that all historical identities are correct.
+
+@@ -67,7 +67,10 @@
+ Explicit user clarification: Testing Zone is internal development/research tooling, NOT a website section, public page, navigation item or public weight-tuning UI. It compares shippable model designs through reproducible experiments while feature selection, coefficient fitting and permitted hyperparameter selection remain automatic inside the training/validation boundaries. It produces private/local or CI experiment artifacts and review reports. Only reviewed shipped-model explanations and validated performance summaries may feed the public Model Zone. FantasyXC team builder is a separate reader-facing feature. Do not expand website scope to include the Testing Zone.
+
+
+-MODEL-LAB-01 deliveredartifactcontract(inspector/9gate tests), notworkingmodelrunner. Path `ski-artifacts/evaluation/model-lab-20261130`; execution_authorized=false, adapters_implemented=false,0fits/nullmetrics. FirstXCmenDistance_F_Indcurrentextra conditionmeanbumpsvsnone,sameautofit/featureselection/settings/rosters/chronology/RNG. Conditionsmayremaininselectedfeatures; no-extra-meanadjustmentdoesnotmeanignoreconditions. Causalinput/retention/roster/adapters/finalregistration/powermarginsstillgates; internalonly/nowebsite/adoption.
++MODEL-LAB-01 deliveredartifactcontract(inspector/9gate tests), notworkingmodelrunner. Path `ski-artifacts/evaluation/model-lab-20261130`; execution_authorized=false, adapters_implemented=false,0fits/nullmetrics. FirstXCmenDistance_F_Indcurrentextra conditionmeanbumpsvsnone,sameautofit/featureselection/settings/rosters/chronology/RNG. Conditionsmayremaininselectedfeatures; no-extra-meanadjustmentdoesnotmeanignoreconditions. Causalinput/retention/roster/adapters/finalregistration/powermarginsstillgates; internalonly/nowebsite/adoption.
+
+
+ The [comprehensive prediction methodology](BLOG-PREDICTION-METHODOLOGY.md) is complete as a source-pinned reference and personally approved by E after championship/readability/link revisions. Approval does not certify runtime/causal rating history/model skill; those limits remain explicit.
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/BLOG-PROJ-ui-prediction-experience.md
++++ portable-snapshot/handoffs/BLOG-PROJ-ui-prediction-experience.md
+@@ -5,7 +5,7 @@
+ **Status:** User-created worker running; initial scope coordinated, no result accepted yet.
+
+ Worker: [Blog Prediction UI Usability Audit](t3-thread://v2/f1305825-f4d0-4139-859a-d573d6769f82/49cf2e82-c037-49e4-83da-e781c6fdf184).
+-Isolated checkout `ui-checkout`, branch `codex/ui-prediction-audit`, base `99818a7be057452a2055dca71b7018ef8c689975`.
++Isolated checkout `ui-checkout`, branch `codex/ui-prediction-audit`, base `99818a7be057452a2055dca71b7018ef8c689975`.
+ Evidence root: `research/evidence/2026-11-30-ui-audit` in that checkout.
+
+ ## Goal and first slice
+@@ -24,3 +24,6 @@
+
+
+ UI release checkpoint: PR [#202](https://github.com/syverjohansen/blog/pull/202) merged by user at 2026-11-30 20:16:18 UTC as `1fe63e5c082b6518f294875c8340a0f8363992fc`. Main CI and Cloudflare production deployment were still in progress when checked. Prior isolated render/browser evidence remains valid for the PR head; production live verification is pending.
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/README.md
++++ portable-snapshot/handoffs/README.md
+@@ -15,7 +15,7 @@
+
+ A-D own implementation lanes; E personally executes independent code reviews. Root coordinates priorities and release. Old review delegation/hub-only descriptions in historical logs are superseded. The [coordination document](BLOG-AGENT-COORDINATION.md) distinguishes current checkpoint from history. The FantasyXC interactive team builder remains a separate planned feature linked in the master.
+
+-These handoff changes are local and uncommitted. New worktrees must read `blog-checkout/handoffs/` directly until a documentation change is committed. A generic dispatcher is still proposed, not running. Earlier recovery was verified live; current UI/exporter/evaluator source work is not universal production verification.
++These files are a dated snapshot. Further orchestrator edits require an explicit documentation refresh; remote copies do not auto-update. A generic dispatcher is still proposed, not running. Earlier recovery was verified live; current UI/exporter/evaluator source work is not universal production verification.
+
+ The [comprehensive prediction methodology reference](BLOG-PREDICTION-METHODOLOGY.md) has been personally reviewed by E; use it for source-pinned model equations and behavior across sports and formats.
+
+@@ -40,3 +40,6 @@
+ Use [TEMPLATE.md](TEMPLATE.md) for a short continuation handoff. Project and
+ Area documents may be longer when they are the canonical record.
+
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/TEMPLATE.md
++++ portable-snapshot/handoffs/TEMPLATE.md
+@@ -15,3 +15,6 @@
+ - Approval required: External writes, deployments, or destructive actions
+   awaiting human approval.
+
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/active-workers.json
++++ portable-snapshot/handoffs/active-workers.json
+@@ -10,8 +10,8 @@
+       "thread_id": "e5eb4e1c-7396-4129-bdd8-c4fc58f957fb",
+       "link": "[A - Prediction Data Athlete Identity Audit](t3-thread://v2/f1305825-f4d0-4139-859a-d573d6769f82/e5eb4e1c-7396-4129-bdd8-c4fc58f957fb)",
+       "status": "artifact-ready",
+-      "artifact_root": "ski-artifacts/audit/2026-11-30",
+-      "checkout": "ski-artifacts/implementation/DQ-20261130-02",
++      "artifact_root": "ski-artifacts/audit/2026-11-30",
++      "checkout": "ski-artifacts/implementation/DQ-20261130-02",
+       "next_result": "D integration and independent UI/data parity review; full fitted coverage outstanding",
+       "progress": "Frozen scenario delivered:84reference rows,8supported/76sparse,83resolved/1unresolved; production-source10cells per supported athlete. Source SHA verified by root; worker5060checks/independentRrerun; no fits/forecast probabilities.",
+       "branch": "codex/alpine-history-dedup-candidate",
+@@ -19,21 +19,21 @@
+       "pull_request": "https://github.com/syverjohansen/ski/pull/163",
+       "head_sha": "142954edda67dbe832a6417ceca57d971e7e93bf",
+       "task_id": "DATA-SCENARIO-01",
+-      "candidate_artifact_root": "ski-artifacts/audit/model-zone-scenarios-20261130"
++      "candidate_artifact_root": "ski-artifacts/audit/model-zone-scenarios-20261130"
+     },
+     {
+       "role": "model-research",
+       "thread_id": "2618b304-7779-4ca3-8447-4da757d95996",
+       "link": "[B - Race Prediction Methodology Audit](t3-thread://v2/f1305825-f4d0-4139-859a-d573d6769f82/2618b304-7779-4ca3-8447-4da757d95996)",
+       "status": "preflight-only-awaiting-user-merge",
+-      "artifact_root": "ski-artifacts/research/model-audit-20261130",
+-      "checkout": "temporary-artifact/weekly-recap-publication-local",
++      "artifact_root": "ski-artifacts/research/model-audit-20261130",
++      "checkout": "temporary-artifact/weekly-recap-publication-local",
+       "next_result": "Exact dispatch preflight ready; real capture remains gated on PR208 merge",
+       "progress": "Root verified208OPEN at68cf with8checksPASS; B may prepare inputs/retention plan, no fit or dispatch.",
+-      "interface_feasibility_artifact": "ski-artifacts/research/model-interface-20261130/feasibility.json",
++      "interface_feasibility_artifact": "ski-artifacts/research/model-interface-20261130/feasibility.json",
+       "interface_feasibility_sha256": "a110356f0e4116a26703d1ef9e67ecac449d26fcc35dc5f06340835e1ba06085",
+       "task_id": "RUN-CAPTURE-01",
+-      "candidate_artifact_root": "ski-artifacts/research/model-capture-20261130",
++      "candidate_artifact_root": "ski-artifacts/research/model-capture-20261130",
+       "pull_request": "https://github.com/syverjohansen/blog/pull/208",
+       "base_sha": "8ce9ba3ea15f4d145bef00f8eb95d933feab4ca5",
+       "head_sha": "68cf7cae2da513d1a1360d38cfa1a31ad5ad3138",
+@@ -44,13 +44,13 @@
+       "thread_id": "05b9f048-fb0f-4433-8d21-18129c97c335",
+       "link": "[Prediction Accuracy Backtest Baseline](t3-thread://v2/f1305825-f4d0-4139-859a-d573d6769f82/05b9f048-fb0f-4433-8d21-18129c97c335)",
+       "status": "assigned",
+-      "artifact_root": "ski-artifacts/evaluation/2026-11-30-baseline",
+-      "checkout": "temporary-artifact/ski-blog-identity-blog",
++      "artifact_root": "ski-artifacts/evaluation/2026-11-30-baseline",
++      "checkout": "temporary-artifact/ski-blog-identity-blog",
+       "next_result": "Minimal internal experiment runner PR with synthetic end-to-end proof; no real model run",
+       "progress": "UsermergedPR206afterEpersonalboundedreview; noactualoptimizerfit/skillclaim.",
+       "manifest_sha256": "0d48ed16677d8de4066d7d89dfdb05b6105961a40547ad1f13cda3c810caa65c",
+       "task_id": "MODEL-LAB-02",
+-      "candidate_artifact_root": "ski-artifacts/evaluation/integration-fix-20261130-04",
++      "candidate_artifact_root": "ski-artifacts/evaluation/integration-fix-20261130-04",
+       "pull_request": "https://github.com/syverjohansen/blog/pull/206",
+       "base_sha": "006556ac8a6f6775a79173a35f037f109b372695",
+       "head_sha": "bedea079ce58a8b8dc9d2dd4fca553e139d43762",
+@@ -61,8 +61,8 @@
+       "thread_id": "49cf2e82-c037-49e4-83da-e781c6fdf184",
+       "link": "[Blog Prediction UI Usability Audit](t3-thread://v2/f1305825-f4d0-4139-859a-d573d6769f82/49cf2e82-c037-49e4-83da-e781c6fdf184)",
+       "status": "assigned",
+-      "artifact_root": "ui-checkout/research/model-zone-ux-20261130",
+-      "checkout": "ui-checkout",
++      "artifact_root": "ui-checkout/research/model-zone-ux-20261130",
++      "checkout": "ui-checkout",
+       "branch": "codex/model-zone-explorer",
+       "base_sha": "006556ac8a6f6775a79173a35f037f109b372695",
+       "next_result": "Focused documentation PR preserving approved methodology and portable evidence links",
+@@ -105,13 +105,13 @@
+       "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A07a9d5ea-a0dc-4199-9c36-f77acb3ab33b",
+       "status": "complete-corrections-required",
+       "scope": "EVAL-FIX-01 independent chronology/scoring source review",
+-      "report": "ski-artifacts/reviews/EVAL-FIX-01/review.txt"
++      "report": "ski-artifacts/reviews/EVAL-FIX-01/review.txt"
+     },
+     {
+       "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3Ab1bbcf58-4ffd-4de7-b52f-581a9178a745",
+       "status": "complete-corrections-required",
+       "scope": "RUN-EXPORT-01 independent observational parity/workflow/provenance review",
+-      "report": "ski-artifacts/reviews/RUN-EXPORT-01/REVIEW.md"
++      "report": "ski-artifacts/reviews/RUN-EXPORT-01/REVIEW.md"
+     },
+     {
+       "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A2d1ab7aa-d1cb-4f43-8bb8-317a4e74083e",
+@@ -119,26 +119,26 @@
+       "pull_request": "https://github.com/syverjohansen/ski/pull/163",
+       "head_sha": "142954edda67dbe832a6417ceca57d971e7e93bf",
+       "scope": "Bounded source integration/parity review, prior cleanup audit reused",
+-      "report": "ski-artifacts/reviews/PR163-142954e/review.md"
++      "report": "ski-artifacts/reviews/PR163-142954e/review.md"
+     },
+     {
+       "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3Afdb2b3d1-b584-4f91-96bf-f9cb7da51d02",
+       "status": "complete-corrections-required",
+       "scope": "EVAL-FIX-02 bounded independent correction re-review",
+-      "report": "ski-artifacts/reviews/EVAL-FIX-02/review.txt"
++      "report": "ski-artifacts/reviews/EVAL-FIX-02/review.txt"
+     },
+     {
+       "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A38c66e5c-2f19-443c-aa6f-41cc0c248830",
+       "status": "complete-no-bounded-blockers",
+       "scope": "EVAL-FIX-03 independent identity/cell correction re-review",
+-      "report": "ski-artifacts/reviews/EVAL-FIX-03/review.txt",
++      "report": "ski-artifacts/reviews/EVAL-FIX-03/review.txt",
+       "limits": "Currentmain port/release and persisted finalreport coverage unverified"
+     },
+     {
+       "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3Ae1dd8575-bd0f-437a-8762-d8fb97fc1f7e",
+       "status": "complete-corrections-required",
+       "scope": "RUN-EXPORT-02 independent correction re-review",
+-      "report": "ski-artifacts/reviews/RUN-EXPORT-02/REVIEW.md"
++      "report": "ski-artifacts/reviews/RUN-EXPORT-02/REVIEW.md"
+     },
+     {
+       "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A708445ab-f3d6-42d8-bf31-6fef95391649",
+@@ -146,7 +146,7 @@
+       "pull_request": "https://github.com/syverjohansen/blog/pull/205",
+       "head_sha": "3676701a29487035f9dc82ca047dbce7e8564d87",
+       "scope": "NativeHugo ModelZone useracceptance and math/scenario independent review",
+-      "report": "ski-artifacts/reviews/PR205-3676701/review.md"
++      "report": "ski-artifacts/reviews/PR205-3676701/review.md"
+     },
+     {
+       "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A7bd2d40f-f569-4c5e-8491-ea825632518d",
+@@ -154,7 +154,7 @@
+       "pull_request": "https://github.com/syverjohansen/blog/pull/205",
+       "head_sha": "a548ff8046816a2796ed94d3b65dbdfd85674911",
+       "scope": "Focused teamexplanation/mobilelabel correction re-review",
+-      "report": "ski-artifacts/reviews/PR205-a548ff8/review.md",
++      "report": "ski-artifacts/reviews/PR205-a548ff8/review.md",
+       "delivered_to": "E - Ski Review"
+     },
+     {
+@@ -163,14 +163,14 @@
+       "pull_request": "https://github.com/syverjohansen/blog/pull/206",
+       "head_sha": "9ce70a53dadede9435aaa789044ff07dca8b8e94",
+       "scope": "Focused currentmain evaluator caller/report integration review",
+-      "report": "ski-artifacts/reviews/PR206-9ce70a5/review.txt",
++      "report": "ski-artifacts/reviews/PR206-9ce70a5/review.txt",
+       "delivered_to": "E - Ski Review"
+     },
+     {
+       "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A341597c6-03e1-45d9-bba9-347a66af2041",
+       "status": "complete-one-correction-required",
+       "scope": "Etracked RUN-EXPORT-03 earliestledger/targetbinding re-review",
+-      "report": "ski-artifacts/reviews/RUN-EXPORT-03/REVIEW.md",
++      "report": "ski-artifacts/reviews/RUN-EXPORT-03/REVIEW.md",
+       "delivered_to": "E - Ski Review"
+     },
+     {
+@@ -179,7 +179,7 @@
+       "pull_request": "https://github.com/syverjohansen/blog/pull/206",
+       "head_sha": "b9554099efc4c2a9c82b3bc6b9f7a32f3cbe2c0a",
+       "scope": "Etrackedfocusedteam-preflightcorrectionre-review",
+-      "report": "ski-artifacts/reviews/PR206-b955409/review.txt",
++      "report": "ski-artifacts/reviews/PR206-b955409/review.txt",
+       "delivered_to": "E - Ski Review"
+     },
+     {
+@@ -188,7 +188,7 @@
+       "pull_request": "https://github.com/syverjohansen/blog/pull/207",
+       "head_sha": "8549c9d0fd6c047889904d812dce8138b1267b61",
+       "scope": "Etrackedexporter sourceintegration/finalselfhash/CI review",
+-      "report": "ski-artifacts/reviews/PR207-8549c9d/REVIEW.md",
++      "report": "ski-artifacts/reviews/PR207-8549c9d/REVIEW.md",
+       "delivered_to": "E - Ski Review"
+     },
+     {
+@@ -197,7 +197,7 @@
+       "pull_request": "https://github.com/syverjohansen/blog/pull/206",
+       "head_sha": "8df1200ee136ca238faf5e099270f02148bb355b",
+       "scope": "Etrackedsharedrouteauthorityfocusedre-review",
+-      "report": "ski-artifacts/reviews/PR206-8df1200/review.txt",
++      "report": "ski-artifacts/reviews/PR206-8df1200/review.txt",
+       "delivered_to": "E - Ski Review"
+     },
+     {
+@@ -279,7 +279,7 @@
+     "pull_request": "https://github.com/syverjohansen/blog/pull/206",
+     "head_sha": "bedea079ce58a8b8dc9d2dd4fca553e139d43762",
+     "status": "complete-no-bounded-blockers",
+-    "report": "ski-artifacts/reviews/E-PR206-bedea07/report.md"
++    "report": "ski-artifacts/reviews/E-PR206-bedea07/report.md"
+   },
+   "handoff_reconciled_at": "2026-11-30 22:43 UTC",
+   "blog_release_checkpoint": {
+@@ -327,13 +327,13 @@
+     "thread_id": "01a30d15-472a-406b-a111-77857390af39",
+     "status": "complete-no-bounded-blockers",
+     "report_target": "reviews/E-PR208-9fa05ca",
+-    "report": "ski-artifacts/reviews/E-PR208-68cf7ca/report.md",
++    "report": "ski-artifacts/reviews/E-PR208-68cf7ca/report.md",
+     "head_sha": "68cf7cae2da513d1a1360d38cfa1a31ad5ad3138"
+   },
+   "prediction_reference": {
+     "task_id": "PREDICTION-REFERENCE-01",
+     "status": "complete-personally-reviewed",
+-    "path": "blog-checkout/handoffs/BLOG-PREDICTION-METHODOLOGY.md",
++    "path": "blog-checkout/handoffs/BLOG-PREDICTION-METHODOLOGY.md",
+     "writer": "B",
+     "chapter_contributors": [
+       "A data/Elo/team streams",
+@@ -345,11 +345,11 @@
+     "scope": "all five sports individual+team/relay/mixed/sprint, weekend/fantasy/season/champs/Tour actual and experimental invocation, equations/params/adjustments/simulation/evaluation/CI/season changes/known limitations",
+     "last_verified": "Final status-only changes reverse exactly to E-approved file; reviewed content unchanged.",
+     "sha256": "d999d3af52e5c9a425cc510479f29835db323aeb5937dc3500df188c9f3756f0",
+-    "artifact_root": "ski-artifacts/research/prediction-reference-20261130-v2",
+-    "review_report": "ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/report.md",
++    "artifact_root": "ski-artifacts/research/prediction-reference-20261130-v2",
++    "review_report": "ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/report.md",
+     "revision_task": "PREDICTION-REFERENCE-02",
+     "reviewed_content_sha256": "6bf7f1d8c726d89068fb73a3fea69ebb1383c5160b7a68a11afa424fd22b405d",
+-    "finalization_receipt": "blog-checkout/research/evidence/prediction-reference-finalization-20261130/finalization.json"
++    "finalization_receipt": "blog-checkout/research/evidence/prediction-reference-finalization-20261130/finalization.json"
+   },
+   "model_testing_zone": {
+     "status": "minimal-internal-runner-implementation-assigned; real execution/adoption gated",
+@@ -361,7 +361,7 @@
+     "public_website": false,
+     "public_route": null,
+     "boundary": "Internal development tooling only; no website page/navigation or public tuning UI. Reviewed summaries may feed Model Zone.",
+-    "artifact_root": "ski-artifacts/evaluation/model-lab-20261130",
++    "artifact_root": "ski-artifacts/evaluation/model-lab-20261130",
+     "execution_authorized": false,
+     "adapters_implemented": false,
+     "test_claim": "Worker9contracttests; no fits/forecasts/metrics"
+@@ -371,5 +371,10 @@
+     "head_sha": "68cf7cae2da513d1a1360d38cfa1a31ad5ad3138",
+     "status": "OPEN/all8checksPASS/Epersonallyapproved/usermergepending; nojobstarted",
+     "actual_run_started": false
++  },
++  "persistence_snapshot": {
++    "captured_at": "2026-12-01T12:35:19.699567+00:00",
++    "live": false,
++    "artifact_handles": "Logical origin references; not filesystem paths or automatic remote updates."
+   }
+ }
+--- canonical-source/handoffs/archive/BLOG-MASTER-2026-11-29.md
++++ portable-snapshot/handoffs/archive/BLOG-MASTER-2026-11-29.md
+@@ -149,3 +149,6 @@
+ deployment.
+
+
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/handoffs/archive/README.md
++++ portable-snapshot/handoffs/archive/README.md
+@@ -3,3 +3,6 @@
+ Move completed or superseded Nordic Numbers Area and Project documents here.
+ Preserve history, and update `../BLOG-MASTER.md` when archiving a document.
+
++
++
++> Persistence snapshot captured 2026-12-01T12:35:19.699567+00:00. Task/release statements above describe their recorded checkpoints, not a live status feed. Workstation artifact handles are logical provenance references; unbundled evidence is not available from this checkout. See [snapshot receipt](../../research/evidence/doc-persist-20261201/README.md).
+--- canonical-source/research/evidence/prediction-reference-portable-20261201/E-PREDICTION-REFERENCE-02/report.md
++++ portable-snapshot/research/evidence/prediction-reference-portable-20261201/E-PREDICTION-REFERENCE-02/report.md
+@@ -25,11 +25,11 @@
+
+ ## Independent verification and limits of the evidence
+
+-- Verified canonical bytes equal the immutable v2 copy and requested hash. All **424** v2 manifest payload hashes match; all **412** original packet payloads remain unchanged. All **400 source snapshots** and their source manifest are byte-identical to the prior personally reviewed packet, whose public Git byte identities I independently verified in review 01. No blanket re-fetch or repeat audit of those unchanged files was necessary. [Integrity record](ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/integrity.json).
++- Verified canonical bytes equal the immutable v2 copy and requested hash. All **424** v2 manifest payload hashes match; all **412** original packet payloads remain unchanged. All **400 source snapshots** and their source manifest are byte-identical to the prior personally reviewed packet, whose public Git byte identities I independently verified in review 01. No blanket re-fetch or repeat audit of those unchanged files was necessary. [Integrity record](integrity.json).
+ - Inspected my independently generated full document diff: only five hunks, covering the requested TOC/chapter heading, glossary, four evidence pointers, new championship section and subsection numbering. Compared unchanged daily chapters 4–8, chapters 10–14 and all appendices byte-for-byte. Thus prior checked daily parameters/point curves, original 44 rows and metrics/provenance/known-limit wording carry forward unchanged.
+-- Independently checked **461** GitHub citation occurrences against the unchanged pinned-source paths/revisions/line bounds; all valid. All four canonical evidence targets exist and equal packet bytes. [Validation](ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/targeted-validation.json). Matching citations alone is not treated as semantic proof.
+-- Independently ran the delivered declaration-only pure checks from a review-owned copy after inspecting it: actual Biathlon history-only constructor, SJ/NC complete/absent-history constructors and settings, XC complete-history and hybrid logit constructor, and Alpine normalizer. No fitted object is learned; synthetic predictor responses replace fitting. [Execution log](ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/supplied-checks.log).
+-- Wrote and executed additional independent cases: unequal XC leg probabilities (.2,.4,.6,.8) and weights (.1,.2,.3,.4) give p=.6, logit score .4054651 and propagated SD1.00692; actual two-member team sprint bounds SD to .8; no-model history fallback remains on its explicit score scale. Actual SJ Avg fractions .6/.8 give location49 and SD6; absent Elo/history gives10/12. Actual Biathlon one-row gives90/8 and absent athlete5/16. Actual Alpine normalizer on a feasible 40-person field retains 2.5% wins despite a computed .1% Start ceiling and achieves the threshold totals. Literal `Period==Period` averages the whole nonmissing residual vector rather than the target period. These are deterministic source/arithmetical cases, not forecasts or held-out validation. [Own script](ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/independent-checks.R), [own log](ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/independent-checks.log).
++- Independently checked **461** GitHub citation occurrences against the unchanged pinned-source paths/revisions/line bounds; all valid. All four canonical evidence targets exist and equal packet bytes. [Validation](targeted-validation.json). Matching citations alone is not treated as semantic proof.
++- Independently ran the delivered declaration-only pure checks from a review-owned copy after inspecting it: actual Biathlon history-only constructor, SJ/NC complete/absent-history constructors and settings, XC complete-history and hybrid logit constructor, and Alpine normalizer. No fitted object is learned; synthetic predictor responses replace fitting. [Execution log](supplied-checks.log).
++- Wrote and executed additional independent cases: unequal XC leg probabilities (.2,.4,.6,.8) and weights (.1,.2,.3,.4) give p=.6, logit score .4054651 and propagated SD1.00692; actual two-member team sprint bounds SD to .8; no-model history fallback remains on its explicit score scale. Actual SJ Avg fractions .6/.8 give location49 and SD6; absent Elo/history gives10/12. Actual Biathlon one-row gives90/8 and absent athlete5/16. Actual Alpine normalizer on a feasible 40-person field retains 2.5% wins despite a computed .1% Start ceiling and achieves the threshold totals. Literal `Period==Period` averages the whole nonmissing residual vector rather than the target period. These are deterministic source/arithmetical cases, not forecasts or held-out validation. [Own script](independent-checks.R), [own log](independent-checks.log).
+ - Verified the independent checks neither create nor consume `.Random.seed`; fitting/simulation functions and nonzero random draws are blocked. I did not execute document builders or canonical-writing scripts and did not rely on the writer's 2,661 self-check count as approval.
+
+ ## Finalization-only metadata note
+--- canonical-source/research/evidence/prediction-reference-finalization-20261130/finalization.json
++++ portable-snapshot/research/evidence/prediction-reference-finalization-20261130/finalization.json
+@@ -1,14 +1,14 @@
+ {
+   "status": "complete-personally-reviewed",
+-  "final_path": "blog-checkout/handoffs/BLOG-PREDICTION-METHODOLOGY.md",
++  "final_path": "blog-checkout/handoffs/BLOG-PREDICTION-METHODOLOGY.md",
+   "reviewed_content_sha256": "6bf7f1d8c726d89068fb73a3fea69ebb1383c5160b7a68a11afa424fd22b405d",
+   "final_file_sha256": "d999d3af52e5c9a425cc510479f29835db323aeb5937dc3500df188c9f3756f0",
+-  "review_report": "ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/report.md",
++  "review_report": "ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/report.md",
+   "review_report_sha256": "b8568ba5fb4b38be362fde91b5654004f08dca19d766996972650946321d1236",
+   "finalized_at": "2026-12-01T00:07:44.457728+00:00",
+   "changes_after_review": "Review status header and change-log metadata only; exact reversal equals approved frozen file.",
+   "methodology_changed_after_review": false,
+   "source_scope": "blog8ce9ba3ea15f4d145bef00f8eb95d933feab4ca5 / ski5034096435eccc877fa557f403356a63a33584ab",
+   "limits": "Source reference, not certification of all runtime/notebook branches, causal ratings, actual full fit or predictive gains.",
+-  "persistence": "Local file; not committed or published by this task."
++  "persistence": "Dated documentation packaging snapshot; see doc-persist-20261201 manifest for source and portable file hashes."
+ }
+--- canonical-source/research/evidence/prediction-reference-finalization-20261130/metadata-only.patch
++++ portable-snapshot/research/evidence/prediction-reference-finalization-20261130/metadata-only.patch
+@@ -13,7 +13,7 @@
+  ### 14.2 Change log
+
+ -- **2026-11-30, initial reference draft:** fresh accepted main/source inventory; current hosted daily/team/weekend/FantasyXC methods, manually invoked and source-only products; original Nov29 explanation; corrected research-evaluator distinctions; current8/84 scenario and pending real capture; internal design-testing direction. No fits, new forecasts, dispatches, source changes or predictive policy adoption for this documentation task. Personal review pending.
+-+- **Personal review completed:** E approved the revised reference with no remaining blockers. [Review report](ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/report.md). Reviewed-content SHA256: `6bf7f1d8c726d89068fb73a3fea69ebb1383c5160b7a68a11afa424fd22b405d`. Finalization changes only review-status metadata; the reviewed equations, sources and method descriptions are unchanged.
+++- **Personal review completed:** E approved the revised reference with no remaining blockers. [Review report](ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/report.md). Reviewed-content SHA256: `6bf7f1d8c726d89068fb73a3fea69ebb1383c5160b7a68a11afa424fd22b405d`. Finalization changes only review-status metadata; the reviewed equations, sources and method descriptions are unchanged.
+ +
+ +- **2026-11-30, initial reference draft:** fresh accepted main/source inventory; current hosted daily/team/weekend/FantasyXC methods, manually invoked and source-only products; original Nov29 explanation; corrected research-evaluator distinctions; current8/84 scenario and pending real capture; internal design-testing direction. No fits, new forecasts, dispatches, source changes or predictive policy adoption for this documentation task. Initial review requested revisions; these were resolved in the approved revised freeze.
+
+--- canonical-source/research/evidence/2026-11-30-pipeline-recovery/README.md
++++ portable-snapshot/research/evidence/2026-11-30-pipeline-recovery/README.md
+@@ -9,8 +9,8 @@
+ - [Athlete candidate verification](athlete-candidate-verification.json): all five sports, 20,911 histories, 80,581 Summer rows and 388,435 available rating values; overlays were also checked.
+ - [Spot checks](spot-checks.json): Svahn's 2026 Summer Elo and both November 29 SJ podiums. Lisa Eder is the existing canonical identity for Lisa Fettner.
+ - [Recap artifact/input report](recap-publication-report.json): recomputed SJ products and byte-identical retained products for unchanged sports.
+-- [Exact fetched public recap](public-recap.html): all 24 tables / 1,331 rows matched their generated artifacts. Public URL: https://www.daehl-e.com/post/weekly-recap/20261130/ .
+-- [Checksums](checksums.json) protect these retained evidence files against accidental edits.
++- Exact fetched public recap (large HTML capture intentionally not bundled; original SHA256 retained in checksums.json): all 24 tables / 1,331 rows matched their generated artifacts. Public URL: https://www.daehl-e.com/post/weekly-recap/20261130/ .
++- [Checksums](checksums.json) record the original source-file hashes, including the omitted HTML. Portable output hashes and metadata-only path changes are recorded in the packaging manifest.
+
+ Source-repair evidence is also in merged ski #160: `docs/evidence/skijump-finals-20261130.json` and `docs/skijump-final-classification-repair.md`. Test/parser code remains in the repositories. Local research evidence must be committed before it is available in a remote-only checkout.
+
+--- canonical-source/research/evidence/2026-11-30-pipeline-recovery/recap-publication-report.json
++++ portable-snapshot/research/evidence/2026-11-30-pipeline-recovery/recap-publication-report.json
+@@ -14,7 +14,7 @@
+       {
+         "sport": "skijump",
+         "gender": "men",
+-        "source": "temporary-artifact/ski-blog-identity-ski/elo/python/skijump/polars/relay/excel365/men_chrono.csv",
++        "source": "temporary-artifact/ski-blog-identity-ski/elo/python/skijump/polars/relay/excel365/men_chrono.csv",
+         "source_sha256": "417a1d4d878ef61be9153bcc334e68c49304ba7b27c8444f31681291392cfbb5",
+         "rows": 71980,
+         "latest_result_date": "2026-11-29",
+@@ -23,7 +23,7 @@
+       {
+         "sport": "skijump",
+         "gender": "ladies",
+-        "source": "temporary-artifact/ski-blog-identity-ski/elo/python/skijump/polars/relay/excel365/ladies_chrono.csv",
++        "source": "temporary-artifact/ski-blog-identity-ski/elo/python/skijump/polars/relay/excel365/ladies_chrono.csv",
+         "source_sha256": "3b9ec7b835d8af58ebd81021581713189643018773297592ed275f035808e185",
+         "rows": 14332,
+         "latest_result_date": "2026-11-29",
