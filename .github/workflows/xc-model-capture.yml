@@ -21,7 +21,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      CAPTURE_WORK: ${{ runner.temp }}/xc-capture
       CAPTURE_RUN_ID: github-actions:syverjohansen-blog:${{ github.run_id }}:${{ github.run_attempt }}
       BLOG_REVISION: ${{ github.workflow_sha }}
       SKI_REVISION: ${{ inputs.ski_revision }}
@@ -32,6 +31,8 @@ jobs:
     steps:
       - name: Initialize honest capture-only pending evidence
         run: |
+          export CAPTURE_WORK="${RUNNER_TEMP:?RUNNER_TEMP is required}/xc-capture"
+          printf 'CAPTURE_WORK=%s\n' "$CAPTURE_WORK" >> "$GITHUB_ENV"
           python3 - <<'PY'
           import json,os,tempfile
           from pathlib import Path

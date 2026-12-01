@@ -66,6 +66,12 @@ are inside that envelope. The approved public schema deliberately exposes only i
 whitelisted model/feature/component/count evidence; it does not include private
 RDS files, complete source CSVs, secret material or arbitrary logs.
 
+The first checkout-independent shell step derives `CAPTURE_WORK` from the runner
+`RUNNER_TEMP` environment variable and persists it through `GITHUB_ENV` for later
+steps. `runner` context is unavailable in job-level `env`; using it there caused
+the initial HTTP422 dispatch rejection before any job existed. The dedicated CI
+uses pinned actionlint to validate actual workflow expression contexts, not only
+YAML syntax, and executes the bootstrap/failure shell with no checkout.
 Bootstrap markers are retained before source checkout. Always-retention encrypts
 partial ledgers/inputs/models on an ordinary failure when the recipient/runtime is
 available; otherwise only a safe failure marker is uploaded. It never falls back
@@ -81,7 +87,7 @@ pre-race availability.
 Synthetic tests decrypt actual retention tar contents, reject authenticated-header/
 ciphertext tampering and invalid/missing recipients, scan upload files for plaintext
 markers, check the83/84 identity ledger and the actual R training-control loop with
-stub fits. The full33 bounded tests retain the original24 numerical/RNG/integrity
+stub fits. The full35 bounded tests retain the original24 numerical/RNG/integrity
 cases. The dedicated PR job requires all cases with no skips; it never fits a model.
 
 To decrypt a downloaded envelope locally (produces a0600 tar.gz; no automatic
