@@ -147,6 +147,7 @@ jobs:
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
           packages: |
+            any::jsonlite
             any::dplyr
             any::tidyr
             any::openxlsx
