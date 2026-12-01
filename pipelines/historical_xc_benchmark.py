@@ -196,6 +196,9 @@ def study_seed(proposal,event_date,phase,athlete_id=None):
 
 def study_candidates(proposal):
  """Four predeclared structural settings; never read post-event tuned parameter values."""
+ if proposal.get('phase')!='development_pilot_only_not_accuracy_or_adoption_study'or proposal.get('arms')!=['current_extra_mean','no_extra_mean']:raise ValueError('Pilot/two-arm scope changed')
+ expected_objective={'primary':'equal_event_mean_podium_Brier_entry_mean','tie_break':['equal_event_mean_win_Brier_entry_mean','candidate_id'],'method':'baseline_gated_only_cached_training_fit','approval':'pending'}
+ if proposal.get('selection_objective')!=expected_objective:raise ValueError('Frozen selection objective changed')
  spec=proposal['distribution_candidates'];fixed=spec['shared_structural_settings']
  if spec['history_lengths']!=[10,24]or spec['half_lives_days']!=[180,730]:raise ValueError('Unreviewed candidate grid')
  if fixed!={'gam_fill_weight_factor':1.0,'sd_scale_factor':1.0,'sd_min':5.0,'sd_max':100.0}:raise ValueError('Structural settings changed')
@@ -247,7 +250,7 @@ def select_study_candidate(metrics,proposal,metadata):
 
 def validate_study_settings_for_event(receipt,event_date,proposal,preparation_receipt):
  expected=sorted(e['event_key']['Date']for e in proposal['events']if e['role']=='settings_selection')
- if receipt['selection_event_dates']!=expected or receipt['label_max_date']!=max(expected)or receipt['label_max_date']>=receipt['label_cutoff_exclusive']or receipt['label_cutoff_exclusive']>=event_date:raise ValueError('Learned settings cross future/evaluation boundary')
+ if receipt['label_cutoff_exclusive']!=proposal['selection_freeze_exclusive']or receipt['selection_event_dates']!=expected or receipt['label_max_date']!=max(expected)or receipt['label_max_date']>=receipt['label_cutoff_exclusive']or receipt['label_cutoff_exclusive']>=event_date:raise ValueError('Learned settings cross future/evaluation boundary')
  allowed={c['candidate_id']:c for c in study_candidates(proposal)}
  if receipt['selected_candidate_id']not in allowed or receipt['settings']!=allowed[receipt['selected_candidate_id']]:raise ValueError('Unregistered learned configuration')
  policy=proposal['preparation_decay'];prep=preparation_receipt

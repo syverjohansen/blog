@@ -15,6 +15,13 @@ class StudyPlanTests(unittest.TestCase):
  def prep(self):return {'label_cutoff_exclusive':self.proposal['preparation_decay']['fit_before'],'label_max_date':'2021-12-11','half_life_days':180,'decay_lambda':math.log(2)/180}
  def test_seed_roles_and_dates_are_frozen_and_arms_share_seed(self):
   self.assertEqual(h.study_seed(self.proposal,'2025-12-07','simulation'),h.study_seed(self.proposal,'2025-12-07','simulation'));self.assertNotEqual(h.study_seed(self.proposal,'2025-12-07','simulation'),h.study_seed(self.proposal,'2025-12-14','simulation'));self.assertNotEqual(h.study_seed(self.proposal,'2025-12-07','fill','001'),h.study_seed(self.proposal,'2025-12-07','fill','1'))
+ def test_frozen_objective_and_two_arm_pilot_cannot_drift(self):
+  for field,value in [('phase','accuracy_study'),('arms',['current_extra_mean','no_extra_mean','third']),('selection_objective',{'primary':'rank_accuracy'})]:
+   p=copy.deepcopy(self.proposal);p[field]=value
+   with self.assertRaises(ValueError):h.study_candidates(p)
+ def test_freeze_receipt_must_match_registered_selection_cutoff(self):
+  rows,m=self.synthetic_metrics();r=h.select_study_candidate(rows,self.proposal,m);r['label_cutoff_exclusive']='2023-03-01'
+  with self.assertRaises(ValueError):h.validate_study_settings_for_event(r,'2024-12-06',self.proposal,self.prep())
  def test_four_coherent_vectors_no_postevent_values(self):
   c=h.study_candidates(self.proposal);self.assertEqual(len(c),4);self.assertEqual({x['n_history_required']for x in c},{10,24});self.assertTrue(all(x['gam_fill_weight_factor']==1 and x['sd_scale_factor']==1 and x['sd_min']==5 and x['sd_max']==100 for x in c))
  def test_complete_selection_properloss_then_freeze(self):
