@@ -369,6 +369,36 @@ def _validate_v1(m, expected_run_id=None, require_independent=False):
     return m
 
 
+def public_roster(rows):
+    """Canonicalize CSV boolean spelling on the evidence copy, never runtime input."""
+    result = []
+    for source in rows:
+        row = dict(source)
+        value = row.get("In_FIS_List")
+        if isinstance(value, str):
+            require(
+                value.strip().lower() in ("true", "false"),
+                "Explicit roster boolean required",
+            )
+            value = value.strip().lower() == "true"
+        require(type(value) is bool, "Explicit roster boolean required")
+        row["In_FIS_List"] = value
+        result.append(row)
+    return result
+
+
+def prediction_scalar(value):
+    """R/jsonlite may retain a one-element array dimension on predict.gam output."""
+    if isinstance(value, list):
+        require(len(value) == 1, "One scalar GAM prediction required")
+        value = value[0]
+    require(
+        type(value) in (int, float) and math.isfinite(value),
+        "Finite scalar GAM prediction required",
+    )
+    return value
+
+
 def _finalize_success(root: Path, expected_run_id: str):
     context = json.loads((root / "context.json").read_text())
     require(context["run_id"] == expected_run_id, "Mismatched run context")
@@ -444,6 +474,7 @@ def _finalize_success(root: Path, expected_run_id: str):
             "Raw simulation vector cardinality mismatch",
         )
         model["selected_features"] = listify(model["selected_features"])
+        model["candidate_features"] = listify(model["candidate_features"])
         model["coefficients"] = listify(model["coefficients"])
         model["smooths"] = model["smooths"] or []
         private_model = artifact(root, model.pop("serialized_path"))
@@ -492,12 +523,13 @@ def _finalize_success(root: Path, expected_run_id: str):
                 "roster",
             ]
         }
+        e["roster"] = public_roster(e["roster"])
         e.update(
             run_id=expected_run_id,
             model_id="xc-individual",
             model_version=version,
             model_artifact=model,
-            roster_sha256=hash_value(raw["roster"]),
+            roster_sha256=hash_value(e["roster"]),
             input_snapshot_sha256=hash_value(public_inputs),
             actual_start_receipt=missing(
                 "No independent actual-start receipt captured by this exporter."
@@ -520,6 +552,7 @@ def _finalize_success(root: Path, expected_run_id: str):
             aid = count["athlete_id"]
             dist = {k: raw["distributions"][str(aid)][k] for k in DISTRIBUTION_FIELDS}
             inp = {k: raw["athlete_inputs"][str(aid)][k] for k in INPUT_FIELDS}
+            inp["gam_prediction"] = prediction_scalar(inp["gam_prediction"])
             close(
                 dist["mean"],
                 listify(sim["means"])[i],
@@ -617,7 +650,7 @@ def _finalize_success(root: Path, expected_run_id: str):
     require(bool(events), "No captured events; see retained attempt ledger")
     m = {
         "schema_id": SCHEMA_ID,
-        "schema_version": "1.1.0",
+        "schema_version": "1.1.1",
         "status": "unverified_producer_export",
         "run_id": expected_run_id,
         "model_id": "xc-individual",
@@ -1241,6 +1274,11 @@ def validate_manifest(
         validate_event_target(event)
         model = event["model_artifact"]
         sim = event["simulation"]
+        if m["schema_version"] == "1.1.1":
+            require(
+                isinstance(model["candidate_features"], list),
+                "Current candidate features must be an array",
+            )
         require(
             model["fit_receipt"]["selection_rows_sha256"]
             == hash_value(model["selection_rows"]),
@@ -1436,13 +1474,17 @@ def reconcile(root, expected_run_id, run_status="failure", error=None):
         previous = json.loads((root / "attempt-ledger.json").read_text())
     except (OSError, ValueError):
         previous = {}
+    prior_errors = previous.get("errors", [])
+    if not isinstance(prior_errors, list):
+        prior_errors = ["invalid_prior_error_ledger"]
     previous.update(
         run_id=expected_run_id,
         state="failed" if run_status != "success" or error else "completed",
         plan_scope=scope,
         planned_events=plan,
         attempts=attempts,
-        errors=([error] if error else []) + parse_errors,
+        errors=([error] if error else prior_errors if run_status != "success" else [])
+        + parse_errors,
         export_ready=False,
         run_status=run_status,
     )

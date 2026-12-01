@@ -73,7 +73,7 @@ jobs:
           python3 - <<'PY'
           import sys, unittest
           suite = unittest.defaultTestLoader.discover('tests', pattern='test_model_run_evidence*.py')
-          if suite.countTestCases() < 35:
+          if suite.countTestCases() < 40:
               raise SystemExit('Expected full bounded evidence suite')
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           sys.exit(0 if result.wasSuccessful() and not result.skipped else 1)
