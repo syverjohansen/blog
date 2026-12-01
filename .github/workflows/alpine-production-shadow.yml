@@ -37,6 +37,9 @@ concurrency:
 jobs:
   shadow:
     runs-on: ubuntu-latest
+    env:
+      # Separate activation is required after the validated bundle is available.
+      NORDIC_ALPINE_FEATURE_MODE: legacy-classified
     timeout-minutes: 30
     outputs:
       logical_date: ${{ steps.prepare.outputs.logical_date }}
@@ -196,6 +199,7 @@ jobs:
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
           packages: |
+            any::jsonlite
             any::dplyr
             any::tidyr
             any::openxlsx

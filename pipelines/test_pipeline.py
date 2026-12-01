@@ -892,6 +892,11 @@ def run_alpine_integration(
         env = os.environ.copy()
         env.update(
             {
+                # Existing integration CLI remains explicitly legacy until a
+                # separately reviewed bundle activation; never infer state coverage.
+                "NORDIC_ALPINE_FEATURE_MODE": os.environ.get("NORDIC_ALPINE_FEATURE_MODE", "legacy-classified"),
+                "NORDIC_ALPINE_BUNDLE": os.environ.get("NORDIC_ALPINE_BUNDLE", str(input_source / "alpine-repair-bundle/manifest.json")),
+                "NORDIC_PYTHON": sys.executable,
                 "NORDIC_LOAD_ENV": "false",
                 "NORDIC_ENHANCED_LOGGING": "false",
                 "NORDIC_INPUT_ROOT": str(input_root),
@@ -997,6 +1002,8 @@ def run_alpine_integration(
             for task_id in task_ids
         ]
         parameters = {
+            "alpine_feature_mode": env["NORDIC_ALPINE_FEATURE_MODE"],
+            "alpine_bundle_sha256": env.get("NORDIC_ALPINE_BUNDLE_SHA256"),
             "random_seed": date_key,
             "n_simulations": n_simulations,
             "converter_runtime": converter_runtime,
@@ -1028,6 +1035,7 @@ def run_alpine_integration(
             "code": code_state,
             "parameters": parameters,
             "input_snapshot": snapshot_manifest,
+            "feature_state_receipt": json.loads((output_root / date_key / "feature-inputs/alpine-feature-state-receipt.json").read_text()),
             "task_outcomes": task_outcomes,
             "outputs": contracts,
             "quality_results": quality_results,
@@ -1041,6 +1049,8 @@ def run_alpine_integration(
             "status": "passed",
             "run_id": run_id,
             "logical_date": logical_date.isoformat(),
+            "alpine_feature_mode": env["NORDIC_ALPINE_FEATURE_MODE"],
+            "alpine_bundle_sha256": env.get("NORDIC_ALPINE_BUNDLE_SHA256"),
             "random_seed": date_key,
             "n_simulations": n_simulations,
             "converter_runtime": converter_runtime,

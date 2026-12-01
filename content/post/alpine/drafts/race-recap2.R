@@ -44,9 +44,15 @@ get_output_dir <- function() {
   file.path(RECAP_OUTPUT_ROOT, date_str)
 }
 
+# Explicit state/performance input mode; hosted entry remains legacy until
+# a separately reviewed bundle activation. Missing requested state never falls back.
+source(file.path(BLOG_ROOT, "content/post/shared/alpine_feature_state.R"))
+alpine_inputs <- alpine_load_feature_inputs(DATA_ROOT, BLOG_ROOT, LOGICAL_DATE,
+  file.path(RECAP_OUTPUT_ROOT, get_gmt_date_formatted(), "feature-inputs"))
+
 # Read the CSV files (Alpine data)
-men_chrono <- read.csv(men_chrono_path)
-ladies_chrono <- read.csv(ladies_chrono_path)
+men_chrono <- alpine_classified_history(alpine_read_csv(alpine_inputs$paths$men, TRUE), LOGICAL_DATE)
+ladies_chrono <- alpine_classified_history(alpine_read_csv(alpine_inputs$paths$ladies, TRUE), LOGICAL_DATE)
 
 # Create a list to store all dataframes
 ski_data <- list(
@@ -356,6 +362,15 @@ generate_race_predictions <- function(chrono_data, race_type, gender) {
       filter(!!sym(pelo_pct_col) > 0.75)
   }
   
+  # Validate the existing Summer cohort before any fit; do not expand it to
+  # terminal-only state members or silently use a successful intersection.
+  if (alpine_inputs$mode == "state-v1") {
+    preflight_cohort <- chrono_data %>% filter(City == "Summer", Season == max(Season)) %>%
+      group_by(Skier) %>% arrange(desc(Date)) %>% slice(1) %>% ungroup()
+    alpine_state_features(preflight_cohort, preflight_cohort, alpine_inputs, gender,
+      LOGICAL_DATE, paste("recap", gender, race_type, sep = ":"), "recap", record = FALSE)
+  }
+
   # Build model
   model_results <- select_gam_features(train_df, "Points")
   
@@ -417,6 +432,13 @@ generate_race_predictions <- function(chrono_data, race_type, gender) {
       .names = "{.col}_Pct"
     ))
   
+  # Keep the existing recap cohort/weighted-history policy. Overlay only
+  # no-label inference inputs; training event pre-state remains unchanged.
+  state_result <- alpine_state_features(test_df_with_pct, test_df_with_pct, alpine_inputs,
+    gender, LOGICAL_DATE, paste("recap", gender, race_type, sep = ":"), "recap")
+  test_df_with_pct <- state_result$features
+  alpine_inputs <<- state_result$inputs
+
   # Generate predictions
   gam_df <- test_df_with_pct %>%
     mutate(

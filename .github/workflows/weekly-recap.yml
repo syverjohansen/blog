@@ -32,6 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
+      NORDIC_ALPINE_FEATURE_MODE: legacy-classified
       NORDIC_BLOG_ROOT: ${{ github.workspace }}/blog
       NORDIC_SKI_ROOT: ${{ github.workspace }}/external/ski/elo/python
 

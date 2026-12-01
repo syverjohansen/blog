@@ -33,6 +33,9 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    env:
+      # Separate activation is required after the validated bundle is available.
+      NORDIC_ALPINE_FEATURE_MODE: legacy-classified
     timeout-minutes: 20
 
     steps:
@@ -144,6 +147,7 @@ jobs:
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
           packages: |
+            any::jsonlite
             any::dplyr
             any::tidyr
             any::openxlsx

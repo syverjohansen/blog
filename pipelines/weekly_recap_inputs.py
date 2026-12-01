@@ -5,6 +5,7 @@ import hashlib
 import importlib.metadata
 import json
 import platform
+import os
 import subprocess
 from pathlib import Path
 from datetime import date
@@ -15,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "nordicnumbers.weekly-recap-inputs/v2"
 MODEL_FILES = tuple(f"content/post/{s}/drafts/race-recap2.R" for s in SUPPORTED_SPORTS) + (
     "content/post/shared/recap_history.R", "content/post/shared/sport_params.R",
+    "content/post/shared/alpine_feature_state.R", "pipelines/alpine_feature_state.py",
     "static/python/excel_to_hugo_multiple_sheets.py", "pipelines/weekly_recap_publication.py",
     "pipelines/weekly_recap_recovery.py", "pipelines/weekly_recap_inputs.py",
 )
@@ -62,6 +64,16 @@ def runtime_environment():
 
 def bindings(*, blog_root, ski_root, prepared_root, logical_date, sports):
     files = {}
+    if "alpine" in sports and os.environ.get("NORDIC_ALPINE_FEATURE_MODE", "legacy-classified") == "state-v1":
+        from pipelines.alpine_feature_state import read_bundle
+        manifest_path = Path(os.environ.get("NORDIC_ALPINE_BUNDLE", ""))
+        expected = os.environ.get("NORDIC_ALPINE_BUNDLE_SHA256", "")
+        if digest(manifest_path) != expected:
+            raise WeeklyRecapError("Alpine bundle external digest mismatch")
+        _, paths, *_ = read_bundle(manifest_path)
+        files["alpine/bundle-manifest"] = {"status": "present", "sha256": expected}
+        for key, path in paths.items():
+            files[f"alpine/bundle/{key}"] = {"status": "present", "sha256": digest(path)}
     ski_code = {"standings_contract.py": digest(ski_root / "standings_contract.py")}
     for sport in sports:
         if sport not in SUPPORTED_SPORTS:
@@ -81,7 +93,7 @@ def bindings(*, blog_root, ski_root, prepared_root, logical_date, sports):
         ski_code[relative] = digest(ski_root / relative)
     return {"logical_date": str(logical_date), "sports": sorted(sports), "data": files,
             "blog_code": {p: digest(blog_root / p) for p in MODEL_FILES}, "ski_code": ski_code,
-            "settings": {"logical_date_override": str(logical_date), "generation_plan": generation_plan((blog_root / ".github/workflows/weekly-recap.yml").read_text())},
+            "settings": {"alpine_feature_mode": os.environ.get("NORDIC_ALPINE_FEATURE_MODE", "legacy-classified"), "alpine_bundle_sha256": os.environ.get("NORDIC_ALPINE_BUNDLE_SHA256"), "logical_date_override": str(logical_date), "generation_plan": generation_plan((blog_root / ".github/workflows/weekly-recap.yml").read_text())},
             "runtime": runtime_environment()}
 
 

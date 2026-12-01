@@ -229,9 +229,14 @@ ladies_races <- today_races %>% filter(Sex == "L")
 
 log_info(paste("Men's races:", nrow(men_races), "| Ladies' races:", nrow(ladies_races)))
 
+# Verified state/performance boundary runs before any model fitting.
+source(file.path(NORDIC_BLOG_ROOT, "content/post/shared/alpine_feature_state.R"))
+alpine_inputs <- alpine_load_feature_inputs(base_path, NORDIC_BLOG_ROOT, current_date,
+  file.path(NORDIC_OUTPUT_ROOT, format(current_date, "%Y%m%d"), "feature-inputs"))
+
 # Load chronological data with error handling
 men_chrono <- tryCatch({
-  df <- read.csv(file.path(base_path, "men_chrono.csv"), stringsAsFactors = FALSE, check.names = FALSE)
+  df <- alpine_read_csv(alpine_inputs$paths$men)
   df$Date <- as.Date(df$Date)
   log_info(paste("Loaded men_chrono:", nrow(df), "rows"))
   df
@@ -243,7 +248,7 @@ men_chrono <- tryCatch({
 
 
 ladies_chrono <- tryCatch({
-  df <- read.csv(file.path(base_path, "ladies_chrono.csv"), stringsAsFactors = FALSE, check.names = FALSE)
+  df <- alpine_read_csv(alpine_inputs$paths$ladies)
   df$Date <- as.Date(df$Date)
   log_info(paste("Loaded ladies_chrono:", nrow(df), "rows"))
   df
@@ -262,6 +267,10 @@ if (ENHANCED_LOGGING) {
   phase_end("Load Chronological Data")
 }
 
+# Both modes reject terminal labels and exclude same-date/future results.
+men_chrono <- alpine_classified_history(men_chrono, current_date)
+ladies_chrono <- alpine_classified_history(ladies_chrono, current_date)
+
 # Filter out offseason ELO reset rows (Place == 0)
 if (nrow(men_chrono) > 0) {
   men_chrono <- men_chrono %>% filter(Place != 0)
@@ -278,7 +287,7 @@ if (ENHANCED_LOGGING) {
 
 # Load startlists with error handling
 men_startlist <- tryCatch({
-  df <- read.csv(file.path(base_path, "startlist_races_men.csv"), stringsAsFactors = FALSE)
+  df <- alpine_read_csv(file.path(base_path, "startlist_races_men.csv"), TRUE)
   # Validate required columns
   required_cols <- c("ID", "Skier", "Nation")
   missing_cols <- setdiff(required_cols, names(df))
@@ -292,7 +301,7 @@ men_startlist <- tryCatch({
 })
 
 ladies_startlist <- tryCatch({
-  df <- read.csv(file.path(base_path, "startlist_races_ladies.csv"), stringsAsFactors = FALSE)
+  df <- alpine_read_csv(file.path(base_path, "startlist_races_ladies.csv"), TRUE)
   # Validate required columns
   required_cols <- c("ID", "Skier", "Nation")
   missing_cols <- setdiff(required_cols, names(df))
@@ -835,6 +844,9 @@ if (nrow(ladies_chrono) > 0) {
 # GAM MODEL TRAINING
 # ============================================================================
 
+# Resolve exactly the same selected fields before any GAM fitting.
+alpine_preflight_daily(men_races, men_startlist, alpine_inputs, "M", current_date)
+alpine_preflight_daily(ladies_races, ladies_startlist, alpine_inputs, "L", current_date)
 log_info("=== TRAINING GAM MODELS ===")
 
 # Get unique disciplines from today's races
@@ -902,13 +914,7 @@ for (gender in c("men", "ladies")) {
     }
 
     # Get athletes on startlist for this race
-    race_startlist <- startlist %>%
-      filter(!is.na(ID), !is.na(Skier))
-
-    if (!is.null(race_prob_col)) {
-      race_startlist <- race_startlist %>%
-        filter(!is.na(.data[[race_prob_col]]), .data[[race_prob_col]] > 0)
-    }
+    race_startlist <- alpine_selected_field(startlist, i)
 
     if (nrow(race_startlist) == 0) {
       log_warn(paste("No athletes in startlist for", gender, discipline))
@@ -932,6 +938,18 @@ for (gender in c("men", "ladies")) {
       }
     }
 
+    # No-label inference rows use selected-field latest state; classified
+    # training/history remain untouched. No-history entrants retain the existing
+    # GAM median fallback, but still require admitted state/field coverage.
+    inference_features <- chrono_data %>% filter(ID %in% race_startlist$ID) %>%
+      arrange(ID, desc(Date)) %>% group_by(ID) %>% slice(1) %>% ungroup()
+    field_id <- alpine_daily_field_id(race, gender, alpine_inputs$mode)
+    feature_result <- alpine_state_features(inference_features, race_startlist, alpine_inputs,
+      if (gender == "men") "M" else "L", current_date,
+      field_id, "daily")
+    inference_features <- feature_result$features
+    alpine_inputs <- feature_result$inputs
+
     # Build distributions for each athlete
     athlete_distributions <- list()
 
@@ -947,10 +965,7 @@ for (gender in c("men", "ladies")) {
 
       if (!is.null(model_info)) {
         # Get athlete's most recent features
-        athlete_features <- chrono_data %>%
-          filter(ID == athlete_id) %>%
-          arrange(desc(Date)) %>%
-          slice(1)
+        athlete_features <- inference_features %>% filter(ID == athlete_id)
 
         if (nrow(athlete_features) == 0) {
           # No history - use median
