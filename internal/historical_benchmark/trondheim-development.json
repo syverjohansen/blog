@@ -1,0 +1,40 @@
+{
+  "schema_id": "nordicnumbers.historical-development/v1",
+  "diagnostic_only": true,
+  "source_revision": "47d89eb3696d2f25f0f0d8edf0d9f3891f1fffbd",
+  "source_sha256": "9cf56275455dda9d411c03505e635de03de1493b8674aae4b0a8a82575582221",
+  "parameters_sha256": "92081cd33d1a63f10ae06b68b18c9fe555e80c6e9aba7b73a43ad3fb8b925408",
+  "history_revision": "a42b30e8d8d07fcd71d97bf00fb11825999ade98",
+  "history_sha256": "0a7a5cc53c16449ab1bfd8a702af57430f1b811ae9eb390cd61721222e670c96",
+  "event": {
+    "Date": "2025-12-07",
+    "Season": "2026",
+    "Race": "6",
+    "City": "Trondheim",
+    "Country": "Norway",
+    "Event": "World Cup",
+    "Sex": "M",
+    "Distance": "10",
+    "Technique": "F",
+    "MS": "0"
+  },
+  "expected_observed_field": 111,
+  "seed": 20261201,
+  "n_simulations": 1000,
+  "role": "development_smoke_not_final",
+  "reserved_later_window": {
+    "start": "2026-01-01",
+    "end": "2026-03-31",
+    "status": "not_evaluated_by_this_runner_not_cryptographically_sealed"
+  },
+  "fit_policy": "production_automatic_BIC_positive_filter_REML_once_shared",
+  "parameter_policy": "fixed_current_source_no_new_tuning_historical_tuning_provenance_uncertified",
+  "calibration": "identity_no_fit",
+  "rating_policy": "supplied_historical_ratings_uncertified",
+  "period_policy": "production_formula_on_strict_pre_event_prefix_only",
+  "cohort_policy": "all_observed_result_rows_identity_only_no_outcome_predictors",
+  "arms": [
+    "current_extra_mean",
+    "no_extra_mean"
+  ]
+}
