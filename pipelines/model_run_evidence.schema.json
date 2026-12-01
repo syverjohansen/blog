@@ -5,7 +5,10 @@
       "const": "nordicnumbers.model-run-evidence/v1"
     },
     "schema_version": {
-      "const": "1.1.0"
+      "enum": [
+        "1.1.0",
+        "1.1.1"
+      ]
     },
     "status": {
       "const": "unverified_producer_export"
@@ -409,6 +412,15 @@
           "type": "integer"
         },
         "Elevation": {
+          "type": "number"
+        },
+        "Country": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "Race": {
           "type": "integer"
         }
       },
@@ -779,7 +791,17 @@
           "$ref": "#/$defs/shape_19"
         },
         "candidate_features": {
-          "type": "string"
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
         },
         "coefficient_representation": {
           "type": "string"
@@ -1189,7 +1211,10 @@
           "$ref": "#/$defs/shape_27"
         },
         "weighted_samples": {
-          "$ref": "#/$defs/shape_37"
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/weighted_sample"
+          }
         },
         "history_count": {
           "type": "integer",
@@ -1365,7 +1390,10 @@
           "$ref": "#/$defs/shape_27"
         },
         "weighted_samples": {
-          "$ref": "#/$defs/shape_37"
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/weighted_sample"
+          }
         },
         "history_count": {
           "type": "integer",
@@ -1389,7 +1417,7 @@
           "type": "number"
         },
         "adjustment": {
-          "type": "integer"
+          "type": "number"
         },
         "component_status": {
           "enum": [
@@ -1518,7 +1546,10 @@
           "$ref": "#/$defs/shape_27"
         },
         "weighted_samples": {
-          "$ref": "#/$defs/shape_51"
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/weighted_sample"
+          }
         },
         "history_count": {
           "type": "integer",
@@ -1542,7 +1573,7 @@
           "type": "number"
         },
         "adjustment": {
-          "type": "integer"
+          "type": "number"
         },
         "component_status": {
           "enum": [
@@ -1794,7 +1825,10 @@
           "$ref": "#/$defs/shape_27"
         },
         "weighted_samples": {
-          "$ref": "#/$defs/shape_57"
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/weighted_sample"
+          }
         },
         "history_count": {
           "type": "integer",
@@ -1818,7 +1852,7 @@
           "type": "number"
         },
         "adjustment": {
-          "type": "integer"
+          "type": "number"
         },
         "component_status": {
           "enum": [
@@ -2102,6 +2136,63 @@
         "$ref": "#/$defs/shape_66"
       },
       "minItems": 1
+    },
+    "weighted_sample": {
+      "type": "object",
+      "properties": {
+        "sample_index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "history_row_index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "kind": {
+          "enum": [
+            "history",
+            "gam_fill",
+            "gam_variance"
+          ]
+        },
+        "points": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "weight": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "normalized_weight": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "contribution": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "sample_index",
+        "history_row_index",
+        "kind",
+        "points",
+        "weight",
+        "normalized_weight",
+        "contribution"
+      ],
+      "additionalProperties": false
     }
   }
 }

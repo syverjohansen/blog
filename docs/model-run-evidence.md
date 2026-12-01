@@ -3,7 +3,7 @@
 The hosted individual XC workflow captures the actual selected model, event inputs,
 athlete components, raw simulation counts and RNG receipts alongside its ordinary
 forecast calculation. It does not change the scoring policy or random ordering.
-The producer format is `nordicnumbers.model-run-evidence/v1`, version `1.1.0`.
+The producer format is `nordicnumbers.model-run-evidence/v1`, version `1.1.1`.
 It is separate from the Model Zone's receipt-bound trusted-run adapter.
 
 Every record remains `unverified_producer_export`. Producer timestamps, source
@@ -85,3 +85,22 @@ not satisfy that goal. Identity issues and cutoff/rating certification are separ
 gates; do not fabricate fills, reuse an old model as current, silently drop entrants
 or invent scenario probabilities. Any genuine fit or hosted evidence run needs
 separate authorization and publication-disabled execution planning.
+
+## Runtime-shaped evidence serialization (1.1.1)
+
+Candidate features are always an array; a singleton R prediction array becomes
+one finite scalar without changing its value. CSV true/false spellings become
+explicit booleans only in the public roster copy, whose digest binds that copy.
+Unrecognized boolean tokens or multi-valued predictions reject. Schedule Country
+and Race are permitted optional fields already captured by the R whitelist;
+other fields remain closed. Fractional condition deltas and weighted sample
+points/weights are numbers, with null retained for missing sample measurements;
+indices, counts, target/identity/hash bindings and all numerical reconciliations
+remain strict. Valid legacy1.1.0 receipts remain readable with their original
+version and candidate-feature representation; they are not relabeled1.1.1.
+Repeated failed retention reconciliation preserves earlier failure
+reasons. Runtime inputs, fitted objects, score math and RNG ordering are unchanged.
+
+A retained failed run may be replayed privately for diagnosis with explicit
+relocation of retained hash reads. Such a reconstructed validation result is not
+an original successful producer receipt and must not be staged/published as one.
