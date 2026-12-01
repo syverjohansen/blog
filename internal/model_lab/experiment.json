@@ -1,0 +1,56 @@
+{
+  "schema_version": "nordicnumbers.internal-model-lab/fixture-v1",
+  "experiment_id": "synthetic-condition-mean-ablation-v1",
+  "visibility": "internal_only",
+  "source_revision": "c21caef39d7e8b6e46ec54b9b3b57f0cdfd6da6d",
+  "source_sha256": "d29c5e4e3d54c2a46e629a2ae56cdd035c5076918885ea4a1242f381b3a4e73c",
+  "parameter_sha256": "92081cd33d1a63f10ae06b68b18c9fe555e80c6e9aba7b73a43ad3fb8b925408",
+  "adapter": "production-xc-declarations-v1",
+  "scope": {
+    "sport": "cross-country",
+    "sex": "men",
+    "race_type": "Distance_F_Ind"
+  },
+  "variants": [
+    {
+      "id": "legacy",
+      "condition_mean_adjustment": "current_gated"
+    },
+    {
+      "id": "no_extra_adjustment",
+      "condition_mean_adjustment": "none"
+    }
+  ],
+  "fit_policy": {
+    "features": "production_automatic_training_only",
+    "coefficients": "production_gam_fit",
+    "hyperparameters": "source_fixed_shared_no_search",
+    "calibration": "identity"
+  },
+  "windows": {
+    "training": {
+      "start": "2019-01-01",
+      "end": "2019-12-31"
+    },
+    "selection": {
+      "start": "2020-01-01",
+      "end": "2020-12-31"
+    },
+    "calibration": {
+      "start": "2021-01-01",
+      "end": "2021-12-31"
+    },
+    "final": {
+      "start": "2022-01-01",
+      "end": "2022-12-31"
+    }
+  },
+  "simulation": {
+    "n": 64,
+    "fit_seed": 314159,
+    "event_seed": 271828
+  },
+  "metrics": "paired-event-macro-binary-v1",
+  "automatic_adoption": false,
+  "registration": "synthetic_fixture_only_not_real_approval"
+}
