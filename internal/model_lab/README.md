@@ -66,8 +66,9 @@ exercise disjoint synthetic roles but do not choose/adopt a model. All three
 roles are synthetic fixtures, not historical or prospective validation results.
 
 Training uses only its training window and source label-availability cutoff;
-inference reads separately bound pre-event history and retained as-of condition
-features. The fixture supplies `Period`/altitude as explicit synthetic feature
+fixture inference reuses the frozen training history, validated separately
+against each pre-event cutoff, plus retained as-of condition features. A real
+online/post-training history materializer is not implemented. The fixture supplies `Period`/altitude as explicit synthetic feature
 state. It does not reuse the production full-season period relabeling to claim
 causal availability. All current outcomes stay outside R fit/predict requests.
 Imputation/real source materialization and causal feature/rating-state adapters
