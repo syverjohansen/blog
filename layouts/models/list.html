@@ -12,7 +12,22 @@
 {{ $scenarioBytes := readFile "static/models/explorer.json" }}
 {{ $scenarioManifest := index .Site.Data.models "scenario-manifest" }}
 {{ if ne (sha256 $scenarioBytes) $scenarioManifest.sha256 }}{{ errorf "Model Zone scenario digest mismatch: import reviewed scenarios with pipelines/model_scenario.py" }}{{ end }}
-<main class="mz explorer" id="model-zone-main" data-scenario-url="{{ "models/explorer.json" | relURL }}?v={{ substr (sha256 $scenarioBytes) 0 12 }}">
+{{ $fittedBytes := readFile "static/models/fitted-explorer.json" }}
+{{ $fittedManifest := index .Site.Data.models "fitted-manifest" }}
+{{ $approvedFittedFiles := dict
+  "static/models/fitted-explorer.json" "d695d06799fa2ce3ba0f1e6080e8666b22260bf5beb3ffdb8cfee3c75bd13958"
+  "static/models/schema/fitted-scenarios.schema.json" "2fe43cb8b370b38f2dd4a656e4c9bc2639fc5a096b45642765a9cd4b7f4eec61"
+  "research/model-zone-fitted-20261201/source-parity-cases.json" "1739a9f9fcdef379e2d59b83a7ed72fcd7320e11c19d84380a79ebcf02f3e721"
+  "research/model-zone-fitted-20261201/source-validation-receipt.json" "dec9df2a6e744e1df29523cca8b382e95805ab8488c6a995b9e3183d22c91dc3"
+}}
+{{ if ne (len $fittedManifest.public_files) 4 }}{{ errorf "Fitted export must retain all four reviewed files" }}{{ end }}
+{{ range $path, $digest := $approvedFittedFiles }}
+{{ if ne (index $fittedManifest.public_files $path) $digest }}{{ errorf "Approved fitted file manifest digest mismatch: %s" $path }}{{ end }}
+{{ if ne (sha256 (readFile $path)) $digest }}{{ errorf "Reviewed fitted export file digest mismatch: %s" $path }}{{ end }}
+{{ end }}
+{{ if ne (sha256 $fittedBytes) $fittedManifest.sha256 }}{{ errorf "Fitted scenario digest mismatch: import the reviewed post-hoc snapshot" }}{{ end }}
+{{ if ne (sha256 (readFile "static/models/schema/fitted-scenarios.schema.json")) $fittedManifest.schema_sha256 }}{{ errorf "Fitted scenario schema digest mismatch" }}{{ end }}
+<main class="mz explorer" id="model-zone-main" data-fitted-url="{{ "models/fitted-explorer.json" | relURL }}?v={{ substr (sha256 $fittedBytes) 0 12 }}" data-scenario-url="{{ "models/explorer.json" | relURL }}?v={{ substr (sha256 $scenarioBytes) 0 12 }}">
   <header class="explorer-heading"><h1>Model Zone</h1><p class="mz-lead">Follow the maths from recent results to a score. Then change the race conditions and see who moves.</p></header>
   <section class="explorer-choose" aria-label="Choose an event and snapshot">
     <label for="explorer-sport">Sport<select id="explorer-sport"><option value="cross-country">Cross-country</option><option value="skijump">Ski jumping</option><option value="biathlon">Biathlon</option><option value="alpine">Alpine</option><option value="nordic-combined">Nordic combined</option></select></label>
@@ -20,6 +35,7 @@
     <label for="explorer-snapshot">Dated inputs<select id="explorer-snapshot"><option value="">Choose a dated snapshot</option></select></label>
   </section>
   <div id="explorer-context" class="explorer-context" role="status" aria-live="polite"></div>
+  <p id="scenario-load-warning" role="status" hidden></p>
   <section id="method-intro" class="explorer-method" aria-labelledby="equation-heading">
     <h2 id="equation-heading">Recent form, with conditional adjustments</h2>
     <div id="explorer-equation" class="explorer-equation">μ = clamp₀…₁₀₀( H + Δperiod + Δaltitude )</div>
@@ -55,7 +71,7 @@
   <details class="explorer-secondary"><summary>Technical sources and downloads</summary><div class="mz-panel">
     <p>Methods, dated input snapshots, original forecasts and evaluations can refer to different versions. Their exact bindings remain in the downloads.</p>
     <div id="scenario-provenance"></div>
-    <p class="mz-source-links"><a href="{{ "models/explorer.json" | relURL }}">Dated scenario inputs and adjustments (JSON)</a><a href="{{ "models/registry.json" | relURL }}">Model methods and parameters (JSON)</a><a href="{{ "models/evaluation.json" | relURL }}">Historical evaluation (JSON)</a></p>
+    <p class="mz-source-links"><a href="{{ "models/fitted-explorer.json" | relURL }}">Retained fitted inputs and adjustments (JSON)</a><a href="{{ "models/explorer.json" | relURL }}">Earlier complete-history inputs (JSON)</a><a href="{{ "models/registry.json" | relURL }}">Model methods and parameters (JSON)</a><a href="{{ "models/evaluation.json" | relURL }}">Historical evaluation (JSON)</a></p>
     <ul>{{ range $registry.sources }}<li><a href="{{ .url }}">{{ .label }}</a></li>{{ end }}</ul>
   </div></details>
   <footer class="mz-foot"><a href="/">Nordic Numbers</a> · <a href="/post/methods/race-picks/">Race picks methodology</a></footer>

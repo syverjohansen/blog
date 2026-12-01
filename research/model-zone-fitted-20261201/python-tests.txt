@@ -1,0 +1,31 @@
+test_actual_fill_counts_and_observed_only_history_weights (test_model_fitted_scenario.FittedImportTests.test_actual_fill_counts_and_observed_only_history_weights) ... ok
+test_actual_hugo_gate_rejects_each_changed_public_file (test_model_fitted_scenario.FittedImportTests.test_actual_hugo_gate_rejects_each_changed_public_file) ... ok
+test_closed_schema_rejects_unallowlisted_fields (test_model_fitted_scenario.FittedImportTests.test_closed_schema_rejects_unallowlisted_fields) ... ok
+test_denominator_and_sample_contributions_are_real (test_model_fitted_scenario.FittedImportTests.test_denominator_and_sample_contributions_are_real) ... ok
+test_even_semantically_identical_new_bytes_need_review (test_model_fitted_scenario.FittedImportTests.test_even_semantically_identical_new_bytes_need_review) ... ok
+test_exact_cohort_and_math (test_model_fitted_scenario.FittedImportTests.test_exact_cohort_and_math) ... ok
+test_explicit_fallback_reconciles_without_inventing_samples (test_model_fitted_scenario.FittedImportTests.test_explicit_fallback_reconciles_without_inventing_samples) ... ok
+test_fitted_does_not_mean_complete_history (test_model_fitted_scenario.FittedImportTests.test_fitted_does_not_mean_complete_history) ... ok
+test_gated_addition_and_fixed_sd (test_model_fitted_scenario.FittedImportTests.test_gated_addition_and_fixed_sd) ... ok
+test_never_join_event_by_sport_and_date (test_model_fitted_scenario.FittedImportTests.test_never_join_event_by_sport_and_date) ... ok
+test_no_missing_cells_or_mixed_cohort_ranks (test_model_fitted_scenario.FittedImportTests.test_no_missing_cells_or_mixed_cohort_ranks) ... ok
+test_no_name_based_identity_substitution (test_model_fitted_scenario.FittedImportTests.test_no_name_based_identity_substitution) ... ok
+test_no_probability_or_accuracy_inheritance (test_model_fitted_scenario.FittedImportTests.test_no_probability_or_accuracy_inheritance) ... ok
+test_no_reassigned_model_or_retained_attempt (test_model_fitted_scenario.FittedImportTests.test_no_reassigned_model_or_retained_attempt) ... ok
+test_no_relabeling_as_live_or_original_success (test_model_fitted_scenario.FittedImportTests.test_no_relabeling_as_live_or_original_success) ... ok
+test_reference_field_is_never_filtered (test_model_fitted_scenario.FittedImportTests.test_reference_field_is_never_filtered) ... ok
+test_unknown_base_term_is_not_zero (test_model_fitted_scenario.FittedImportTests.test_unknown_base_term_is_not_zero) ... ok
+test_unresolved_row_cannot_get_a_total (test_model_fitted_scenario.FittedImportTests.test_unresolved_row_cannot_get_a_total) ... ok
+test_full_reference_cohort_and_current_lineage (test_model_scenario.ScenarioImportTests.test_full_reference_cohort_and_current_lineage) ... ok
+test_nav_model_zone_follows_games_last (test_model_scenario.ScenarioImportTests.test_nav_model_zone_follows_games_last) ... ok
+test_no_dropped_reference_rows (test_model_scenario.ScenarioImportTests.test_no_dropped_reference_rows) ... ok
+test_no_historical_probability_relabel (test_model_scenario.ScenarioImportTests.test_no_historical_probability_relabel) ... ok
+test_no_invented_sparse_score (test_model_scenario.ScenarioImportTests.test_no_invented_sparse_score) ... ok
+test_no_stale_cached_elevation_as_current (test_model_scenario.ScenarioImportTests.test_no_stale_cached_elevation_as_current) ... ok
+test_score_rank_cannot_be_full_field_rank (test_model_scenario.ScenarioImportTests.test_score_rank_cannot_be_full_field_rank) ... ok
+test_source_test_gate_required (test_model_scenario.ScenarioImportTests.test_source_test_gate_required) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 5.566s
+
+OK

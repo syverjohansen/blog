@@ -1,0 +1,22 @@
+{
+  "research/model-zone-fitted-20261201/README.txt": "ad5df4cd37c9220154b2c119d908af5e131ca56f8ee36a28eb94a2e02163c931",
+  "research/model-zone-fitted-20261201/hugo.txt": "e2183e7caa52e11a45c8870dd8775891500da2743364b1e84c15bf04d5747cc7",
+  "research/model-zone-fitted-20261201/import-manifest.json": "4d7a2a8e5c38433f1a67fca93b0bba3d00cf11b136ff8eac3288211ed2f570be",
+  "research/model-zone-fitted-20261201/importer.json": "f7474b4a34f4fbfde4f7fb98d0dfe686a82282765423b64cb229ab1fdf0c8998",
+  "research/model-zone-fitted-20261201/js-tests.txt": "5ec162ead2efa346c81be738b47d0e31ca90de7e7a68c8b9ab05080c70294f04",
+  "research/model-zone-fitted-20261201/preserved-tests.txt": "9a61a85c80ad2728d0f9bd255fcfa015ed9a879d92ef61ce5b7ebdd30a723f32",
+  "research/model-zone-fitted-20261201/python-tests.txt": "50a7699c2d927877c060e69f74c869bbe9735db3bcb5239cad0fdd9a50c4c9bf",
+  "research/model-zone-fitted-20261201/source-parity-cases.json": "1739a9f9fcdef379e2d59b83a7ed72fcd7320e11c19d84380a79ebcf02f3e721",
+  "research/model-zone-fitted-20261201/source-validation-receipt.json": "dec9df2a6e744e1df29523cca8b382e95805ab8488c6a995b9e3183d22c91dc3",
+  "static/models/fitted-explorer.json": "d695d06799fa2ce3ba0f1e6080e8666b22260bf5beb3ffdb8cfee3c75bd13958",
+  "static/models/schema/fitted-scenarios.schema.json": "2fe43cb8b370b38f2dd4a656e4c9bc2639fc5a096b45642765a9cd4b7f4eec61",
+  "data/models/fitted-manifest.json": "279ac76203d38fb45c00c7020d1e3d26d52649fbf4d930234bb12680933c6051",
+  "pipelines/model_fitted_scenario.py": "161e319a50cf58a56453be9375969eb3bec8c0c4b896359c01175cd5f76a3ff4",
+  "static/models/scenario-math.js": "9d942d46c55efc2dee01b42f2f57751c7312a055bffe11616cb61c2efe872c5e",
+  "static/models/zone.js": "14943051e5275937f99ff618edd6b68d3fe5cffd552addf06b19ef272bee06b2",
+  "static/models/zone.css": "9fa185ac3cbd467fce1ab7f551335573bac93778456674cfb9c9165a6dde48a5",
+  "layouts/models/list.html": "2a0afb83360e3c4fcd4f96408397af645918ccae3698320ec365317c34117f38",
+  "tests/test_model_fitted.js": "5838f74ba2338d6a0a52ff910f761805164dbe0037866fa7bfe49836c3886479",
+  "tests/test_model_fitted_scenario.py": "9d267ebe61974cbeebe43da9591df8558a0b9fbe57133f09f0caeae2a02ab5d6",
+  "docs/model-zone.md": "57895367b180e41ca3fcf3abfc188b01702a06f1a0f2984080617a0257357835"
+}

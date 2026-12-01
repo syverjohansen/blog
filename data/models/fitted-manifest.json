@@ -1,0 +1,11 @@
+{
+  "sha256": "d695d06799fa2ce3ba0f1e6080e8666b22260bf5beb3ffdb8cfee3c75bd13958",
+  "approved_allowlist_sha256": "2cd6e52290859c3e53aaed07a4b8fb9deafec1694be717032f0b1e721ee79657",
+  "public_files": {
+    "static/models/fitted-explorer.json": "d695d06799fa2ce3ba0f1e6080e8666b22260bf5beb3ffdb8cfee3c75bd13958",
+    "static/models/schema/fitted-scenarios.schema.json": "2fe43cb8b370b38f2dd4a656e4c9bc2639fc5a096b45642765a9cd4b7f4eec61",
+    "research/model-zone-fitted-20261201/source-parity-cases.json": "1739a9f9fcdef379e2d59b83a7ed72fcd7320e11c19d84380a79ebcf02f3e721",
+    "research/model-zone-fitted-20261201/source-validation-receipt.json": "dec9df2a6e744e1df29523cca8b382e95805ab8488c6a995b9e3183d22c91dc3"
+  },
+  "schema_sha256": "2fe43cb8b370b38f2dd4a656e4c9bc2639fc5a096b45642765a9cd4b7f4eec61"
+}
