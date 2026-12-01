@@ -46,6 +46,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Validate actual capture workflow expression contexts
+        run: |
+          GOBIN="$RUNNER_TEMP/capture-workflow-tools" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$RUNNER_TEMP/capture-workflow-tools/actionlint" -shellcheck= -pyflakes= .github/workflows/xc-model-capture.yml .github/workflows/model-run-evidence-tests.yml
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -62,12 +66,14 @@ jobs:
       - name: Install evidence validation dependencies
         run: python3 -m pip install -r pipelines/requirements-model-capture.txt
       - name: Require R and execute constructed-model parity and failure checks
+        env:
+          ACTIONLINT: ${{ runner.temp }}/capture-workflow-tools/actionlint
         run: |
           Rscript -e 'library(dplyr); library(jsonlite); library(digest)'
           python3 - <<'PY'
           import sys, unittest
           suite = unittest.defaultTestLoader.discover('tests', pattern='test_model_run_evidence*.py')
-          if suite.countTestCases() < 33:
+          if suite.countTestCases() < 35:
               raise SystemExit('Expected full bounded evidence suite')
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           sys.exit(0 if result.wasSuccessful() and not result.skipped else 1)
