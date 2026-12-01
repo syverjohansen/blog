@@ -93,6 +93,17 @@ class WeeklyRecapWorkflowTests(unittest.TestCase):
             self.assertIn("NORDIC_LOGICAL_DATE", script)
             self.assertNotIn("as.Date(Sys.time()", script)
 
+    def test_recovery_refreshes_and_receipts_all_inputs_before_reuse(self):
+        steps = ["Prepare accepted histories through recap cutoff", "Prepare elevation-enriched recap histories", "Refresh standings for input compatibility", "Record complete model input compatibility", "Recover validated model artifacts", "Generate and validate per-sport recap artifacts"]
+        positions = [self.text.index("name: " + name) for name in steps]
+        self.assertEqual(positions, sorted(positions))
+        refresh = self.text.split("name: Refresh standings for input compatibility", 1)[1].split("name: Record complete", 1)[0]
+        self.assertNotIn("reuse_run_id", refresh)
+        generation = self.text.split("name: Generate and validate per-sport recap artifacts", 1)[1].split("name: Verify complete recap coverage", 1)[0]
+        self.assertIn("inputs.reuse_run_id == ''", generation)
+        self.assertIn("pipelines.weekly_recap_inputs seal", generation)
+        self.assertLess(generation.index("Rscript"), generation.index("weekly_recap_inputs seal"))
+
 
 if __name__ == "__main__":
     unittest.main()
