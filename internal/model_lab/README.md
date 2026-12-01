@@ -133,3 +133,5 @@ user-controlled release and retained prior version for rollback. Only an approve
 shipped-model explanation with exact validated evaluation binding may feed public
 Model Zone. This PR creates no public summary, page, route, navigation, parameter
 publication, or deployment mechanism.
+
+The dedicated fixture CI checks the declared PR head rather than GitHub's merge preview. An advancing main may change production declarations; the fixture does not rebind its pinned experiment automatically. A port to changed production code requires a reviewed manifest/source-pin update and fresh fixture evidence.
