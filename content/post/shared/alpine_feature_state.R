@@ -99,7 +99,7 @@ alpine_state_features <- function(features, cohort, inputs, sex, target_date,
   if (anyNA(dates) || any(dates >= as.Date(inputs$cutoff_exclusive)) || any(dates >= target)) stop("State not strictly prior to cutoff/target")
   for (stream in alpine_streams) {
     x <- suppressWarnings(as.numeric(state[[stream]]))
-    if (length(x) != length(ids) || any(!is.finite(x) | x <= 0)) stop("Invalid inference state stream")
+    if (length(x) != length(ids) || any(!is.finite(x)) || max(x) == 0) stop("Invalid inference state stream")
     state[[stream]] <- x
   }
   # A no-label row: preserve learned-input columns/lag values, remove outcomes.

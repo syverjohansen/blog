@@ -53,8 +53,7 @@ recalculating Elo or claiming its own independent rating audit.
 - `observations`: known explicit statuses; terminal official places null.
 - `rating_transitions`: eligible only; DNS1 has no transition. Missing eligible
   member/state rejects the whole requested input, not a successful intersection.
-- `checkpoint`, full `post_state` and `latest_rating_state`: all eight positive,
-  finite streams; exact sex-scoped string IDs. No default1300 or inferred newcomer.
+- `checkpoint`, full `post_state` and `latest_rating_state`: all eight finite streams (no new rating floor); exact sex-scoped string IDs. No default1300 or inferred newcomer.
 - `classified_performance`: original `legacy_row`, unchanged Place/Points, own
   event's pre/post state and observation/transition hashes.
 - `men_classified_history` / `ladies_classified_history`: historical prefix plus

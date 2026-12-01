@@ -73,8 +73,8 @@ def event(row):
 
 def ratings(value):
     require(isinstance(value, dict) and set(value) == set(STREAMS), "incomplete rating streams")
-    require(all(type(x) in {int, float} and math.isfinite(x) and x > 0
-                for x in value.values()), "nonfinite/nonpositive rating")
+    require(all(type(x) in {int, float} and math.isfinite(x)
+                for x in value.values()), "nonfinite rating")
     return value
 
 

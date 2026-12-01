@@ -302,6 +302,11 @@ lag <- d$calculate_weighted_prev_points(d$calculate_percentage_columns(hh))
 stopifnot(nrow(lag)==nrow(history),identical(lag$Points,history$Points),all(lag$ID=="1"))
 # Exact string identity; no numeric normalization or name lookup.
 fail(alpine_state_features(features,data.frame(ID=c("01","fis-m-2")),p,"M","2026-11-21","bad"))
+# No invented positivity floor: finite signed ratings keep source division.
+signed_state <- p;signed_state$state$Elo[signed_state$state$ID=="1"] <- 10
+signed_state$state$Elo[signed_state$state$ID=="fis-m-2"] <- -5
+sr <- alpine_state_features(features,cohort,signed_state,"M","2026-11-21","signed")
+stopifnot(sr$features$Pelo_pct[2]==-.5)
 # Equal states retain equal normalized predictors (ties do not invent labels).
 tie <- p;tie$state[tie$state$ID=="fis-m-2",alpine_streams] <- 1410
 rr <- alpine_state_features(features,cohort,tie,"M","2026-11-21","tie","recap")
