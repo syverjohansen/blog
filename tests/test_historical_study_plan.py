@@ -93,13 +93,14 @@ class StudyPlanTests(unittest.TestCase):
    with self.assertRaises(ValueError):h.select_study_candidate(rows,self.proposal,m,self.preparation,e)
  def test_preparation_loss_grid_counts_finite_mse_and_objective(self):
   receipt=self.select()
-  for mutation in ['missing','duplicate','nan','negative','count','mse','objective','rowset','cutoff','winner_tie']:
+  for mutation in ['missing','duplicate','nan','negative','count','float_count','mse','objective','rowset','cutoff','winner_tie']:
    p=self.prep()
    if mutation=='missing':p['losses'].pop()
    elif mutation=='duplicate':p['losses'][-1]=copy.deepcopy(p['losses'][0])
    elif mutation=='nan':p['losses'][0]['training_point_MSE']=float('nan')
    elif mutation=='negative':p['losses'][0]['squared_error_sum']=-1
    elif mutation=='count':p['losses'][0]['rows_scored']+=1
+   elif mutation=='float_count':p['losses'][0]['rows_scored']=float(p['losses'][0]['rows_scored'])
    elif mutation=='mse':p['losses'][0]['training_point_MSE']+=1
    elif mutation=='objective':p['objective']='downstream_Brier'
    elif mutation=='rowset':p['training_rows_sha256']='b'*64

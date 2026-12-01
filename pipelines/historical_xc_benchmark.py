@@ -290,7 +290,7 @@ def validate_preparation_receipt(prep,proposal,metadata):
  losses=prep['losses'];grid=proposal['preparation_decay']['half_life_days_grid']
  if not isinstance(losses,list)or len(losses)!=len(grid)or {x.get('half_life_days')for x in losses}!=set(grid)or prep['loss_evidence_sha256']!=study_hash(losses):raise ValueError('Complete preparation candidate loss evidence required')
  for x in losses:
-  if set(x)!={'half_life_days','squared_error_sum','rows_scored','training_point_MSE'}or x['rows_scored']!=binding['rows_scored']:raise ValueError('Preparation loss coverage/count contradiction')
+  if set(x)!={'half_life_days','squared_error_sum','rows_scored','training_point_MSE'}or type(x['rows_scored'])is not int or x['rows_scored']!=binding['rows_scored']:raise ValueError('Preparation loss coverage/count contradiction')
   if any(type(x[k])not in (int,float)or not math.isfinite(x[k])or x[k]<0 for k in ['squared_error_sum','training_point_MSE']):raise ValueError('Preparation loss must be finite and nonnegative')
   if x['training_point_MSE']!=x['squared_error_sum']/x['rows_scored']:raise ValueError('Preparation MSE disagrees with retained sum/count')
  best=min(losses,key=lambda x:(x['training_point_MSE'],x['half_life_days']))
