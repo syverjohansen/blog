@@ -226,3 +226,11 @@ bytes and use the reviewed frozen plan; these self-contained consistency helpers
 do not establish those external facts or release compute. All receipt types
 retain execution_authority=false. Batch execution, actual-data learning and
 computation remain unimplemented/unreleased pending separate root/E decisions.
+
+## Batch source implementation follow-up
+
+The subsequent [internal batch adapter](historical-xc-study-batch.md) implements
+the previously missing cache/settings-injection stages using this same frozen
+recipe and v2 receipts. It still requires separate review/merge and a fresh manual
+compute release; the planner's pending/disabled fields remain historical design
+metadata, not execution authority. No pilot data computation is implied.
