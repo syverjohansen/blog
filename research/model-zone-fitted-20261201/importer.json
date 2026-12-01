@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "sha256": "d695d06799fa2ce3ba0f1e6080e8666b22260bf5beb3ffdb8cfee3c75bd13958",
+  "scenarios": 1,
+  "reference_athletes": 84,
+  "supported_fitted": 83,
+  "unresolved_withheld": 1,
+  "scenario_cells": 830,
+  "new_fits": 0,
+  "new_draws": 0,
+  "scenario_probabilities": false
+}

@@ -26,10 +26,23 @@
       if (!Number.isFinite(value))
         throw new Error("An unknown component cannot be treated as zero.");
     }
+    // Only a separately bound fitted receipt may supply this decomposition.
+    // Missing component evidence stays unknown rather than becoming zero.
+    let baseComponents = null;
+    if (athlete.base_components !== undefined) {
+      baseComponents = athlete.base_components;
+      const values = ["history", "gam_fill", "gam_variance", "fallback"].map(
+        (key) => baseComponents[key],
+      );
+      if (values.some((value) => !Number.isFinite(value)) ||
+          Math.abs(values.reduce((sum, value) => sum + value, 0) - athlete.base) > 1e-8)
+        throw new Error("Retained base contributions do not reconcile.");
+    }
     const beforeClamp = athlete.base + cell.period_delta + cell.altitude_delta;
     const mean = clamp(beforeClamp, 0, 100);
     return {
       base: athlete.base,
+      base_components: baseComponents,
       period: cell.period_delta,
       altitude: cell.altitude_delta,
       clamp: mean - beforeClamp,

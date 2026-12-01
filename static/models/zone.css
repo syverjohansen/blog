@@ -83,3 +83,5 @@ body.model-zone-page { background:#fff !important; margin:0 !important; color:#4
 .mz .chart-scroll { max-width:100%; overflow-x:auto; margin:12px 0; }
 .mz .chart-scroll svg { max-width:none; flex-shrink:0; }
 @media(max-width:767px) { .mz .chart-scroll::after { content:"Scroll horizontally to see the full chart"; display:block; font-size:13px; color:#666; padding:8px 0; } }
+
+.mz .retained-sample-table { min-width:660px; }

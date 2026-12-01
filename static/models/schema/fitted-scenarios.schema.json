@@ -1,0 +1,1656 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scenarios",
+    "schema_version",
+    "unsupported_scenario_types"
+  ],
+  "properties": {
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "as_of",
+          "as_of_label",
+          "assumptions",
+          "athletes",
+          "changed_target",
+          "controls",
+          "coverage",
+          "equations",
+          "event",
+          "event_date",
+          "event_label",
+          "field_label",
+          "fitted",
+          "id",
+          "kind",
+          "label",
+          "parameters",
+          "race_type",
+          "score_label",
+          "source_binding",
+          "source_max_event_date",
+          "sport_id",
+          "target",
+          "variant_id"
+        ],
+        "properties": {
+          "as_of": {
+            "type": "string"
+          },
+          "as_of_label": {
+            "type": "string"
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "athletes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "base",
+                "base_components",
+                "canonical_id",
+                "component_status",
+                "components",
+                "coverage",
+                "fixed_samples",
+                "history",
+                "id",
+                "identity_binding",
+                "name",
+                "nation",
+                "raw_sd",
+                "reference_id",
+                "reference_name",
+                "sample_summary",
+                "simulation_sd",
+                "source_parity",
+                "supported",
+                "targets",
+                "unit",
+                "unsupported_reason",
+                "weight_denominator"
+              ],
+              "properties": {
+                "base": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "base_components": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "fallback",
+                        "gam_fill",
+                        "gam_variance",
+                        "history"
+                      ],
+                      "properties": {
+                        "fallback": {
+                          "type": "number"
+                        },
+                        "gam_fill": {
+                          "type": "number"
+                        },
+                        "gam_variance": {
+                          "type": "number"
+                        },
+                        "history": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "canonical_id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "component_status": {
+                  "type": "string"
+                },
+                "components": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "altitude",
+                        "mean_clamp",
+                        "period"
+                      ],
+                      "properties": {
+                        "altitude": {
+                          "type": "number"
+                        },
+                        "mean_clamp": {
+                          "type": "number"
+                        },
+                        "period": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "coverage": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "accepted_identity_resolved",
+                    "complete_history",
+                    "fill_count",
+                    "gam_fill_status",
+                    "history_required",
+                    "history_used",
+                    "reference_field_member",
+                    "variance_count"
+                  ],
+                  "properties": {
+                    "accepted_identity_resolved": {
+                      "type": "boolean"
+                    },
+                    "complete_history": {
+                      "type": "boolean"
+                    },
+                    "fill_count": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "gam_fill_status": {
+                      "type": "string"
+                    },
+                    "history_required": {
+                      "type": "number"
+                    },
+                    "history_used": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reference_field_member": {
+                      "type": "boolean"
+                    },
+                    "variance_count": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "fixed_samples": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "contribution",
+                      "history_row_index",
+                      "kind",
+                      "normalized_weight",
+                      "points",
+                      "sample_index",
+                      "weight"
+                    ],
+                    "properties": {
+                      "contribution": {
+                        "type": "number"
+                      },
+                      "history_row_index": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "normalized_weight": {
+                        "type": "number"
+                      },
+                      "points": {
+                        "type": "number"
+                      },
+                      "sample_index": {
+                        "type": "number"
+                      },
+                      "weight": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                },
+                "history": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "altitude_band",
+                      "city",
+                      "contribution",
+                      "date",
+                      "distance",
+                      "elevation_m",
+                      "elevation_status",
+                      "mass_start",
+                      "normalized_weight",
+                      "observed_normalized_weight",
+                      "period",
+                      "place",
+                      "points",
+                      "race",
+                      "season",
+                      "technique",
+                      "weight"
+                    ],
+                    "properties": {
+                      "altitude_band": {
+                        "type": "string"
+                      },
+                      "city": {
+                        "type": "string"
+                      },
+                      "contribution": {
+                        "type": "number"
+                      },
+                      "date": {
+                        "type": "string"
+                      },
+                      "distance": {
+                        "type": "string"
+                      },
+                      "elevation_m": {
+                        "type": "null"
+                      },
+                      "elevation_status": {
+                        "type": "string"
+                      },
+                      "mass_start": {
+                        "type": "number"
+                      },
+                      "normalized_weight": {
+                        "type": "number"
+                      },
+                      "observed_normalized_weight": {
+                        "type": "number"
+                      },
+                      "period": {
+                        "type": "number"
+                      },
+                      "place": {
+                        "type": "number"
+                      },
+                      "points": {
+                        "type": "number"
+                      },
+                      "race": {
+                        "type": "number"
+                      },
+                      "season": {
+                        "type": "number"
+                      },
+                      "technique": {
+                        "type": "string"
+                      },
+                      "weight": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                },
+                "id": {
+                  "type": "string"
+                },
+                "identity_binding": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "canonical_id",
+                    "method",
+                    "reference_id"
+                  ],
+                  "properties": {
+                    "canonical_id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "reference_id": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "name": {
+                  "type": "string"
+                },
+                "nation": {
+                  "type": "string"
+                },
+                "raw_sd": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reference_id": {
+                  "type": "string"
+                },
+                "reference_name": {
+                  "type": "string"
+                },
+                "sample_summary": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "fallback",
+                        "gam_fill",
+                        "gam_variance",
+                        "history"
+                      ],
+                      "properties": {
+                        "fallback": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "contribution",
+                            "count",
+                            "normalized_weight",
+                            "status",
+                            "unit",
+                            "weight"
+                          ],
+                          "properties": {
+                            "contribution": {
+                              "type": "number"
+                            },
+                            "count": {
+                              "type": "number"
+                            },
+                            "normalized_weight": {
+                              "type": "number"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "unit": {
+                              "type": "string"
+                            },
+                            "weight": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "gam_fill": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "contribution",
+                            "count",
+                            "normalized_weight",
+                            "status",
+                            "unit",
+                            "weight"
+                          ],
+                          "properties": {
+                            "contribution": {
+                              "type": "number"
+                            },
+                            "count": {
+                              "type": "number"
+                            },
+                            "normalized_weight": {
+                              "type": "number"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "unit": {
+                              "type": "string"
+                            },
+                            "weight": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "gam_variance": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "contribution",
+                            "count",
+                            "normalized_weight",
+                            "status",
+                            "unit",
+                            "weight"
+                          ],
+                          "properties": {
+                            "contribution": {
+                              "type": "number"
+                            },
+                            "count": {
+                              "type": "number"
+                            },
+                            "normalized_weight": {
+                              "type": "number"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "unit": {
+                              "type": "string"
+                            },
+                            "weight": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "history": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "contribution",
+                            "count",
+                            "normalized_weight",
+                            "status",
+                            "unit",
+                            "weight"
+                          ],
+                          "properties": {
+                            "contribution": {
+                              "type": "number"
+                            },
+                            "count": {
+                              "type": "number"
+                            },
+                            "normalized_weight": {
+                              "type": "number"
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "unit": {
+                              "type": "string"
+                            },
+                            "weight": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "simulation_sd": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "source_parity": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "baseline",
+                        "changed"
+                      ],
+                      "properties": {
+                        "baseline": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "altitude_band",
+                            "altitude_delta",
+                            "altitude_test",
+                            "base",
+                            "elevation_m",
+                            "mean",
+                            "mean_clamp",
+                            "period",
+                            "period_delta",
+                            "period_test",
+                            "raw_sd",
+                            "simulation_sd"
+                          ],
+                          "properties": {
+                            "altitude_band": {
+                              "type": "string"
+                            },
+                            "altitude_delta": {
+                              "type": "number"
+                            },
+                            "altitude_test": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "applied",
+                                "eligible",
+                                "error",
+                                "gated_delta",
+                                "history_weighted_mean",
+                                "other_count",
+                                "p_value",
+                                "same_count",
+                                "status",
+                                "subgroup_weighted_mean",
+                                "unweighted_test"
+                              ],
+                              "properties": {
+                                "applied": {
+                                  "type": "boolean"
+                                },
+                                "eligible": {
+                                  "type": "boolean"
+                                },
+                                "error": {
+                                  "type": "null"
+                                },
+                                "gated_delta": {
+                                  "type": "number"
+                                },
+                                "history_weighted_mean": {
+                                  "type": "number"
+                                },
+                                "other_count": {
+                                  "type": "number"
+                                },
+                                "p_value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "same_count": {
+                                  "type": "number"
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "subgroup_weighted_mean": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "unweighted_test": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "base": {
+                              "type": "number"
+                            },
+                            "elevation_m": {
+                              "type": "number"
+                            },
+                            "mean": {
+                              "type": "number"
+                            },
+                            "mean_clamp": {
+                              "type": "number"
+                            },
+                            "period": {
+                              "type": "number"
+                            },
+                            "period_delta": {
+                              "type": "number"
+                            },
+                            "period_test": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "applied",
+                                "eligible",
+                                "error",
+                                "gated_delta",
+                                "history_weighted_mean",
+                                "other_count",
+                                "p_value",
+                                "same_count",
+                                "status",
+                                "subgroup_weighted_mean",
+                                "unweighted_test"
+                              ],
+                              "properties": {
+                                "applied": {
+                                  "type": "boolean"
+                                },
+                                "eligible": {
+                                  "type": "boolean"
+                                },
+                                "error": {
+                                  "type": "null"
+                                },
+                                "gated_delta": {
+                                  "type": "number"
+                                },
+                                "history_weighted_mean": {
+                                  "type": "number"
+                                },
+                                "other_count": {
+                                  "type": "number"
+                                },
+                                "p_value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "same_count": {
+                                  "type": "number"
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "subgroup_weighted_mean": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "unweighted_test": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "raw_sd": {
+                              "type": "number"
+                            },
+                            "simulation_sd": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "changed": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "altitude_band",
+                            "altitude_delta",
+                            "altitude_test",
+                            "base",
+                            "elevation_m",
+                            "mean",
+                            "mean_clamp",
+                            "period",
+                            "period_delta",
+                            "period_test",
+                            "raw_sd",
+                            "simulation_sd"
+                          ],
+                          "properties": {
+                            "altitude_band": {
+                              "type": "string"
+                            },
+                            "altitude_delta": {
+                              "type": "number"
+                            },
+                            "altitude_test": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "applied",
+                                "eligible",
+                                "error",
+                                "gated_delta",
+                                "history_weighted_mean",
+                                "other_count",
+                                "p_value",
+                                "same_count",
+                                "status",
+                                "subgroup_weighted_mean",
+                                "unweighted_test"
+                              ],
+                              "properties": {
+                                "applied": {
+                                  "type": "boolean"
+                                },
+                                "eligible": {
+                                  "type": "boolean"
+                                },
+                                "error": {
+                                  "type": "null"
+                                },
+                                "gated_delta": {
+                                  "type": "number"
+                                },
+                                "history_weighted_mean": {
+                                  "type": "number"
+                                },
+                                "other_count": {
+                                  "type": "number"
+                                },
+                                "p_value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "same_count": {
+                                  "type": "number"
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "subgroup_weighted_mean": {
+                                  "type": "number"
+                                },
+                                "unweighted_test": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "base": {
+                              "type": "number"
+                            },
+                            "elevation_m": {
+                              "type": "number"
+                            },
+                            "mean": {
+                              "type": "number"
+                            },
+                            "mean_clamp": {
+                              "type": "number"
+                            },
+                            "period": {
+                              "type": "number"
+                            },
+                            "period_delta": {
+                              "type": "number"
+                            },
+                            "period_test": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "applied",
+                                "eligible",
+                                "error",
+                                "gated_delta",
+                                "history_weighted_mean",
+                                "other_count",
+                                "p_value",
+                                "same_count",
+                                "status",
+                                "subgroup_weighted_mean",
+                                "unweighted_test"
+                              ],
+                              "properties": {
+                                "applied": {
+                                  "type": "boolean"
+                                },
+                                "eligible": {
+                                  "type": "boolean"
+                                },
+                                "error": {
+                                  "type": "null"
+                                },
+                                "gated_delta": {
+                                  "type": "number"
+                                },
+                                "history_weighted_mean": {
+                                  "type": "number"
+                                },
+                                "other_count": {
+                                  "type": "number"
+                                },
+                                "p_value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "same_count": {
+                                  "type": "number"
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "subgroup_weighted_mean": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "unweighted_test": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "raw_sd": {
+                              "type": "number"
+                            },
+                            "simulation_sd": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "supported": {
+                  "type": "boolean"
+                },
+                "targets": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "altitude_band",
+                      "altitude_delta",
+                      "altitude_test",
+                      "base",
+                      "elevation_m",
+                      "mean",
+                      "mean_clamp",
+                      "mean_rank_supported_subset",
+                      "period",
+                      "period_delta",
+                      "period_test",
+                      "raw_sd",
+                      "simulation_sd",
+                      "tied_mean_count"
+                    ],
+                    "properties": {
+                      "altitude_band": {
+                        "type": "string"
+                      },
+                      "altitude_delta": {
+                        "type": "number"
+                      },
+                      "altitude_test": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "applied",
+                          "eligible",
+                          "error",
+                          "gated_delta",
+                          "history_weighted_mean",
+                          "other_count",
+                          "p_value",
+                          "same_count",
+                          "status",
+                          "subgroup_weighted_mean",
+                          "unweighted_test"
+                        ],
+                        "properties": {
+                          "applied": {
+                            "type": "boolean"
+                          },
+                          "eligible": {
+                            "type": "boolean"
+                          },
+                          "error": {
+                            "type": "null"
+                          },
+                          "gated_delta": {
+                            "type": "number"
+                          },
+                          "history_weighted_mean": {
+                            "type": "number"
+                          },
+                          "other_count": {
+                            "type": "number"
+                          },
+                          "p_value": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "same_count": {
+                            "type": "number"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "subgroup_weighted_mean": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "unweighted_test": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "base": {
+                        "type": "number"
+                      },
+                      "elevation_m": {
+                        "type": "number"
+                      },
+                      "mean": {
+                        "type": "number"
+                      },
+                      "mean_clamp": {
+                        "type": "number"
+                      },
+                      "mean_rank_supported_subset": {
+                        "type": "number"
+                      },
+                      "period": {
+                        "type": "number"
+                      },
+                      "period_delta": {
+                        "type": "number"
+                      },
+                      "period_test": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "applied",
+                          "eligible",
+                          "error",
+                          "gated_delta",
+                          "history_weighted_mean",
+                          "other_count",
+                          "p_value",
+                          "same_count",
+                          "status",
+                          "subgroup_weighted_mean",
+                          "unweighted_test"
+                        ],
+                        "properties": {
+                          "applied": {
+                            "type": "boolean"
+                          },
+                          "eligible": {
+                            "type": "boolean"
+                          },
+                          "error": {
+                            "type": "null"
+                          },
+                          "gated_delta": {
+                            "type": "number"
+                          },
+                          "history_weighted_mean": {
+                            "type": "number"
+                          },
+                          "other_count": {
+                            "type": "number"
+                          },
+                          "p_value": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "same_count": {
+                            "type": "number"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "subgroup_weighted_mean": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "unweighted_test": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "raw_sd": {
+                        "type": "number"
+                      },
+                      "simulation_sd": {
+                        "type": "number"
+                      },
+                      "tied_mean_count": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "unsupported_reason": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "weight_denominator": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "changed_target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "altitude_band",
+              "elevation_m",
+              "period"
+            ],
+            "properties": {
+              "altitude_band": {
+                "type": "string"
+              },
+              "elevation_m": {
+                "type": "number"
+              },
+              "period": {
+                "type": "number"
+              }
+            }
+          },
+          "controls": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "altitude_bands",
+              "altitude_threshold_m",
+              "high_representative_elevation_m",
+              "low_representative_elevation_m",
+              "period_values",
+              "rank_scope",
+              "rank_ties",
+              "what_if_probabilities_available"
+            ],
+            "properties": {
+              "altitude_bands": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "altitude_threshold_m": {
+                "type": "number"
+              },
+              "high_representative_elevation_m": {
+                "type": "number"
+              },
+              "low_representative_elevation_m": {
+                "type": "number"
+              },
+              "period_values": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "rank_scope": {
+                "type": "string"
+              },
+              "rank_ties": {
+                "type": "string"
+              },
+              "what_if_probabilities_available": {
+                "type": "boolean"
+              }
+            }
+          },
+          "coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "canonical_identity_unresolved",
+              "dropped_athletes",
+              "reference_field_count",
+              "retained_athletes",
+              "scenario_cells",
+              "supported_complete_history",
+              "supported_fitted",
+              "unsupported"
+            ],
+            "properties": {
+              "canonical_identity_unresolved": {
+                "type": "number"
+              },
+              "dropped_athletes": {
+                "type": "number"
+              },
+              "reference_field_count": {
+                "type": "number"
+              },
+              "retained_athletes": {
+                "type": "number"
+              },
+              "scenario_cells": {
+                "type": "number"
+              },
+              "supported_complete_history": {
+                "type": "number"
+              },
+              "supported_fitted": {
+                "type": "number"
+              },
+              "unsupported": {
+                "type": "number"
+              }
+            }
+          },
+          "equations": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "base",
+              "fallback",
+              "fill_weight",
+              "simulation_sd",
+              "total"
+            ],
+            "properties": {
+              "base": {
+                "type": "string"
+              },
+              "fallback": {
+                "type": "string"
+              },
+              "fill_weight": {
+                "type": "string"
+              },
+              "simulation_sd": {
+                "type": "string"
+              },
+              "total": {
+                "type": "string"
+              }
+            }
+          },
+          "event": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "city",
+              "date",
+              "distance_km",
+              "event_id",
+              "mass_start",
+              "official_roster_status",
+              "schedule_elevation_m",
+              "schedule_period",
+              "sex",
+              "source_event_id",
+              "source_namespace",
+              "source_url",
+              "stage",
+              "technique"
+            ],
+            "properties": {
+              "city": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "distance_km": {
+                "type": "number"
+              },
+              "event_id": {
+                "type": "string"
+              },
+              "mass_start": {
+                "type": "number"
+              },
+              "official_roster_status": {
+                "type": "string"
+              },
+              "schedule_elevation_m": {
+                "type": "number"
+              },
+              "schedule_period": {
+                "type": "number"
+              },
+              "sex": {
+                "type": "string"
+              },
+              "source_event_id": {
+                "type": "string"
+              },
+              "source_namespace": {
+                "type": "string"
+              },
+              "source_url": {
+                "type": "string"
+              },
+              "stage": {
+                "type": "string"
+              },
+              "technique": {
+                "type": "string"
+              }
+            }
+          },
+          "event_date": {
+            "type": "string"
+          },
+          "event_label": {
+            "type": "string"
+          },
+          "field_label": {
+            "type": "string"
+          },
+          "fitted": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "decay_lambda",
+              "gam_fill_weight_factor",
+              "n_history_required",
+              "sd_max",
+              "sd_min",
+              "sd_scale_factor"
+            ],
+            "properties": {
+              "decay_lambda": {
+                "type": "number"
+              },
+              "gam_fill_weight_factor": {
+                "type": "number"
+              },
+              "n_history_required": {
+                "type": "number"
+              },
+              "sd_max": {
+                "type": "number"
+              },
+              "sd_min": {
+                "type": "number"
+              },
+              "sd_scale_factor": {
+                "type": "number"
+              }
+            }
+          },
+          "race_type": {
+            "type": "string"
+          },
+          "score_label": {
+            "type": "string"
+          },
+          "source_binding": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "accuracy_metrics",
+              "artifact_id",
+              "capture_attempt",
+              "capture_code_revision",
+              "capture_run_id",
+              "capture_run_url",
+              "ciphertext_sha256",
+              "evaluation_id",
+              "event_id",
+              "finalizer_revision",
+              "finalizer_schema_version",
+              "fit_id",
+              "forecast_snapshot_id",
+              "independent_retention",
+              "input_hashes",
+              "model_artifact_sha256",
+              "model_id",
+              "model_version",
+              "new_fits",
+              "new_predictions",
+              "new_random_draws",
+              "original_export_status",
+              "original_hosted_run_status",
+              "posthoc_finalizer_generated_at",
+              "rating_chronology_status",
+              "reconstruction_time_status",
+              "retained_event_sha256",
+              "reviewed_finalizer_head",
+              "roster_sha256",
+              "ski_revision",
+              "source_availability_status",
+              "source_hashes",
+              "status",
+              "workflow_sha"
+            ],
+            "properties": {
+              "accuracy_metrics": {
+                "type": "null"
+              },
+              "artifact_id": {
+                "type": "string"
+              },
+              "capture_attempt": {
+                "type": "number"
+              },
+              "capture_code_revision": {
+                "type": "string"
+              },
+              "capture_run_id": {
+                "type": "string"
+              },
+              "capture_run_url": {
+                "type": "string"
+              },
+              "ciphertext_sha256": {
+                "type": "string"
+              },
+              "evaluation_id": {
+                "type": "null"
+              },
+              "event_id": {
+                "type": "string"
+              },
+              "finalizer_revision": {
+                "type": "string"
+              },
+              "finalizer_schema_version": {
+                "type": "string"
+              },
+              "fit_id": {
+                "type": "string"
+              },
+              "forecast_snapshot_id": {
+                "type": "string"
+              },
+              "independent_retention": {
+                "type": "null"
+              },
+              "input_hashes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "logical_name",
+                    "sha256"
+                  ],
+                  "properties": {
+                    "logical_name": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "model_artifact_sha256": {
+                "type": "string"
+              },
+              "model_id": {
+                "type": "string"
+              },
+              "model_version": {
+                "type": "string"
+              },
+              "new_fits": {
+                "type": "number"
+              },
+              "new_predictions": {
+                "type": "number"
+              },
+              "new_random_draws": {
+                "type": "number"
+              },
+              "original_export_status": {
+                "type": "string"
+              },
+              "original_hosted_run_status": {
+                "type": "string"
+              },
+              "posthoc_finalizer_generated_at": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "status",
+                  "value"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              },
+              "rating_chronology_status": {
+                "type": "string"
+              },
+              "reconstruction_time_status": {
+                "type": "string"
+              },
+              "retained_event_sha256": {
+                "type": "string"
+              },
+              "reviewed_finalizer_head": {
+                "type": "string"
+              },
+              "roster_sha256": {
+                "type": "string"
+              },
+              "ski_revision": {
+                "type": "string"
+              },
+              "source_availability_status": {
+                "type": "string"
+              },
+              "source_hashes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "revision",
+                    "sha256",
+                    "url"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "status": {
+                "type": "string"
+              },
+              "workflow_sha": {
+                "type": "string"
+              }
+            }
+          },
+          "source_max_event_date": {
+            "type": "string"
+          },
+          "sport_id": {
+            "type": "string"
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "altitude_band",
+              "elevation_m",
+              "period"
+            ],
+            "properties": {
+              "altitude_band": {
+                "type": "string"
+              },
+              "elevation_m": {
+                "type": "number"
+              },
+              "period": {
+                "type": "number"
+              }
+            }
+          },
+          "variant_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "schema_version": {
+      "const": "nordicnumbers.model-zone-fitted-scenario/v1"
+    },
+    "unsupported_scenario_types": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nordicnumbers.com/models/schema/fitted-scenario-v1.schema.json",
+  "title": "Dated retained-fit Model Zone scenario; public presentation only"
+}

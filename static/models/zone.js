@@ -99,8 +99,10 @@
       equation = "μ = min(100, max(0, H + Δperiod + Δaltitude))";
       definitions = [
         [
-          "H · weighted history",
-          "A recency-weighted mean of matching past placing points. Missing history slots require retained GAM fills.",
+          scenario?.fitted ? "H · weighted base" : "H · weighted history",
+          scenario?.fitted
+            ? "Observed placing points and the retained fitted model’s actual fill samples, combined with their fixed weights. These fills stay unchanged under the controls."
+            : "A recency-weighted mean of matching past placing points. Missing history slots require retained GAM fills.",
         ],
         [
           "Δperiod · season adjustment",
@@ -187,31 +189,31 @@
       $("explorer-weight-maths").innerHTML =
         `<p><span class="explorer-equation">H = Σᵣ wᵣqᵣ / Σᵣ wᵣ, &nbsp; wᵣ = exp(−λdᵣ)</span></p><p>qᵣ is a past race’s placing points; dᵣ is its age in days at the assumed event. Normalize the weights so they sum to one. For complete histories, this is the full base score. Sparse histories need GAM-generated fills; they are not assumed to be zero. A generalized additive model (GAM) fits smooth relationships between input features and placing points.</p>`;
     }
+    if (scenario?.fitted)
+      $("explorer-weight-maths").innerHTML =
+        '<p><span class="explorer-equation">H = Hhistory + Hfill + Hextra + Hfallback</span></p><p>Observed-history and retained model-sample contributions use the same total weight denominator. Each contribution is a sum of points × weight / total weight. A fill is an actual retained sample from the fitted generalized additive model, not a new draw made by this page. Any additional-sample or fallback contribution is recorded separately, including explicit zeros.</p>';
     if (scenario)
       $("explorer-weight-maths").innerHTML +=
-        `<p>For these complete histories, the simulation spread is σsim = min(${scenario.parameters.sd_max}, max(${scenario.parameters.sd_min}, ${scenario.parameters.sd_scale_factor} × σraw)), where σraw is the weighted population SD with a 5-point floor. This spread stays fixed when only period/elevation changes.</p>`;
+        `<p>For these fixed inputs, the simulation spread is σsim = min(${scenario.parameters.sd_max}, max(${scenario.parameters.sd_min}, ${scenario.parameters.sd_scale_factor} × σraw)), where σraw is the weighted population SD with a 5-point floor. This spread stays fixed when only period/elevation changes.</p>`;
     if (lambda) drawDecay(lambda);
     else $("explorer-decay-chart").replaceChildren();
   }
   function waterfall(name, c) {
-    const starts = [
-      0,
-      c.base,
-      c.base + c.period,
-      c.base + c.period + c.altitude,
-      0,
-    ];
-    const ends = [
-      c.base,
-      c.base + c.period,
-      c.base + c.period + c.altitude,
-      c.mean,
-      c.mean,
-    ];
-    const names = ["History", "Period", "Altitude", "Bounds", "Mean"];
+    const baseTerms = c.base_components
+      ? [["History", c.base_components.history], ["GAM fill", c.base_components.gam_fill],
+         ["GAM extra", c.base_components.gam_variance], ["Fallback", c.base_components.fallback]]
+          .filter(([name, value]) => name === "History" || name === "GAM fill" || Math.abs(value) > 1e-8)
+      : [["History", c.base]];
+    const terms = [...baseTerms, ["Period", c.period], ["Altitude", c.altitude], ["Bounds", c.clamp]];
+    const starts = [], ends = [], names = [];
+    let cumulative = 0;
+    for (const [name, value] of terms) {
+      starts.push(cumulative); cumulative += value; ends.push(cumulative); names.push(name);
+    }
+    starts.push(0); ends.push(c.mean); names.push("Mean");
     const lo = Math.min(0, ...starts, ...ends),
       hi = Math.max(100, ...starts, ...ends);
-    const width = 390,
+    const width = Math.max(390, names.length * 65 + 65),
       height = 235,
       left = 45,
       top = 20,
@@ -221,7 +223,7 @@
     for (let i = 0; i <= 4; i++) {
       let v = lo + ((hi - lo) * i) / 4;
       content +=
-        `<line x1="${left}" x2="380" y1="${y(v)}" y2="${y(v)}" stroke="#eee"/>` +
+        `<line x1="${left}" x2="${width - 10}" y1="${y(v)}" y2="${y(v)}" stroke="#eee"/>` +
         text(left - 7, y(v) + 4, Math.round(v), 'text-anchor="end"');
     }
     ends.forEach((end, i) => {
@@ -229,13 +231,13 @@
         a = y(starts[i]),
         b = y(end);
       content +=
-        `<rect x="${x}" y="${Math.min(a, b)}" width="45" height="${Math.max(1, Math.abs(a - b))}" fill="${colors[i]}"/>` +
+        `<rect x="${x}" y="${Math.min(a, b)}" width="45" height="${Math.max(1, Math.abs(a - b))}" fill="${colors[i % colors.length]}"/>` +
         text(x + 22, 193, names[i], 'text-anchor="middle"');
     });
     content +=
       text(left, 14, "Placing points") +
       text(
-        195,
+        width / 2,
         222,
         "Additions change the cumulative mean",
         'text-anchor="middle"',
@@ -243,7 +245,7 @@
     return svg(
       width,
       height,
-      `${name}: weighted history ${number(c.base)}, period ${signed(c.period)}, altitude ${signed(c.altitude)}, bounds ${signed(c.clamp)}, mean ${number(c.mean)} placing points`,
+      `${name}: ${c.base_components ? `observed history ${number(c.base_components.history)}, retained GAM fill ${number(c.base_components.gam_fill)}, base ${number(c.base)}` : `weighted history ${number(c.base)}`}, period ${signed(c.period)}, altitude ${signed(c.altitude)}, bounds ${signed(c.clamp)}, mean ${number(c.mean)} placing points`,
       content,
     );
   }
@@ -257,7 +259,13 @@
           before = baseline.find((r) => r.athlete.id === id);
         if (!row?.components) return "";
         const c = row.components;
-        return `<section class="athlete-decomposition"><h4>${escape(row.athlete.name)}</h4><div class="score-numbers"><span>Baseline<strong>${number(before.components.mean)}</strong></span><span>Scenario<strong>${number(c.mean)}</strong></span><span>Change<strong>${signed(c.mean - before.components.mean)}</strong></span></div>${waterfall(row.athlete.name, c)}<table class="component-table"><caption>Components in placing points</caption><thead><tr><th scope="col">Component</th><th scope="col">Baseline</th><th scope="col">Scenario</th></tr></thead><tbody><tr><th scope="row">Weighted history H</th><td>${number(before.components.base)}</td><td>${number(c.base)}</td></tr><tr><th scope="row">Period addition</th><td>${signed(before.components.period)}</td><td>${signed(c.period)}</td></tr><tr><th scope="row">Altitude addition</th><td>${signed(before.components.altitude)}</td><td>${signed(c.altitude)}</td></tr><tr><th scope="row">Mean bounds adjustment</th><td>${signed(before.components.clamp)}</td><td>${signed(c.clamp)}</td></tr><tr><th scope="row">Mean</th><td>${number(before.components.mean)}</td><td>${number(c.mean)}</td></tr></tbody></table><details><summary>Why did the adjustments apply?</summary><p><strong>Baseline period:</strong> ${escape(gates(before.components.period_test))}</p><p><strong>Scenario period:</strong> ${escape(gates(c.period_test))}</p><p><strong>Altitude:</strong> ${escape(gates(c.altitude_test))}</p><p>Fixed-history raw SD: ${number(c.raw_sd)} points. Simulation SD: ${number(c.simulation_sd)} points. These controls change the mean, not this fixed-history spread.</p></details></section>`;
+        const baseRows = c.base_components
+          ? [["Observed-history contribution", "history"], ["Retained GAM fill contribution", "gam_fill"],
+             ["Additional GAM samples", "gam_variance"], ["Recorded fallback / remainder", "fallback"]]
+              .map(([label, key]) => `<tr><th scope="row">${label}</th><td>${number(before.components.base_components[key])}</td><td>${number(c.base_components[key])}</td></tr>`).join("") +
+            `<tr><th scope="row">Base total H</th><td>${number(before.components.base)}</td><td>${number(c.base)}</td></tr>`
+          : `<tr><th scope="row">Weighted history H</th><td>${number(before.components.base)}</td><td>${number(c.base)}</td></tr>`;
+        return `<section class="athlete-decomposition"><h4>${escape(row.athlete.name)}</h4><div class="score-numbers"><span>Baseline<strong>${number(before.components.mean)}</strong></span><span>Scenario<strong>${number(c.mean)}</strong></span><span>Change<strong>${signed(c.mean - before.components.mean)}</strong></span></div>${waterfall(row.athlete.name, c)}<table class="component-table"><caption>Components in placing points${current.fitted ? " · rounded to two decimals" : ""}</caption><thead><tr><th scope="col">Component</th><th scope="col">Baseline</th><th scope="col">Scenario</th></tr></thead><tbody>${baseRows}<tr><th scope="row">Period addition</th><td>${signed(before.components.period)}</td><td>${signed(c.period)}</td></tr><tr><th scope="row">Altitude addition</th><td>${signed(before.components.altitude)}</td><td>${signed(c.altitude)}</td></tr><tr><th scope="row">Mean bounds adjustment</th><td>${signed(before.components.clamp)}</td><td>${signed(c.clamp)}</td></tr><tr><th scope="row">Mean</th><td>${number(before.components.mean)}</td><td>${number(c.mean)}</td></tr></tbody></table><details><summary>Why did the adjustments apply?</summary><p><strong>Baseline period:</strong> ${escape(gates(before.components.period_test))}</p><p><strong>Scenario period:</strong> ${escape(gates(c.period_test))}</p><p><strong>Altitude:</strong> ${escape(gates(c.altitude_test))}</p><p>Fixed-history raw SD: ${number(c.raw_sd)} points. Simulation SD: ${number(c.simulation_sd)} points. These controls change the mean, not this fixed-history spread.</p></details></section>`;
       })
       .join("");
   }
@@ -265,7 +273,7 @@
     const query = $("athlete-search").value.trim().toLocaleLowerCase();
     const supported = rows.filter((r) => r.components !== null);
     $("ranking-cohort").textContent =
-      `Ranks among ${supported.length} complete-history athletes only. ${current.athletes.length - supported.length} other reference-field athletes remain in the input view below; they have no score or rank here.`;
+      `Ranks among ${supported.length} ${current.fitted ? "scored, resolved" : "complete-history"} athletes only. ${current.athletes.length - supported.length} other reference-field athletes remain in the input view below; they have no score or rank here. These are mean-score ranks, not forecast finishing positions.`;
     $("scenario-ranking-body").innerHTML = supported
       .filter((r) => r.athlete.name.toLocaleLowerCase().includes(query))
       .map((row) => {
@@ -280,9 +288,16 @@
       .filter((a) => a.name.toLocaleLowerCase().includes(query))
       .map(
         (a) =>
-          `<tr><th scope="row">${escape(a.name)}</th><td>${escape(a.rating_source?.date || a.history[0]?.date || "Unknown")}</td><td>${a.coverage.history_used} / ${a.coverage.history_required}</td><td>${number(a.ratings?.Elo)}</td><td>${a.supported ? "Complete history" : escape(a.unsupported_reason)}</td></tr>`,
+          `<tr><th scope="row">${escape(a.name)}</th><td>${escape(a.rating_source?.date || a.history[0]?.date || "Unknown")}</td><td>${a.coverage.history_used ?? "Not recorded"} / ${a.coverage.history_required}</td><td>${number(a.ratings?.Elo)}</td><td>${a.supported ? (current.fitted ? `${a.coverage.history_used} observed histories; ${a.coverage.fill_count} retained fills` : "Complete history") : escape(a.unsupported_reason)}</td></tr>`,
       )
       .join("");
+  }
+  function retainedSamples(athlete) {
+    if (!current.fitted || !athlete.supported) return "";
+    const samples = athlete.fixed_samples;
+    if (!samples?.length) return "<p>No weighted samples are recorded. Any retained fallback is shown separately in the base decomposition.</p>";
+    const kindLabel = {history: "Observed history", gam_fill: "Retained GAM fill", gam_variance: "Additional GAM sample"};
+    return `<details><summary>Retained points and weights used in the base</summary><p>These are the actual fixed samples retained from the fitted calculation. Model-generated fills are distinct from observed results. Their weights share one total denominator; controls do not generate new fills.</p><div class="mz-table" role="region" aria-label="${escape(athlete.name)} retained weighted samples" tabindex="0"><table class="retained-sample-table"><caption>Fixed sample contributions · placing points</caption><thead><tr><th scope="col">Sample</th><th scope="col">Kind</th><th scope="col">Points</th><th scope="col">Raw weight</th><th scope="col">Share of total weight</th><th scope="col">Base contribution</th></tr></thead><tbody>${samples.map((sample, index) => `<tr><th scope="row">${index + 1}</th><td>${escape(kindLabel[sample.kind])}</td><td>${number(sample.points)}</td><td>${Number.isFinite(sample.weight) ? sample.weight.toPrecision(4) : "—"}</td><td>${number(sample.normalized_weight * 100)}%</td><td>${number(sample.contribution)}</td></tr>`).join("")}</tbody></table></div></details>`;
   }
   function historyView() {
     const athlete = current.athletes.find(
@@ -292,8 +307,8 @@
     const hist = athlete.history;
     if (!hist.length) {
       $("athlete-history-chart").innerHTML =
-        `<h4>${escape(athlete.name)}</h4><p>${escape(athlete.unsupported_reason)}. No identified matching history is shown for this reference row.</p>`;
-      $("athlete-history-table").replaceChildren();
+        `<h4>${escape(athlete.name)}</h4><p>${athlete.supported ? "No observed matching histories are recorded. See the retained samples and base decomposition; no historical results are inferred." : `${escape(athlete.unsupported_reason)}. No identified matching history is shown for this reference row.`}</p>`;
+      $("athlete-history-table").innerHTML = retainedSamples(athlete);
       return;
     }
     const width = 760,
@@ -301,7 +316,8 @@
       left = 52,
       top = 20,
       plotHeight = 150;
-    const max = Math.max(...hist.map((h) => h.normalized_weight), 0.01),
+    const observedWeight = (h) => current.fitted ? h.observed_normalized_weight : h.normalized_weight;
+    const max = Math.max(...hist.map(observedWeight), 0.01),
       barWidth = (width - left - 15) / Math.max(1, hist.length);
     let content = "";
     for (let tick = 0; tick <= 4; tick++) {
@@ -313,8 +329,8 @@
     }
     hist.forEach((h, i) => {
       let x = left + i * barWidth,
-        y = top + plotHeight - (h.normalized_weight / max) * plotHeight;
-      content += `<rect x="${x + 2}" y="${y}" width="${Math.max(1, barWidth - 4)}" height="${top + plotHeight - y}" fill="#337ab7"><title>${escape(h.date)}: ${(h.normalized_weight * 100).toFixed(2)}% of observed-history weight, ${h.points} points</title></rect>`;
+        y = top + plotHeight - (observedWeight(h) / max) * plotHeight;
+      content += `<rect x="${x + 2}" y="${y}" width="${Math.max(1, barWidth - 4)}" height="${top + plotHeight - y}" fill="#337ab7"><title>${escape(h.date)}: ${(observedWeight(h) * 100).toFixed(2)}% of observed-history weight, ${h.points} points</title></rect>`;
       if (i === 0 || i === hist.length - 1 || i === Math.floor(hist.length / 2))
         content += text(
           i === 0 ? left : i === hist.length - 1 ? width - 15 : x + barWidth / 2,
@@ -331,9 +347,9 @@
         'text-anchor="middle"',
       );
     $("athlete-history-chart").innerHTML =
-      `<h4>${escape(athlete.name)}</h4>${athlete.supported ? "" : `<p>${escape(athlete.unsupported_reason)}. These weights describe the observed history only, not the missing fills or a full model score.</p>`}${svg(width, height, `${athlete.name}: recency weights of ${hist.length} observed matching histories, newest to oldest`, content)}`;
+      `<h4>${escape(athlete.name)}</h4>${current.fitted && athlete.supported ? "<p>Weights below are normalized within observed history only. The retained sample table shows the shares of total base weight, including model fills.</p>" : athlete.supported ? "" : `<p>${escape(athlete.unsupported_reason)}. These weights describe the observed history only, not the missing fills or a full model score.</p>`}${svg(width, height, `${athlete.name}: recency weights of ${hist.length} observed matching histories, newest to oldest`, content)}`;
     $("athlete-history-table").innerHTML =
-      `<div class="mz-table" role="region" aria-label="${escape(athlete.name)} observed history" tabindex="0"><table><caption>Observed matching history · ${escape(athlete.name)}</caption><thead><tr><th scope="col">Date / venue</th><th scope="col">Placing points</th><th scope="col">Days old at event</th><th scope="col">Observed-history weight</th><th scope="col">Period</th><th scope="col">Elevation (m)</th></tr></thead><tbody>${hist.map((h) => `<tr><th scope="row">${escape(h.date)}<br>${escape(h.city)}</th><td>${escape(h.points)}</td><td>${h.days_ago}</td><td>${number(h.normalized_weight * 100)}%</td><td>${h.period}</td><td>${h.elevation_m ?? "Unknown"}</td></tr>`).join("")}</tbody></table></div>`;
+      `<div class="mz-table" role="region" aria-label="${escape(athlete.name)} observed history" tabindex="0"><table><caption>Observed matching history · ${escape(athlete.name)}</caption><thead><tr><th scope="col">Date / venue</th><th scope="col">Placing points</th><th scope="col">Days old at event</th><th scope="col">Observed-history weight</th><th scope="col">Period</th><th scope="col">Elevation (m)</th></tr></thead><tbody>${hist.map((h) => `<tr><th scope="row">${escape(h.date)}<br>${escape(h.city)}</th><td>${escape(h.points)}</td><td>${h.days_ago ?? Math.round((Date.parse(current.event_date) - Date.parse(h.date)) / 86400000)}</td><td>${number(observedWeight(h) * 100)}%</td><td>${h.period}</td><td>${h.elevation_m ?? "Not recorded"}</td></tr>`).join("")}</tbody></table></div>${retainedSamples(athlete)}`;
   }
   function updateScenario() {
     if (!current) return;
@@ -365,7 +381,7 @@
     baseline = math.ranking(scenario.athletes, scenario.target);
     const supported = baseline.filter((r) => r.components !== null);
     $("explorer-context").innerHTML =
-      `<strong>Partial score explorer: ${supported.length} of ${scenario.athletes.length} athletes.</strong> The remaining athletes need unavailable fitted-model fills or resolved inputs. <br>Information as of ${escape(scenario.as_of)}; results through ${escape(scenario.source_max_event_date)}. Assumed event: ${escape(scenario.event_label)}, ${escape(scenario.event_date)}. <strong>Frozen Ruka reference field, not official Davos entries.</strong>`;
+      `<strong>${scenario.fitted ? "Retained fitted score explorer" : "Partial score explorer"}: ${supported.length} of ${scenario.athletes.length} athletes.</strong> ${scenario.fitted ? "The unresolved reference row is visible below without a score. The original producer job failed finalization; this is a separately derived post-hoc export. Fixed retained fills, not a new forecast." : "The remaining athletes need unavailable fitted-model fills or resolved inputs."} <br>${scenario.fitted ? escape(scenario.as_of_label) : `Information as of ${escape(scenario.as_of)}`}; results through ${escape(scenario.source_max_event_date)}. Assumed event: ${escape(scenario.event_label)}, ${escape(scenario.event_date)}. <strong>Frozen Ruka reference field, not official Davos entries.</strong>`;
     $("scenario-period").value = scenario.target.period;
     $("scenario-elevation").value = scenario.target.elevation_m;
     const options = supported
@@ -385,14 +401,14 @@
     $("history-athlete").innerHTML = scenario.athletes
       .map(
         (a) =>
-          `<option value="${escape(a.id)}">${escape(a.name)} · ${a.coverage.history_used}/${a.coverage.history_required} histories</option>`,
+          `<option value="${escape(a.id)}">${escape(a.name)} · ${a.coverage.history_used ?? "Not recorded"}/${a.coverage.history_required} histories</option>`,
       )
       .join("");
     $("history-athlete").value = $("compare-a").value;
     $("scenario-input-notes").innerHTML =
-      `<ul>${scenario.assumptions.map((a) => `<li>${escape(a)}</li>`).join("")}</ul><p>The season period is assigned from the full supplied season’s race count, not a calendar month. The two-sided unweighted Welch test needs at least three histories in each group and six overall; a p-value below 0.05 gates the weighted mean addition.</p><p>Source-generated target adjustments are retained for all five periods and both altitude bands. Fixed histories, recency weights and SD remain the same under these controls.</p>`;
+      `<ul>${scenario.assumptions.map((a) => `<li>${escape(a)}</li>`).join("")}</ul><p>The season period is assigned from the full supplied season’s race count, not a calendar month. The two-sided unweighted Welch test needs at least three histories in each group and six overall; a p-value below 0.05 gates the weighted mean addition.</p><p>Source-generated target adjustments are retained for all five periods and both altitude bands. Fixed histories, any retained fill samples, recency weights and SD remain the same under these controls. These are mean-score changes, not new win probabilities.</p>`;
     $("scenario-provenance").innerHTML =
-      `<details><summary>Dated input source bindings</summary><pre>${escape(JSON.stringify(scenario.provenance, null, 2))}</pre></details>`;
+      `<details><summary>Dated input source bindings</summary><pre>${escape(JSON.stringify(scenario.source_binding ?? scenario.provenance, null, 2))}</pre></details>`;
     referenceTable();
     historyView();
     updateScenario();
@@ -420,7 +436,7 @@
       ? matches
           .map(
             (s) =>
-              `<option value="${escape(s.id)}">${escape(s.as_of)} · current-data what-if</option>`,
+              `<option value="${escape(s.id)}">${escape(s.as_of)} · ${s.fitted ? "retained fitted inputs (post-hoc)" : "complete-history prototype"}</option>`,
           )
           .join("")
       : '<option value="">Method only · no dated scenario available</option>';
@@ -484,20 +500,35 @@
   $("explorer-event").value =
     params.get("event") || "xc-individual:distance-f-ms";
   choose();
-  fetch($("model-zone-main").dataset.scenarioUrl)
-    .then((response) => {
-      if (!response.ok) throw new Error("Dated inputs could not load.");
-      return response.json();
-    })
-    .then((data) => {
-      scenarios = data.scenarios;
-      ready = true;
-      choose();
-    })
-    .catch(() => {
-      $("explorer-context").textContent =
-        "Dated athlete inputs could not load. The event methods remain available; reload to try again.";
-    });
+  const dataSources = [
+    {url: $("model-zone-main").dataset.fittedUrl, label: "Retained fitted inputs"},
+    {url: $("model-zone-main").dataset.scenarioUrl, label: "Earlier complete-history inputs"},
+  ].filter((source) => source.url);
+  Promise.allSettled(dataSources.map(async (source) => {
+    const response = await fetch(source.url);
+    if (!response.ok) throw new Error(`${source.label} could not load.`);
+    const data = await response.json();
+    if (!Array.isArray(data.scenarios) || !data.scenarios.length)
+      throw new Error(`${source.label} are malformed.`);
+    return data.scenarios;
+  })).then((results) => {
+    scenarios = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
+    if (new Set(scenarios.map((scenario) => scenario.id)).size !== scenarios.length)
+      throw new Error("Snapshot identities collide.");
+    ready = true;
+    choose();
+    const failures = results.flatMap((result, index) => result.status === "rejected" ? [dataSources[index].label] : []);
+    const warning = $("scenario-load-warning");
+    warning.hidden = failures.length === 0;
+    warning.textContent = failures.length ? `${failures.join(" and ")} could not load. Only successfully loaded dated snapshots are available; reload to try again.` : "";
+  }).catch(() => {
+    scenarios = [];
+    ready = true;
+    choose();
+    $("scenario-load-warning").hidden = false;
+    $("scenario-load-warning").textContent =
+      "Dated athlete inputs could not load safely. The event methods remain available; reload to try again.";
+  });
   const cohort = $("evaluation-cohort");
   if (cohort) {
     const update = () => {

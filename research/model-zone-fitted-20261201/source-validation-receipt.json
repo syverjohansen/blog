@@ -1,0 +1,56 @@
+{
+  "status": "worker_verified_public_projection_not_independently_reviewed",
+  "scenario_id": "xc-men-davos-52101-retained-fit-46666564506-1-posthoc",
+  "payload_sha256": "d695d06799fa2ce3ba0f1e6080e8666b22260bf5beb3ffdb8cfee3c75bd13958",
+  "schema_sha256": "2fe43cb8b370b38f2dd4a656e4c9bc2639fc5a096b45642765a9cd4b7f4eec61",
+  "parity_cases_sha256": "1739a9f9fcdef379e2d59b83a7ed72fcd7320e11c19d84380a79ebcf02f3e721",
+  "retained_event_authenticated_tar_member_match": true,
+  "retained_event_sha256": "b5de4157d6e6315a11e894f9043deabaaa1284fa5ad66872a5c3f174a93ef327",
+  "approved_finalizer_merge_bytes_match": {
+    "pipelines/model_run_evidence.py": "fe17e494287aaf8ce04d76745366771181161ecad4c3eaa640325ad7717c84ac",
+    "pipelines/model_run_evidence.schema.json": "f448411b2351e801d099ded3af8ab5a8c394e19b054b99a775be89a1df5fa7cc"
+  },
+  "old_8_of_84_snapshot_sha256": "6a0b1900cc11483408b6e2f597c8a2cbeef771f5d7732c55f4096a34cd6b25b2",
+  "coverage": {
+    "reference_field_count": 84,
+    "retained_athletes": 84,
+    "supported_fitted": 83,
+    "supported_complete_history": 8,
+    "unsupported": 1,
+    "dropped_athletes": 0,
+    "canonical_identity_unresolved": 1,
+    "scenario_cells": 830
+  },
+  "pure_source_receipt": {
+    "athletes": 83,
+    "target_cells": 830,
+    "new_fits": 0,
+    "new_predictions": 0,
+    "new_random_draws": 0,
+    "random_seed_created": false,
+    "source_declaration_only": true,
+    "baseline_parity_tolerance": 1e-08
+  },
+  "validation_tests": {
+    "passed": 18,
+    "skipped": 0
+  },
+  "original_hosted_run_status": "failed",
+  "independent_retention": null,
+  "amundsen": {
+    "canonical_id": "5449",
+    "history_count": 16,
+    "actual_GAM_fill_count": 2,
+    "base_components": {
+      "history": 82.3322550179202,
+      "gam_fill": 0.593931445712445,
+      "gam_variance": 0,
+      "fallback": 0
+    },
+    "base": 82.9261864636326,
+    "baseline_total": 94.85194350676774
+  },
+  "public_projection": "Explicit field construction; no raw training data, serialized model, private paths, logs or key material in copy allowlist.",
+  "probability_changes": false,
+  "accuracy_metrics": null
+}

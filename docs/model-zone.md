@@ -142,3 +142,63 @@ its bytes against `data/models/scenario-manifest.json`. Closing the remaining
 76-athlete coverage gap requires retained actual model/fill exports and a reviewed
 extension of the scenario contract; the UI must not substitute zeros or treat
 producer-clock evidence as trusted pre-race retention.
+
+## Retained fitted snapshot (MODEL-ZONE-FITTED-01)
+
+The dated selector additionally offers the separately derived fitted snapshot
+`xc-men-davos-52101-retained-fit-46666564506-1-posthoc`. It supports scores for
+83 resolved athletes and keeps all 84 historical Ruka reference rows visible.
+`reference:340` is unresolved and has no score, rank or inferred canonical ID.
+The original eight-athlete snapshot and its digest are unchanged and remain
+selectable. Neither roster is an official Davos entry list or a live forecast.
+
+Inputs carry the November 30 label and results through November 29; the retained
+fit was captured December 1 under the stated December 13 Davos assumptions. The
+original hosted producer/export failed finalization. The corrected, reviewed
+PR213 finalizer was applied diagnostically to retained bytes. This projection is
+post-hoc, not a new successful hosted run or independently retained pre-race
+forecast. Timing and causal rating chronology remain uncertified.
+
+`static/models/fitted-explorer.json` and its closed schema are exact copies of B's
+public allowlist, bound by `data/models/fitted-manifest.json`. Both importer and Hugo pin all four
+exact approved file hashes; a changed allowlist or new export requires review. The only additional
+copied artifacts are the allowlisted parity and validation receipts under
+`research/model-zone-fitted-20261201/`. No raw training records, model/RDS bytes,
+private logs, capture payloads or keys are published. The public JSON is about
+2.69 MB and is fetched once per page load; the older snapshot is fetched separately.
+
+The score decomposition shows observed-history, actual retained GAM fill,
+additional-sample and fallback/remainder contributions against the same total
+weight denominator. There are 687 observed samples and 807 actual fill samples;
+extra-sample contributions are explicitly zero. Tiny recorded base remainders
+are preserved, not recast as extra fills. Observed-history chart/table shares
+normalize within history only; the retained-sample disclosure shows each sample's
+share of the total base denominator. Numeric historical elevation was not retained
+and remains unknown; the supplied altitude category is not converted into meters.
+
+Controls keep every retained sample, history weight and SD fixed. They look up
+source-computed gated additions, recompute bounded means and compare scores only
+within the 83 supported athletes. No fitting, prediction or random draws occur.
+There are no baseline or changed win/podium probabilities in this projection.
+Historical 17-event diagnostic metrics remain separate and unattached.
+
+```sh
+uv run --no-project --with-requirements pipelines/requirements-model-zone.txt \
+  python pipelines/model_fitted_scenario.py check
+uv run --no-project --with-requirements pipelines/requirements-model-zone.txt \
+  python -m unittest discover -s tests -p test_model_fitted_scenario.py
+node --test tests/test_model_fitted.js tests/test_model_scenario.js tests/test_model_zone_ui.js
+```
+
+`import` takes `--source`, `--schema` and an explicit `--expected-sha256` for the
+reviewed frozen bytes. It validates schema, exact event/run/attempt/model/roster
+bindings, dated assumptions, identity/cohort completeness, actual sample counts,
+weights/contributions, observed-history groups, gated offsets, SD/mean bounds and
+supported ranks before copying. It accepts this reviewed snapshot only; future
+runs/interfaces require an explicit review rather than an automatic sport/date
+join. Hugo independently checks data and schema digests. A failed download shows
+a visible warning and exposes only successfully loaded snapshots; colliding IDs
+fail closed. E personally cleared the exact frozen data export in `E-MODELZONE-DATA-01`.
+Archive authenticity and model/RDS attestations remain worker-reported, not
+independently verified by E. Full source-to-site verification remains a separate
+personal review; data approval does not approve the UI or publication.
