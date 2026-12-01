@@ -1,0 +1,72 @@
+{
+  "browser": "T3 shared preview, Chromium",
+  "checks": [
+    {
+      "route": "/post/race-picks/20261129/",
+      "viewport": [
+        1280,
+        800
+      ],
+      "winner_count": 9,
+      "columns": 2,
+      "all_9_section_targets_exist": true
+    },
+    {
+      "route": "/post/race-picks/20261129/",
+      "viewport": [
+        390,
+        844
+      ],
+      "winner_count": 9,
+      "clipped_names": [],
+      "document_scroll_width": 390,
+      "link_target_height_css_px": 44
+    },
+    {
+      "route": "/post/race-picks/20261128/",
+      "winner_count": 8,
+      "mixed_relay": {
+        "winner": "FRA",
+        "win_probability": 32.2
+      },
+      "single_mixed_relay": {
+        "winner": "FRA",
+        "win_probability": 58.6
+      }
+    },
+    {
+      "action": "Click Cross-Country summary link",
+      "result_hash": "#cross-country",
+      "target_heading": "Cross-Country"
+    },
+    {
+      "action": "Focus Nordic Combined link then press Enter",
+      "result_hash": "#nordic-combined",
+      "focus_outline": "solid"
+    },
+    {
+      "route": "/",
+      "viewport": [
+        320,
+        740
+      ],
+      "clipped_names": [],
+      "document_scroll_width": 320
+    },
+    {
+      "route": "/post/weekly-recap/20261130/",
+      "winner_summary_count": 0,
+      "table_count": 24
+    },
+    {
+      "route": "/post/race-picks/20260221/",
+      "winner_summary_count": 0,
+      "table_count": 5
+    }
+  ],
+  "limits": [
+    "Manual browser observations, not a full screen-reader audit",
+    "Remote CDN assets loaded asynchronously; final captures taken after styles settled",
+    "No accuracy or calibration validation"
+  ]
+}

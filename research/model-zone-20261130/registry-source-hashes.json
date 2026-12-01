@@ -1,0 +1,237 @@
+{
+  "sources": [
+    {
+      "source_id": "accepted-sport-params",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": "content/post/shared/sport_params.R",
+      "sha256": "92081cd33d1a63f10ae06b68b18c9fe555e80c6e9aba7b73a43ad3fb8b925408",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/content/post/shared/sport_params.R"
+    },
+    {
+      "source_id": "xc-individual-runtime",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": "content/post/cross-country/drafts/race-picks-simulation.R",
+      "sha256": "6ac50598884123771631236179f18472aed0657d60484b72d65a34f8aee8398f",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/content/post/cross-country/drafts/race-picks-simulation.R"
+    },
+    {
+      "source_id": "xc-individual-workflow",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": ".github/workflows/cross-country-individual-predictions.yml",
+      "sha256": "2478e4bd25af27b50d9aa24b4e49743fac743492a08d3d431d222fa22d8e9f02",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/.github/workflows/cross-country-individual-predictions.yml"
+    },
+    {
+      "source_id": "xc-relay-classifier-runtime",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": "content/post/cross-country/drafts/race-picks-relay.R",
+      "sha256": "1a84f959f0cda74ef50303595b45cad218df8e92525c3fffbdf11840f24bb8fb",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/content/post/cross-country/drafts/race-picks-relay.R"
+    },
+    {
+      "source_id": "xc-relay-classifier-workflow",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": ".github/workflows/cross-country-team-predictions.yml",
+      "sha256": "dd09281221fbcfe58f1715bd37a9b55ebe15113876bc8f6d9401093f5728f172",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/.github/workflows/cross-country-team-predictions.yml"
+    },
+    {
+      "source_id": "xc-relay-classifier-dispatch",
+      "repository": "syverjohansen/ski",
+      "revision": "a42b30e8d8d07fcd71d97bf00fb11825999ade98",
+      "path": "elo/python/ski/polars/relay/prediction_runner.py",
+      "sha256": "2b97ebc0affadf471abea6fa1659afa3ff4325feb255b07628562f87da5347d4",
+      "url": "https://github.com/syverjohansen/ski/blob/a42b30e8d8d07fcd71d97bf00fb11825999ade98/elo/python/ski/polars/relay/prediction_runner.py"
+    },
+    {
+      "source_id": "xc-team-sprint-classifier-runtime",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": "content/post/cross-country/drafts/race-picks-team-sprint.R",
+      "sha256": "a39531ff527c7343df2c592223bbcbb657c591f1f316524eb874ca928df330b0",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/content/post/cross-country/drafts/race-picks-team-sprint.R"
+    },
+    {
+      "source_id": "xc-team-sprint-classifier-workflow",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": ".github/workflows/cross-country-team-predictions.yml",
+      "sha256": "dd09281221fbcfe58f1715bd37a9b55ebe15113876bc8f6d9401093f5728f172",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/.github/workflows/cross-country-team-predictions.yml"
+    },
+    {
+      "source_id": "xc-team-sprint-classifier-dispatch",
+      "repository": "syverjohansen/ski",
+      "revision": "a42b30e8d8d07fcd71d97bf00fb11825999ade98",
+      "path": "elo/python/ski/polars/relay/prediction_runner.py",
+      "sha256": "2b97ebc0affadf471abea6fa1659afa3ff4325feb255b07628562f87da5347d4",
+      "url": "https://github.com/syverjohansen/ski/blob/a42b30e8d8d07fcd71d97bf00fb11825999ade98/elo/python/ski/polars/relay/prediction_runner.py"
+    },
+    {
+      "source_id": "xc-mixed-relay-classifier-runtime",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": "content/post/cross-country/drafts/race-picks-mixed-relay.R",
+      "sha256": "6e87d740270862cfb00b9f71d5c0319633974572ee47922491d165818832b994",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/content/post/cross-country/drafts/race-picks-mixed-relay.R"
+    },
+    {
+      "source_id": "alpine-individual-runtime",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": "content/post/alpine/drafts/race-picks-simulation.R",
+      "sha256": "c0af8845182cd173e41e1d53e35118bc6be73c0ac30c508ed408a62ac20252a3",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/content/post/alpine/drafts/race-picks-simulation.R"
+    },
+    {
+      "source_id": "alpine-individual-workflow",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": ".github/workflows/alpine-production-shadow.yml",
+      "sha256": "038132041f3ee5959694419ca9ee6ae13b62d990cc1111c2d487ed0388808d58",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/.github/workflows/alpine-production-shadow.yml"
+    },
+    {
+      "source_id": "biathlon-individual-runtime",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": "content/post/biathlon/drafts/race-picks-simulation.R",
+      "sha256": "db761f93a8efe8284246e5433913d55385f4d2cd18162f6abaf5005bc5a40f32",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/content/post/biathlon/drafts/race-picks-simulation.R"
+    },
+    {
+      "source_id": "biathlon-individual-workflow",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": ".github/workflows/biathlon-predictions.yml",
+      "sha256": "69f674e760a6d7103be320a86d1c143942988a71b574e59986ca63a3d5b2f636",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/.github/workflows/biathlon-predictions.yml"
+    },
+    {
+      "source_id": "biathlon-team-runtime",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": "content/post/biathlon/drafts/race-picks-simulation.R",
+      "sha256": "db761f93a8efe8284246e5433913d55385f4d2cd18162f6abaf5005bc5a40f32",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/content/post/biathlon/drafts/race-picks-simulation.R"
+    },
+    {
+      "source_id": "biathlon-team-workflow",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": ".github/workflows/biathlon-predictions.yml",
+      "sha256": "69f674e760a6d7103be320a86d1c143942988a71b574e59986ca63a3d5b2f636",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/.github/workflows/biathlon-predictions.yml"
+    },
+    {
+      "source_id": "sj-individual-runtime",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": "content/post/skijump/drafts/race-picks-simulation.R",
+      "sha256": "83e6dad54c69bd19084c61d1133128e79a7b36a975884bd1be6818c16e866f59",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/content/post/skijump/drafts/race-picks-simulation.R"
+    },
+    {
+      "source_id": "sj-individual-workflow",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": ".github/workflows/ski-jumping-prediction-shadow.yml",
+      "sha256": "6b9c56881ee9eff2409cf1145b5ec4e3ecafb65ca02ccf3f9064068f9fcaad64",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/.github/workflows/ski-jumping-prediction-shadow.yml"
+    },
+    {
+      "source_id": "sj-team-runtime",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": "content/post/skijump/drafts/race-picks-simulation.R",
+      "sha256": "83e6dad54c69bd19084c61d1133128e79a7b36a975884bd1be6818c16e866f59",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/content/post/skijump/drafts/race-picks-simulation.R"
+    },
+    {
+      "source_id": "sj-team-workflow",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": ".github/workflows/ski-jumping-prediction-shadow.yml",
+      "sha256": "6b9c56881ee9eff2409cf1145b5ec4e3ecafb65ca02ccf3f9064068f9fcaad64",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/.github/workflows/ski-jumping-prediction-shadow.yml"
+    },
+    {
+      "source_id": "nc-individual-runtime",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": "content/post/nordic-combined/drafts/race-picks-simulation.R",
+      "sha256": "2cbfaa06a95ebc710eb95264e78b65f0062266a082f0e22141b4952390445d8f",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/content/post/nordic-combined/drafts/race-picks-simulation.R"
+    },
+    {
+      "source_id": "nc-individual-workflow",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": ".github/workflows/nordic-combined-prediction-shadow.yml",
+      "sha256": "34f0116142ac7da2fe80d4b72e2489b1576c40394bd47b4e83c18afed6b48362",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/.github/workflows/nordic-combined-prediction-shadow.yml"
+    },
+    {
+      "source_id": "nc-team-runtime",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": "content/post/nordic-combined/drafts/race-picks-simulation.R",
+      "sha256": "2cbfaa06a95ebc710eb95264e78b65f0062266a082f0e22141b4952390445d8f",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/content/post/nordic-combined/drafts/race-picks-simulation.R"
+    },
+    {
+      "source_id": "nc-team-workflow",
+      "repository": "syverjohansen/blog",
+      "revision": "99818a7be057452a2055dca71b7018ef8c689975",
+      "path": ".github/workflows/nordic-combined-prediction-shadow.yml",
+      "sha256": "34f0116142ac7da2fe80d4b72e2489b1576c40394bd47b4e83c18afed6b48362",
+      "url": "https://github.com/syverjohansen/blog/blob/99818a7be057452a2055dca71b7018ef8c689975/.github/workflows/nordic-combined-prediction-shadow.yml"
+    },
+    {
+      "source_id": "original-xc-runtime",
+      "repository": "syverjohansen/blog",
+      "revision": "7d90c6f8b978be316fa00e8fbc6c548bad917bba",
+      "path": "content/post/cross-country/drafts/race-picks-simulation.R",
+      "sha256": "56578b88a0c25657d997e5797dacb2b6ef157c542d18fa2fa1bd1ef6f1b519f9",
+      "url": "https://github.com/syverjohansen/blog/blob/7d90c6f8b978be316fa00e8fbc6c548bad917bba/content/post/cross-country/drafts/race-picks-simulation.R"
+    },
+    {
+      "source_id": "original-sport-params",
+      "repository": "syverjohansen/blog",
+      "revision": "7d90c6f8b978be316fa00e8fbc6c548bad917bba",
+      "path": "content/post/shared/sport_params.R",
+      "sha256": "92081cd33d1a63f10ae06b68b18c9fe555e80c6e9aba7b73a43ad3fb8b925408",
+      "url": "https://github.com/syverjohansen/blog/blob/7d90c6f8b978be316fa00e8fbc6c548bad917bba/content/post/shared/sport_params.R"
+    },
+    {
+      "source_id": "original-xc-men-history",
+      "repository": "syverjohansen/ski",
+      "revision": "fa67c435ef001b13cdad97acf2c4167f3473c1e9",
+      "path": "elo/python/ski/polars/excel365/men_chrono.csv",
+      "sha256": "4b2e789c031ba36ccd63fe09ec7d1b5d412a072ccc6d4aa8f34164f169a11a37",
+      "url": "https://github.com/syverjohansen/ski/blob/fa67c435ef001b13cdad97acf2c4167f3473c1e9/elo/python/ski/polars/excel365/men_chrono.csv"
+    },
+    {
+      "source_id": "original-hosted-log",
+      "repository": "syverjohansen/blog",
+      "revision": "7d90c6f8b978be316fa00e8fbc6c548bad917bba",
+      "path": "hosted-run.log",
+      "sha256": "662ca1bf5fddbd98419b14426836509403d4b85192f3650cc8e910e3aed965e7",
+      "url": "https://github.com/syverjohansen/blog/actions/runs/46204812154"
+    },
+    {
+      "source_id": "original-published-men",
+      "repository": "syverjohansen/blog",
+      "revision": "5371929836609784850e576cc476e1f36505d420",
+      "path": "data/cross-country/drafts/race-picks/20261129/men_position_probabilities.json",
+      "sha256": "8c60fd04bf2631b55f057c667ae1d167b5c14b2bb1b69f64f5ac8b1f425bade3",
+      "url": "https://github.com/syverjohansen/blog/blob/5371929836609784850e576cc476e1f36505d420/data/cross-country/drafts/race-picks/20261129/men_position_probabilities.json"
+    }
+  ],
+  "export_sha256": "3b07030a82a4014ff7aabcc62d84097f8cd904522d45fa17c8902f9ecd11e20f"
+}

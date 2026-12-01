@@ -34,13 +34,20 @@ class CrossCountryIndividualWorkflowTests(unittest.TestCase):
         parameters = self.source.split("name: Resolve logical date", 1)[1].split(
             "- name: Detect today's individual events", 1
         )[0]
-        self.assertIn('prediction_root="$RUNNER_TEMP/', parameters)
-        self.assertIn('log_root="$RUNNER_TEMP/', parameters)
-        self.assertIn('mkdir -p "$prediction_root" "$log_root"', parameters)
-        self.assertNotIn(
-            'mkdir -p "$NORDIC_PREDICTION_OUTPUT_ROOT" "$NORDIC_LOG_ROOT"',
-            parameters,
+        # Roots are job-level env values: the very first stdlib preflight creates
+        # them directly, before source resolution or a checkout can fail.
+        for variable in ("NORDIC_PREDICTION_OUTPUT_ROOT", "NORDIC_LOG_ROOT"):
+            self.assertIn(variable, parameters)
+        self.assertIn("mkdir(parents=True,exist_ok=True)", parameters)
+        self.assertIn("bootstrap-receipt.json", parameters)
+        self.assertLess(
+            self.source.index("id: parameters"), self.source.index("id: source")
         )
+        self.assertLess(
+            self.source.index("Initialize durable eligible-attempt plan"),
+            self.source.index("Check out packaged cross-country runtime"),
+        )
+        self.assertIn("NORDIC_PREDICTION_OUTPUT_ROOT: ${{ runner.temp }}/", self.source)
 
     def test_python_runtime_is_pinned_before_system_install(self) -> None:
         setup = self.source.index("actions/setup-python@v5")

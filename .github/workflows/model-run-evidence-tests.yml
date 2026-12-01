@@ -1,0 +1,80 @@
+name: XC model evidence tests
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/cross-country-individual-predictions.yml'
+      - '.github/workflows/model-run-evidence-tests.yml'
+      - 'content/post/cross-country/drafts/race-picks-simulation.R'
+      - 'content/post/shared/sport_params.R'
+      - 'pipelines/model_run_evidence*'
+      - 'pipelines/xc_model_capture.py'
+      - 'pipelines/model_capture_crypto.py'
+      - 'pipelines/requirements-model-capture.txt'
+      - '.github/workflows/xc-model-capture.yml'
+      - '.github/model-capture-recipient.pem'
+      - 'pipelines/requirements-model-evidence.txt'
+      - 'pipelines/requirements-model-zone.txt'
+      - 'tests/test_model_run_evidence*.py'
+      - 'tests/model_run_evidence_fixture.R'
+      - 'tests/fixtures/xc_individual_69f5280_functions.R'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cross-country-individual-predictions.yml'
+      - '.github/workflows/model-run-evidence-tests.yml'
+      - 'content/post/cross-country/drafts/race-picks-simulation.R'
+      - 'content/post/shared/sport_params.R'
+      - 'pipelines/model_run_evidence*'
+      - 'pipelines/xc_model_capture.py'
+      - 'pipelines/model_capture_crypto.py'
+      - 'pipelines/requirements-model-capture.txt'
+      - '.github/workflows/xc-model-capture.yml'
+      - '.github/model-capture-recipient.pem'
+      - 'pipelines/requirements-model-evidence.txt'
+      - 'pipelines/requirements-model-zone.txt'
+      - 'tests/test_model_run_evidence*.py'
+      - 'tests/model_run_evidence_fixture.R'
+      - 'tests/fixtures/xc_individual_69f5280_functions.R'
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-evidence-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate actual capture workflow expression contexts
+        run: |
+          GOBIN="$RUNNER_TEMP/capture-workflow-tools" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$RUNNER_TEMP/capture-workflow-tools/actionlint" -shellcheck= -pyflakes= .github/workflows/xc-model-capture.yml .github/workflows/model-run-evidence-tests.yml
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.5.1'
+      - name: Install bounded fixture R dependencies
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::dplyr
+            any::jsonlite
+            any::digest
+      - name: Install evidence validation dependencies
+        run: python3 -m pip install -r pipelines/requirements-model-capture.txt
+      - name: Require R and execute constructed-model parity and failure checks
+        env:
+          ACTIONLINT: ${{ runner.temp }}/capture-workflow-tools/actionlint
+        run: |
+          Rscript -e 'library(dplyr); library(jsonlite); library(digest)'
+          python3 - <<'PY'
+          import sys, unittest
+          suite = unittest.defaultTestLoader.discover('tests', pattern='test_model_run_evidence*.py')
+          if suite.countTestCases() < 40:
+              raise SystemExit('Expected full bounded evidence suite')
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          sys.exit(0 if result.wasSuccessful() and not result.skipped else 1)
+          PY

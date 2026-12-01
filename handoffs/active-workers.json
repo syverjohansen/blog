@@ -1,0 +1,380 @@
+{
+  "updated_at": "2026-12-01T12:33:28.274543+00:00",
+  "orchestrator_thread_id": "4689b4b4-3109-4a4e-8673-81e1b95b6b0a",
+  "status_source": "User authorized implementation of five priorities; bounded worker assignments issued; prior audit results remain versioned",
+  "heavy_job_reserved": false,
+  "production_writer": "orchestrator/release owner only",
+  "workers": [
+    {
+      "role": "data-quality",
+      "thread_id": "e5eb4e1c-7396-4129-bdd8-c4fc58f957fb",
+      "link": "[A - Prediction Data Athlete Identity Audit](t3-thread://v2/f1305825-f4d0-4139-859a-d573d6769f82/e5eb4e1c-7396-4129-bdd8-c4fc58f957fb)",
+      "status": "artifact-ready",
+      "artifact_root": "ski-artifacts/audit/2026-11-30",
+      "checkout": "ski-artifacts/implementation/DQ-20261130-02",
+      "next_result": "D integration and independent UI/data parity review; full fitted coverage outstanding",
+      "progress": "Frozen scenario delivered:84reference rows,8supported/76sparse,83resolved/1unresolved; production-source10cells per supported athlete. Source SHA verified by root; worker5060checks/independentRrerun; no fits/forecast probabilities.",
+      "branch": "codex/alpine-history-dedup-candidate",
+      "base_sha": "f99673eba48fae8ef93cc512dcb9cf6b6184ba4d",
+      "pull_request": "https://github.com/syverjohansen/ski/pull/163",
+      "head_sha": "142954edda67dbe832a6417ceca57d971e7e93bf",
+      "task_id": "DATA-SCENARIO-01",
+      "candidate_artifact_root": "ski-artifacts/audit/model-zone-scenarios-20261130"
+    },
+    {
+      "role": "model-research",
+      "thread_id": "2618b304-7779-4ca3-8447-4da757d95996",
+      "link": "[B - Race Prediction Methodology Audit](t3-thread://v2/f1305825-f4d0-4139-859a-d573d6769f82/2618b304-7779-4ca3-8447-4da757d95996)",
+      "status": "preflight-only-awaiting-user-merge",
+      "artifact_root": "ski-artifacts/research/model-audit-20261130",
+      "checkout": "temporary-artifact/weekly-recap-publication-local",
+      "next_result": "Exact dispatch preflight ready; real capture remains gated on PR208 merge",
+      "progress": "Root verified208OPEN at68cf with8checksPASS; B may prepare inputs/retention plan, no fit or dispatch.",
+      "interface_feasibility_artifact": "ski-artifacts/research/model-interface-20261130/feasibility.json",
+      "interface_feasibility_sha256": "a110356f0e4116a26703d1ef9e67ecac449d26fcc35dc5f06340835e1ba06085",
+      "task_id": "RUN-CAPTURE-01",
+      "candidate_artifact_root": "ski-artifacts/research/model-capture-20261130",
+      "pull_request": "https://github.com/syverjohansen/blog/pull/208",
+      "base_sha": "8ce9ba3ea15f4d145bef00f8eb95d933feab4ca5",
+      "head_sha": "68cf7cae2da513d1a1360d38cfa1a31ad5ad3138",
+      "merge_sha": "8ce9ba3ea15f4d145bef00f8eb95d933feab4ca5"
+    },
+    {
+      "role": "independent-evaluation",
+      "thread_id": "05b9f048-fb0f-4433-8d21-18129c97c335",
+      "link": "[Prediction Accuracy Backtest Baseline](t3-thread://v2/f1305825-f4d0-4139-859a-d573d6769f82/05b9f048-fb0f-4433-8d21-18129c97c335)",
+      "status": "assigned",
+      "artifact_root": "ski-artifacts/evaluation/2026-11-30-baseline",
+      "checkout": "temporary-artifact/ski-blog-identity-blog",
+      "next_result": "Minimal internal experiment runner PR with synthetic end-to-end proof; no real model run",
+      "progress": "UsermergedPR206afterEpersonalboundedreview; noactualoptimizerfit/skillclaim.",
+      "manifest_sha256": "0d48ed16677d8de4066d7d89dfdb05b6105961a40547ad1f13cda3c810caa65c",
+      "task_id": "MODEL-LAB-02",
+      "candidate_artifact_root": "ski-artifacts/evaluation/integration-fix-20261130-04",
+      "pull_request": "https://github.com/syverjohansen/blog/pull/206",
+      "base_sha": "006556ac8a6f6775a79173a35f037f109b372695",
+      "head_sha": "bedea079ce58a8b8dc9d2dd4fca553e139d43762",
+      "merge_sha": "533cc87ecacb9278a45b31d187cbd7d6cfb67722"
+    },
+    {
+      "role": "ui",
+      "thread_id": "49cf2e82-c037-49e4-83da-e781c6fdf184",
+      "link": "[Blog Prediction UI Usability Audit](t3-thread://v2/f1305825-f4d0-4139-859a-d573d6769f82/49cf2e82-c037-49e4-83da-e781c6fdf184)",
+      "status": "assigned",
+      "artifact_root": "ui-checkout/research/model-zone-ux-20261130",
+      "checkout": "ui-checkout",
+      "branch": "codex/model-zone-explorer",
+      "base_sha": "006556ac8a6f6775a79173a35f037f109b372695",
+      "next_result": "Focused documentation PR preserving approved methodology and portable evidence links",
+      "head_sha": "a548ff8046816a2796ed94d3b65dbdfd85674911",
+      "pull_request": "https://github.com/syverjohansen/blog/pull/205",
+      "progress": "Usermergeverified; sourceapprovaldoesnotimplyfullathletecoverage or actualhostedcaptureproof.",
+      "merge_sha": "cc3ea43d03e48ebc34e2ce7194bd7f3d03d72091",
+      "task_id": "DOC-PERSIST-01",
+      "visual_acceptance": "Native Hugo stats-blog style: existing theme type/width/colors/links/tables; restrained article/math/charts/controls, no dashboard styling."
+    }
+  ],
+  "reviewer_thread_id": "01a30d15-472a-406b-a111-77857390af39",
+  "reviewer_note": "E personally executes E-PR206-bedea07; not just queue hub. No replacement delegate authorized.",
+  "independent_reviews": [
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A5de51ea6-afef-40a0-96d3-3f2ef4608abd",
+      "status": "complete-findings-addressed",
+      "pull_request": "https://github.com/syverjohansen/ski/pull/161",
+      "head_sha": "7c4f0fa977284a535ba821b21e9ba42cc2035200",
+      "scope": "Read-only bounded correctness and daily compatibility review; no merge/publication",
+      "corrected_head_sha": "2f0095648f2388fbe0a5ed07cd500f3e059286a1",
+      "findings": "Two P2s corrected by orchestrator; no second delegated review requested."
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3Ac764442e-9b6e-42a7-accb-cf304b052e43",
+      "status": "complete-findings-addressed",
+      "pull_request": "https://github.com/syverjohansen/blog/pull/203",
+      "head_sha": "970c803228ef2195028d4b8c9c42203a00519965",
+      "scope": "Read-only model/evaluation/run attribution, importer and UI integration review",
+      "corrected_head_sha": "3388e2898b9edaf59012e4d206403835a505ee0b",
+      "findings": "P2 archive/P2 outcome guards plus P3 run identity/time fixes; root validation19tests andschemas passed."
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3Acb69a0cc-b83c-4862-b390-96dd55301f62",
+      "status": "complete-no-source-blocker",
+      "scope": "DATA-REPAIR-01 observation cleanup source tool/candidate and replay limits",
+      "result": "Source-tool integration recommended; data publication remains gated."
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A07a9d5ea-a0dc-4199-9c36-f77acb3ab33b",
+      "status": "complete-corrections-required",
+      "scope": "EVAL-FIX-01 independent chronology/scoring source review",
+      "report": "ski-artifacts/reviews/EVAL-FIX-01/review.txt"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3Ab1bbcf58-4ffd-4de7-b52f-581a9178a745",
+      "status": "complete-corrections-required",
+      "scope": "RUN-EXPORT-01 independent observational parity/workflow/provenance review",
+      "report": "ski-artifacts/reviews/RUN-EXPORT-01/REVIEW.md"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A2d1ab7aa-d1cb-4f43-8bb8-317a4e74083e",
+      "status": "complete-no-source-blocker",
+      "pull_request": "https://github.com/syverjohansen/ski/pull/163",
+      "head_sha": "142954edda67dbe832a6417ceca57d971e7e93bf",
+      "scope": "Bounded source integration/parity review, prior cleanup audit reused",
+      "report": "ski-artifacts/reviews/PR163-142954e/review.md"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3Afdb2b3d1-b584-4f91-96bf-f9cb7da51d02",
+      "status": "complete-corrections-required",
+      "scope": "EVAL-FIX-02 bounded independent correction re-review",
+      "report": "ski-artifacts/reviews/EVAL-FIX-02/review.txt"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A38c66e5c-2f19-443c-aa6f-41cc0c248830",
+      "status": "complete-no-bounded-blockers",
+      "scope": "EVAL-FIX-03 independent identity/cell correction re-review",
+      "report": "ski-artifacts/reviews/EVAL-FIX-03/review.txt",
+      "limits": "Currentmain port/release and persisted finalreport coverage unverified"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3Ae1dd8575-bd0f-437a-8762-d8fb97fc1f7e",
+      "status": "complete-corrections-required",
+      "scope": "RUN-EXPORT-02 independent correction re-review",
+      "report": "ski-artifacts/reviews/RUN-EXPORT-02/REVIEW.md"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A708445ab-f3d6-42d8-bf31-6fef95391649",
+      "status": "complete-corrections-required",
+      "pull_request": "https://github.com/syverjohansen/blog/pull/205",
+      "head_sha": "3676701a29487035f9dc82ca047dbce7e8564d87",
+      "scope": "NativeHugo ModelZone useracceptance and math/scenario independent review",
+      "report": "ski-artifacts/reviews/PR205-3676701/review.md"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A7bd2d40f-f569-4c5e-8491-ea825632518d",
+      "status": "complete-no-bounded-blockers",
+      "pull_request": "https://github.com/syverjohansen/blog/pull/205",
+      "head_sha": "a548ff8046816a2796ed94d3b65dbdfd85674911",
+      "scope": "Focused teamexplanation/mobilelabel correction re-review",
+      "report": "ski-artifacts/reviews/PR205-a548ff8/review.md",
+      "delivered_to": "E - Ski Review"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A3aa816f8-7005-4ad5-9296-3342ba76602d",
+      "status": "complete-corrections-required",
+      "pull_request": "https://github.com/syverjohansen/blog/pull/206",
+      "head_sha": "9ce70a53dadede9435aaa789044ff07dca8b8e94",
+      "scope": "Focused currentmain evaluator caller/report integration review",
+      "report": "ski-artifacts/reviews/PR206-9ce70a5/review.txt",
+      "delivered_to": "E - Ski Review"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A341597c6-03e1-45d9-bba9-347a66af2041",
+      "status": "complete-one-correction-required",
+      "scope": "Etracked RUN-EXPORT-03 earliestledger/targetbinding re-review",
+      "report": "ski-artifacts/reviews/RUN-EXPORT-03/REVIEW.md",
+      "delivered_to": "E - Ski Review"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A53f4cb81-7616-43dc-9c75-de325fd7a87d",
+      "status": "complete-corrections-required",
+      "pull_request": "https://github.com/syverjohansen/blog/pull/206",
+      "head_sha": "b9554099efc4c2a9c82b3bc6b9f7a32f3cbe2c0a",
+      "scope": "Etrackedfocusedteam-preflightcorrectionre-review",
+      "report": "ski-artifacts/reviews/PR206-b955409/review.txt",
+      "delivered_to": "E - Ski Review"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A68a824d1-c26f-44ba-8ede-5126c114bf75",
+      "status": "complete-no-bounded-blockers",
+      "pull_request": "https://github.com/syverjohansen/blog/pull/207",
+      "head_sha": "8549c9d0fd6c047889904d812dce8138b1267b61",
+      "scope": "Etrackedexporter sourceintegration/finalselfhash/CI review",
+      "report": "ski-artifacts/reviews/PR207-8549c9d/REVIEW.md",
+      "delivered_to": "E - Ski Review"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A903a73bc-7c41-4b68-bb76-c811bc0e64b4",
+      "status": "complete-corrections-required",
+      "pull_request": "https://github.com/syverjohansen/blog/pull/206",
+      "head_sha": "8df1200ee136ca238faf5e099270f02148bb355b",
+      "scope": "Etrackedsharedrouteauthorityfocusedre-review",
+      "report": "ski-artifacts/reviews/PR206-8df1200/review.txt",
+      "delivered_to": "E - Ski Review"
+    },
+    {
+      "task_id": "node:delegated-task:command%3Amcp%3A3d6163a5-6e38-42f8-8100-f7c26656ee7e%3Adelegate-task%3A6639413d-2d91-404c-91b2-94b657ecf4e5",
+      "status": "cancel-requested-user-direct-E-review",
+      "pull_request": "https://github.com/syverjohansen/blog/pull/206",
+      "head_sha": "bedea079ce58a8b8dc9d2dd4fca553e139d43762",
+      "scope": "Etrackedpartialsourcepredicate/actualdispatchfocusedre-review"
+    }
+  ],
+  "queued_phases": [
+    {
+      "phase": "MODEL-EXPERIMENTS",
+      "depends_on": [
+        "verified evaluator integration",
+        "coherent data/rating policy",
+        "verified run-export integration"
+      ],
+      "objective": "Period shrink/ablation, sparse history handling and actual event routing; isolated candidates, no automatic adoption"
+    },
+    {
+      "phase": "XC-TEAM",
+      "depends_on": [
+        "verified evaluator integration",
+        "verified run-export integration"
+      ],
+      "objective": "Coherence validator and separately evaluated joint team-model candidate"
+    }
+  ],
+  "rating_replay_gate": "Pending explicit causal/global-K policy and accepted-generation provenance; observation cleanup does not authorize a full legacy rebuild.",
+  "alpine_guard_release": {
+    "merged_pr": "https://github.com/syverjohansen/ski/pull/161",
+    "merged_head": "7c4f0fa977284a535ba821b21e9ba42cc2035200",
+    "merge_commit": "f99673eba48fae8ef93cc512dcb9cf6b6184ba4d",
+    "review_fixes_pr": "https://github.com/syverjohansen/ski/pull/162",
+    "review_fixes_head": "2f0095648f2388fbe0a5ed07cd500f3e059286a1",
+    "status": "review corrections merged; deployment/live checks separate",
+    "review_fixes_merge_sha": "5034096435eccc877fa557f403356a63a33584ab",
+    "review_fixes_merged_at": "2026-11-30T21:35:35Z"
+  },
+  "model_zone_release": {
+    "merged_pr": "https://github.com/syverjohansen/blog/pull/203",
+    "merged_head": "970c803228ef2195028d4b8c9c42203a00519965",
+    "merge_commit": "b6da8767adcffc6ebae501114c01a7324f38519b",
+    "review_fixes_pr": "https://github.com/syverjohansen/blog/pull/204",
+    "review_fixes_head": "3388e2898b9edaf59012e4d206403835a505ee0b",
+    "status": "review corrections merged; deployment/live checks separate",
+    "review_fixes_merge_sha": "006556ac8a6f6775a79173a35f037f109b372695",
+    "review_fixes_merged_at": "2026-11-30T21:35:40Z"
+  },
+  "documentation_persistence": "DOC-PERSIST-01 assigned for focused PR; canonical methodology remains E-approved unchanged.",
+  "alpine_cleanup_release": {
+    "pull_request": "https://github.com/syverjohansen/ski/pull/163",
+    "status": "merged-source-only",
+    "merge_sha": "9dc47efe328f8998f6ab4f5f0a21ce97725390f5",
+    "merged_at": "2026-11-30T21:13:07Z",
+    "data_publication": "not performed"
+  },
+  "model_zone_scenario_coverage": {
+    "reference_field": 84,
+    "fully_scored": 8,
+    "unsupported_sparse": 76,
+    "status": "prototype-only; full fitted export remains outstanding",
+    "field_semantics": "Ruka reference field under future Davos assumptions; not official Davos roster",
+    "scenario_sha256": "6a0b1900cc11483408b6e2f597c8a2cbeef771f5d7732c55f4096a34cd6b25b2",
+    "identity_unresolved": 1,
+    "public_copy_list": [
+      "scenarios.json",
+      "parity-cases.json",
+      "validation-receipt.json",
+      "public-manifest.json"
+    ]
+  },
+  "full_current_fit_gate": "Existingworkflowcannotdisablepublication. MinimalcaptureonlyPRwithread-onlypermissions/encryptedraw/publicwhitelist requiresEpersonalreview/usermerge beforeboundedfit. Nojobstarted.",
+  "review_routing": "User explicitly requires existing E - Ski Review to personally execute code reviews, no background review agents. BackgroundPR206reviewcancelrequested; direct E assignment issued.",
+  "direct_e_review": {
+    "assignment_id": "E-PR206-bedea07",
+    "thread_id": "01a30d15-472a-406b-a111-77857390af39",
+    "pull_request": "https://github.com/syverjohansen/blog/pull/206",
+    "head_sha": "bedea079ce58a8b8dc9d2dd4fca553e139d43762",
+    "status": "complete-no-bounded-blockers",
+    "report": "ski-artifacts/reviews/E-PR206-bedea07/report.md"
+  },
+  "handoff_reconciled_at": "2026-11-30 22:43 UTC",
+  "blog_release_checkpoint": {
+    "205": {
+      "mergeCommit": {
+        "oid": "cc3ea43d03e48ebc34e2ce7194bd7f3d03d72091"
+      },
+      "mergedAt": "2026-11-30T22:52:26Z",
+      "state": "MERGED"
+    },
+    "206": {
+      "headRefOid": "bedea079ce58a8b8dc9d2dd4fca553e139d43762",
+      "mergeCommit": {
+        "oid": "533cc87ecacb9278a45b31d187cbd7d6cfb67722"
+      },
+      "mergedAt": "2026-11-30T22:49:42Z",
+      "state": "MERGED"
+    },
+    "207": {
+      "mergeCommit": {
+        "oid": "8ce9ba3ea15f4d145bef00f8eb95d933feab4ca5"
+      },
+      "mergedAt": "2026-11-30T22:52:32Z",
+      "state": "MERGED"
+    }
+  },
+  "seasonal_model_zone_automation": {
+    "status": "planned-followup-not-yet-implemented",
+    "depends_on": [
+      "publication-disabled real capture proof",
+      "reviewed website fitted-run ingestion",
+      "per-route exporter coverage"
+    ],
+    "requirements": [
+      "event roster-driven athlete coverage",
+      "per-run immutable season/version binding",
+      "results-triggered refresh plus scheduled reconciliation",
+      "last-valid dated snapshot and failure notification",
+      "explicit reviewed next-season fitting/rollover policy",
+      "paired prospective baseline/candidate outcome evaluation"
+    ]
+  },
+  "direct_capture_review": {
+    "assignment_id": "E-PR208-68cf7ca",
+    "thread_id": "01a30d15-472a-406b-a111-77857390af39",
+    "status": "complete-no-bounded-blockers",
+    "report_target": "reviews/E-PR208-9fa05ca",
+    "report": "ski-artifacts/reviews/E-PR208-68cf7ca/report.md",
+    "head_sha": "68cf7cae2da513d1a1360d38cfa1a31ad5ad3138"
+  },
+  "prediction_reference": {
+    "task_id": "PREDICTION-REFERENCE-01",
+    "status": "complete-personally-reviewed",
+    "path": "blog-checkout/handoffs/BLOG-PREDICTION-METHODOLOGY.md",
+    "writer": "B",
+    "chapter_contributors": [
+      "A data/Elo/team streams",
+      "C evaluator/metrics/chronology"
+    ],
+    "reviewer": "E personally, no children",
+    "review_status": "E personally approved revised content, no remaining blockers",
+    "user_completion_gate": "Hold completion until revised frozen doc personally cleared by E",
+    "scope": "all five sports individual+team/relay/mixed/sprint, weekend/fantasy/season/champs/Tour actual and experimental invocation, equations/params/adjustments/simulation/evaluation/CI/season changes/known limitations",
+    "last_verified": "Final status-only changes reverse exactly to E-approved file; reviewed content unchanged.",
+    "sha256": "d999d3af52e5c9a425cc510479f29835db323aeb5937dc3500df188c9f3756f0",
+    "artifact_root": "ski-artifacts/research/prediction-reference-20261130-v2",
+    "review_report": "ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/report.md",
+    "revision_task": "PREDICTION-REFERENCE-02",
+    "reviewed_content_sha256": "6bf7f1d8c726d89068fb73a3fea69ebb1383c5160b7a68a11afa424fd22b405d",
+    "finalization_receipt": "blog-checkout/research/evidence/prediction-reference-finalization-20261130/finalization.json"
+  },
+  "model_testing_zone": {
+    "status": "minimal-internal-runner-implementation-assigned; real execution/adoption gated",
+    "owner": "C",
+    "purpose": "compare shippable statistical model designs; automatic feature/weight fitting within each training split",
+    "not_manual_weight_tuning": true,
+    "first_candidate_comparison": "menXC Distance_F_Ind: extra gated condition mean adjustments vs none, same automatic fitted feature/coeff procedure",
+    "execution": "internal reproducible harness, no heavy run/adoption yet",
+    "public_website": false,
+    "public_route": null,
+    "boundary": "Internal development tooling only; no website page/navigation or public tuning UI. Reviewed summaries may feed Model Zone.",
+    "artifact_root": "ski-artifacts/evaluation/model-lab-20261130",
+    "execution_authorized": false,
+    "adapters_implemented": false,
+    "test_claim": "Worker9contracttests; no fits/forecasts/metrics"
+  },
+  "capture_release": {
+    "pull_request": "https://github.com/syverjohansen/blog/pull/208",
+    "head_sha": "68cf7cae2da513d1a1360d38cfa1a31ad5ad3138",
+    "status": "OPEN/all8checksPASS/Epersonallyapproved/usermergepending; nojobstarted",
+    "actual_run_started": false
+  },
+  "persistence_snapshot": {
+    "captured_at": "2026-12-01T12:35:19.699567+00:00",
+    "live": false,
+    "artifact_handles": "Logical origin references; not filesystem paths or automatic remote updates."
+  }
+}

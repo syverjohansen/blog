@@ -155,18 +155,19 @@ jobs:
 
       - name: Install Python recap dependencies
         if: steps.detect.outputs.should_run == 'true'
-        run: uv pip install --system beautifulsoup4 numpy openpyxl pandas requests
+        run: uv pip install --system beautifulsoup4 numpy openpyxl pandas requests PyYAML==6.0.3
 
       - uses: r-lib/actions/setup-r@v2
-        if: steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id == ''
+        if: steps.detect.outputs.should_run == 'true'
         with:
           r-version: "4.5.1"
 
       - name: Install R recap dependencies
-        if: steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id == ''
+        if: steps.detect.outputs.should_run == 'true'
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
           packages: |
+            any::jsonlite
             any::leaps
             any::logger
             any::lubridate
@@ -187,23 +188,9 @@ jobs:
             --report "$RUNNER_TEMP/weekly-recap-json/input-report.json" \
             --output-root "$NORDIC_RECAP_INPUT_ROOT"
 
-      - name: Recover validated model artifacts
-        if: steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id != ''
-        working-directory: blog
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
-        run: |
-          python3 -m pipelines.weekly_recap_recovery \
-            --repo "$GITHUB_REPOSITORY" --run-id "$REUSE_RUN_ID" \
-            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
-            --sports "${{ steps.detect.outputs.sports }}" \
-            --data-root "$NORDIC_RECAP_JSON_ROOT" \
-            --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json"
-
       - name: Prepare elevation-enriched recap histories
         if: >-
-          steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id == '' &&
+          steps.detect.outputs.should_run == 'true' &&
           (contains(steps.detect.outputs.sports, 'cross-country') ||
           contains(steps.detect.outputs.sports, 'skijump') ||
           contains(steps.detect.outputs.sports, 'biathlon'))
@@ -223,6 +210,66 @@ jobs:
               --data-root "$NORDIC_RECAP_INPUT_ROOT/$sport"
           done
 
+      - name: Refresh standings for input compatibility
+        if: steps.detect.outputs.should_run == 'true'
+        working-directory: blog
+        env:
+          REQUESTED_SPORTS: ${{ steps.detect.outputs.sports }}
+        run: |
+          IFS=',' read -ra sports <<< "$REQUESTED_SPORTS"
+          for sport in "${sports[@]}"; do
+            case "$sport" in
+              cross-country) ski_name=ski ;;
+              *) ski_name="$sport" ;;
+            esac
+            data_root="$NORDIC_RECAP_INPUT_ROOT/$sport"
+            standings_args=()
+            if [[ "$sport" == "biathlon" ]]; then
+              standings_args+=(--data-root "$data_root")
+            else
+              standings_args+=(--output-dir "$data_root" --men-history "$data_root/men_chrono.csv" --ladies-history "$data_root/ladies_chrono.csv" --identity-aliases "$data_root/fis_identity_aliases.csv")
+            fi
+            if ! python3 "$NORDIC_SKI_ROOT/$ski_name/polars/standings_scrape.py" "${standings_args[@]}"; then
+              echo "Standings refresh failed for $sport; complete recap blocked." >&2
+              exit 1
+            fi
+
+          done
+
+      - name: Record complete model input compatibility
+        if: steps.detect.outputs.should_run == 'true'
+        working-directory: blog
+        env:
+          LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
+          REQUESTED_SPORTS: ${{ steps.detect.outputs.sports }}
+          BLOG_SHA: ${{ steps.source.outputs.blog_sha }}
+          SKI_SHA: ${{ steps.source.outputs.ski_sha }}
+          REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+        run: |
+          mode=generation
+          if [[ -n "$REUSE_RUN_ID" ]]; then mode=comparison; fi
+          python3 -m pipelines.weekly_recap_inputs record \
+            --ski-root "$NORDIC_SKI_ROOT" --prepared-root "$NORDIC_RECAP_INPUT_ROOT" \
+            --logical-date "$LOGICAL_DATE" --sports "$REQUESTED_SPORTS" \
+            --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json" --data-root "$NORDIC_RECAP_JSON_ROOT" \
+            --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --blog-revision "$BLOG_SHA" --ski-revision "$SKI_SHA" --mode "$mode"
+
+      - name: Recover validated model artifacts
+        if: steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id != ''
+        working-directory: blog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+        run: |
+          python3 -m pipelines.weekly_recap_recovery \
+            --repo "$GITHUB_REPOSITORY" --run-id "$REUSE_RUN_ID" \
+            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
+            --sports "${{ steps.detect.outputs.sports }}" \
+            --data-root "$NORDIC_RECAP_JSON_ROOT" \
+            --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json" \
+            --prepared-root "$NORDIC_RECAP_INPUT_ROOT" --ski-root "$NORDIC_SKI_ROOT"
+
       - name: Generate and validate per-sport recap artifacts
         id: generate
         if: steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id == ''
@@ -230,6 +277,8 @@ jobs:
         env:
           LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
           REQUESTED_SPORTS: ${{ steps.detect.outputs.sports }}
+          BLOG_SHA: ${{ steps.source.outputs.blog_sha }}
+          SKI_SHA: ${{ steps.source.outputs.ski_sha }}
         run: |
           successful=()
           IFS=',' read -ra sports <<< "$REQUESTED_SPORTS"
@@ -258,17 +307,6 @@ jobs:
             esac
 
             data_root="$NORDIC_RECAP_INPUT_ROOT/$sport"
-            standings_args=()
-            if [[ "$sport" == "biathlon" ]]; then
-              standings_args+=(--data-root "$data_root")
-            else
-              standings_args+=(--output-dir "$data_root" --men-history "$data_root/men_chrono.csv" --ladies-history "$data_root/ladies_chrono.csv" --identity-aliases "$data_root/fis_identity_aliases.csv")
-            fi
-            if ! python3 "$NORDIC_SKI_ROOT/$ski_name/polars/standings_scrape.py" "${standings_args[@]}"; then
-              echo "Standings refresh failed for $sport; excluding it from this recap." >&2
-              continue
-            fi
-
             xlsx_root="$NORDIC_RECAP_XLSX_ROOT/$sport"
             json_root="$NORDIC_RECAP_JSON_ROOT/$sport"
             mkdir -p "$xlsx_root" "$json_root"
@@ -307,6 +345,12 @@ jobs:
             echo "Incomplete weekly recap: expected ${sports[*]}, validated ${successful[*]}" >&2
             exit 1
           fi
+          python3 -m pipelines.weekly_recap_inputs seal \
+            --ski-root "$NORDIC_SKI_ROOT" --prepared-root "$NORDIC_RECAP_INPUT_ROOT" \
+            --logical-date "$LOGICAL_DATE" --sports "$REQUESTED_SPORTS" \
+            --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json" --data-root "$NORDIC_RECAP_JSON_ROOT" \
+            --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --blog-revision "$BLOG_SHA" --ski-revision "$SKI_SHA" --mode generation
           sports_csv=$(IFS=,; echo "${successful[*]}")
           echo "sports=$sports_csv" >> "$GITHUB_OUTPUT"
 

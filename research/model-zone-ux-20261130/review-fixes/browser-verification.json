@@ -1,0 +1,130 @@
+{
+  "reviewed_head": "3676701a29487035f9dc82ca047dbce7e8564d87",
+  "browser": [
+    {
+      "changed": true,
+      "charts": [
+        {
+          "container": 290,
+          "focusable": true,
+          "label": "Exponential recency weights: weight equals exp(-0.000504 times days before event)",
+          "minLabelPx": 14,
+          "scrolled": 100,
+          "svg": 760
+        },
+        {
+          "container": 290,
+          "focusable": true,
+          "label": "Johannes Høsflot Klæbo: weighted history 78.48, period 0.00, altitude 0.00, bounds 0.00, mean 78.48 placing points",
+          "minLabelPx": 14,
+          "scrolled": 100,
+          "svg": 390
+        },
+        {
+          "container": 290,
+          "focusable": true,
+          "label": "Hugo Lapalus: weighted history 57.00, period -20.65, altitude 0.00, bounds 0.00, mean 36.35 placing points",
+          "minLabelPx": 14,
+          "scrolled": 100,
+          "svg": 390
+        },
+        {
+          "container": 290,
+          "focusable": true,
+          "label": "Johannes Høsflot Klæbo: recency weights of 18 observed matching histories, newest to oldest",
+          "minLabelPx": 14,
+          "scrolled": 100,
+          "svg": 760
+        }
+      ],
+      "pageWidth": 320,
+      "reset": true,
+      "viewport": 320
+    },
+    {
+      "changed": true,
+      "charts": [
+        {
+          "container": 360,
+          "focusable": true,
+          "label": "Exponential recency weights: weight equals exp(-0.000504 times days before event)",
+          "minLabelPx": 14,
+          "scrolled": 100,
+          "svg": 760
+        },
+        {
+          "container": 360,
+          "focusable": true,
+          "label": "Johannes Høsflot Klæbo: weighted history 78.48, period 0.00, altitude 0.00, bounds 0.00, mean 78.48 placing points",
+          "minLabelPx": 14,
+          "scrolled": 30,
+          "svg": 390
+        },
+        {
+          "container": 360,
+          "focusable": true,
+          "label": "Hugo Lapalus: weighted history 57.00, period -20.65, altitude 0.00, bounds 0.00, mean 36.35 placing points",
+          "minLabelPx": 14,
+          "scrolled": 30,
+          "svg": 390
+        },
+        {
+          "container": 360,
+          "focusable": true,
+          "label": "Johannes Høsflot Klæbo: recency weights of 18 observed matching histories, newest to oldest",
+          "minLabelPx": 14,
+          "scrolled": 100,
+          "svg": 760
+        }
+      ],
+      "pageWidth": 390,
+      "reset": true,
+      "viewport": 390
+    },
+    {
+      "changed": true,
+      "charts": [
+        {
+          "container": 823,
+          "focusable": true,
+          "label": "Exponential recency weights: weight equals exp(-0.000504 times days before event)",
+          "minLabelPx": 14,
+          "scrolled": 0,
+          "svg": 760
+        },
+        {
+          "container": 399,
+          "focusable": true,
+          "label": "Johannes Høsflot Klæbo: weighted history 78.48, period 0.00, altitude 0.00, bounds 0.00, mean 78.48 placing points",
+          "minLabelPx": 14,
+          "scrolled": 0,
+          "svg": 390
+        },
+        {
+          "container": 399,
+          "focusable": true,
+          "label": "Hugo Lapalus: weighted history 57.00, period -20.65, altitude 0.00, bounds 0.00, mean 36.35 placing points",
+          "minLabelPx": 14,
+          "scrolled": 0,
+          "svg": 390
+        },
+        {
+          "container": 823,
+          "focusable": true,
+          "label": "Johannes Høsflot Klæbo: recency weights of 18 observed matching histories, newest to oldest",
+          "minLabelPx": 14,
+          "scrolled": 0,
+          "svg": 760
+        }
+      ],
+      "pageWidth": 1280,
+      "reset": true,
+      "viewport": 1280
+    }
+  ],
+  "keyboard": {
+    "active": "chart-scroll",
+    "scrollLeft": 40
+  },
+  "limits": "8 of 84 scoreable; no model/data changes or probability recomputation"
+}

@@ -1,0 +1,20 @@
+--- E-approved-frozen-reference.md
++++ BLOG-PREDICTION-METHODOLOGY.md
+@@ -1,6 +1,6 @@
+ # Nordic Numbers prediction methodology: implementation reference
+
+-**Status: draft ready for personal review; review by E is pending.** Updated 2026-11-30. This document describes source available at accepted blog main `8ce9ba3ea15f4d145bef00f8eb95d933feab4ca5`. It does not certify the latest deployed forecast, a successful execution of every branch, causal rating inputs or predictive improvement. The user-facing completion gate is E's personal review; outstanding gaps are listed explicitly below.
++**Status: complete source reference; personally reviewed and approved by E.** Updated 2026-11-30. This document describes source available at accepted blog main `8ce9ba3ea15f4d145bef00f8eb95d933feab4ca5`. It does not certify the latest deployed forecast, a successful execution of every branch, causal rating inputs or predictive improvement. E personally approved the revised content; documented source/runtime limitations remain below.
+
+ ## Contents
+
+@@ -643,7 +643,9 @@
+
+ ### 14.2 Change log
+
+-- **2026-11-30, initial reference draft:** fresh accepted main/source inventory; current hosted daily/team/weekend/FantasyXC methods, manually invoked and source-only products; original Nov29 explanation; corrected research-evaluator distinctions; current8/84 scenario and pending real capture; internal design-testing direction. No fits, new forecasts, dispatches, source changes or predictive policy adoption for this documentation task. Personal review pending.
++- **Personal review completed:** E approved the revised reference with no remaining blockers. [Review report](ski-artifacts/reviews/E-PREDICTION-REFERENCE-02/report.md). Reviewed-content SHA256: `6bf7f1d8c726d89068fb73a3fea69ebb1383c5160b7a68a11afa424fd22b405d`. Finalization changes only review-status metadata; the reviewed equations, sources and method descriptions are unchanged.
++
++- **2026-11-30, initial reference draft:** fresh accepted main/source inventory; current hosted daily/team/weekend/FantasyXC methods, manually invoked and source-only products; original Nov29 explanation; corrected research-evaluator distinctions; current8/84 scenario and pending real capture; internal design-testing direction. No fits, new forecasts, dispatches, source changes or predictive policy adoption for this documentation task. Initial review requested revisions; these were resolved in the approved revised freeze.
+
+ ## Appendix A. Exact active parameters and unselected configuration

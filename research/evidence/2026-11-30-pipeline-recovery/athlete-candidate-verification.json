@@ -1,0 +1,82 @@
+[
+  {
+    "sport": "alpine",
+    "sex": "M",
+    "athletes": 3137,
+    "summer_rows": 12666,
+    "rating_values": 61788,
+    "status": "passed"
+  },
+  {
+    "sport": "alpine",
+    "sex": "L",
+    "athletes": 2421,
+    "summer_rows": 9922,
+    "rating_values": 51105,
+    "status": "passed"
+  },
+  {
+    "sport": "biathlon",
+    "sex": "M",
+    "athletes": 2280,
+    "summer_rows": 9949,
+    "rating_values": 33595,
+    "status": "passed"
+  },
+  {
+    "sport": "biathlon",
+    "sex": "L",
+    "athletes": 1243,
+    "summer_rows": 6191,
+    "rating_values": 23565,
+    "status": "passed"
+  },
+  {
+    "sport": "cross-country",
+    "sex": "M",
+    "athletes": 5356,
+    "summer_rows": 17414,
+    "rating_values": 107573,
+    "status": "passed"
+  },
+  {
+    "sport": "cross-country",
+    "sex": "L",
+    "athletes": 2945,
+    "summer_rows": 10477,
+    "rating_values": 69015,
+    "status": "passed"
+  },
+  {
+    "sport": "skijump",
+    "sex": "M",
+    "athletes": 1921,
+    "summer_rows": 7900,
+    "rating_values": 25304,
+    "status": "passed"
+  },
+  {
+    "sport": "skijump",
+    "sex": "L",
+    "athletes": 299,
+    "summer_rows": 1354,
+    "rating_values": 3652,
+    "status": "passed"
+  },
+  {
+    "sport": "nordic-combined",
+    "sex": "M",
+    "athletes": 1228,
+    "summer_rows": 4461,
+    "rating_values": 12065,
+    "status": "passed"
+  },
+  {
+    "sport": "nordic-combined",
+    "sex": "L",
+    "athletes": 81,
+    "summer_rows": 247,
+    "rating_values": 773,
+    "status": "passed"
+  }
+]

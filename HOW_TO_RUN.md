@@ -256,207 +256,31 @@ echo "TEST_MODE=false" > ~/ski/elo/.env
 
 ## Parameter Optimization
 
-The parameter optimizer tunes simulation parameters (DECAY_LAMBDA, SD_SCALE_FACTOR, etc.) per sport and race type.
+The optimizer now requires a caller-reviewed chronological evaluation context and
+retained pre-race rosters. Old commands without that evidence intentionally fail
+before data loading or logging. Historical events without retained roster and
+cutoff evidence are unavailable for this evaluator; result rows cannot supply a
+pre-race field. Supplied historical Elo/K remains uncertified unless a separately
+reviewed prefix-generation receipt is provided.
 
-### Quick Start
-
-```r
-# In R console
-source("~/blog/daehl-e/content/post/optimization/param-optimizer.R")
-
-# Optimize one sport (faster, ~3 hours)
-results <- optimize_sport("cross-country", gender = "men", verbose = TRUE)
-
-# Optimize all sports and auto-generate sport_params.R (~30 hours)
-run_full_optimization()
-```
-
-### From Command Line
-
-**IMPORTANT: Prevent Laptop Sleep**
-
-On macOS, laptop sleep will kill background processes. Use `caffeinate -s` to keep the system awake:
-
-```bash
-# Run optimizer for one sport, one gender (~3 hours)
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); optimize_sport("cross-country", gender = "men")'
-
-# Run full optimization for one sport, both genders (~6 hours)
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); run_full_optimization(sports = c("cross-country"))'
-
-# Run in background (recommended for long runs)
-caffeinate -s nohup Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); run_full_optimization(sports = c("cross-country"))' > ~/optimization_xc.log 2>&1 &
-
-# Check progress
-tail -f ~/blog/daehl-e/content/post/optimization/logs/optimization_cross-country*.log
-
-# Run full optimization (all 5 sports, both genders, ~60 hours)
-caffeinate -s nohup Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); run_full_optimization()' > ~/optimization_full.log 2>&1 &
-
-# Run all sports in the foreground with explicit sport list
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); run_full_optimization(sports = c("cross-country", "alpine", "biathlon", "nordic-combined", "skijump"))'
-
-# Run only the sports with the newer team/mixed-event optimizer changes
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); run_full_optimization(sports = c("biathlon", "nordic-combined", "skijump"))'
-
-# Run only men or only ladies
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); run_full_optimization(sports = c("cross-country"), genders = c("men"))'
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); run_full_optimization(sports = c("cross-country"), genders = c("ladies"))'
-```
-
-### Event-By-Event Optimization
-
-Use this when you want to optimize one race type at a time and have it immediately slot into that sport's saved result and regenerate `sport_params.R`.
-
-Important:
-- Run the `default` block for a sport/gender first.
-- Then run race types one by one.
-- Each event run updates the latest saved `.rds` for that sport/gender and rewrites `shared/sport_params.R`.
-
-```bash
-# 1. First run the default block for a sport/gender
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); optimize_event_and_update_sport_params("cross-country", "men")'
-
-# 2. Then run individual race types one at a time
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); optimize_event_and_update_sport_params("cross-country", "men", "Sprint_C")'
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); optimize_event_and_update_sport_params("cross-country", "men", "Sprint_F")'
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); optimize_event_and_update_sport_params("cross-country", "men", "Distance_C_Ind")'
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); optimize_event_and_update_sport_params("cross-country", "men", "Relay")'
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); optimize_event_and_update_sport_params("cross-country", "men", "Mixed_Relay")'
-```
-
-You can use the same helper for any sport/event:
-
-```bash
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); optimize_event_and_update_sport_params("biathlon", "men", "Relay")'
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); optimize_event_and_update_sport_params("alpine", "ladies", "Giant_Slalom")'
-caffeinate -s Rscript -e 'source("~/blog/daehl-e/content/post/optimization/param-optimizer.R"); optimize_event_and_update_sport_params("skijump", "ladies", "Team_Large")'
-```
-
-### How Results Get Applied
-
-The optimization workflow has 3 steps:
-
-```
-1. optimize_sport()           → Finds best parameters
-                              → Saves results to .rds file
-
-2. generate_sport_params_file() → Reads optimization results
-                                → Writes sport_params.R
-
-3. Simulation scripts         → Source sport_params.R
-                              → Call get_sport_params()
-                              → Use optimized values
-```
-
-**Automatic:** `run_full_optimization()` does steps 1-2 for all sports.
-
-**Manual:** If you run `optimize_sport()` individually:
-```r
-# After optimizing each sport separately:
-results_xc <- optimize_sport("cross-country")
-results_bi <- optimize_sport("biathlon")
-# ... etc
-
-# Combine and generate sport_params.R:
-all_results <- list(
-  "cross-country" = results_xc,
-  "biathlon" = results_bi
-)
-generate_sport_params_file(all_results)
-```
-
-### Managing Results
+Read [the evaluation API contract](docs/optimizer-evaluation-contract.md) before
+running research. The bounded regression commands there do not fit models or run
+an optimization. No real optimization or production adoption is implied by those
+checks.
 
 ```r
-source("~/blog/daehl-e/content/post/optimization/param-optimizer.R")
-
-# List all saved optimization results
-list_optimization_results()
-
-# Load previous results (latest by default)
-results <- load_optimization_results("cross-country", "men")
-
-# Load specific timestamp
-results <- load_optimization_results("cross-country", "men", "20260309_143022")
-
-# Regenerate sport_params.R from saved results
-regenerate_sport_params()
+source("content/post/optimization/param-optimizer.R")
+# After independently preparing/reviewing context and reserving runtime:
+# result <- optimize_params("cross-country", "men", evaluation_context = context)
+# save_results(result, "cross-country", "men", output_dir = research_directory)
 ```
 
-### Configuration
-
-The optimizer uses three phases with different simulation counts:
-
-| Phase | Simulations | Combinations | Purpose |
-|-------|-------------|--------------|---------|
-| Coarse | 200 | ~1000 | Initial exploration |
-| Fine | 500 | ~50 | Refinement |
-| Final | 2000 | ~5 | Validation |
-
-### Output Files
-
-**Results (intermediate):**
-```
-~/blog/daehl-e/content/post/optimization/results/optimization_{sport}_{gender}_{timestamp}.rds
-```
-
-**Final parameters (used by simulation scripts):**
-```
-~/blog/daehl-e/content/post/shared/sport_params.R
-```
-
-### Quick Evaluation (No Optimization)
-
-```r
-# Just evaluate current parameters without optimizing
-source("~/blog/daehl-e/content/post/optimization/backtest-engine.R")
-metrics <- quick_evaluate_defaults("cross-country", gender = "men", n_races = 50)
-```
-
-### Compare Optimized vs Default
-
-```r
-source("~/blog/daehl-e/content/post/optimization/param-optimizer.R")
-
-# Load optimized params
-results <- load_optimization_results("cross-country", "men")
-optimized <- results$default$best_params
-
-# Compare performance
-comparison <- compare_to_default("cross-country", "men", optimized, n_races = 50)
-```
-
-### Viewing Optimization Logs
-
-The optimizer creates detailed logs for every run:
-
-```bash
-# Log directory
-ls ~/blog/daehl-e/content/post/optimization/logs/
-
-# View latest full optimization log
-tail -100 ~/blog/daehl-e/content/post/optimization/logs/full_optimization_*.log
-
-# View specific sport optimization log
-tail -100 ~/blog/daehl-e/content/post/optimization/logs/optimization_cross-country_men_*.log
-
-# Watch log in real-time during optimization
-tail -f ~/blog/daehl-e/content/post/optimization/logs/*.log
-```
-
-**Log Contents Include:**
-- Phase timing (data loading, grid search, random search, validation)
-- Data quality summaries (chrono records, race counts, date ranges)
-- Parameter grid configuration and search space
-- Progress updates every 10 evaluations
-- New best results highlighted with `*** NEW BEST ***`
-- Top 10 results table after each phase
-- Per-threshold Brier score breakdown
-- Comparison to default parameters
-- Final summary with timing breakdown
-
----
+`run_full_optimization()` requires a context for every sport/gender. It saves
+research results only and does not merge old saved cohorts or regenerate
+`shared/sport_params.R`. `optimize_event_and_update_sport_params()` is retired and
+always rejects before side effects. Legacy parameter-generation utilities remain
+separate manual release utilities, outside the corrected evaluator's evidence
+or acceptance contract; saved RDS files are not adoption evidence.
 
 ## Championships
 

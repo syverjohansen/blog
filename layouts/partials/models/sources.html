@@ -1,0 +1,4 @@
+{{ $sources := .sources }}
+<div class="mz-source-links">
+{{ range .ids }}{{ $id := . }}{{ range $sources }}{{ if eq .source_id $id }}<a href="{{ .url }}">{{ .label }}</a>{{ end }}{{ end }}{{ end }}
+</div>

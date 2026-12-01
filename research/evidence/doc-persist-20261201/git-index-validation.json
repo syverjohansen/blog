@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "copied_files": 36,
+  "local_links_and_fragments_checked": 125,
+  "methodology_proof": "Portable copy matches pinned manifest",
+  "errors": [],
+  "source": "staged Git bytes only, fresh temporary directory",
+  "files_materialized": 42
+}

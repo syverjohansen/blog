@@ -44,6 +44,10 @@ LOG_ROOT <- path.expand(Sys.getenv(
   file.path(SKI_DATA_ROOT, "race-picks-simulation")
 ))
 LOGICAL_DATE <- Sys.getenv("NORDIC_LOGICAL_DATE", "")
+# Capture-only mode is opt-in; normal production continues to fit both sexes.
+CAPTURE_ONLY <- identical(Sys.getenv("NORDIC_CAPTURE_ONLY", ""), "1")
+
+source(file.path(BLOG_ROOT, "pipelines/model_run_evidence.R"))
 
 ski_data_path <- function(filename) file.path(SKI_DATA_ROOT, filename)
 team_data_path <- function(filename) file.path(TEAM_DATA_ROOT, filename)
@@ -75,7 +79,7 @@ load_env <- function(env_path = Sys.getenv("NORDIC_ENV_FILE", "~/ski/elo/.env"))
 }
 
 # Load .env file
-env_loaded <- load_env()
+env_loaded <- if (CAPTURE_ONLY) FALSE else load_env()
 
 # Get TEST_MODE from environment (defaults to FALSE if not set)
 TEST_MODE <- tolower(Sys.getenv("TEST_MODE", "false")) == "true"
@@ -158,7 +162,7 @@ relay_points <- c(200, 160, 120, 100, 90, 80, 72, 64, 58, 52, 48, 44, 40, 36,
 # Try to load enhanced logging utilities (optional, falls back to basic if not available)
 ENHANCED_LOGGING <- FALSE
 logging_utils_path <- file.path(BLOG_ROOT, "content/post/shared/logging-utils.R")
-if (file.exists(path.expand(logging_utils_path))) {
+if (!CAPTURE_ONLY && file.exists(path.expand(logging_utils_path))) {
   tryCatch({
     source(logging_utils_path)
     ENHANCED_LOGGING <- TRUE
@@ -531,6 +535,9 @@ train_points_gam <- function(chrono_data, race_type_key, gender) {
 
     points_model <- gam(gam_formula, data = filtered_data, method = "REML")
 
+    if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_fit(
+      gender, race_type_key, points_model, positive_vars, filtered_data, explanatory_vars))
+
     # Get residual SD for distribution building
     residual_sd <- sqrt(points_model$sig2)
     if (is.null(residual_sd) || is.na(residual_sd)) {
@@ -756,6 +763,11 @@ build_athlete_distribution <- function(athlete_id, race_type_key, chrono_data,
     weighted_mean <- adjusted_mean
   }
 
+  if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_distribution(
+    athlete_id, athlete_history, all_points, all_weights, n_history, n_missing_history,
+    n_gam_samples, adjusted_mean, weighted_sd, weighted_mean, period_adj, altitude_adj,
+    adjustment, today_race))
+
   return(list(
     athlete_id = athlete_id,
     mean = adjusted_mean,
@@ -853,6 +865,8 @@ simulate_race_positions <- function(athlete_distributions, n_simulations = N_SIM
                  "| means:", length(means), "| sds:", length(scaled_sds)))
 
   # Generate random draws
+  if (NN_EVIDENCE_ENABLED && !is.null(NN_EVIDENCE$event))
+    nn_evidence_safe(nn_evidence_rng_before())
   random_draws <- rnorm(n_athletes * n_simulations)
 
   # Create matrix
@@ -897,6 +911,10 @@ simulate_race_positions <- function(athlete_distributions, n_simulations = N_SIM
     threshold <- position_thresholds[t_idx]
     position_counts[, t_idx] <- rowSums(ranks_matrix <= threshold)
   }
+
+  if (NN_EVIDENCE_ENABLED && !is.null(NN_EVIDENCE$event)) nn_evidence_safe(
+    nn_evidence_counts(athlete_ids, means, scaled_sds, position_counts,
+                       position_thresholds, n_simulations))
 
   # Convert to probabilities
   position_probs <- position_counts / n_simulations
@@ -2037,9 +2055,12 @@ if(PROCESS_INDIVIDUAL) {
   men_models <- list()
   ladies_models <- list()
 
+  if (CAPTURE_ONLY && (nrow(individual_races) != 1 || PROCESS_RELAY || PROCESS_TEAM_SPRINT || PROCESS_MIXED_RELAY)) {
+    stop("Capture-only scope requires exactly one individual event")
+  }
   for (race_type_key in today_race_types) {
-    men_models[[race_type_key]] <- train_points_gam(men_chrono, race_type_key, "men")
-    ladies_models[[race_type_key]] <- train_points_gam(ladies_chrono, race_type_key, "ladies")
+    if (!CAPTURE_ONLY || nrow(men_individual) > 0) men_models[[race_type_key]] <- train_points_gam(men_chrono, race_type_key, "men")
+    if (!CAPTURE_ONLY || nrow(ladies_individual) > 0) ladies_models[[race_type_key]] <- train_points_gam(ladies_chrono, race_type_key, "ladies")
   }
 
   log_info(paste("Trained", sum(!sapply(men_models, is.null)), "men's models"))
@@ -2124,6 +2145,9 @@ if(PROCESS_INDIVIDUAL) {
       next
     }
 
+    if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_begin_event(
+      race, gender, race_type_key, race_params, startlist))
+
     athlete_ids <- unique(startlist$ID)
     log_info(paste("Building distributions for", length(athlete_ids), "athletes (with condition adjustments)"))
 
@@ -2189,6 +2213,9 @@ if(PROCESS_INDIVIDUAL) {
           log_tracer_gam(athlete_id, gender, race_type_key, athlete_features, gam_prediction, model_info$residual_sd)
         }
       }, error = function(e) NULL)
+
+      if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_input(
+        athlete_id, athlete_features, gam_prediction, model_info$residual_sd, model_info$features))
 
       # Build distribution with condition-specific adjustments calculated internally
       # Uses race-type-specific optimized parameters
@@ -2263,6 +2290,8 @@ if(PROCESS_INDIVIDUAL) {
       log_warn(paste("Simulation returned no results for", gender, race_type_key, "- skipping"))
       next
     }
+
+    if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_end_event())
 
     # Preserve the calculation before the website's narrower column selection.
     audit <- race_results %>%
@@ -3284,3 +3313,6 @@ if (ENHANCED_LOGGING) {
 }
 
 log_info("=== RACE-PICKS-SIMULATION.R COMPLETE ===")
+
+# Final side-channel status; does not consume or restore RNG state.
+if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_finish())

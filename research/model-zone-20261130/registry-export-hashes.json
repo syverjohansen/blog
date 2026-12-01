@@ -1,0 +1,13 @@
+{
+  "README.txt": "c688ffe54183ab1675d38c02de1b07b53ed57720dd898be7b4526e36ed606008",
+  "build_registry.py": "12772713811b702ed1c2dd1a3baec4ac9adfda48ee49152eb0e7ff5bc341c6bf",
+  "build_schema.py": "cc0b0b63b51c19c70ed33cdee9fba7f809ebd559410a28b24d77c384deb11659",
+  "extract_metadata.R": "3f32b353bfb9f71300a4c1d7c40ca7c11614c8d813c2c191c0205859bc1d1c86",
+  "extracted-metadata.json": "13aff84f5d1871aed2de7a87cf5cd9aa32c369e880f3ed97e175c2166c950e42",
+  "model-registry.json": "3b07030a82a4014ff7aabcc62d84097f8cd904522d45fa17c8902f9ecd11e20f",
+  "model-registry.schema.json": "9a3d2abd8abe05ae096b57dbc0109155530930b2d016d21bf2ccc70e862130aa",
+  "original-published-men-source.json": "8c60fd04bf2631b55f057c667ae1d167b5c14b2bb1b69f64f5ac8b1f425bade3",
+  "source-hashes.json": "f0c1e5364243df2c396a2977703c1080a4d865ba1c73b01ffebbf7623d3f832b",
+  "validate_registry.py": "86d67f075d9902e4883270f6544efad3c97db081602b03f1c4cccd29b0a0f69c",
+  "validation.txt": "013c0ccc6b7315767661fb8421f56bdfcc87e4dac1e484162355110b522622ff"
+}

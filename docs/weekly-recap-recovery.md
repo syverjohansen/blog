@@ -46,5 +46,24 @@ models/shared helper/converter, identical accepted history hashes and complete
 sport/gender coverage for the current UTC week. Every artifact is validated before
 any payload is copied. The retained `recovery-report.json` records the source run,
 revision and model/payload hashes. Changed inputs or code require fresh generation.
-Recovery skips R installation and model execution, then uses the same coverage,
+Recovery skips model execution, then uses the same coverage,
 render and publication checks as normal generation.
+Athlete profile publication now shares `site_athletes.display_offseason_ratings`
+across all five sports. It derives each displayed Summer Elo from the matching
+Pelo using 85/15 regression toward 1300, including discipline columns. This makes
+delayed and already-regressed source generations display consistently without
+mutating accepted model histories or applying a second discount. Both full
+profile chunks and latest-season overlays use this rule; result archives and
+prediction model inputs retain their own source contracts.
+
+Recovery now requires a v2 complete material-input receipt generated before models
+and sealed after all artifacts validate. It binds calendars, prepared plain and
+elevation histories, actual refreshed standings, aliases/lookup presence, model/
+shared-parameter/converter/preparation/standings code, generation command settings
+and resolved Python/R package environment. Comparison performs the same input
+preparation/standings refresh and metadata-only runtime inspection, without fitting
+models. Runtime dependencies are installed on reuse so the environment can be
+compared. Changed/missing/unsealed/legacy inputs reject before any payload copy.
+The source run/attempt/revisions and each output digest must match the generating
+workflow; older retained artifacts cannot be retrospectively certified. Render/
+publication-only workflow changes do not change the bound generation plan.

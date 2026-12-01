@@ -1,0 +1,56 @@
+{
+  "base_sha": "99818a7be057452a2055dca71b7018ef8c689975",
+  "worktree": "/Users/syverjohansen/.t3/projects/blog-ui-audit",
+  "live_origin": "https://www.daehl-e.com",
+  "captured_date": "2026-11-30",
+  "viewports_css_pixels": [
+    [
+      1280,
+      800
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      320,
+      740
+    ]
+  ],
+  "inputs_sha256": {
+    "content/post/race-picks/20261129.md": "85dd39b444d202cdea4b30dc01a3852bba42a087d5076cff606831ab4f25b573",
+    "content/post/weekly-recap/20261130.md": "3f61b807eb835d28db094cf7ce758766cd38416d6ae447e5c1fb93a506cd1f3b",
+    "layouts/partials/cross-country/race-results.html": "8ea664e08e998ab8633aa01485fb357e0378cf3f201ce420d73010f715b1e3bc",
+    "layouts/partials/cross-country/skier-table.html": "b4325077b12ef75a095fd9504b214b683111fcc9c1f23e0371a87a8c23c0e570",
+    "data/skijump/drafts/race-picks/20261129/ladies_position_probabilities.json": "74d8294a55702c5f754328d77380b21da6118497a942a8694695a61af7fe2c00",
+    "data/skijump/drafts/race-picks/20261129/men_position_probabilities.json": "6141b2dd3d79cd3d90b3954987efd08d1240406a8794d359bd5aa47c034e7597",
+    "data/nordic-combined/drafts/race-picks/20261129/men_position_probabilities.json": "aa444c773b55021ffa025ac18d147291fd07710ed949ed8a253606834bb8103a",
+    "data/biathlon/drafts/race-picks/20261129/ladies_position_probabilities.json": "64fc11d1cf98748540e4bc83c9110127ca1afcab0089b4f1702b598ed73a1f05",
+    "data/biathlon/drafts/race-picks/20261129/men_position_probabilities.json": "f3a39f4eb665745a1d4053f43bd3fc9bbf345afa00de6948f78260335426deed",
+    "data/alpine/drafts/race-picks/20261129/ladies_position_probabilities.json": "880b5467ae1f057b0d6573b2889ef3ce4a94899d1fad83c5434ff0ac0a21581f",
+    "data/alpine/drafts/race-picks/20261129/men_position_probabilities.json": "cb76d6b12a64949c91cc02b64e7353822a78acd5cbfb28e8538a80b06e49bc3d",
+    "data/cross-country/drafts/race-picks/20261129/ladies_position_probabilities.json": "928351ab0d0ffd5a1d4f43b6b77e5bed463712d1f3e3fd90939e6a8369537e6b",
+    "data/cross-country/drafts/race-picks/20261129/men_position_probabilities.json": "8c60fd04bf2631b55f057c667ae1d167b5c14b2bb1b69f64f5ac8b1f425bade3"
+  },
+  "screenshots_sha256": {
+    "results-missing-params.png": "76815b0edc265d0181f38544f2dbb074a3d5ee1db8f107654c6bd5c08232123a",
+    "after-jump-mobile.png": "b0c233b69dc343ad398003629d45c6673dc4372a2e9d2fa5c888ced567cfc133",
+    "after-picks-mobile.png": "141ced8b40724bcd60c9f2180b0cdc0eced1ebe00190cd969ff282a3e1fbe5e5",
+    "recap-mobile.png": "990aa37ffe9248de17c1c7fd362e509d02b7ed4291e91389bca54a5095dfc445",
+    "results-mobile.png": "b68f942ec82b69f6daa3957c45b7c35dfe8b5744fc1a531b0807e2d74801a4c9",
+    "home-320-clipped.png": "4ea7a1f40bbc0625d4a191ff6b1f285404d782dedfa2fdc9590c5472fd984ca5",
+    "recap-standings-desktop.png": "cfa726c2d4819b335667b09d964470fef6632d475546ca44d983199da3ed7abe",
+    "after-picks-desktop.png": "50ea004ea8865db2f45b7fe78892d769d025ec4de7af7f3d4528543b3d83266d",
+    "home-mobile.png": "616a5ac94b9423742efacb1d60d67a0fc813db4f262a4e53128ce4da5b3011a1",
+    "recap-standings-mobile.png": "7176544c5dff501f6b956a71486614384d199595ed0dfe1f45f3a41933631fa2",
+    "after-home-320.png": "4ea7a1f40bbc0625d4a191ff6b1f285404d782dedfa2fdc9590c5472fd984ca5",
+    "recap-desktop.png": "647508e2226f80e853b720f76c69341be031fe980784a72e278994feb800949d",
+    "picks-mobile.png": "42dfc0e036d937ef723e9c47b95c8892782d2abc55af1d8f77fa0c809fe0a364",
+    "athlete-desktop.png": "8e40e8febe779021eaa27d906635a44edfeb34f8e99e828ec569869a2dcc14da",
+    "results-desktop.png": "67c8a0a957b414e7a4e0f4dd6566a6970e9a325aa6b5c5688f55854e68016bb3",
+    "athlete-mobile.png": "5846e0cc34c8332dfa8246e37050d361d5816355fc63b624f931cf952fc8bb1f",
+    "results-name-casing.png": "038dc72c4c88476a1bdd93cef4cf07826e88cdff25b03cb1dc93d94fcdf41b7d",
+    "picks-desktop.png": "6f0239acf54a38800cc1668b8eeaa109795f2928080c883a6c833bb288168fbb",
+    "athlete-history-mobile.png": "954335451709f88122d80010d670b66203676eea453e475226be3d1ab0d23e59"
+  }
+}

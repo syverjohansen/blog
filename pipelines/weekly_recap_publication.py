@@ -106,6 +106,7 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
     if output_root.resolve() == ski_root.resolve() or ski_root.resolve() in output_root.resolve().parents:
         raise WeeklyRecapError("prepared histories must be outside the source checkout")
     evidence = []
+    prepared = {}
     for sport in sports:
         if sport not in SUPPORTED_SPORTS:
             raise WeeklyRecapError(f"unsupported recap sport: {sport}")
@@ -115,6 +116,11 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
         for name in ("races.csv", "elevation.csv", "fis_identity_aliases.csv"):
             if (root / "excel365" / name).is_file():
                 shutil.copy2(root / "excel365" / name, destination / name)
+            else:
+                (destination / name).unlink(missing_ok=True)
+        for name in ("races.csv", "elevation.csv", "fis_identity_aliases.csv"):
+            p = destination / name
+            prepared[f"{sport}/{name}"] = {"sha256": hashlib.sha256(p.read_bytes()).hexdigest()} if p.is_file() else {"status": "absent"}
         for gender in GENDERS:
             source = root / ("relay/excel365" if sport == "skijump" else "excel365") / f"{gender}_chrono.csv"
             target = destination / f"{gender}_chrono.csv"
@@ -134,7 +140,7 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
                              "source_sha256": hashlib.sha256(original).hexdigest(), "rows": len(rows),
                              "latest_result_date": max(real_dates, default=None), "cutoff": str(logical_date - timedelta(days=1))})
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(json.dumps({"logical_date": str(logical_date), "histories": evidence}, indent=2)+"\n")
+    report.write_text(json.dumps({"logical_date": str(logical_date), "histories": evidence, "prepared_metadata": prepared}, indent=2)+"\n")
 
 
 def prepare_elevation_history(data_root: Path) -> None:

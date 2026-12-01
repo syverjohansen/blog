@@ -1,0 +1,312 @@
+{
+  "schema_version": 1,
+  "task_id": "DOC-PERSIST-01",
+  "captured_at": "2026-12-01T12:35:19.699567+00:00",
+  "base_sha": "c21caef39d7e8b6e46ec54b9b3b57f0cdfd6da6d",
+  "reviewed_methodology_sha256": "6bf7f1d8c726d89068fb73a3fea69ebb1383c5160b7a68a11afa424fd22b405d",
+  "final_canonical_methodology_sha256": "d999d3af52e5c9a425cc510479f29835db323aeb5937dc3500df188c9f3756f0",
+  "source_stability": "All allowlisted sources rehashed unchanged at end of capture. Later canonical edits are outside this snapshot.",
+  "existing_scenario": {
+    "path": "static/models/explorer.json",
+    "sha256": "6a0b1900cc11483408b6e2f597c8a2cbeef771f5d7732c55f4096a34cd6b25b2",
+    "copied": false
+  },
+  "excluded": [
+    "400 pinned source snapshots",
+    "large public recap HTML",
+    "raw model/data/capture artifacts",
+    "private capture and key directory",
+    "unbundled external coordination documents"
+  ],
+  "files": {
+    "handoffs/BLOG-AGENT-COORDINATION.md": {
+      "source_id": "canonical-blog/handoffs/BLOG-AGENT-COORDINATION.md",
+      "source_sha256": "c7f91b74cfbefa2ef90527831a00b6fcabf12de28cf981a950f69d96bbb0a5e4",
+      "source_bytes": 35361,
+      "output_sha256": "332ac1e395c72be3d902e7c623441388c876545b9ba45b630f4eff416f9cb481",
+      "output_bytes": 35679,
+      "transformation": "links, workstation path metadata, dated persistence notices and/or whitespace only"
+    },
+    "handoffs/BLOG-BELVEDERE-DOGFOOD.md": {
+      "source_id": "canonical-blog/handoffs/BLOG-BELVEDERE-DOGFOOD.md",
+      "source_sha256": "db90082e8549320fb1a023d92b57af46cf6c97ab7956b1ca32963d7fff25d6b7",
+      "source_bytes": 9494,
+      "output_sha256": "1deb20f4b728fbb828554e21b43cf322578e7a842bbce35b00cdd46ff220053b",
+      "output_bytes": 9850,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "handoffs/BLOG-DATA-PLATFORM.md": {
+      "source_id": "canonical-blog/handoffs/BLOG-DATA-PLATFORM.md",
+      "source_sha256": "5c092f9ac035063519d34c934ee2dff2094d826a896aea5744aaefd2172e438a",
+      "source_bytes": 10510,
+      "output_sha256": "8d7e5ccdaf345afee6389230ca7d6afcb6175492141618cd4967c4f603535f4d",
+      "output_bytes": 10866,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "handoffs/BLOG-MASTER.md": {
+      "source_id": "canonical-blog/handoffs/BLOG-MASTER.md",
+      "source_sha256": "21518fbadb177a8b040b1d73ffce7422e7f70ec7960eeda1f5bd07ff848af513",
+      "source_bytes": 10156,
+      "output_sha256": "b55be7cb3b51459889b7826d5b9faa4ff6e27d578e1bbe2b644108ac12410271",
+      "output_bytes": 10434,
+      "transformation": "links, workstation path metadata, dated persistence notices and/or whitespace only"
+    },
+    "handoffs/BLOG-PIPELINES.md": {
+      "source_id": "canonical-blog/handoffs/BLOG-PIPELINES.md",
+      "source_sha256": "e789b36481be0b2fe52d6f95363df3a279afcd0cbcad01369d25104a2269ad8e",
+      "source_bytes": 9049,
+      "output_sha256": "cee2878fa8bdb3ae736bcad9de584b7ce829b11c943290fce69aa7458c8c395e",
+      "output_bytes": 9405,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "handoffs/BLOG-PREDICTION-METHODOLOGY.md": {
+      "source_id": "canonical-blog/handoffs/BLOG-PREDICTION-METHODOLOGY.md",
+      "source_sha256": "d999d3af52e5c9a425cc510479f29835db323aeb5937dc3500df188c9f3756f0",
+      "source_bytes": 211510,
+      "output_sha256": "6c0e5acc84f889fbbaae0a5d15a835afeac7c38cb79267cf10f5bcb49ff7015f",
+      "output_bytes": 211478,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only",
+      "reverse_link_substitution_sha256": "d999d3af52e5c9a425cc510479f29835db323aeb5937dc3500df188c9f3756f0"
+    },
+    "handoffs/BLOG-PROJ-daily-pipeline-reliability.md": {
+      "source_id": "canonical-blog/handoffs/BLOG-PROJ-daily-pipeline-reliability.md",
+      "source_sha256": "369a9fc0a58825dbff0acac9e02f759a5ab23e48a9332fcb5f5728c765f17247",
+      "source_bytes": 41599,
+      "output_sha256": "d9ecfb8a0030350aefa20be90e4910aa6c54e420b6255617be479aef81bcc1c3",
+      "output_bytes": 42009,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "handoffs/BLOG-PROJ-model-zone.md": {
+      "source_id": "canonical-blog/handoffs/BLOG-PROJ-model-zone.md",
+      "source_sha256": "d7e17da9a773dd04723bcfe82199a566b5f570fe94eb5a92a231d55e69e1f1f5",
+      "source_bytes": 13910,
+      "output_sha256": "5630932c8a67898e1062da8b94136b142aa21a21dcf44072c2913b9efe7feb97",
+      "output_bytes": 14218,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "handoffs/BLOG-PROJ-pipeline-modernization.md": {
+      "source_id": "canonical-blog/handoffs/BLOG-PROJ-pipeline-modernization.md",
+      "source_sha256": "f492982dd370a1641d3d4e35c7876e3d37b088c077f0b2755fc9dcbdae028915",
+      "source_bytes": 14080,
+      "output_sha256": "17b22a1d05e1f86a3c43aa82f9fc844483f368ec8dd988796e03d37e0c045bb4",
+      "output_bytes": 14432,
+      "transformation": "links, workstation path metadata, dated persistence notices and/or whitespace only"
+    },
+    "handoffs/BLOG-PROJ-prediction-accuracy.md": {
+      "source_id": "canonical-blog/handoffs/BLOG-PROJ-prediction-accuracy.md",
+      "source_sha256": "c5021d1b8ae2726859435fc39fd926d7268382bdf87090228ca548abd10bba45",
+      "source_bytes": 9627,
+      "output_sha256": "7c7121024fe05b7fc30dfcdc9b27e6d92fbbe98bb7c8d144e91dac882bcc1515",
+      "output_bytes": 9947,
+      "transformation": "links, workstation path metadata, dated persistence notices and/or whitespace only"
+    },
+    "handoffs/BLOG-PROJ-ui-prediction-experience.md": {
+      "source_id": "canonical-blog/handoffs/BLOG-PROJ-ui-prediction-experience.md",
+      "source_sha256": "c452c3d21529b5f3f9f35ba5210c233a25150ead52196102519c028e18defb39",
+      "source_bytes": 2402,
+      "output_sha256": "3b5ebd5cbac1c89ffb8ae90b684dd0538ff498510961071cb993b8a55d8d5cf9",
+      "output_bytes": 2718,
+      "transformation": "links, workstation path metadata, dated persistence notices and/or whitespace only"
+    },
+    "handoffs/README.md": {
+      "source_id": "canonical-blog/handoffs/README.md",
+      "source_sha256": "0a2020e37fc961179b3746417eb7f0a3528a08ebcc39ab8b6de2b60af8900f88",
+      "source_bytes": 2831,
+      "output_sha256": "0138e6d74676778fe1e86bc8b601b84134829425c82b1894e36ca714400d1d80",
+      "output_bytes": 3154,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "handoffs/TEMPLATE.md": {
+      "source_id": "canonical-blog/handoffs/TEMPLATE.md",
+      "source_sha256": "7c94a3b0f67c2a75dd18e06b8358468f825fc2ded35c3aa96e9e6eb38afe491c",
+      "source_bytes": 818,
+      "output_sha256": "b7bebb6165bbee96e602ba11b3625ee452dd211733fd303d5ef0bc501b7d889c",
+      "output_bytes": 1174,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "handoffs/active-workers.json": {
+      "source_id": "canonical-blog/handoffs/active-workers.json",
+      "source_sha256": "e9d8cc60302096206f31d3b5c0083180b66eb2fba243df016a79e4049f4ae69f",
+      "source_bytes": 21750,
+      "output_sha256": "7344634da1959702495f65409382414fd00a020c9cd32b040f1172eaca1c4f55",
+      "output_bytes": 21236,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "handoffs/agent-orchestration-design.html": {
+      "source_id": "canonical-blog/handoffs/agent-orchestration-design.html",
+      "source_sha256": "ee82437e2b7f30c1afaae47f8d3f9617af3d423f66e1fd86ae01f550cf5843e1",
+      "source_bytes": 6266,
+      "output_sha256": "2a05615a2fd8004d934123e7503811e6a5de3acd5afef31e51e2d6b3843252a1",
+      "output_bytes": 6267,
+      "transformation": "links, workstation path metadata, dated persistence notices and/or whitespace only"
+    },
+    "handoffs/archive/BLOG-MASTER-2026-11-29.md": {
+      "source_id": "canonical-blog/handoffs/archive/BLOG-MASTER-2026-11-29.md",
+      "source_sha256": "b66bc4c569ca0f5247efd81b10f0c3fe5efc997755d6f960786283f49b2000e9",
+      "source_bytes": 7784,
+      "output_sha256": "96a4e1a3552fdc8b28f7dead70200c9e3ccbac2d440f583177ee3948ff004c67",
+      "output_bytes": 8143,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "handoffs/archive/README.md": {
+      "source_id": "canonical-blog/handoffs/archive/README.md",
+      "source_sha256": "a3e223b376dcb40b5db4ca1700c8aade21e6a3ca26802ebca00d87c089c070dd",
+      "source_bytes": 175,
+      "output_sha256": "04a4063b834b345013cb1a28a65df506063dbb5efa2dc8279a10754a6148d450",
+      "output_bytes": 534,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "research/evidence/prediction-reference-portable-20261201/bounded-input-impact.json": {
+      "source_id": "ski-artifact/audit/2026-11-30-repair-candidate/bounded-input-impact.json",
+      "source_sha256": "27f06d7fdadc1f24e05991810bf3285b963c6a35b94110f936cd53e8f5c48e56",
+      "source_bytes": 16417,
+      "output_sha256": "27f06d7fdadc1f24e05991810bf3285b963c6a35b94110f936cd53e8f5c48e56",
+      "output_bytes": 16417,
+      "transformation": "byte-identical"
+    },
+    "research/evidence/prediction-reference-portable-20261201/replay-dependencies.json": {
+      "source_id": "ski-artifact/audit/2026-11-30-repair-candidate/replay-dependencies.json",
+      "source_sha256": "e8fe34fa7500f75860f49dd0744ab22feafc3a5dbe84df9ed4541ea95240066f",
+      "source_bytes": 13193,
+      "output_sha256": "e8fe34fa7500f75860f49dd0744ab22feafc3a5dbe84df9ed4541ea95240066f",
+      "output_bytes": 13193,
+      "transformation": "byte-identical"
+    },
+    "research/evidence/prediction-reference-portable-20261201/feature-replica-parity.json": {
+      "source_id": "ski-artifact/audit/2026-11-30-repair-candidate/feature-replica-parity.json",
+      "source_sha256": "fd8b5e02c4639a6df0c8187a345b74d1dac3941c15f50b740f4abe6a905acd62",
+      "source_bytes": 6194,
+      "output_sha256": "fd8b5e02c4639a6df0c8187a345b74d1dac3941c15f50b740f4abe6a905acd62",
+      "output_bytes": 6194,
+      "transformation": "byte-identical"
+    },
+    "research/evidence/prediction-reference-portable-20261201/E-PREDICTION-REFERENCE-02/report.md": {
+      "source_id": "ski-artifact/reviews/E-PREDICTION-REFERENCE-02/report.md",
+      "source_sha256": "b8568ba5fb4b38be362fde91b5654004f08dca19d766996972650946321d1236",
+      "source_bytes": 9039,
+      "output_sha256": "d557089f75531d2a9d5cfad5a8518376ef2acc766436b1144eaf6e6b5ad804ca",
+      "output_bytes": 8679,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "research/evidence/prediction-reference-portable-20261201/E-PREDICTION-REFERENCE-02/integrity.json": {
+      "source_id": "ski-artifact/reviews/E-PREDICTION-REFERENCE-02/integrity.json",
+      "source_sha256": "796c3ba2fc867ecd1ceab3f721980a89f131d3bb283fc0b621cec655410e6265",
+      "source_bytes": 194,
+      "output_sha256": "796c3ba2fc867ecd1ceab3f721980a89f131d3bb283fc0b621cec655410e6265",
+      "output_bytes": 194,
+      "transformation": "byte-identical"
+    },
+    "research/evidence/prediction-reference-portable-20261201/E-PREDICTION-REFERENCE-02/targeted-validation.json": {
+      "source_id": "ski-artifact/reviews/E-PREDICTION-REFERENCE-02/targeted-validation.json",
+      "source_sha256": "b0b6c94341bf1915cd9bbd36864595db8b991aac39ab73e3775b78c01fb11c64",
+      "source_bytes": 211,
+      "output_sha256": "b0b6c94341bf1915cd9bbd36864595db8b991aac39ab73e3775b78c01fb11c64",
+      "output_bytes": 211,
+      "transformation": "byte-identical"
+    },
+    "research/evidence/prediction-reference-portable-20261201/E-PREDICTION-REFERENCE-02/completion.json": {
+      "source_id": "ski-artifact/reviews/E-PREDICTION-REFERENCE-02/completion.json",
+      "source_sha256": "3af9860501c9754ec5e9251296bb9477047d61673b2ccc849dc49bca570dde33",
+      "source_bytes": 565,
+      "output_sha256": "3af9860501c9754ec5e9251296bb9477047d61673b2ccc849dc49bca570dde33",
+      "output_bytes": 565,
+      "transformation": "byte-identical"
+    },
+    "research/evidence/prediction-reference-portable-20261201/E-PREDICTION-REFERENCE-02/independent-checks.R": {
+      "source_id": "ski-artifact/reviews/E-PREDICTION-REFERENCE-02/independent-checks.R",
+      "source_sha256": "39adfaa4563fe3b4dfcf751e3568275018572657f66c5b2e4e4b5b507ea3364a",
+      "source_bytes": 4248,
+      "output_sha256": "39adfaa4563fe3b4dfcf751e3568275018572657f66c5b2e4e4b5b507ea3364a",
+      "output_bytes": 4248,
+      "transformation": "byte-identical"
+    },
+    "research/evidence/prediction-reference-portable-20261201/E-PREDICTION-REFERENCE-02/independent-checks.log": {
+      "source_id": "ski-artifact/reviews/E-PREDICTION-REFERENCE-02/independent-checks.log",
+      "source_sha256": "1d3a381b701e83f4a93c4dd7a631f85fb5be0d0cd97bbdf30ef14c8d4e8ea694",
+      "source_bytes": 603,
+      "output_sha256": "69dbef4daf16d532563125a667c09b0dccaa62eddd917d461f899da70debf09d",
+      "output_bytes": 602,
+      "transformation": "links, workstation path metadata, dated persistence notices and/or whitespace only"
+    },
+    "research/evidence/prediction-reference-portable-20261201/E-PREDICTION-REFERENCE-02/supplied-checks.log": {
+      "source_id": "ski-artifact/reviews/E-PREDICTION-REFERENCE-02/supplied-checks.log",
+      "source_sha256": "f0a5077092eb6c008676e894d646b88d6b5a60efb292d0c4093b6f892a6c7fa8",
+      "source_bytes": 623,
+      "output_sha256": "267db041bd4238a5a02311c4256f39e207b7883b7c6930c8e5a39eb44524804c",
+      "output_bytes": 622,
+      "transformation": "links, workstation path metadata, dated persistence notices and/or whitespace only"
+    },
+    "research/evidence/prediction-reference-finalization-20261130/finalization.json": {
+      "source_id": "canonical-blog/research/evidence/prediction-reference-finalization-20261130/finalization.json",
+      "source_sha256": "acfdc8ead116addf32829572152d024c7c7f841265b2260e59303a531fc40bcb",
+      "source_bytes": 1072,
+      "output_sha256": "e04e786219e73cd4327d6a417bfa24055bb4b9800f3479bdf8d9114d72ee6763",
+      "output_bytes": 1086,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "research/evidence/prediction-reference-finalization-20261130/metadata-only.patch": {
+      "source_id": "canonical-blog/research/evidence/prediction-reference-finalization-20261130/metadata-only.patch",
+      "source_sha256": "8801a5cab0c5fdbcdde1496362cc095d8eabce753cd3f7aa00699f7d3a133b53",
+      "source_bytes": 2572,
+      "output_sha256": "f88cfaac0cea0385592a22f63e613554cd001e6cc65f7897967c85e0f43aec7f",
+      "output_bytes": 2540,
+      "transformation": "links, workstation path metadata, dated persistence notices and/or whitespace only"
+    },
+    "research/pipeline-modernization-baseline-2026-11-14.md": {
+      "source_id": "canonical-blog/research/pipeline-modernization-baseline-2026-11-14.md",
+      "source_sha256": "0e27f701a40e208e7ac04467a67caafe6bb44641a28b18548cdcd9a0f1dea0ea",
+      "source_bytes": 11469,
+      "output_sha256": "0e27f701a40e208e7ac04467a67caafe6bb44641a28b18548cdcd9a0f1dea0ea",
+      "output_bytes": 11469,
+      "transformation": "byte-identical"
+    },
+    "research/evidence/2026-11-30-pipeline-recovery/README.md": {
+      "source_id": "canonical-blog/research/evidence/2026-11-30-pipeline-recovery/README.md",
+      "source_sha256": "1952a97778981d13da51e4e5eac733f63b3d6c9585368d2d28eda69d528c2b75",
+      "source_bytes": 1672,
+      "output_sha256": "2963df09b25c705d4358f7154e44d5dc97191b8ccd38cf9372b765cb54eafe15",
+      "output_bytes": 1840,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "research/evidence/2026-11-30-pipeline-recovery/public-file-hashes.json": {
+      "source_id": "canonical-blog/research/evidence/2026-11-30-pipeline-recovery/public-file-hashes.json",
+      "source_sha256": "99c8fa05bf18cda48730e2d0b40a2a0448a28f7765abbfc5e21d8c04a47f8f2e",
+      "source_bytes": 35146,
+      "output_sha256": "f5075ef6cce1e9c77084cd8157e2e25637542ddc62eaffa634e9980fa329890d",
+      "output_bytes": 35147,
+      "transformation": "links, workstation path metadata, dated persistence notices and/or whitespace only"
+    },
+    "research/evidence/2026-11-30-pipeline-recovery/athlete-candidate-verification.json": {
+      "source_id": "canonical-blog/research/evidence/2026-11-30-pipeline-recovery/athlete-candidate-verification.json",
+      "source_sha256": "c84af171dbc8cb3b0ac608a35cc61c080cf2e199eee678d630a46ccdbef930c1",
+      "source_bytes": 1497,
+      "output_sha256": "941678983eb2d256bd02107ed450881c8c772dd999b27a90950ce63758948fd2",
+      "output_bytes": 1498,
+      "transformation": "links, workstation path metadata, dated persistence notices and/or whitespace only"
+    },
+    "research/evidence/2026-11-30-pipeline-recovery/spot-checks.json": {
+      "source_id": "canonical-blog/research/evidence/2026-11-30-pipeline-recovery/spot-checks.json",
+      "source_sha256": "05ae6252285eccd31e3f5df16dea54fd98edd7c2ec6fb97b82eec6dcbc910dd5",
+      "source_bytes": 218,
+      "output_sha256": "8d71b29873a5043b28d8d891a8ac37ff43f3c017f66b72f0b2e0df7a963406fb",
+      "output_bytes": 219,
+      "transformation": "links, workstation path metadata, dated persistence notices and/or whitespace only"
+    },
+    "research/evidence/2026-11-30-pipeline-recovery/recap-publication-report.json": {
+      "source_id": "canonical-blog/research/evidence/2026-11-30-pipeline-recovery/recap-publication-report.json",
+      "source_sha256": "74ce9d74c14ef485f3055ee1c72da19835f196995b8d444f064890e172906606",
+      "source_bytes": 3671,
+      "output_sha256": "fc69e90bdd9ca9ca0119d6091bc60b05db25a84e23dd27e7db793123414523b3",
+      "output_bytes": 3683,
+      "transformation": "links, workstation path metadata and/or dated persistence notices only"
+    },
+    "research/evidence/2026-11-30-pipeline-recovery/checksums.json": {
+      "source_id": "canonical-blog/research/evidence/2026-11-30-pipeline-recovery/checksums.json",
+      "source_sha256": "2b1dcd916cb5d4e0ef3e18864c32b237ae413577189e5c9679331d2adb5d711f",
+      "source_bytes": 493,
+      "output_sha256": "2b1dcd916cb5d4e0ef3e18864c32b237ae413577189e5c9679331d2adb5d711f",
+      "output_bytes": 493,
+      "transformation": "byte-identical"
+    }
+  }
+}

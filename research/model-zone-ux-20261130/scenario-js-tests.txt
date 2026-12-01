@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: all 80 source-called cells match browser score arithmetic and ranks
+ok 1 - all 80 source-called cells match browser score arithmetic and ranks
+  ---
+  duration_ms: 6.914292
+  type: 'test'
+  ...
+# Subtest: independent production baseline/changed cases match all eight athletes
+ok 2 - independent production baseline/changed cases match all eight athletes
+  ---
+  duration_ms: 0.148
+  type: 'test'
+  ...
+# Subtest: reset is exact and leaves the frozen snapshot untouched
+ok 3 - reset is exact and leaves the frozen snapshot untouched
+  ---
+  duration_ms: 2.918791
+  type: 'test'
+  ...
+# Subtest: period sensitivity changes the supported cohort order
+ok 4 - period sensitivity changes the supported cohort order
+  ---
+  duration_ms: 0.103792
+  type: 'test'
+  ...
+# Subtest: unsupported and unresolved athletes never get totals or ranks
+ok 5 - unsupported and unresolved athletes never get totals or ranks
+  ---
+  duration_ms: 0.079917
+  type: 'test'
+  ...
+# Subtest: verified no altitude effect is preserved rather than manufactured
+ok 6 - verified no altitude effect is preserved rather than manufactured
+  ---
+  duration_ms: 0.109292
+  type: 'test'
+  ...
+# Subtest: missing target or null contribution fails instead of becoming zero
+ok 7 - missing target or null contribution fails instead of becoming zero
+  ---
+  duration_ms: 0.320583
+  type: 'test'
+  ...
+# Subtest: equal means use minimum tied rank only among supported athletes
+ok 8 - equal means use minimum tied rank only among supported athletes
+  ---
+  duration_ms: 0.199333
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85.364375

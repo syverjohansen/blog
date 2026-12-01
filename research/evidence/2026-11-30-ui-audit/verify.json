@@ -1,0 +1,28 @@
+{
+  "status": "passed",
+  "posts": {
+    "20261129": {
+      "winner_count": 9,
+      "values_match_front_matter": true,
+      "all_section_links_resolve": true,
+      "probability_tables": 9
+    },
+    "20261128": {
+      "winner_count": 8,
+      "values_match_front_matter": true,
+      "all_section_links_resolve": true,
+      "probability_tables": 8
+    },
+    "20261127": {
+      "winner_count": 4,
+      "values_match_front_matter": true,
+      "all_section_links_resolve": true,
+      "probability_tables": 4
+    },
+    "20260221": {
+      "metadata_absent": true,
+      "summary_absent": true
+    }
+  },
+  "recap_without_prediction_metadata": "no winner summary"
+}

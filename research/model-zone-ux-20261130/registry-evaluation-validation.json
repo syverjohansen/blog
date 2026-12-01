@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "routes": 11,
+  "variants": 37,
+  "archive_examples": 1,
+  "evaluation_events": 17,
+  "evaluation_cohorts": 22,
+  "historical_metrics_attached_to_current_models": false
+}

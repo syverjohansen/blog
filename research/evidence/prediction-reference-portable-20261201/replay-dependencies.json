@@ -1,0 +1,179 @@
+{
+  "rating_generation_provenance": "UNRESOLVED: accepted cells/source hashes do not identify when or with which global max/cohort each stream was generated. No claim that all existing cells used current maxima.",
+  "source_code": {
+    "ski_revision": "a42b30e8d8d07fcd71d97bf00fb11825999ade98",
+    "elo.py_sha256": "38aceb032f318b49217f4d14a82caf4b5411cb123b7fae83ac6b407e9fd41c74",
+    "elo.py_lines": "257-266 k_finder;459-479 global all-season maximum before season loop",
+    "alpine_results_elo_replay.py_sha256": "6b186b9f586762ac5757247b8746566d284e2ef91fe843ca215c01452173aed7",
+    "incremental_symbol": "calculate_k_factors"
+  },
+  "conditional_ranges": [
+    {
+      "accepted_chronology_through": "2026-11-29",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "M",
+      "stream": "Elo",
+      "earliest_changed_K_season": 2026,
+      "first_update_in_that_season": "2025-10-26",
+      "latest_completed_raw_event_in_stream": "2026-03-25",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-03-21",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "M",
+      "stream": "Downhill_Elo",
+      "earliest_changed_K_season": 2026,
+      "first_update_in_that_season": "2025-12-04",
+      "latest_completed_raw_event_in_stream": "2026-03-21",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-03-22",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "M",
+      "stream": "Super G_Elo",
+      "earliest_changed_K_season": 2026,
+      "first_update_in_that_season": "2025-11-27",
+      "latest_completed_raw_event_in_stream": "2026-03-22",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-11-29",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "M",
+      "stream": "Giant Slalom_Elo",
+      "earliest_changed_K_season": 1968,
+      "first_update_in_that_season": "1968-01-04",
+      "latest_completed_raw_event_in_stream": "2026-03-24",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-11-22",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "M",
+      "stream": "Slalom_Elo",
+      "earliest_changed_K_season": 2026,
+      "first_update_in_that_season": "2025-11-16",
+      "latest_completed_raw_event_in_stream": "2026-03-25",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-11-29",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "M",
+      "stream": "Tech_Elo",
+      "earliest_changed_K_season": 1968,
+      "first_update_in_that_season": "1968-01-04",
+      "latest_completed_raw_event_in_stream": "2026-03-25",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-03-22",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "M",
+      "stream": "Speed_Elo",
+      "earliest_changed_K_season": 2026,
+      "first_update_in_that_season": "2025-11-27",
+      "latest_completed_raw_event_in_stream": "2026-03-22",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-11-29",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "L",
+      "stream": "Elo",
+      "earliest_changed_K_season": 1976,
+      "first_update_in_that_season": "1975-12-03",
+      "latest_completed_raw_event_in_stream": "2026-03-25",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-03-21",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "L",
+      "stream": "Downhill_Elo",
+      "earliest_changed_K_season": 1972,
+      "first_update_in_that_season": "1971-12-03",
+      "latest_completed_raw_event_in_stream": "2026-03-21",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-03-22",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "L",
+      "stream": "Super G_Elo",
+      "earliest_changed_K_season": 2026,
+      "first_update_in_that_season": "2025-12-14",
+      "latest_completed_raw_event_in_stream": "2026-03-22",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-11-28",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "L",
+      "stream": "Giant Slalom_Elo",
+      "earliest_changed_K_season": 2026,
+      "first_update_in_that_season": "2025-10-25",
+      "latest_completed_raw_event_in_stream": "2026-03-25",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-11-29",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "L",
+      "stream": "Slalom_Elo",
+      "earliest_changed_K_season": 1968,
+      "first_update_in_that_season": "1968-01-06",
+      "latest_completed_raw_event_in_stream": "2026-03-24",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-11-29",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "L",
+      "stream": "Tech_Elo",
+      "earliest_changed_K_season": 2026,
+      "first_update_in_that_season": "2025-10-25",
+      "latest_completed_raw_event_in_stream": "2026-03-25",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    },
+    {
+      "accepted_chronology_through": "2026-03-22",
+      "continuation": "Legacy raw scrape ends March2026. After coherent raw/stream repair and the chosen rating-policy decision, propagate accepted incremental2027 and offseason/elevation/feature products through this accepted cutoff; do not treat raw source end as full replay end.",
+      "sex": "L",
+      "stream": "Speed_Elo",
+      "earliest_changed_K_season": 1984,
+      "first_update_in_that_season": "1983-12-07",
+      "latest_completed_raw_event_in_stream": "2026-03-22",
+      "required_checkpoint": "rating states strictly before first update in affected season; confirm all prior K/inputs and provenance",
+      "range_status": "CONDITIONAL dependency under pinned legacy global-max rule; no policy selection or replay executed"
+    }
+  ],
+  "dependencies_in_order": [
+    "Independently review explicit event map and deletion-only primary chronology candidate.",
+    "Validate equivalent repairs for raw scrape and each rating stream using explicit field comparison; only primary chronologies are repaired here.",
+    "Recover accepted rating-generation receipts or declare their absence. Isolate old/global versus causal K-policy choice with model/evaluator; do not silently change policy.",
+    "If reproducing pinned legacy global policy, use the conditional stream ranges and checkpoints; regenerate downstream states through latest accepted events and offseason carryovers, then combine chronologies/elevation/site features. Cross-check unaffected streams/earlier states.",
+    "Freeze evaluated data/rating vintages and rederive feature inputs; independent forecast comparison precedes adoption."
+  ],
+  "not_claimed": [
+    "No full rating/model regeneration performed.",
+    "Incremental2027 active-stream K remains5, but earlier starting states may change.",
+    "Matching retained Elo/Pelo cells does not establish valid unchanged downstream ratings.",
+    "No historical input or production publication was modified."
+  ]
+}

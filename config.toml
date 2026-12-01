@@ -146,6 +146,10 @@ href = "/skijump/"
 title = "Games"
 href = "/games/"
 
+[[params.addtional_menus]]
+title = "Model Zone"
+href = "/models"
+
 
 
 [outputFormats.Algolia] #Configures an output format for generating a JSON file suitable for Algolia search indexing

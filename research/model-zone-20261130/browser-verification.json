@@ -1,0 +1,62 @@
+{
+  "viewports_css_px": [
+    [
+      1280,
+      800
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      320,
+      740
+    ]
+  ],
+  "model_filter": {
+    "all_sports": 37,
+    "ski_jumping": 5,
+    "ski_jumping_large_hill": 1,
+    "reset": 37,
+    "reset_focus_target": "model-sport",
+    "shareable_query": true
+  },
+  "mobile_navigation": {
+    "aria_expanded_open": "true",
+    "aria_expanded_closed": "false",
+    "model_zone_href": "/models/"
+  },
+  "keyboard": {
+    "native_disclosure_enter_toggles": true,
+    "visible_focus_outline": "solid",
+    "named_table_scroll_region_tabindex": 0,
+    "arrow_key_scroll_observed": true
+  },
+  "historical_evaluation": {
+    "independent_cohort_control": true,
+    "cohorts": 22,
+    "large_hill_men_events": 1,
+    "large_hill_intervals": "Not recorded",
+    "historical_metrics_inside_current_model_cards": false
+  },
+  "archive": {
+    "athletes": [
+      "Harald Østberg Amundsen",
+      "Johannes Høsflot Klæbo"
+    ],
+    "version": "blog-7d90c6f8b978-ski-fa67c435ef00",
+    "full_names_wrap": true,
+    "verified_zero_distinct_from_null": true
+  },
+  "main_navigation_homepage": {
+    "one_row_at_1280": true,
+    "model_link_works": true
+  },
+  "page_horizontal_overflow_at_1280_390_320": false,
+  "failed_resource_requests_observed": [],
+  "limits": [
+    "No full screen-reader or WCAG conformance audit",
+    "No live production verification or deployment",
+    "No original random-draw replay or latest-run claim"
+  ]
+}
