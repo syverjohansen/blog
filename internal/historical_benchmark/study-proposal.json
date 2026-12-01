@@ -1,0 +1,373 @@
+{
+  "schema_id": "nordicnumbers.historical-study-proposal/v1",
+  "approval_status": "pending_root_and_E",
+  "execution_authorized": false,
+  "source_revision": "e755dabbc91815e9560735f7bbcfe17fecb07432",
+  "source_sha256": "9cf56275455dda9d411c03505e635de03de1493b8674aae4b0a8a82575582221",
+  "history_revision": "a42b30e8d8d07fcd71d97bf00fb11825999ade98",
+  "history_sha256": "0a7a5cc53c16449ab1bfd8a702af57430f1b811ae9eb390cd61721222e670c96",
+  "scope": "men_WorldCup_freestyle_interval_nonpursuit_all_Distance_F_Ind_distances",
+  "events": [
+    {
+      "event_key": {
+        "Date": "2021-12-12",
+        "Season": "2022",
+        "Race": "8",
+        "City": "Davos",
+        "Country": "Switzerland",
+        "Event": "World Cup",
+        "Sex": "M",
+        "Distance": "15",
+        "Technique": "F",
+        "MS": "0"
+      },
+      "expected_observed_entries": 104,
+      "role": "settings_selection",
+      "source_event_id": "39179",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=39179",
+      "official_label": "12.12.2021 - Men's 15km Interval Start Free | WC",
+      "official_format_body_sha256": "aeaad9493fe19061d1d62f42981183aba5be933a4d47e4056518ca6cda96bbc3",
+      "distance_km": 15,
+      "already_examined_one_race_smoke": false
+    },
+    {
+      "event_key": {
+        "Date": "2022-03-12",
+        "Season": "2022",
+        "Race": "29",
+        "City": "Falun",
+        "Country": "Sweden",
+        "Event": "World Cup",
+        "Sex": "M",
+        "Distance": "15",
+        "Technique": "F",
+        "MS": "0"
+      },
+      "expected_observed_entries": 75,
+      "role": "settings_selection",
+      "source_event_id": "39240",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=39240",
+      "official_label": "12.03.2022 - Men's 15km Interval Start Free | WC",
+      "official_format_body_sha256": "dc57d116c2ce16ad2feb2e88423ad186525962c1df4da0a16cfc104d9965c140",
+      "distance_km": 15,
+      "already_examined_one_race_smoke": false
+    },
+    {
+      "event_key": {
+        "Date": "2022-12-02",
+        "Season": "2023",
+        "Race": "4",
+        "City": "Lillehammer",
+        "Country": "Norway",
+        "Event": "World Cup",
+        "Sex": "M",
+        "Distance": "10",
+        "Technique": "F",
+        "MS": "0"
+      },
+      "expected_observed_entries": 79,
+      "role": "settings_selection",
+      "source_event_id": "41544",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=41544",
+      "official_label": "02.12.2022 - Men's 10km Interval Start Free | WC",
+      "official_format_body_sha256": "090f67385b719d6afd43d702d82c6f7d24c4d85cd64fcd1c024e8fb7ce6a3284",
+      "distance_km": 10,
+      "already_examined_one_race_smoke": false
+    },
+    {
+      "event_key": {
+        "Date": "2022-12-18",
+        "Season": "2023",
+        "Race": "10",
+        "City": "Davos",
+        "Country": "Switzerland",
+        "Event": "World Cup",
+        "Sex": "M",
+        "Distance": "20",
+        "Technique": "F",
+        "MS": "0"
+      },
+      "expected_observed_entries": 59,
+      "role": "settings_selection",
+      "source_event_id": "41563",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=41563",
+      "official_label": "18.12.2022 - Men's 20km Interval Start Free | WC",
+      "official_format_body_sha256": "c3f72a338382a0730864d3bc3e9a8dd2dc3323b6029c3409e256c7bb0adfd9e8",
+      "distance_km": 20,
+      "already_examined_one_race_smoke": false
+    },
+    {
+      "event_key": {
+        "Date": "2023-01-27",
+        "Season": "2023",
+        "Race": "21",
+        "City": "Morez",
+        "Country": "France",
+        "Event": "World Cup",
+        "Sex": "M",
+        "Distance": "10",
+        "Technique": "F",
+        "MS": "0"
+      },
+      "expected_observed_entries": 69,
+      "role": "settings_selection",
+      "source_event_id": "41595",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=41595",
+      "official_label": "27.01.2023 - Men's 10km Interval Start Free | WC",
+      "official_format_body_sha256": "4f3a3b35d0b0f1be92f275697b58c9ce15da41cbaa23485de416dfb239c75a3b",
+      "distance_km": 10,
+      "already_examined_one_race_smoke": false
+    },
+    {
+      "event_key": {
+        "Date": "2023-02-04",
+        "Season": "2023",
+        "Race": "25",
+        "City": "Toblach / Dobbiaco",
+        "Country": "Italy",
+        "Event": "World Cup",
+        "Sex": "M",
+        "Distance": "10",
+        "Technique": "F",
+        "MS": "0"
+      },
+      "expected_observed_entries": 81,
+      "role": "settings_selection",
+      "source_event_id": "41607",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=41607",
+      "official_label": "04.02.2023 - Men's 10km Interval Start Free | WC",
+      "official_format_body_sha256": "29f7707fe486666be900a84a40b80fcf720465b9767e6c1e8f9f0e0c73e89e36",
+      "distance_km": 10,
+      "already_examined_one_race_smoke": false
+    },
+    {
+      "event_key": {
+        "Date": "2024-12-06",
+        "Season": "2025",
+        "Race": "4",
+        "City": "Lillehammer",
+        "Country": "Norway",
+        "Event": "World Cup",
+        "Sex": "M",
+        "Distance": "10",
+        "Technique": "F",
+        "MS": "0"
+      },
+      "expected_observed_entries": 87,
+      "role": "rolling_development",
+      "source_event_id": "46742",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=46742",
+      "official_label": "06.12.2024 - Men's 10km Interval Start Free | WC",
+      "official_format_body_sha256": "8a7b47f8ccbbadf889aa347e430f48637a33d08274d314acafbda37bb7bc62f2",
+      "distance_km": 10,
+      "already_examined_one_race_smoke": false
+    },
+    {
+      "event_key": {
+        "Date": "2025-01-17",
+        "Season": "2025",
+        "Race": "18",
+        "City": "Morez",
+        "Country": "France",
+        "Event": "World Cup",
+        "Sex": "M",
+        "Distance": "10",
+        "Technique": "F",
+        "MS": "0"
+      },
+      "expected_observed_entries": 57,
+      "role": "rolling_development",
+      "source_event_id": "46796",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=46796",
+      "official_label": "17.01.2025 - Men's 10km Interval Start Free | WC",
+      "official_format_body_sha256": "0c7805ee900ecf83c6e65f32637cb92f19eccb43e9af9792c838b9fd684479dc",
+      "distance_km": 10,
+      "already_examined_one_race_smoke": false
+    },
+    {
+      "event_key": {
+        "Date": "2025-02-02",
+        "Season": "2025",
+        "Race": "25",
+        "City": "Cogne",
+        "Country": "Italy",
+        "Event": "World Cup",
+        "Sex": "M",
+        "Distance": "10",
+        "Technique": "F",
+        "MS": "0"
+      },
+      "expected_observed_entries": 86,
+      "role": "rolling_development",
+      "source_event_id": "48547",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=48547",
+      "official_label": "02.02.2025 - Men's 10km Interval Start Free | WC",
+      "official_format_body_sha256": "9eafbb489ff108e587b449962879afb230984b4a2a4f4356da523640ecd998f2",
+      "distance_km": 10,
+      "already_examined_one_race_smoke": false
+    },
+    {
+      "event_key": {
+        "Date": "2025-03-16",
+        "Season": "2025",
+        "Race": "36",
+        "City": "Holmenkollen",
+        "Country": "Norway",
+        "Event": "World Cup",
+        "Sex": "M",
+        "Distance": "10",
+        "Technique": "F",
+        "MS": "0"
+      },
+      "expected_observed_entries": 82,
+      "role": "rolling_development",
+      "source_event_id": "46829",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=46829",
+      "official_label": "16.03.2025 - Men's 10km Interval Start Free | WC",
+      "official_format_body_sha256": "47825545e59bc347d0c7791324b1abf46ae0835cc8ced81c75d82fc270e02290",
+      "distance_km": 10,
+      "already_examined_one_race_smoke": false
+    },
+    {
+      "event_key": {
+        "Date": "2025-12-07",
+        "Season": "2026",
+        "Race": "6",
+        "City": "Trondheim",
+        "Country": "Norway",
+        "Event": "World Cup",
+        "Sex": "M",
+        "Distance": "10",
+        "Technique": "F",
+        "MS": "0"
+      },
+      "expected_observed_entries": 111,
+      "role": "rolling_development",
+      "source_event_id": "49473",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=49473",
+      "official_label": "07.12.2025 - Men's 10km Interval Start Free | WC",
+      "official_format_body_sha256": "452ceee5b623d522d9695ec5c09498c6daa07c241177c5b0ae58d1d94c60c0aa",
+      "distance_km": 10,
+      "already_examined_one_race_smoke": true
+    },
+    {
+      "event_key": {
+        "Date": "2025-12-14",
+        "Season": "2026",
+        "Race": "9",
+        "City": "Davos",
+        "Country": "Switzerland",
+        "Event": "World Cup",
+        "Sex": "M",
+        "Distance": "10",
+        "Technique": "F",
+        "MS": "0"
+      },
+      "expected_observed_entries": 122,
+      "role": "rolling_development",
+      "source_event_id": "49489",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=49489",
+      "official_label": "14.12.2025 - Men's 10km Interval Start Free | WC",
+      "official_format_body_sha256": "d204baa38eaee875523eab994d15c25caeb3190a84c586650b622b37a89cbccd",
+      "distance_km": 10,
+      "already_examined_one_race_smoke": false
+    }
+  ],
+  "selection_freeze_exclusive": "2023-02-05",
+  "preparation_decay": {
+    "fit_before": "2021-12-12",
+    "loss_window_start": "2019-12-12",
+    "half_life_days_grid": [
+      90,
+      180,
+      365,
+      730,
+      1460
+    ],
+    "objective": "training_only_one_step_point_MSE_strict_earlier_dates",
+    "tie_break": "ascending_half_life_days",
+    "selected_value": null
+  },
+  "distribution_candidates": {
+    "history_lengths": [
+      10,
+      24
+    ],
+    "half_lives_days": [
+      180,
+      730
+    ],
+    "shared_structural_settings": {
+      "gam_fill_weight_factor": 1.0,
+      "sd_scale_factor": 1.0,
+      "sd_min": 5.0,
+      "sd_max": 100.0
+    },
+    "source_intrinsic_SD_floor_retained": 5,
+    "fill_policy": "median_history_weight_per_GAM_pseudo_observation_no_extra_attenuation",
+    "spread_policy": "source_weighted_SD_and_GAM_residual_SD_with_declared_identity_scale_and_safety_bounds_not_original_tuned_production"
+  },
+  "selection_objective": {
+    "primary": "equal_event_mean_podium_Brier_entry_mean",
+    "tie_break": [
+      "equal_event_mean_win_Brier_entry_mean",
+      "candidate_id"
+    ],
+    "method": "baseline_gated_only_cached_training_fit",
+    "approval": "pending"
+  },
+  "arms": [
+    "current_extra_mean",
+    "no_extra_mean"
+  ],
+  "n_simulations": 1000,
+  "seed": 20261202,
+  "calibration": "identity_no_fitted_calibrator",
+  "reserved_later_window": {
+    "start": "2026-01-01",
+    "end": "2026-03-31",
+    "evaluations": 0,
+    "sealed": false
+  },
+  "budget": {
+    "GAM_fits_max": 12,
+    "selection_simulator_calls_max": 24,
+    "development_simulator_calls_max": 12,
+    "parallel_R_children_max": 1,
+    "per_child_wall_seconds": 1200,
+    "total_study_wall_seconds": 3600,
+    "process_tree_RSS_threshold_bytes": 4294967296,
+    "poll_seconds": 0.1,
+    "threads": 1,
+    "runtime_claim": "caps_only_not_extrapolation_from_single_smoke"
+  },
+  "uncertainty": {
+    "unit": "paired_event_metrics_with_ISO_weekend_block_bootstrap",
+    "replicates": 2000,
+    "method": "percentile_descriptive_small_cluster_count",
+    "no_adoption_or_power_claim": true
+  },
+  "rating_policy": "supplied_historical_Pelo_K_vintage_uncertified_no_rebuild",
+  "point_target_policy": "fixed_source_placing_point_map_all_eras_not_actual_awarded_WC_points_or_field_strength_correction",
+  "phase": "development_pilot_only_not_accuracy_or_adoption_study",
+  "power_evaluated": false,
+  "adoption_eligible": false,
+  "larger_study_next": {
+    "inventory": "all_pre2026_WC_F_Ind_route_candidates_metadata_only_plus_verified_status_no_scores",
+    "design": "rolling_origin_earlier_train_selection_and_truly_reserved_later_evaluation_after_policy_freeze",
+    "sample_size": "no_magic_N_choose_effect_worth_shipping_then_pilot_paired_weekend_variance_and_dependence_uncertainty",
+    "gates": "report_unconditional_event_deltas_plus_any_gate_frequency_sparse_fill_fallback_subgroups",
+    "later_window": "Jan-Mar2026remains_unscored_not_currently_sealed"
+  },
+  "known_excluded_candidates": [
+    {
+      "Date": "2022-11-27",
+      "City": "Ruka",
+      "source_event_id": "41542",
+      "official_source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=41542",
+      "official_label": "27.11.2022 - Men's 20km Pursuit Free | WC",
+      "body_sha256": "b7db6a877abd92c69770e6ab6ddb53ccb3d5e887f92e540762f8b03754292a30",
+      "reason": "pursuit_not_interval_even_though_F_MS0_in_supplied_history"
+    }
+  ]
+}
