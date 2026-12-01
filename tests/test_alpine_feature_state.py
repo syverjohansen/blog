@@ -37,7 +37,7 @@ def fixture(root):
     observations = []; transitions = []; classified = []
     for i, (ident, status, place, delta) in enumerate((("1", "FINISHED", 1, 10), ("fis-m-2", "DNF2", None, -10), ("3", "DNS1", None, 0))):
         o = signed(dict(**event, canonical_athlete_id=ident, fis_competitor_id=str(i+11),fis_code=str(i+1011),
-                        result_status=status, official_place=place, elo_eligible=status!="DNS1",
+                        city="Example",country="USA",result_status=status, official_place=place, elo_eligible=status!="DNS1",
                         placing_points_eligible=status=="FINISHED", elo_order=1 if i==0 else 2 if i==1 else None), "observation_sha256")
         observations.append(o)
         if status == "DNS1": continue
@@ -57,18 +57,18 @@ def fixture(root):
         transitions.append(t)
         if place:
             legacy=dict(Date=event["date"], Sex="M", ID=ident, Season="2027", Race="1", Place=str(place),
-                        Points="100", Event="World Cup", City="Example", Distance="Slalom", Skier="Fixture", Nation="NOR")
+                        Points="100", Event="World Cup", City="Example", Country="USA",Distance="Slalom", Skier="Fixture", Nation="NOR")
             classified.append(dict(**event, canonical_athlete_id=ident, legacy_row=legacy,
                                    pre_ratings=t["pre_ratings"],post_ratings=t["post_ratings"],
                                    observation_sha256=o["observation_sha256"], rating_transition_sha256=t["transition_sha256"]))
     latest=copy.deepcopy([t["post_state"] for t in transitions]+[checkpoints[-1]])
     rows=dict(observations=observations,rating_transitions=transitions,classified_performance=classified,
-              checkpoint=checkpoints,latest_rating_state=latest,event_registry=[{**event,"source_sha256":"a"*64,"source_url":"https://example.invalid"}],identity_map={},K_receipt={},attempt={})
+              checkpoint=checkpoints,latest_rating_state=latest,event_registry=[{**event,"city":"Example","country":"USA","source_sha256":"a"*64,"source_url":"https://example.invalid"}],identity_map={},K_receipt={},attempt={})
     manifest=dict(schema_version=f.SCHEMA,bundle_id="synthetic-state-v1",checkpoint_sha256=cp_hash,
                   generation_provenance="accepted_checkpoint_conditional_uncertified",causal_prefix_certified=False,source_code_sha256="a"*64,files={})
     histories={}
-    fields=["Date","Sex","ID","Season","Race","Place","Points","Event","City","Distance","Skier","Nation",*f.PREVIOUS.values(),*f.STREAMS]
-    prior=dict(Date="2026-03-01",Sex="M",ID="1",Season="2026",Race="1",Place="1",Points="100",Event="World Cup",City="Example",Distance="Slalom",Skier="Fixture",Nation="NOR")
+    fields=["Date","Sex","ID","Season","Race","Place","Points","Event","City","Country","Distance","Skier","Nation",*f.PREVIOUS.values(),*f.STREAMS]
+    prior=dict(Date="2026-03-01",Sex="M",ID="1",Season="2026",Race="1",Place="1",Points="100",Event="World Cup",City="Example",Country="USA",Distance="Slalom",Skier="Fixture",Nation="NOR")
     for s in f.STREAMS: prior[s]=prior[f.PREVIOUS[s]]=1400
     actual={**classified[0]["legacy_row"]}
     for s in f.STREAMS:
@@ -230,6 +230,44 @@ class FeatureStateTests(unittest.TestCase):
         self.x["rows"]["event_registry"].append(copy.deepcopy(self.x["rows"]["event_registry"][0]))
         with self.assertRaisesRegex(f.FeatureStateError,"duplicate/empty event registry"):
             self.prepare()
+
+    def test_reviewer_retagged_label_date_never_crosses_cutoff(self):
+        for cutoff, forged in (("2026-11-20","2026-11-19"),("2026-11-19","2026-11-18")):
+            with self.subTest(cutoff=cutoff):
+                self.x=fixture(self.root/"bundle")
+                self.x["rows"]["classified_performance"][0]["date"]=forged
+                self.x["rows"]["classified_performance"][0]["legacy_row"]["Date"]=forged
+                self.x["histories"]["men_classified_history"][-1]["Date"]=forged
+                with self.assertRaisesRegex(f.FeatureStateError,"classified authoritative event metadata"):
+                    self.prepare(cutoff)
+                self.assertFalse((self.root/"prepared").exists())
+
+    def test_shared_event_authority_cross_product(self):
+        mutations={"date":"2026-11-19","season":2026,"race":2,"discipline":"Giant Slalom",
+                   "sex":"L","source_event_id":"102","stage":"run1","source_namespace":"FIS:CC",
+                   "event_id":"FIS:AL:race:102:final:M","city":"Other venue","country":"Other country"}
+        for kind in ("classified_performance","rating_transitions","observations"):
+            for field,value in mutations.items():
+                with self.subTest(kind=kind,field=field):
+                    self.x=fixture(self.root/"bundle")
+                    row=self.x["rows"][kind][0];row[field]=value
+                    if kind=="rating_transitions":
+                        signed(row,"transition_sha256")
+                        self.x["rows"]["classified_performance"][0]["rating_transition_sha256"]=row["transition_sha256"]
+                    elif kind=="observations": signed(row,"observation_sha256")
+                    with self.assertRaises(f.FeatureStateError): self.prepare()
+                    self.assertFalse((self.root/"prepared").exists())
+
+    def test_legacy_or_csv_metadata_cannot_override_registry(self):
+        for layer in ("legacy_and_csv","csv_only"):
+            for field,value in (("Date","2026-11-19"),("Season","2026"),("Race","2"),
+                                ("Distance","Giant Slalom"),("City","Other venue"),("Country","Other country")):
+                with self.subTest(layer=layer,field=field):
+                    self.x=fixture(self.root/"bundle")
+                    self.x["histories"]["men_classified_history"][-1][field]=value
+                    if layer=="legacy_and_csv": self.x["rows"]["classified_performance"][0]["legacy_row"][field]=value
+                    with self.assertRaises(f.FeatureStateError): self.prepare()
+                    self.assertFalse((self.root/"prepared").exists())
 
     def test_cold_checkpoint_has_no_fabricated_prior_date(self):
         self.x=cold_fixture(self.root/"bundle")

@@ -39,8 +39,10 @@ there is no implicit download/current-pointer fallback in this PR.
 
 `pipelines/alpine_feature_state.py` consumes the agreed
 `nordicnumbers.alpine-repair-bundle/v1` interface from the separate Ski builder.
-It verifies every member's actual file bytes and row counts, source event/stage/sex
-keys, canonical string IDs, per-row hashes, checkpoint binding, complete eligible
+It verifies every member's actual file bytes and row counts, shared authoritative
+registry metadata (all nine event fields) for observations/transitions/classified
+rows, applicable venue and legacy/CSV discipline metadata, canonical string IDs,
+per-row hashes, checkpoint binding, complete eligible
 transition coverage, predecessor/post-state chains, experience and classified joins.
 Registry rows may have extra source provenance; state `last_event` agrees on the
 nine event identity fields. JSONL and JSON registry containers are supported.

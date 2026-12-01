@@ -17,6 +17,9 @@ SCHEMA = "nordicnumbers.alpine-repair-bundle/v1"
 STREAMS = ("Elo", "Downhill_Elo", "Super G_Elo", "Giant Slalom_Elo",
            "Slalom_Elo", "Combined_Elo", "Tech_Elo", "Speed_Elo")
 PREVIOUS = {s: s.replace("Elo", "Pelo") for s in STREAMS}
+EVENT_FIELDS = ("event_id", "source_namespace", "source_event_id", "stage", "sex",
+                "date", "season", "race", "discipline")
+VENUE_FIELDS = ("city", "country")
 STATUSES = {"FINISHED", "DNQ", "DNF1", "DNF2", "DSQ1", "DSQ2", "DNS1", "DNS2"}
 REQUIRED = {"observations", "rating_transitions", "classified_performance",
             "latest_rating_state", "checkpoint", "event_registry", "identity_map",
@@ -69,6 +72,31 @@ def event(row):
     require(row.get("event_id") == f"FIS:AL:race:{source}:final:{row['sex']}", "event key mismatch")
     day(row.get("date"))
     return row["event_id"]
+
+
+def authoritative_event(row, registry, kind, require_venue=False):
+    ev = event(row)
+    require(ev in registry, f"{kind} event missing from registry")
+    authority = registry[ev]
+    require(all(k in row and k in authority and type(row[k]) is type(authority[k])
+                and row[k] == authority[k] for k in EVENT_FIELDS),
+            f"{kind} authoritative event metadata mismatch")
+    for k in VENUE_FIELDS:
+        if k in authority and (require_venue or k in row):
+            require(k in row and row[k] == authority[k], f"{kind} authoritative venue mismatch")
+    return ev
+
+
+def authoritative_legacy_event(row, authority):
+    require(isinstance(row, dict), "missing original classified row")
+    require(row.get("Date") == authority["date"] and row.get("Sex") == authority["sex"]
+            and int(row.get("Season", 0)) == authority["season"]
+            and int(row.get("Race", 0)) == authority["race"]
+            and row.get("Distance") == authority["discipline"],
+            "classified legacy authoritative event metadata mismatch")
+    for source, target in (("City", "city"), ("Country", "country")):
+        if target in authority:
+            require(row.get(source) == authority[target], "classified legacy authoritative venue mismatch")
 
 
 def ratings(value):
@@ -142,14 +170,12 @@ def read_bundle(manifest_path):
     require(len(registry) == len(registry_rows) and bool(registry), "duplicate/empty event registry")
     obs = {}; source_members = set()
     for r in rows["observations"]:
-        ev = event(r)
+        ev = authoritative_event(r, registry, "observation", require_venue=True)
         require(r.get("result_status") in STATUSES and type(r.get("elo_eligible")) is bool
                 and r["elo_eligible"] == (r["result_status"] != "DNS1")
                 and type(r.get("placing_points_eligible")) is bool
                 and r["placing_points_eligible"] == (r["result_status"] == "FINISHED"), "unknown/inconsistent status eligibility")
         require(r.get("observation_sha256") == row_digest(r, "observation_sha256"), "observation row hash mismatch")
-        require(ev in registry and all(r.get(k) == registry[ev].get(k) for k in
-                ("date", "sex", "season", "race", "discipline", "source_namespace", "source_event_id", "stage")), "observation event registry mismatch")
         require(isinstance(r.get("fis_code"), str) and r["fis_code"].isdigit(), "invalid FIS code namespace")
         source_id = r.get("fis_competitor_id")
         require(isinstance(source_id, str) and source_id.isdigit(), "invalid source competitor ID")
@@ -177,7 +203,7 @@ def read_bundle(manifest_path):
     # Ordering is part of the receipt; never silently sort malformed input.
     last_order = {}
     for r in rows["rating_transitions"]:
-        ev = event(r); ident = identity(r); key = ev, ident
+        ev = authoritative_event(r, registry, "transition"); ident = identity(r); key = ev, ident
         require(key not in transitions and key in obs, "duplicate/unmatched rating transition")
         o = obs[key]
         require(o["elo_eligible"] and r.get("elo_eligible") is True and r.get("result_status") == o["result_status"], "DNS1/ineligible transition")
@@ -230,7 +256,7 @@ def read_bundle(manifest_path):
     require(set(transitions) == {k for k, r in obs.items() if r["elo_eligible"]}, "incomplete eligible rating field")
     classified = {}
     for r in rows["classified_performance"]:
-        ev = event(r); ident = identity(r); key = ev, ident
+        ev = authoritative_event(r, registry, "classified"); ident = identity(r); key = ev, ident
         require(key not in classified and key in obs and obs[key]["placing_points_eligible"], "duplicate/terminal performance label")
         require(key in transitions and r.get("rating_transition_sha256") == transitions[key]["transition_sha256"]
                 and r.get("observation_sha256") == obs[key]["observation_sha256"], "performance transition binding mismatch")
@@ -238,8 +264,7 @@ def read_bundle(manifest_path):
         legacy = r.get("legacy_row")
         require(isinstance(legacy, dict) and str(legacy.get("ID")) == ident[1] and str(legacy.get("Sex")) == ident[0]
                 and int(legacy.get("Place", 0)) == obs[key]["official_place"], "classified identity/place mismatch")
-        require(day(legacy.get("Date")) == day(r["date"]) and int(legacy.get("Season", 0)) == r.get("season")
-                and int(legacy.get("Race", 0)) == r.get("race"), "classified event metadata mismatch")
+        authoritative_legacy_event(legacy, registry[ev])
         classified[key] = r
     require(set(classified) == {k for k, r in obs.items() if r["placing_points_eligible"]}, "incomplete classified label projection")
     # Latest is a convenience artifact, not a historical lookup source.
@@ -282,7 +307,7 @@ def prepare(manifest_path, cutoff, output, expected_manifest_sha256):
                     require(key in expected and key not in seen, "expanded/duplicate/missing performance label")
                     t = expected[key]; seen.add(key)
                     require(r["Place"] == str(t["legacy_row"]["Place"]), "official Place changed")
-                    for col in ("Date", "Sex", "ID", "Season", "Race", "Points"):
+                    for col in ("Date", "Sex", "ID", "Season", "Race", "Distance", "City", "Country", "Points"):
                         if col in t["legacy_row"]:
                             require(str(r.get(col)) == str(t["legacy_row"][col]), f"performance label changed: {col}")
                     for stream in STREAMS:
