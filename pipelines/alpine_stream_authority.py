@@ -126,20 +126,42 @@ def index_records(value, label):
 
 
 class StreamAuthority:
-    def __init__(self, paths, observations, histories=None, selection_proof_sha256=None):
+    def __init__(self, paths, observations, histories=None, selection_proof_sha256=None, reconciliation=None):
         require(FILES <= paths.keys(), "missing stream/scope authority files")
-        policy = a.pinned_json(paths["stream_checkpoint_policy"], POLICY_SHA256, "stream policy")
-        self.scope = a.pinned_json(paths["checkpoint_scope_policy"], SCOPE_SHA256, "checkpoint scope")
+        self.reconciliation = reconciliation
+        if reconciliation is not None:
+            if __package__:
+                from . import alpine_reconciliation_authority as recon
+            else:
+                import alpine_reconciliation_authority as recon
+            require(isinstance(reconciliation, recon.ReconciliationAuthority)
+                    and reconciliation.receipt['policy_sha256'] == recon.R_SHA,
+                    'expanded stream requires independently verified reconciliation')
+            self.policy_sha256, self.scope_sha256 = recon.S_SHA, recon.C_SHA
+        else:
+            self.policy_sha256, self.scope_sha256 = POLICY_SHA256, SCOPE_SHA256
+        policy = a.pinned_json(paths["stream_checkpoint_policy"], self.policy_sha256, "stream policy")
+        self.scope = a.pinned_json(paths["checkpoint_scope_policy"], self.scope_sha256, "checkpoint scope")
         evidence = a.pinned_json(paths["stream_checkpoint_evidence"], policy["evidence_sha256"], "stream evidence")
         proposal = a.pinned_json(paths["stream_checkpoint_proposal"], policy["proposal_sha256"], "stream proposal")
-        require(policy.get("schema_id") == "nordicnumbers.root-alpine-stream-checkpoint-policy/v1"
+        require(policy.get("schema_id") == ("nordicnumbers.root-alpine-stream-checkpoint-policy/v2" if reconciliation else "nordicnumbers.root-alpine-stream-checkpoint-policy/v1")
                 and policy.get("issuer") == "root" and policy.get("status") == "approved_for_reviewed_implementation_only"
                 and all(policy.get(k) is False for k in ("real_checkpoint_vectors_generated", "real_rating_initialization_or_replay_authorized", "production_activation_authorized")),
                 "wrong stream policy role")
         self.revision = policy["accepted_revision"]
-        require(self.revision == evidence["source_revision"] == proposal["scope"]["accepted_revision"], "stream source vintage mismatch")
+        require(self.revision == evidence["source_revision"] == (proposal["stream_evidence_extension"]["selected_row"]["revision"] if reconciliation else proposal["scope"]["accepted_revision"]), "stream source vintage mismatch")
         self.records = index_records(policy["records"], "policy")
         self.evidence = index_records(evidence["records"], "evidence")
+        if reconciliation is not None:
+            base = reconciliation.control_json('base_stream_control:policy')
+            original = index_records(base['records'], 'original247')
+            require(set(self.records) == set(original) | {recon.IDENTITY}
+                    and all(a.same(self.records[k], original[k]) for k in original)
+                    and set(self.evidence) == set(original), 'expanded stream changed base247 authority')
+            require(policy['base_authority_spec']['policy']['sha256'] == POLICY_SHA256
+                    and policy['identity_reconciliation_policy']['sha256'] == recon.R_SHA
+                    and a.same(proposal, reconciliation.metadata), 'expanded stream reconciliation tuple mismatch')
+            self.evidence[recon.IDENTITY] = reconciliation.metadata['stream_evidence_extension']
         require(set(self.records) == set(self.evidence) and self.records, "stream authority keyset mismatch")
         meta_bytes = paths["stream_checkpoint_metadata"].read_bytes()
         metadata = a.parse(meta_bytes)
@@ -174,12 +196,12 @@ class StreamAuthority:
         self.selection = None
         if any(k.startswith('checkpoint_selection_') for k in paths):
             try:
-                self.selection = selection_api.SelectionAuthority(paths, policy, self.revision, STREAMS, source_record, integer, source_path, HISTORY_SHA256, selection_proof_sha256)
+                self.selection = selection_api.SelectionAuthority(paths, policy, self.revision, STREAMS, source_record, integer, source_path, HISTORY_SHA256, selection_proof_sha256, reconciliation=reconciliation)
             except selection_api.SelectionAuthorityError as exc:
                 raise StreamAuthorityError(str(exc)) from exc
         # fa19 is required for this exact root17f production scope; historical
         # synthetic/ordinary unscoped interfaces keep their old strict contract.
-        require(self.selection is not None or POLICY_SHA256 not in SELECTION_REQUIRED_POLICIES,
+        require(self.selection is not None or (reconciliation is None and POLICY_SHA256 not in SELECTION_REQUIRED_POLICIES),
                 'root17f checkpoint requires fa19 selection authority')
         try:
             self.sources, self.prefix_hashes = self.scan_histories()
@@ -207,7 +229,11 @@ class StreamAuthority:
                 raw = row.get(col); status = cell_status(raw)
                 require(status in {"finite", "blank"}, "malformed/nonfinite/missing selected stream cell")
                 proof = ec[stream]; stats = src["stats"][stream]; ap = pc[stream]
-                require(a.same(proof["selected_cell"], source_record(row, src["line"], self.revision, source_path(key[0]), col))
+                selected_cell = source_record(row, src["line"], self.revision, source_path(key[0]), col)
+                if reconciliation is not None and key == recon.IDENTITY:
+                    require(proof.get('selected_cell_encoding') == 'source_text_sha256_no_value/v1', 'unknown extension cell encoding')
+                    selected_cell['raw_value_sha256'] = hashlib.sha256(selected_cell.pop('raw_value').encode('utf8')).hexdigest()
+                require(a.same(proof["selected_cell"], selected_cell)
                         and ap["source_column"] == col and ap["source_row_sha256"] == a.hash_value(row)
                         and ap["source_cell_evidence_sha256"] == a.hash_value(proof), "stream raw cell authority mismatch")
                 require(type(proof["earlier_finite_same_column_count"]) is int
@@ -230,15 +256,15 @@ class StreamAuthority:
                                  "earlier_finite_either_column_count": stats[stream] + stats[PREVIOUS[stream]],
                                  "accepted_stream_participation_rows": stats["updates"]}
             expected = {"sex": key[0], "canonical_athlete_id": key[1], "representation": REPRESENTATION,
-                        "policy_sha256": POLICY_SHA256, "policy_record_sha256": a.root_record_hash(approved),
+                        "policy_sha256": self.policy_sha256, "policy_record_sha256": a.root_record_hash(approved),
                         "evidence_sha256": policy["evidence_sha256"], "identity_evidence_record_sha256": a.hash_value(ev),
                         "source_history_sha256": HISTORY_SHA256[key[0]], "source_rule_sha256": RULE_SHA256,
                         "selected_row": approved["selected_row"], "selected_raw_record_sha256": src["raw_sha256"],
                         "source_experience": row["Exp"], "transform": transform, "cells": cells}
             require(a.same(self.metadata[key], expected), "stream descriptor differs from independently consumed source/authority")
         require(a.same(dict(counts), policy["counts"]), "stream authority cell counts mismatch")
-        self.receipt = {"schema_version": "nordicnumbers.alpine-stream-consumer-authority/v1", "policy_sha256": POLICY_SHA256,
-                        "scope_policy_sha256": SCOPE_SHA256, "source_revision": self.revision,
+        self.receipt = {"schema_version": "nordicnumbers.alpine-stream-consumer-authority/v1", "policy_sha256": self.policy_sha256,
+                        "scope_policy_sha256": self.scope_sha256, "source_revision": self.revision,
                         "source_history_sha256": HISTORY_SHA256, "source_rule_sha256": RULE_SHA256,
                         "history_bindings": self.histories, "prefix_bytes_sha256": self.prefix_hashes,
                         "metadata_sha256": hashlib.sha256(meta_bytes).hexdigest(), "evidence_sha256": policy["evidence_sha256"],
@@ -307,7 +333,7 @@ class StreamAuthority:
         require(key in self.records, "unapproved stream checkpoint identity")
         d = self.metadata[key]; source = self.sources[key]; row = source["row"]
         require(state.get("checkpoint_representation") == REPRESENTATION
-                and state.get("stream_checkpoint_policy_sha256") == POLICY_SHA256
+                and state.get("stream_checkpoint_policy_sha256") == self.policy_sha256
                 and state.get("stream_checkpoint_record_sha256") == d["policy_record_sha256"]
                 and a.same(state.get("stream_checkpoint_metadata"), d), "stream checkpoint authority metadata changed")
         require(type(state.get("experience")) is int and state["experience"] == integer(row["Exp"]), "stream checkpoint experience changed")
@@ -337,14 +363,17 @@ class StreamAuthority:
 
     def validate_scope(self, manifest, paths, observations, checkpoints):
         p = self.scope
-        require(p.get("schema_id") == "nordicnumbers.root-alpine-repair-checkpoint-scope/v1" and p.get("issuer") == "root"
+        require(p.get("schema_id") == ("nordicnumbers.root-alpine-repair-checkpoint-scope/v2" if self.reconciliation else "nordicnumbers.root-alpine-repair-checkpoint-scope/v1") and p.get("issuer") == "root"
                 and p.get("status") == "approved_for_reviewed_implementation_only" and p.get("real_checkpoint_or_replay_execution_authorized") is False,
                 "wrong checkpoint scope authority")
         categories = [set(index_records(p[name], name)) for name in ("required_existing_checkpoint_keys", "archive_initialization_keys", "newcomer_initialization_keys")]
         observed, archive, new = categories
         require(observed == set(self.records) and not(observed & archive or observed & new or archive & new), "checkpoint scope categories mismatch")
-        expected_hashes = {"existing_checkpoint_policy_sha256": POLICY_SHA256, "archive_prior_policy_sha256": a.ROOT_POLICY_SHA256 if archive else None,
+        expected_hashes = {"existing_checkpoint_policy_sha256": self.policy_sha256, "archive_prior_policy_sha256": a.ROOT_POLICY_SHA256 if archive else None,
                            "sole_newcomer_policy_sha256": "ca534ca62460f766833338051c45125ff1143dbd68479a91d47ba7fc98aaaf89" if new else None}
+        if self.reconciliation:
+            expected_hashes['identity_reconciliation_policy_sha256'] = self.reconciliation.receipt['policy_sha256']
+            require(not new, 'replacement context cannot reuse cold token authority')
         require(a.same(p["authorities"], expected_hashes), "checkpoint category authority mismatch")
         all_keys = observed | archive | new
         require(set(checkpoints) == all_keys, "checkpoint scope lacks/expands exact eligible field")
@@ -359,7 +388,7 @@ class StreamAuthority:
                 and {a.key(r) for r in eligible} == all_keys
                 and len({(r["event_id"], *a.key(r)) for r in eligible}) == len(eligible), "complete eligible field scope mismatch")
         expected = {"schema_version":"nordicnumbers.alpine-checkpoint-coverage/v1", "kind":"complete_repair_eligible_field",
-                    "scope_policy_sha256":SCOPE_SHA256, "eligible_rows":len(eligible), "canonical_keys":len(all_keys),
+                    "scope_policy_sha256":self.scope_sha256, "eligible_rows":len(eligible), "canonical_keys":len(all_keys),
                     "observed_checkpoint_keys":len(observed), "archive_initialization_keys":len(archive), "newcomer_initialization_keys":len(new),
                     "covered_keys":[{"sex":s,"canonical_athlete_id":cid} for s,cid in sorted(all_keys)],
                     "eligible_field_sha256":a.hash_value(sorted(members,key=lambda r:(r["event_id"],r["sex"],r["canonical_athlete_id"]))),

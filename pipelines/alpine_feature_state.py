@@ -195,6 +195,25 @@ def read_bundle(manifest_path, archive_references=None, stream_histories=None, e
         require((type(place) is int and place > 0) if r["placing_points_eligible"] else place is None,
                 "terminal status must not acquire official Place")
         obs[key] = r
+    if __package__:
+        from . import alpine_reconciliation_authority as recon_api
+    else:
+        import alpine_reconciliation_authority as recon_api
+    reconciliation = None
+    if any(k in paths for k in recon_api.FILES) or recon_api.requires_context(rows["observations"]):
+        try:
+            reconciliation = recon_api.ReconciliationAuthority(paths, rows['observations'])
+            mapping = load_rows(paths['identity_map'])
+            require(isinstance(mapping, list), 'reconciliation identity map must be a rowset')
+            matched = [r for r in mapping if r.get('sex') == recon_api.SOURCE['sex']
+                       and r.get('fis_competitor_id') == recon_api.SOURCE['fis_competitor_id']]
+            require(len(matched) == 1 and all(matched[0].get(k) == v for k,v in recon_api.SOURCE.items())
+                    and matched[0].get('canonical_athlete_id') == recon_api.IDENTITY[1]
+                    and not any((r.get('sex'),r.get('canonical_athlete_id')) == ('L','fis-l-245736') for r in mapping),
+                    'reconciliation identity map binding mismatch')
+            m['_identity_reconciliation_receipt'] = reconciliation.receipt
+        except recon_api.ReconciliationError as exc:
+            raise FeatureStateError(str(exc)) from exc
     # Route from both trusted domain and declared evidence; stripping archive
     # tags/files must not downgrade a known no-primary-state ID to observed.
     if __package__:
@@ -224,7 +243,7 @@ def read_bundle(manifest_path, archive_references=None, stream_histories=None, e
             or any(k in paths for k in stream_api.FILES) or any(k.startswith("checkpoint_selection_") for k in paths) or "state_coverage" in m
             or any(m.get("source_history_sha256", {}).get(s) == h for s, h in stream_api.HISTORY_SHA256.items())):
         try:
-            stream = stream_api.StreamAuthority(paths, rows["observations"], stream_histories, m["files"].get("checkpoint_selection_proof", {}).get("sha256"))
+            stream = stream_api.StreamAuthority(paths, rows["observations"], stream_histories, m["files"].get("checkpoint_selection_proof", {}).get("sha256"), reconciliation=reconciliation)
         except (stream_api.StreamAuthorityError, ArchiveAuthorityError) as exc:
             raise FeatureStateError(str(exc)) from exc
     checkpoints = {}
@@ -419,6 +438,7 @@ def prepare(manifest_path, cutoff, output, expected_manifest_sha256, archive_ref
              "inference_normalization":"strictly prior post-state / selected inference field maximum per stream",
              "rating_generation_provenance":m["generation_provenance"],"causal_prefix_certified":False,
              "archive_initializer_authority":m.get("_archive_authority_receipt"),
+             **({"identity_reconciliation_authority":m["_identity_reconciliation_receipt"]} if "_identity_reconciliation_receipt" in m else {}),
              "stream_checkpoint_authority":m.get("_stream_authority_receipt"), "state_coverage":m.get("_state_coverage"),
              "training_rows":counts,"state_rows":len(states),
              "historical_event_ids":sorted({ev for ev, ident in classified}),

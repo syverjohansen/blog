@@ -14,6 +14,9 @@ on:
       - 'pipelines/alpine_archive_authority.py'
       - 'pipelines/alpine_stream_authority.py'
       - 'pipelines/alpine_selection_authority.py'
+      - 'pipelines/alpine_reconciliation_authority.py'
+      - 'pipelines/resources/alpine_reconciliation/**'
+      - 'tests/test_alpine_reconciliation_consumer.py'
       - 'content/post/shared/alpine_feature_state.R'
       - 'content/post/alpine/drafts/race-picks-simulation.R'
       - 'content/post/alpine/drafts/race-recap2.R'
@@ -40,6 +43,9 @@ on:
       - 'pipelines/alpine_archive_authority.py'
       - 'pipelines/alpine_stream_authority.py'
       - 'pipelines/alpine_selection_authority.py'
+      - 'pipelines/alpine_reconciliation_authority.py'
+      - 'pipelines/resources/alpine_reconciliation/**'
+      - 'tests/test_alpine_reconciliation_consumer.py'
       - 'content/post/shared/alpine_feature_state.R'
       - 'content/post/alpine/drafts/race-picks-simulation.R'
       - 'content/post/alpine/drafts/race-recap2.R'
@@ -63,7 +69,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install recovery receipt dependency
-        run: python -m pip install PyYAML==6.0.3
+        run: python -m pip install PyYAML==6.0.3 beautifulsoup4==4.14.3
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: '4.5.1'
@@ -86,7 +92,7 @@ jobs:
               def addSuccess(self, test):
                   super().addSuccess(test)
                   passed.add(test.id())
-          suite = unittest.defaultTestLoader.loadTestsFromNames(['tests.test_alpine_feature_state', 'tests.test_alpine_archive_init_consumer', 'tests.test_alpine_stream_consumer', 'tests.test_alpine_selection_consumer', 'tests.test_alpine_hosted_inputs', 'tests.test_alpine_points_check', 'tests.test_alpine_shadow_runner'])
+          suite = unittest.defaultTestLoader.loadTestsFromNames(['tests.test_alpine_feature_state', 'tests.test_alpine_archive_init_consumer', 'tests.test_alpine_stream_consumer', 'tests.test_alpine_selection_consumer', 'tests.test_alpine_reconciliation_consumer', 'tests.test_alpine_hosted_inputs', 'tests.test_alpine_points_check', 'tests.test_alpine_shadow_runner'])
           result = unittest.TextTestRunner(verbosity=2, resultclass=RequiredResult).run(suite)
           sys.exit(not result.wasSuccessful() or bool(result.skipped) or required_points not in passed)
           PY

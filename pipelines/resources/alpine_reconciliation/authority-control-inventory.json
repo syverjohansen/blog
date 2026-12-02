@@ -1,0 +1,860 @@
+{
+  "bounded_controls": {
+    "aggregate_cap_bytes": 33554432,
+    "no_evidence_code_execution": true,
+    "no_network": true,
+    "no_recursive_path_follow": true,
+    "per_role_exact_bytes": true,
+    "roles": 41,
+    "same_digest_reuse_requires_same_length_encoding": true,
+    "single_consumed_EOF_hash_then_snapshot_parse": true,
+    "summed_role_bytes": 20500052
+  },
+  "controls": {
+    "base_selector_control:complete_scope_policy": {
+      "bytes": 20705,
+      "cas_path": "sha256/1ce54c718899d875db67fb30b6d9557e36cd93d76f79746cef5d970c75ef1895",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map or matching existing member by SHA",
+      "encoding": "utf-8",
+      "filename": "root-scope-decision.json",
+      "max_bytes": 20705,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "1ce54c718899d875db67fb30b6d9557e36cd93d76f79746cef5d970c75ef1895",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-checkpoint-scope-root-decision-20261201/root-scope-decision.json",
+        "sha256": "1ce54c718899d875db67fb30b6d9557e36cd93d76f79746cef5d970c75ef1895"
+      },
+      "usage": "oldsource proof comparison only; no old-scope/old-N1 fallback"
+    },
+    "base_selector_control:complete_stream_diagnostic": {
+      "bytes": 3191276,
+      "cas_path": "sha256/c9149438988ce942f3edd1f3cb45edeb4097370beef8e3f83e654bd89aac036c",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map or matching existing member by SHA",
+      "encoding": "utf-8",
+      "filename": "stream-reference-diagnostic.json",
+      "max_bytes": 3191276,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "c9149438988ce942f3edd1f3cb45edeb4097370beef8e3f83e654bd89aac036c",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-checkpoint-ties-20261202/stream-reference-diagnostic.json",
+        "sha256": "c9149438988ce942f3edd1f3cb45edeb4097370beef8e3f83e654bd89aac036c"
+      },
+      "usage": "oldsource proof comparison only; no old-scope/old-N1 fallback"
+    },
+    "base_selector_control:evidence_manifest": {
+      "bytes": 1592,
+      "cas_path": "sha256/a71bed85620fbfd6c6934202054b0067be87da3b1b5b23aaee8c27499a75dde3",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map or matching existing member by SHA",
+      "encoding": "utf-8",
+      "filename": "SHA256SUMS.json",
+      "max_bytes": 1592,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "a71bed85620fbfd6c6934202054b0067be87da3b1b5b23aaee8c27499a75dde3",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-checkpoint-ties-20261202/SHA256SUMS.json",
+        "sha256": "a71bed85620fbfd6c6934202054b0067be87da3b1b5b23aaee8c27499a75dde3"
+      },
+      "usage": "oldsource proof comparison only; no old-scope/old-N1 fallback"
+    },
+    "base_selector_control:personal_evidence_review": {
+      "bytes": 7656,
+      "cas_path": "sha256/ddafee00cf266ed82d890133154f5aaefa6366689d7221f33ee9cffde157a602",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map or matching existing member by SHA",
+      "encoding": "utf-8",
+      "filename": "report.md",
+      "max_bytes": 7656,
+      "media_type": "text/markdown",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "ddafee00cf266ed82d890133154f5aaefa6366689d7221f33ee9cffde157a602",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/reviews/E-ALPINE-CHECKPOINT-TIES-01/report.md",
+        "sha256": "ddafee00cf266ed82d890133154f5aaefa6366689d7221f33ee9cffde157a602"
+      },
+      "usage": "oldsource proof comparison only; no old-scope/old-N1 fallback"
+    },
+    "base_selector_control:root_stream_policy": {
+      "bytes": 1182694,
+      "cas_path": "sha256/17f22aabfe3f1c05a3432bfe3fbd21d822783450786fd46d71c943c75f59f06c",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map or matching existing member by SHA",
+      "encoding": "utf-8",
+      "filename": "root-policy-decision.json",
+      "max_bytes": 1182694,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "17f22aabfe3f1c05a3432bfe3fbd21d822783450786fd46d71c943c75f59f06c",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-root-decision-20261201/root-policy-decision.json",
+        "sha256": "17f22aabfe3f1c05a3432bfe3fbd21d822783450786fd46d71c943c75f59f06c"
+      },
+      "usage": "oldsource proof comparison only; no old-scope/old-N1 fallback"
+    },
+    "base_selector_control:tie_evidence": {
+      "bytes": 687425,
+      "cas_path": "sha256/595361937c5372b5be89c43d403387bbcf525356d19abba4df95da9d30d81e19",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map or matching existing member by SHA",
+      "encoding": "utf-8",
+      "filename": "tie-evidence.json",
+      "max_bytes": 687425,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "595361937c5372b5be89c43d403387bbcf525356d19abba4df95da9d30d81e19",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-checkpoint-ties-20261202/tie-evidence.json",
+        "sha256": "595361937c5372b5be89c43d403387bbcf525356d19abba4df95da9d30d81e19"
+      },
+      "usage": "oldsource proof comparison only; no old-scope/old-N1 fallback"
+    },
+    "base_selector_policy": {
+      "bytes": 1546231,
+      "cas_path": "sha256/fa19f481548b2e77eabe375791391e96c1ea80fa93bf3b39846a1f4f13e4b8e7",
+      "delivery": "existing external proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "root-selection-policy.json",
+      "max_bytes": 1546231,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "fa19f481548b2e77eabe375791391e96c1ea80fa93bf3b39846a1f4f13e4b8e7",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-checkpoint-ties-root-decision-20261202/root-selection-policy.json",
+        "sha256": "fa19f481548b2e77eabe375791391e96c1ea80fa93bf3b39846a1f4f13e4b8e7"
+      },
+      "usage": "original155 authorization and1976 ledger comparison only"
+    },
+    "base_stream_control:evidence": {
+      "bytes": 4858907,
+      "cas_path": "sha256/328c52e7870ebddf960de24293056972689aa50be74682c244147a8019b547e2",
+      "delivery": "existing external proof-source FILE/Git exact-role map or matching existing member by SHA",
+      "encoding": "utf-8",
+      "filename": "stream-evidence.json",
+      "max_bytes": 4858907,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "328c52e7870ebddf960de24293056972689aa50be74682c244147a8019b547e2",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/stream-evidence.json",
+        "sha256": "328c52e7870ebddf960de24293056972689aa50be74682c244147a8019b547e2"
+      },
+      "usage": "unchanged247 base source/evidence validation; never new-policy fallback"
+    },
+    "base_stream_control:evidence_manifest": {
+      "bytes": 1378,
+      "cas_path": "sha256/c79db0424d6c0878cb68207645d8dce4b6bb31ccf19a16c79bdae41d11705e43",
+      "delivery": "existing external proof-source FILE/Git exact-role map or matching existing member by SHA",
+      "encoding": "utf-8",
+      "filename": "SHA256SUMS.json",
+      "max_bytes": 1378,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "c79db0424d6c0878cb68207645d8dce4b6bb31ccf19a16c79bdae41d11705e43",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/SHA256SUMS.json",
+        "sha256": "c79db0424d6c0878cb68207645d8dce4b6bb31ccf19a16c79bdae41d11705e43"
+      },
+      "usage": "unchanged247 base source/evidence validation; never new-policy fallback"
+    },
+    "base_stream_control:policy": {
+      "bytes": 1182694,
+      "cas_path": "sha256/17f22aabfe3f1c05a3432bfe3fbd21d822783450786fd46d71c943c75f59f06c",
+      "delivery": "existing external proof-source FILE/Git exact-role map or matching existing member by SHA",
+      "encoding": "utf-8",
+      "filename": "root-policy-decision.json",
+      "max_bytes": 1182694,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "17f22aabfe3f1c05a3432bfe3fbd21d822783450786fd46d71c943c75f59f06c",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-root-decision-20261201/root-policy-decision.json",
+        "sha256": "17f22aabfe3f1c05a3432bfe3fbd21d822783450786fd46d71c943c75f59f06c"
+      },
+      "usage": "unchanged247 base source/evidence validation; never new-policy fallback"
+    },
+    "base_stream_control:policy_review": {
+      "bytes": 9296,
+      "cas_path": "sha256/8f1f2845b473ac377b90c3c5a1d2abbaa580c915f8e27522be9920846f2aea0f",
+      "delivery": "existing external proof-source FILE/Git exact-role map or matching existing member by SHA",
+      "encoding": "utf-8",
+      "filename": "report.md",
+      "max_bytes": 9296,
+      "media_type": "text/markdown",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "8f1f2845b473ac377b90c3c5a1d2abbaa580c915f8e27522be9920846f2aea0f",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/reviews/E-ALPINE-STREAM-CHECKPOINT-01/report.md",
+        "sha256": "8f1f2845b473ac377b90c3c5a1d2abbaa580c915f8e27522be9920846f2aea0f"
+      },
+      "usage": "unchanged247 base source/evidence validation; never new-policy fallback"
+    },
+    "base_stream_control:proposal": {
+      "bytes": 2715,
+      "cas_path": "sha256/5c02ee27d19aedd216bbbc620a55568298a53c8f31105e14435613197d52b55c",
+      "delivery": "existing external proof-source FILE/Git exact-role map or matching existing member by SHA",
+      "encoding": "utf-8",
+      "filename": "representation-proposal.json",
+      "max_bytes": 2715,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "5c02ee27d19aedd216bbbc620a55568298a53c8f31105e14435613197d52b55c",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/representation-proposal.json",
+        "sha256": "5c02ee27d19aedd216bbbc620a55568298a53c8f31105e14435613197d52b55c"
+      },
+      "usage": "unchanged247 base source/evidence validation; never new-policy fallback"
+    },
+    "base_stream_control:source_pins": {
+      "bytes": 23158,
+      "cas_path": "sha256/155f669401a05db246275a1eea23e10ed8a6b5eeeb5836f66e90152c36a166c6",
+      "delivery": "existing external proof-source FILE/Git exact-role map or matching existing member by SHA",
+      "encoding": "utf-8",
+      "filename": "source-pins.json",
+      "max_bytes": 23158,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "155f669401a05db246275a1eea23e10ed8a6b5eeeb5836f66e90152c36a166c6",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/source-pins.json",
+        "sha256": "155f669401a05db246275a1eea23e10ed8a6b5eeeb5836f66e90152c36a166c6"
+      },
+      "usage": "unchanged247 base source/evidence validation; never new-policy fallback"
+    },
+    "base_stream_payload:README.md": {
+      "bytes": 10442,
+      "cas_path": "sha256/0c268d7b7908b73b84739f4c4f22ec66fc8d14150feaa01644cf57dd0c6ffba4",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "README.md",
+      "max_bytes": 10442,
+      "media_type": "text/markdown",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "0c268d7b7908b73b84739f4c4f22ec66fc8d14150feaa01644cf57dd0c6ffba4",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/README.md",
+        "sha256": "0c268d7b7908b73b84739f4c4f22ec66fc8d14150feaa01644cf57dd0c6ffba4"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:active-blank-cells.csv": {
+      "bytes": 1605,
+      "cas_path": "sha256/0ca7508f0e09f38c9ad3a84238852efbb1b9f17ef6c6c799f1a51b5bfbce1d43",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "active-blank-cells.csv",
+      "max_bytes": 1605,
+      "media_type": "text/csv",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "0ca7508f0e09f38c9ad3a84238852efbb1b9f17ef6c6c799f1a51b5bfbce1d43",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/active-blank-cells.csv",
+        "sha256": "0ca7508f0e09f38c9ad3a84238852efbb1b9f17ef6c6c799f1a51b5bfbce1d43"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:audit.log": {
+      "bytes": 1914,
+      "cas_path": "sha256/7a2cbc6eb2cd014511345bf73096a9d8a45ff374fe159cc272fc33bccabf2e30",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "audit.log",
+      "max_bytes": 1914,
+      "media_type": "text/plain",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "7a2cbc6eb2cd014511345bf73096a9d8a45ff374fe159cc272fc33bccabf2e30",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/audit.log",
+        "sha256": "7a2cbc6eb2cd014511345bf73096a9d8a45ff374fe159cc272fc33bccabf2e30"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:audit_streams.py": {
+      "bytes": 9704,
+      "cas_path": "sha256/e9f3b137d3d6e573c8c0e1bff513aff8e354eb477bae32cefb4b8355ffd1e712",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "audit_streams.py",
+      "max_bytes": 9704,
+      "media_type": "text/x-python",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "e9f3b137d3d6e573c8c0e1bff513aff8e354eb477bae32cefb4b8355ffd1e712",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/audit_streams.py",
+        "sha256": "e9f3b137d3d6e573c8c0e1bff513aff8e354eb477bae32cefb4b8355ffd1e712"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:preservation-and-limits.json": {
+      "bytes": 1405,
+      "cas_path": "sha256/ad6074e45d1640fa12334886e551c335c53ba20d16d2084cec1dcea5f137b8b5",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "preservation-and-limits.json",
+      "max_bytes": 1405,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "ad6074e45d1640fa12334886e551c335c53ba20d16d2084cec1dcea5f137b8b5",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/preservation-and-limits.json",
+        "sha256": "ad6074e45d1640fa12334886e551c335c53ba20d16d2084cec1dcea5f137b8b5"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:representation-proposal.json": {
+      "bytes": 2715,
+      "cas_path": "sha256/5c02ee27d19aedd216bbbc620a55568298a53c8f31105e14435613197d52b55c",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "representation-proposal.json",
+      "max_bytes": 2715,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "5c02ee27d19aedd216bbbc620a55568298a53c8f31105e14435613197d52b55c",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/representation-proposal.json",
+        "sha256": "5c02ee27d19aedd216bbbc620a55568298a53c8f31105e14435613197d52b55c"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:showcases.json": {
+      "bytes": 10470,
+      "cas_path": "sha256/f3ae0747c5348eeb8c9110b434b6898c9e8e1ef04e479e52ee1d7123bf796133",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "showcases.json",
+      "max_bytes": 10470,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "f3ae0747c5348eeb8c9110b434b6898c9e8e1ef04e479e52ee1d7123bf796133",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/showcases.json",
+        "sha256": "f3ae0747c5348eeb8c9110b434b6898c9e8e1ef04e479e52ee1d7123bf796133"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:source-pins.json": {
+      "bytes": 23158,
+      "cas_path": "sha256/155f669401a05db246275a1eea23e10ed8a6b5eeeb5836f66e90152c36a166c6",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "source-pins.json",
+      "max_bytes": 23158,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "155f669401a05db246275a1eea23e10ed8a6b5eeeb5836f66e90152c36a166c6",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/source-pins.json",
+        "sha256": "155f669401a05db246275a1eea23e10ed8a6b5eeeb5836f66e90152c36a166c6"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:source-tests.log": {
+      "bytes": 1567,
+      "cas_path": "sha256/4b4719ba7861fba306e1b900e52d8560283d0ddc64bf6c9ec121d9be841d2365",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "source-tests.log",
+      "max_bytes": 1567,
+      "media_type": "text/plain",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "4b4719ba7861fba306e1b900e52d8560283d0ddc64bf6c9ec121d9be841d2365",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/source-tests.log",
+        "sha256": "4b4719ba7861fba306e1b900e52d8560283d0ddc64bf6c9ec121d9be841d2365"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:stream-evidence.json": {
+      "bytes": 4858907,
+      "cas_path": "sha256/328c52e7870ebddf960de24293056972689aa50be74682c244147a8019b547e2",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "stream-evidence.json",
+      "max_bytes": 4858907,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "328c52e7870ebddf960de24293056972689aa50be74682c244147a8019b547e2",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/stream-evidence.json",
+        "sha256": "328c52e7870ebddf960de24293056972689aa50be74682c244147a8019b547e2"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:summary.json": {
+      "bytes": 1914,
+      "cas_path": "sha256/7a2cbc6eb2cd014511345bf73096a9d8a45ff374fe159cc272fc33bccabf2e30",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "summary.json",
+      "max_bytes": 1914,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "7a2cbc6eb2cd014511345bf73096a9d8a45ff374fe159cc272fc33bccabf2e30",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/summary.json",
+        "sha256": "7a2cbc6eb2cd014511345bf73096a9d8a45ff374fe159cc272fc33bccabf2e30"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:test_source_semantics.py": {
+      "bytes": 3768,
+      "cas_path": "sha256/d9cd8306790578e212d39f867491c664b9dddec1e048f800d8e0b8cda89b8ef4",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "test_source_semantics.py",
+      "max_bytes": 3768,
+      "media_type": "text/x-python",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "d9cd8306790578e212d39f867491c664b9dddec1e048f800d8e0b8cda89b8ef4",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/test_source_semantics.py",
+        "sha256": "d9cd8306790578e212d39f867491c664b9dddec1e048f800d8e0b8cda89b8ef4"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:validate_diagnostic.py": {
+      "bytes": 7939,
+      "cas_path": "sha256/cfd05c037bce9e0132f520040ff1d4ec17da85dac4235d242bfff22716ee3bb5",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "validate_diagnostic.py",
+      "max_bytes": 7939,
+      "media_type": "text/x-python",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "cfd05c037bce9e0132f520040ff1d4ec17da85dac4235d242bfff22716ee3bb5",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/validate_diagnostic.py",
+        "sha256": "cfd05c037bce9e0132f520040ff1d4ec17da85dac4235d242bfff22716ee3bb5"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:validation.json": {
+      "bytes": 699,
+      "cas_path": "sha256/d31cfdbc93c0331a6634d0e34c07f56720fbbd23b6770a7db883945e21a070b6",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "validation.json",
+      "max_bytes": 699,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "d31cfdbc93c0331a6634d0e34c07f56720fbbd23b6770a7db883945e21a070b6",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/validation.json",
+        "sha256": "d31cfdbc93c0331a6634d0e34c07f56720fbbd23b6770a7db883945e21a070b6"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "base_stream_payload:validation.log": {
+      "bytes": 699,
+      "cas_path": "sha256/d31cfdbc93c0331a6634d0e34c07f56720fbbd23b6770a7db883945e21a070b6",
+      "delivery": "existing bounded external base proof-source FILE/Git exact-role map",
+      "encoding": "utf-8",
+      "filename": "validation.log",
+      "max_bytes": 699,
+      "media_type": "text/plain",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "d31cfdbc93c0331a6634d0e34c07f56720fbbd23b6770a7db883945e21a070b6",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-stream-checkpoint-20261201/validation.log",
+        "sha256": "d31cfdbc93c0331a6634d0e34c07f56720fbbd23b6770a7db883945e21a070b6"
+      },
+      "usage": "old15-payload manifest completeness only; source/scripts opaque and never executed"
+    },
+    "checkpoint_selection_policy": {
+      "bytes": 1551737,
+      "cas_path": "sha256/ffb7acad7784120621a7a15259f8164f411a96f037ced9fc6d8851e5681cc845",
+      "delivery": "existing checkpoint_selection_policy member",
+      "encoding": "utf-8",
+      "filename": "PROPOSED-checkpoint-selection-policy.json",
+      "max_bytes": 1551737,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "ffb7acad7784120621a7a15259f8164f411a96f037ced9fc6d8851e5681cc845",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/audit/alpine-nik-final-contract-20261202/PROPOSED-checkpoint-selection-policy.json",
+        "sha256": "ffb7acad7784120621a7a15259f8164f411a96f037ced9fc6d8851e5681cc845"
+      },
+      "usage": "new mandatory selector authority"
+    },
+    "complete_scope_policy": {
+      "bytes": 20400,
+      "cas_path": "sha256/9c6da247d367fcc249d5e103dd6f8b30dc9b8c1f76812439fb9cb10b424d4258",
+      "delivery": "existing checkpoint_scope_policy member",
+      "encoding": "utf-8",
+      "filename": "PROPOSED-complete-scope-policy.json",
+      "max_bytes": 20400,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "9c6da247d367fcc249d5e103dd6f8b30dc9b8c1f76812439fb9cb10b424d4258",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/audit/alpine-nik-final-contract-20261202/PROPOSED-complete-scope-policy.json",
+        "sha256": "9c6da247d367fcc249d5e103dd6f8b30dc9b8c1f76812439fb9cb10b424d4258"
+      },
+      "usage": "new248+25+0 scope authority"
+    },
+    "consumer_contract_personal_review": {
+      "bytes": 6712,
+      "cas_path": "sha256/65fa2cee5008c61ecf3c8ad05e4edafad7cff6d7839a91a048c690c203c37e4c",
+      "delivery": "exact bounded external control FILE/Git map for generation; only pinned digest retained when policy authoritatively hardpinned",
+      "encoding": "utf-8",
+      "filename": "report.md",
+      "max_bytes": 6712,
+      "media_type": "text/markdown",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "65fa2cee5008c61ecf3c8ad05e4edafad7cff6d7839a91a048c690c203c37e4c",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/reviews/E-ALPINE-EXISTING-IDENTITY-CONSUMER-CONTRACT-01/report.md",
+        "sha256": "65fa2cee5008c61ecf3c8ad05e4edafad7cff6d7839a91a048c690c203c37e4c"
+      },
+      "usage": "opaque interface approval provenance; no recursive following"
+    },
+    "embedded_semantic_control": {
+      "bytes": 8816,
+      "cas_path": "sha256/d1c7e6f05db33a0d29140d19dd79380a00a81d26198713b750ec850bbea4e3ed",
+      "delivery": "exact bytes embedded in reviewed verifier source/fixed resource, runtime fingerprinted; never opened by runtime path",
+      "encoding": "utf-8",
+      "filename": "semantic-obligations.json",
+      "max_bytes": 8816,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "d1c7e6f05db33a0d29140d19dd79380a00a81d26198713b750ec850bbea4e3ed",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/evaluation/alpine-reconciliation-witness-contract-02-20261202/semantic-obligations.json",
+        "sha256": "d1c7e6f05db33a0d29140d19dd79380a00a81d26198713b750ec850bbea4e3ed"
+      },
+      "usage": "hash against BOTH R and66689 before parsing; not25thraw witness/newmember"
+    },
+    "expanded_stream_policy": {
+      "bytes": 1190582,
+      "cas_path": "sha256/193a43ce7dbc29d06aa0d9b13da7633fac752e813f2d885e01f6385fe95277c9",
+      "delivery": "existing stream_checkpoint_policy member",
+      "encoding": "utf-8",
+      "filename": "PROPOSED-expanded-stream-policy.json",
+      "max_bytes": 1190582,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "193a43ce7dbc29d06aa0d9b13da7633fac752e813f2d885e01f6385fe95277c9",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/audit/alpine-nik-final-contract-20261202/PROPOSED-expanded-stream-policy.json",
+        "sha256": "193a43ce7dbc29d06aa0d9b13da7633fac752e813f2d885e01f6385fe95277c9"
+      },
+      "usage": "newS v2 metadata authority"
+    },
+    "extension_impact_personal_review": {
+      "bytes": 8952,
+      "cas_path": "sha256/dbaa73972b32397421c8ea7273700044c2c84dfef16f43d72a816cc03771b6ee",
+      "delivery": "exact bounded external control FILE/Git map for generation; only pinned digest retained when source/consumer policy authoritatively hardpinned",
+      "encoding": "utf-8",
+      "filename": "report.md",
+      "max_bytes": 8952,
+      "media_type": "text/markdown",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "dbaa73972b32397421c8ea7273700044c2c84dfef16f43d72a816cc03771b6ee",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/reviews/E-ALPINE-NIK-RECONCILIATION-IMPACT-01/report.md",
+        "sha256": "dbaa73972b32397421c8ea7273700044c2c84dfef16f43d72a816cc03771b6ee"
+      },
+      "usage": "opaque reviewed approval provenance; never substitutes for raw sources"
+    },
+    "identity_reconciliation_evidence_manifest": {
+      "bytes": 25093,
+      "cas_path": "sha256/66689b15680695d15bba5f00e3d9fcb4ef4b91639be2787cfec40669dda5fa2c",
+      "delivery": "exact seven bundle logical control roles",
+      "encoding": "utf-8",
+      "filename": "witness-transport.json",
+      "max_bytes": 25093,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "66689b15680695d15bba5f00e3d9fcb4ef4b91639be2787cfec40669dda5fa2c",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/evaluation/alpine-reconciliation-witness-contract-02-20261202/witness-transport.json",
+        "sha256": "66689b15680695d15bba5f00e3d9fcb4ef4b91639be2787cfec40669dda5fa2c"
+      },
+      "usage": "independent implementation-policy/evidence checks"
+    },
+    "identity_reconciliation_metadata": {
+      "bytes": 17765,
+      "cas_path": "sha256/f2dc295e9b863440ab126d8288ad6eff72178301ec59dd2e09a26b35f3ec0060",
+      "delivery": "exact seven bundle logical control roles",
+      "encoding": "utf-8",
+      "filename": "PROPOSED-identity-reconciliation-metadata.json",
+      "max_bytes": 17765,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "f2dc295e9b863440ab126d8288ad6eff72178301ec59dd2e09a26b35f3ec0060",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/audit/alpine-nik-final-contract-20261202/PROPOSED-identity-reconciliation-metadata.json",
+        "sha256": "f2dc295e9b863440ab126d8288ad6eff72178301ec59dd2e09a26b35f3ec0060"
+      },
+      "usage": "independent implementation-policy/evidence checks"
+    },
+    "identity_reconciliation_personal_decisions": {
+      "bytes": 769,
+      "cas_path": "sha256/5787e97d1604efe89cfc5849fa9b0fa384c309779d9669a1b0532033322151eb",
+      "delivery": "exact seven bundle logical control roles",
+      "encoding": "utf-8",
+      "filename": "decisions.json",
+      "max_bytes": 769,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "5787e97d1604efe89cfc5849fa9b0fa384c309779d9669a1b0532033322151eb",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/reviews/E-ALPINE-NIKOLINA-IDENTITY-01/decisions.json",
+        "sha256": "5787e97d1604efe89cfc5849fa9b0fa384c309779d9669a1b0532033322151eb"
+      },
+      "usage": "independent implementation-policy/evidence checks"
+    },
+    "identity_reconciliation_personal_review": {
+      "bytes": 8131,
+      "cas_path": "sha256/848fdc474f8b0c301f08318d359c0dea19583be5395191e5f25d13e060732395",
+      "delivery": "exact seven bundle logical control roles",
+      "encoding": "utf-8",
+      "filename": "report.md",
+      "max_bytes": 8131,
+      "media_type": "text/markdown",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "848fdc474f8b0c301f08318d359c0dea19583be5395191e5f25d13e060732395",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/reviews/E-ALPINE-NIKOLINA-IDENTITY-01/report.md",
+        "sha256": "848fdc474f8b0c301f08318d359c0dea19583be5395191e5f25d13e060732395"
+      },
+      "usage": "independent implementation-policy/evidence checks"
+    },
+    "identity_reconciliation_policy": {
+      "bytes": 3766,
+      "cas_path": "sha256/25d3e8b4cb7b9e88be18e4b37f5f09e3765efc99fc31a95c79a113a6eb84fcea",
+      "delivery": "exact seven bundle logical control roles",
+      "encoding": "utf-8",
+      "filename": "PROPOSED-identity-implementation-policy.json",
+      "max_bytes": 3766,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "25d3e8b4cb7b9e88be18e4b37f5f09e3765efc99fc31a95c79a113a6eb84fcea",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/audit/alpine-nik-final-contract-20261202/PROPOSED-identity-implementation-policy.json",
+        "sha256": "25d3e8b4cb7b9e88be18e4b37f5f09e3765efc99fc31a95c79a113a6eb84fcea"
+      },
+      "usage": "independent implementation-policy/evidence checks"
+    },
+    "identity_reconciliation_root_decision": {
+      "bytes": 2616,
+      "cas_path": "sha256/f766bb2ddc090e69de20994d52c8681cd0273bff0e4e8c722e0d7dbe7444ccf5",
+      "delivery": "exact seven bundle logical control roles",
+      "encoding": "utf-8",
+      "filename": "root-decision.json",
+      "max_bytes": 2616,
+      "media_type": "application/json",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "f766bb2ddc090e69de20994d52c8681cd0273bff0e4e8c722e0d7dbe7444ccf5",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/research/alpine-nikolina-existing-identity-root-decision-20261202/root-decision.json",
+        "sha256": "f766bb2ddc090e69de20994d52c8681cd0273bff0e4e8c722e0d7dbe7444ccf5"
+      },
+      "usage": "independent implementation-policy/evidence checks"
+    },
+    "identity_reconciliation_root_personal_review": {
+      "bytes": 2080,
+      "cas_path": "sha256/0396e6922fdcdd1b932a7bedb200b6362bfdb7e8f67bd0ec6e781f84483b0fe6",
+      "delivery": "exact seven bundle logical control roles",
+      "encoding": "utf-8",
+      "filename": "report.md",
+      "max_bytes": 2080,
+      "media_type": "text/markdown",
+      "never_execute_evidence_code": true,
+      "privacy_categories": [
+        "policy_or_evidence_metadata_may_include_identity_DOB_rating_source_text_local_paths_and_URLs"
+      ],
+      "sha256": "0396e6922fdcdd1b932a7bedb200b6362bfdb7e8f67bd0ec6e781f84483b0fe6",
+      "source_reference_unchanged": {
+        "path": "/Users/syverjohansen/.t3/projects/ski/reviews/E-ALPINE-NIKOLINA-ROOT-RECONCILIATION-01/report.md",
+        "sha256": "0396e6922fdcdd1b932a7bedb200b6362bfdb7e8f67bd0ec6e781f84483b0fe6"
+      },
+      "usage": "independent implementation-policy/evidence checks"
+    }
+  },
+  "exact_roles": [
+    "base_selector_control:complete_scope_policy",
+    "base_selector_control:complete_stream_diagnostic",
+    "base_selector_control:evidence_manifest",
+    "base_selector_control:personal_evidence_review",
+    "base_selector_control:root_stream_policy",
+    "base_selector_control:tie_evidence",
+    "base_selector_policy",
+    "base_stream_control:evidence",
+    "base_stream_control:evidence_manifest",
+    "base_stream_control:policy",
+    "base_stream_control:policy_review",
+    "base_stream_control:proposal",
+    "base_stream_control:source_pins",
+    "base_stream_payload:README.md",
+    "base_stream_payload:active-blank-cells.csv",
+    "base_stream_payload:audit.log",
+    "base_stream_payload:audit_streams.py",
+    "base_stream_payload:preservation-and-limits.json",
+    "base_stream_payload:representation-proposal.json",
+    "base_stream_payload:showcases.json",
+    "base_stream_payload:source-pins.json",
+    "base_stream_payload:source-tests.log",
+    "base_stream_payload:stream-evidence.json",
+    "base_stream_payload:summary.json",
+    "base_stream_payload:test_source_semantics.py",
+    "base_stream_payload:validate_diagnostic.py",
+    "base_stream_payload:validation.json",
+    "base_stream_payload:validation.log",
+    "checkpoint_selection_policy",
+    "complete_scope_policy",
+    "consumer_contract_personal_review",
+    "embedded_semantic_control",
+    "expanded_stream_policy",
+    "extension_impact_personal_review",
+    "identity_reconciliation_evidence_manifest",
+    "identity_reconciliation_metadata",
+    "identity_reconciliation_personal_decisions",
+    "identity_reconciliation_personal_review",
+    "identity_reconciliation_policy",
+    "identity_reconciliation_root_decision",
+    "identity_reconciliation_root_personal_review"
+  ],
+  "file_git_descriptor_forms": [
+    {
+      "kind": "FILE",
+      "path": "absolute operator path"
+    },
+    {
+      "kind": "Git",
+      "path": "safe repository-relative blob path",
+      "repository": "operator repository",
+      "revision": "exact full object ID"
+    }
+  ],
+  "provenance_only_not_runtime_opened": [
+    {
+      "path": "/Users/syverjohansen/.t3/projects/ski/audit/alpine-nik-reconciliation-impact-20261202/4180-primary-metadata.json",
+      "sha256": "0e73076bf98ffc654350942cb5c82be350ba687ce36b058c9b78ba77d4465cbd"
+    }
+  ],
+  "publication": "Full names/DOB/ratings may exist in old evidence; paths/URLs/identity metadata in controls. No permission implied. New package inventory must enumerate actual closure, not assume37 physical files.",
+  "schema_id": "nordicnumbers.alpine-reconciliation-control-closure/v1",
+  "scope": "Finite non-witness authority/base-proof/control set. Distinct from24 raw witness input map; no transitive directory/path opens.",
+  "source_reference_rule": "Original paths are immutable provenance. Separate exact-role FILE/Git descriptors may relocate bytes; bind hash/length/encoding and parse SAME consumed owned snapshot through EOF, never rewrite authority JSON.",
+  "status": "PROPOSED_FOR_ROOT_E_REVIEW_NOT_RUNTIME_IMPLEMENTED"
+}
