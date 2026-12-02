@@ -193,9 +193,17 @@ class ReconciliationAuthority:
                 member=MEMBER_CONTROL.get(role)
                 spec=controls.get(role)
                 if member in paths:
-                    require(spec is None,'duplicate member/control source')
                     require(not paths[member].is_symlink(), 'symlink reconciliation member')
-                    spec={'kind':'FILE','path':str(paths[member].absolute())}
+                    member_spec={'kind':'FILE','path':str(paths[member].absolute())}
+                    if spec is not None and spec != member_spec:
+                        # Some producer plans carry the complete closed map.
+                        # Redundant descriptors must independently match, never
+                        # override or silently contradict the bundled role.
+                        count += item['bytes']
+                        require(count<=33554432, 'control aggregate byte budget')
+                        with snapshot(spec,item,self.deadline) as duplicate:
+                            duplicate.read()
+                    spec=member_spec
                 require(spec is not None,'missing reconciliation control role: '+role)
                 with snapshot(spec,item,self.deadline) as owned:raw=owned.read()
             require(len(raw)==item['bytes'] and digest(raw)==item['sha256'],'control byte binding mismatch: '+role)
@@ -340,6 +348,14 @@ class ReconciliationAuthority:
         direct=self.obligations['required_native_final'];body=small['raw_official_body:FIS-122898.html']
         require(digest(body)==direct['source_html_sha256'],'raw native final digest')
         soup=BeautifulSoup(body,'html.parser')
+        selected=soup.select('select#raceid option[selected]')
+        dates=soup.select('.event-header__date [data-date], .event-header__date[data-date]')
+        kinds=[n.get_text(' ',strip=True).casefold() for n in soup.select('.event-header__kind')]
+        headers=[n.get_text(' ',strip=True) for n in soup.select('.table__head')]
+        require(len(selected)==1 and selected[0].get('value')==direct['source_event_id']
+                and any(n.get('data-date','')[:10]==direct['registered_event_date'] for n in dates)
+                and any('women' in text and direct['registered_discipline'].casefold() in text for text in kinds)
+                and direct['literal_header'] in headers, 'raw native final event/date/sex/header mismatch')
         matches=[r for r in soup.select('a.table-row[href]') if parse_qs(urlparse(r['href']).query).get('competitorid')==[identity['competitor_id']]]
         require(len(matches)==1,'native final identity not unique')
         container=matches[0].select_one('.g-row.justify-sb')

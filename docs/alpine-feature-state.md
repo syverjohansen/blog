@@ -367,8 +367,9 @@ The explicitly operator-provided JSON environment maps are:
 
 - `NORDIC_ALPINE_RECONCILIATION_WITNESSES`: exactly 24 role strings from the index.
 - `NORDIC_ALPINE_RECONCILIATION_CONTROLS`: only the finite control roles not
-  automatically supplied by the seven bundle members plus S/C/T. Missing control
-  roles fail; the embedded semantic control cannot be overridden.
+  automatically supplied by the seven bundle members plus S/C/T. A complete map
+  may repeat these roles only when the additional snapshot independently matches
+  the same pinned bytes within the aggregate budget. Missing control roles fail; the embedded semantic control cannot be overridden.
 
 Each locator is either `{"kind":"FILE","path":"/operator/absolute/file"}` or
 `{"kind":"Git","repository":"/operator/repo","revision":"<full40hex>","path":"safe/blob/path"}`.

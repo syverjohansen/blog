@@ -51,7 +51,7 @@ class Fictional:
             ('104444','18-02-2021',"Cortina d'Ampezzo",'Giant Slalom','44'),('104635','09-03-2021','Bansko','Giant Slalom','35'),('104637','10-03-2021','Bansko','Slalom','32')])
         raw2021=profile.encode();raw2025=html_bio().encode()
         rawbio=html_bio().encode();cells=['32','79','715185','Fictional Athlete','2003','FIC','1:16.12','1:14.79','2:30.91','+32.91','203.60']
-        final=('<a class="table-row" href="https://www.fis-ski.com/x?competitorid=245736"><div class="g-row justify-sb">'+''.join('<div>'+x+'</div>' for x in cells)+'</div></a>').encode()
+        final=('<select id="raceid"><option selected value="122898">Final</option></select><div class="event-header__date"><span data-date="2025-02-15"></span></div><div class="event-header__kind">Women Slalom</div><div class="table__head">'+obligation['required_native_final']['literal_header']+'</div><a class="table-row" href="https://www.fis-ski.com/x?competitorid=245736"><div class="g-row justify-sb">'+''.join('<div>'+x+'</div>' for x in cells)+'</div></a>').encode()
         self.data.update({'raw_official_body:245736.html.gz':gzip.compress(rawbio,mtime=0),
             'raw_official_body:245736-2021-results.html.gz':gzip.compress(raw2021,mtime=0),
             'raw_official_body:245736-2025-results.html.gz':gzip.compress(raw2025,mtime=0),
@@ -141,6 +141,14 @@ class ReconciliationTests(unittest.TestCase):
         with self.assertRaisesRegex(r.ReconciliationError,'control role'):self.authority(controls=d)
         d=copy.deepcopy(self.fx.controls);d.pop(next(iter(d)))
         with self.assertRaisesRegex(r.ReconciliationError,'missing reconciliation control'):self.authority(controls=d)
+    def test_complete_control_map_redundancies_must_match_member_bytes(self):
+        controls=copy.deepcopy(self.fx.controls)
+        role='identity_reconciliation_policy';p=self.root/'redundant-control';p.write_bytes(self.fx.r)
+        controls[role]={'kind':'FILE','path':str(p)}
+        self.assertTrue(self.authority(controls=controls).receipt['raw_semantics_verified'])
+        p.write_bytes(self.fx.r+b' ')
+        with self.assertRaisesRegex(r.ReconciliationError,'length|EOF'):self.authority(controls=controls)
+
     def test_native_code_identity_effective_event_and_token_reject(self):
         original=copy.deepcopy(self.fx.observations)
         for k,v in [('fis_code','0'),('canonical_athlete_id','fis-l-245736'),('canonical_athlete_id','other'),('date','2026-11-13'),('source_namespace','untrusted')]:
@@ -192,7 +200,9 @@ class ReconciliationTests(unittest.TestCase):
         variants=[('raw_official_body:245736-2021-results.html.gz',b'32</div>',b'99</div>'),
                   ('raw_official_body:245736-2021-results.html.gz',b'raceid=104637',b'raceid=000000'),
                   ('raw_official_body:245736.html.gz',b'14-05-2003',b'01-01-2003'),
-                  ('raw_official_body:FIS-122898.html',b'<div>715185</div>',b'<div>000000</div>')]
+                  ('raw_official_body:FIS-122898.html',b'<div>715185</div>',b'<div>000000</div>'),
+                  ('raw_official_body:FIS-122898.html',b'value="122898"',b'value="999999"'),
+                  ('raw_official_body:FIS-122898.html',b'2025-02-15',b'2025-02-16')]
         for role,old,new in variants:
             altered=dict(small);self.assertIn(old,altered[role]);altered[role]=altered[role].replace(old,new)
             with self.subTest(role=role,new=new),self.assertRaises(r.ReconciliationError):authority.verify_official(altered)
