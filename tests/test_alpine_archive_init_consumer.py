@@ -128,6 +128,18 @@ class ArchiveConsumerTests(unittest.TestCase):
                 with self.subTest(case=k, field=field):
                     with self.assertRaises(a.ArchiveAuthorityError): authority.validate_first_transition(state, {**transition, field: value}, self.registry)
 
+    def test_source_identity_cannot_retag_an_earlier_own_observation(self):
+        authority = self.load(); observations = []
+        for state in self.states:
+            k = a.key(state)
+            observations.append({**state["admission_effective_event"], "canonical_athlete_id": k[1],
+                                 "fis_competitor_id": authority.records[k]["source_identity_key"].split(":")[-1],
+                                 "fis_code": authority.facts[k]["fis_code"], "elo_eligible": True})
+        authority.validate_observations(observations)
+        earlier = {**observations[0], "date": "2026-11-13", "event_id": "FIS:AL:race:999:final:L", "source_event_id": "999"}
+        for changed in ({**earlier, "canonical_athlete_id": "other"}, {**earlier, "fis_competitor_id": "other-source"}, earlier):
+            with self.assertRaises(a.ArchiveAuthorityError): authority.validate_observations(observations + [changed])
+
     def test_metadata_DOB_cannot_be_rehashed_away(self):
         self.rewrite_metadata(lambda records: records[1]["official_biography"].update(official_birthdate_iso="2002-01-21"))
         with self.assertRaisesRegex(a.ArchiveAuthorityError, "descriptor differs"):

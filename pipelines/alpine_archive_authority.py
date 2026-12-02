@@ -350,6 +350,30 @@ class ArchiveAuthority:
                         "metadata_records": len(self.metadata),
                         "biography_authority": "root-pinned independently reviewed evidence fields/body digest; raw biography parsing belongs to producer review"}
 
+    def validate_observations(self, observations):
+        # A source identity cannot evade its first-event boundary by changing
+        # canonical IDs between events while keeping self-consistent row hashes.
+        sources = {(k[0], r["source_identity_key"].split(":")[-1]): k for k, r in self.records.items()}
+        own = {k: [] for k in self.metadata}
+        for row in observations:
+            source = row.get("sex"), row.get("fis_competitor_id")
+            canonical_key = row.get("sex"), row.get("canonical_athlete_id")
+            if source in sources:
+                expected = sources[source]
+                require(row.get("fis_code") == self.facts[expected].get("fis_code")
+                        and (row.get("canonical_athlete_id") == expected[1]
+                             or (not row.get("elo_eligible") and row.get("canonical_athlete_id") is None)),
+                        "archive source identity changes canonical binding across observations")
+                if row.get("elo_eligible") and expected in own:
+                    own[expected].append(row)
+            if canonical_key in self.records:
+                require(source in sources and sources[source] == canonical_key, "archive canonical ID used by unbound source identity")
+        for k, rows in own.items():
+            require(rows, "archive initializer has no own eligible observation")
+            first = min(rows, key=lambda r: (r["date"], r["race"], r["event_id"]))
+            require(same({f: first.get(f) for f in EVENT_FIELDS}, event_fields(self.records[k]["effective_event"])),
+                    "archive effective event is not first own eligible observation")
+
     def validate_checkpoint(self, row, registry):
         k = key(row)
         require(set(row) == STATE_FIELDS, "unsupported archive checkpoint fields")

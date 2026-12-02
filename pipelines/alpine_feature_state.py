@@ -201,6 +201,7 @@ def read_bundle(manifest_path, archive_references=None):
            or "archive_reference_authority" in r for r in rows["checkpoint"]) or "archive_init_policy" in paths:
         try:
             archive = ArchiveAuthority(paths, archive_references)
+            archive.validate_observations(rows["observations"])
         except ArchiveAuthorityError as exc:
             raise FeatureStateError(str(exc)) from exc
         for sex, path in archive.reference_paths.items():
