@@ -374,7 +374,10 @@ The explicitly operator-provided JSON environment maps are:
 Each locator is either `{"kind":"FILE","path":"/operator/absolute/file"}` or
 `{"kind":"Git","repository":"/operator/repo","revision":"<full40hex>","path":"safe/blob/path"}`.
 A content-addressed FILE may live at `sha256/<digest>`. No URL downloading or
-provenance-path following occurs. The four existing package CSV references do
+provenance-path following occurs. Git reads require locally present commit/blob
+objects; lazy fetch, all transport protocols, prompts and replacement objects
+are disabled even for promisor repositories. Missing local objects fail before
+payload reading or a fetch/helper invocation. The four existing package CSV references do
 not by themselves supply all these witnesses; no acquisition/transport or hosted
 activation is silently added. Missing external sources fail closed. Local
 packager/installer validation inherits these maps and still needs all existing

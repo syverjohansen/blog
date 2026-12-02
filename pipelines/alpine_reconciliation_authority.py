@@ -112,7 +112,30 @@ def source_stream(spec, deadline):
     require(not path.is_absolute() and path.parts and all(x not in {'..','.'} for x in path.parts)
             and str(path) == spec['path'] and not spec['path'].startswith('-') and '\\' not in spec['path'],
             'unsafe reconciliation Git path')
-    proc = subprocess.Popen(['git','--no-pager','-C',spec['repository'],'show',spec['revision']+':'+spec['path']],
+    # A local promisor repository can otherwise fetch a missing object while
+    # merely reading it. Never start transports, replacement resolution or a
+    # credential/prompt helper, including on Git versions predating NO_LAZY_FETCH.
+    git_command = ['git','--no-replace-objects','--no-pager','-c','protocol.allow=never',
+                   '-C',spec['repository']]
+    git_env = {**os.environ, 'GIT_NO_LAZY_FETCH':'1', 'GIT_NO_REPLACE_OBJECTS':'1',
+               'GIT_TERMINAL_PROMPT':'0', 'GIT_ASKPASS':'', 'SSH_ASKPASS':'',
+               'GIT_ALLOW_PROTOCOL':'', 'GIT_PROTOCOL_FROM_USER':'0'}
+    for name in ('GIT_DIR','GIT_COMMON_DIR','GIT_WORK_TREE','GIT_INDEX_FILE',
+                 'GIT_OBJECT_DIRECTORY','GIT_ALTERNATE_OBJECT_DIRECTORIES','GIT_NAMESPACE'):
+        git_env.pop(name, None)
+    for obj, expected_type in ((spec['revision'], b'commit'),
+                               (spec['revision']+':'+spec['path'], b'blob')):
+        deadline_check(deadline)
+        try:
+            check = subprocess.run([*git_command,'cat-file','-t',obj], env=git_env,
+                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                   timeout=max(0.001,deadline-time.monotonic()))
+        except subprocess.TimeoutExpired as exc:
+            raise ReconciliationError('reconciliation Git object check wall budget exceeded') from exc
+        require(check.returncode == 0 and check.stdout.strip() == expected_type,
+                'reconciliation local Git object missing/wrong type')
+    deadline_check(deadline)
+    proc = subprocess.Popen([*git_command,'cat-file','blob',spec['revision']+':'+spec['path']], env=git_env,
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     try:
         with selectors.DefaultSelector() as sel:

@@ -191,6 +191,7 @@ class ReconciliationTests(unittest.TestCase):
         rev=subprocess.check_output(['git','-C',str(repo),'rev-parse','HEAD'],text=True).strip()
         spec={'kind':'Git','repository':str(repo),'revision':rev,'path':'x'};item={'bytes':9,'sha256':r.digest(b'fictional')}
         with r.snapshot(spec,item,time.monotonic()+2) as own:self.assertEqual(b'fictional',own.read())
+        with r.snapshot({'kind':'FILE','path':str(repo/'x')},item,time.monotonic()+2) as own:self.assertEqual(b'fictional',own.read())
         for k,v in [('revision','main'),('path','../x'),('path','https://example.invalid')]:
             with self.subTest(k=k,v=v),self.assertRaises(r.ReconciliationError):
                 with r.snapshot({**spec,k:v},item,time.monotonic()+1):pass
@@ -241,9 +242,21 @@ class ReconciliationTests(unittest.TestCase):
             proc=actual([sys.executable,'-c','import time; time.sleep(5)'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
             children.append(proc);return proc
         spec={'kind':'Git','repository':str(self.root),'revision':'a'*40,'path':'fixture'}
-        with patch.object(r.subprocess,'Popen',child),self.assertRaisesRegex(r.ReconciliationError,'wall budget'):
+        def local_type(cmd,**kwargs):return subprocess.CompletedProcess(cmd,0,b'blob\n' if ':' in cmd[-1] else b'commit\n')
+        with patch.object(r.subprocess,'run',local_type),patch.object(r.subprocess,'Popen',child),self.assertRaisesRegex(r.ReconciliationError,'wall budget'):
             with r.snapshot(spec,{'bytes':1,'sha256':'0'*64},time.monotonic()+.1):pass
         self.assertIsNotNone(children[0].poll())
+
+    def test_local_object_preflight_timeout_reaps_child_before_error(self):
+        import sys
+        actual=subprocess.Popen;children=[]
+        def sleeping_type_check(*args,**kwargs):
+            proc=actual([sys.executable,'-c','import time; time.sleep(5)'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
+            children.append(proc);return proc
+        spec={'kind':'Git','repository':str(self.root),'revision':'a'*40,'path':'fixture'}
+        with patch.object(r.subprocess,'Popen',sleeping_type_check),self.assertRaisesRegex(r.ReconciliationError,'object check wall budget'):
+            with r.snapshot(spec,{'bytes':1,'sha256':'0'*64},time.monotonic()+.1):pass
+        self.assertEqual(1,len(children));self.assertIsNotNone(children[0].poll())
 
     def test_recovery_fingerprints_new_code_resources_and_receipt(self):
         from tests.test_weekly_recap_recovery import RecoveryTests
@@ -288,6 +301,39 @@ class ReconciliationTests(unittest.TestCase):
         self.assertFalse(r.requires_context(rows))
         rows[0]['canonical_athlete_id']='4180';rows[0]['source_event_id']='older-history'
         self.assertFalse(r.requires_context(rows))
+
+    def test_missing_promisor_blob_never_invokes_safe_local_fetch_helper(self):
+        repo=self.root/'promisor';repo.mkdir()
+        def git(*args):return subprocess.check_output(['git','-C',str(repo),*args],stderr=subprocess.DEVNULL,text=True).strip()
+        git('init','-q');(repo/'x').write_bytes(b'LOCAL_ONLY_TEST');git('add','x')
+        git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','-c','commit.gpgsign=false','commit','-qm','fixture')
+        rev=git('rev-parse','HEAD');oid=git('rev-parse',rev+':x');upstream=self.root/'never-used-upstream';upstream.mkdir()
+        marker=self.root/'FETCH_ATTEMPTED';helper=self.root/'reject-upload-pack'
+        helper.write_text('#!/bin/sh\n: > "'+str(marker)+'"\nexit 1\n');helper.chmod(0o700)
+        git('remote','add','origin',str(upstream));git('config','remote.origin.promisor','true')
+        git('config','remote.origin.partialclonefilter','blob:none');git('config','extensions.partialClone','origin')
+        git('config','remote.origin.uploadpack',str(helper));git('config','protocol.file.allow','always')
+        (repo/'.git/objects'/oid[:2]/oid[2:]).unlink()
+        spec={'kind':'Git','repository':str(repo),'revision':rev,'path':'x'}
+        with patch.dict(os.environ,{'GIT_ALLOW_PROTOCOL':'file','GIT_NO_LAZY_FETCH':'0'}):
+            with self.assertRaisesRegex(r.ReconciliationError,'local Git object missing'):
+                with r.snapshot(spec,{'bytes':15,'sha256':r.digest(b'LOCAL_ONLY_TEST')},time.monotonic()+2):pass
+        self.assertFalse(marker.exists(),'no fetch/helper invocation is allowed, even if it would only reject')
+
+    def test_local_commit_and_blob_types_ignore_replacements(self):
+        repo=self.root/'replacements';repo.mkdir()
+        def git(*args):return subprocess.check_output(['git','-C',str(repo),*args],stderr=subprocess.DEVNULL,text=True).strip()
+        def commit():
+            git('add','.');git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','-c','commit.gpgsign=false','commit','-qm','fixture')
+            return git('rev-parse','HEAD')
+        git('init','-q');(repo/'x').write_bytes(b'original');rev=commit();oid=git('rev-parse',rev+':x')
+        (repo/'x').write_bytes(b'replacement');(repo/'folder').mkdir();(repo/'folder/y').write_bytes(b'child');new=commit()
+        git('replace',rev,new)
+        spec={'kind':'Git','repository':str(repo),'revision':rev,'path':'x'}
+        with r.snapshot(spec,{'bytes':8,'sha256':r.digest(b'original')},time.monotonic()+2) as own:self.assertEqual(b'original',own.read())
+        for override in ({'revision':oid},{'revision':new,'path':'folder'}):
+            with self.subTest(override=override),self.assertRaisesRegex(r.ReconciliationError,'missing/wrong type'):
+                with r.snapshot({**spec,**override},{'bytes':8,'sha256':r.digest(b'original')},time.monotonic()+2):pass
 
     def test_runtime_and_installer_role_list_are_closed(self):
         self.assertEqual(37,len(hosted.BUNDLE_KEYS));self.assertTrue(r.FILES<=hosted.BUNDLE_KEYS)
