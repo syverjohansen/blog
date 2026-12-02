@@ -21,6 +21,7 @@ else:
     import alpine_archive_authority as a
 
 POLICY_SHA256 = "17f22aabfe3f1c05a3432bfe3fbd21d822783450786fd46d71c943c75f59f06c"
+SELECTION_REQUIRED_POLICIES = frozenset({POLICY_SHA256})
 SCOPE_SHA256 = "1ce54c718899d875db67fb30b6d9557e36cd93d76f79746cef5d970c75ef1895"
 HISTORY_SHA256 = {"M": "3574cb4f12ff19fd16a5493ba43a433d7b76d851079a26b686f4165a3f625558",
                   "L": "bd77f212566c16d38fd4f15149a744c24cb1a212585315fc243a7a1e170c0657"}
@@ -125,7 +126,7 @@ def index_records(value, label):
 
 
 class StreamAuthority:
-    def __init__(self, paths, observations, histories=None):
+    def __init__(self, paths, observations, histories=None, selection_proof_sha256=None):
         require(FILES <= paths.keys(), "missing stream/scope authority files")
         policy = a.pinned_json(paths["stream_checkpoint_policy"], POLICY_SHA256, "stream policy")
         self.scope = a.pinned_json(paths["checkpoint_scope_policy"], SCOPE_SHA256, "checkpoint scope")
@@ -166,7 +167,25 @@ class StreamAuthority:
             if key in self.own and r["elo_eligible"]:
                 self.own[key].append(r)
         require(all(self.own.values()), "stream authority identity absent from eligible field")
-        self.sources, self.prefix_hashes = self.scan_histories()
+        if __package__:
+            from . import alpine_selection_authority as selection_api
+        else:
+            import alpine_selection_authority as selection_api
+        self.selection = None
+        if any(k.startswith('checkpoint_selection_') for k in paths):
+            try:
+                self.selection = selection_api.SelectionAuthority(paths, policy, self.revision, STREAMS, source_record, integer, source_path, HISTORY_SHA256, selection_proof_sha256)
+            except selection_api.SelectionAuthorityError as exc:
+                raise StreamAuthorityError(str(exc)) from exc
+        # fa19 is required for this exact root17f production scope; historical
+        # synthetic/ordinary unscoped interfaces keep their old strict contract.
+        require(self.selection is not None or POLICY_SHA256 not in SELECTION_REQUIRED_POLICIES,
+                'root17f checkpoint requires fa19 selection authority')
+        try:
+            self.sources, self.prefix_hashes = self.scan_histories()
+            selection_receipt = self.selection.finish() if self.selection is not None else None
+        except selection_api.SelectionAuthorityError as exc:
+            raise StreamAuthorityError(str(exc)) from exc
         counts = Counter()
         for key, approved in self.records.items():
             ev = self.evidence[key]; src = self.sources[key]; row = src["row"]
@@ -224,7 +243,8 @@ class StreamAuthority:
                         "history_bindings": self.histories, "prefix_bytes_sha256": self.prefix_hashes,
                         "metadata_sha256": hashlib.sha256(meta_bytes).hexdigest(), "evidence_sha256": policy["evidence_sha256"],
                         "proposal_sha256": policy["proposal_sha256"], "identities": len(self.records), "cell_counts": dict(counts),
-                        "consumer_sha256": a.file_hash(Path(__file__)), "causal_prefix_certified": False}
+                        "consumer_sha256": a.file_hash(Path(__file__)), "causal_prefix_certified": False,
+                        "selection_authority": selection_receipt}
 
     def scan_histories(self):
         sources = {}; prefixes = {}
@@ -241,12 +261,19 @@ class StreamAuthority:
                 reader = csv.DictReader(lines()); fields = reader.fieldnames
                 require(fields and len(set(fields)) == len(fields) and {"ID", "Sex", "Date", "Season", "Race", "Event", "Distance", "Exp", *STREAMS, *PREVIOUS.values()} <= set(fields), "invalid stream history header")
                 prefix.update(b"".join(raw_record)); raw_record.clear()
-                for row in reader:
+                while True:
+                    record_line = reader.line_num + 1
+                    try:
+                        row = next(reader)
+                    except StopIteration:
+                        break
                     raw = b"".join(raw_record); raw_record.clear()
                     require(None not in row and all(v is not None for v in row.values()) and row["Sex"] == sex, "malformed stream history row")
                     if integer(row["Season"]) >= 2027:
                         continue
                     prefix.update(raw)
+                    if self.selection is not None:
+                        self.selection.observe(sex, row, record_line, raw)
                     key = sex, row["ID"]
                     if key not in target:
                         continue
@@ -254,7 +281,7 @@ class StreamAuthority:
                     last_orders[key] = max(last_orders.get(key, o), o)
                     if o == expected_order:
                         selected_counts[key] += 1
-                        sources[key] = {"row": row, "line": reader.line_num, "raw_sha256": hashlib.sha256(raw).hexdigest(), "stats": stats[key]}
+                        sources[key] = {"row": row, "line": record_line, "raw_sha256": hashlib.sha256(raw).hexdigest(), "stats": stats[key]}
                     for stream, disciplines in STREAMS.items():
                         st = stats[key][stream]
                         if o < expected_order:
@@ -264,8 +291,8 @@ class StreamAuthority:
                                 st[col] += kind == "finite"
                         if row["Event"] != "Offseason" and (disciplines is None or row["Distance"] in disciplines):
                             st["updates"] += 1
-                            candidate = source_record(row, reader.line_num, self.revision, source_path(sex))
-                            if st["last"] is None or (o, reader.line_num) > ((st["last"]["date"], st["last"]["season"], st["last"]["race"]), st["last"]["csv_line"]):
+                            candidate = source_record(row, record_line, self.revision, source_path(sex))
+                            if st["last"] is None or (o, record_line) > ((st["last"]["date"], st["last"]["season"], st["last"]["race"]), st["last"]["csv_line"]):
                                 st["last"] = candidate
                 require(h.hexdigest() == HISTORY_SHA256[sex], "stream consumed history bytes changed")
             for key, p in target.items():

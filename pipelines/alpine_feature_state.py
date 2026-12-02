@@ -139,11 +139,17 @@ def load_rows(path):
     return parse_json(path.read_text())
 
 
-def read_bundle(manifest_path, archive_references=None, stream_histories=None):
+def read_bundle(manifest_path, archive_references=None, stream_histories=None, expected_manifest_sha256=None):
     manifest_path = Path(manifest_path)
     require(manifest_path.is_file() and not manifest_path.is_symlink(), "missing/unsafe bundle manifest")
     root = manifest_path.parent.resolve()
-    m = parse_json(manifest_path.read_text())
+    manifest_bytes = manifest_path.read_bytes()
+    manifest_sha256 = hashlib.sha256(manifest_bytes).hexdigest()
+    if expected_manifest_sha256 is not None:
+        require(isinstance(expected_manifest_sha256,str) and len(expected_manifest_sha256)==64
+                and manifest_sha256==expected_manifest_sha256, "unbound/reused bundle manifest")
+    m = parse_json(manifest_bytes.decode('utf-8'))
+    m['_verified_manifest_sha256'] = manifest_sha256
     require(m.get("schema_version") == SCHEMA and isinstance(m.get("bundle_id"), str), "unsupported bundle schema/ID")
     require(m.get("generation_provenance") == "accepted_checkpoint_conditional_uncertified"
             and m.get("causal_prefix_certified") is False, "missing/contradictory rating provenance")
@@ -215,10 +221,10 @@ def read_bundle(manifest_path, archive_references=None, stream_histories=None):
             "unsupported checkpoint representation requires separate consumer review")
     stream = None
     if (any(any(k in r for k in stream_api.IMMUTABLE) for r in rows["checkpoint"])
-            or any(k in paths for k in stream_api.FILES) or "state_coverage" in m
+            or any(k in paths for k in stream_api.FILES) or any(k.startswith("checkpoint_selection_") for k in paths) or "state_coverage" in m
             or any(m.get("source_history_sha256", {}).get(s) == h for s, h in stream_api.HISTORY_SHA256.items())):
         try:
-            stream = stream_api.StreamAuthority(paths, rows["observations"], stream_histories)
+            stream = stream_api.StreamAuthority(paths, rows["observations"], stream_histories, m["files"].get("checkpoint_selection_proof", {}).get("sha256"))
         except (stream_api.StreamAuthorityError, ArchiveAuthorityError) as exc:
             raise FeatureStateError(str(exc)) from exc
     checkpoints = {}
@@ -352,10 +358,10 @@ def read_bundle(manifest_path, archive_references=None, stream_histories=None):
 
 
 def prepare(manifest_path, cutoff, output, expected_manifest_sha256, archive_references=None, stream_histories=None):
-    require(isinstance(expected_manifest_sha256, str) and len(expected_manifest_sha256) == 64
-            and digest(Path(manifest_path)) == expected_manifest_sha256, "unbound/reused bundle manifest")
+    require(isinstance(expected_manifest_sha256, str) and len(expected_manifest_sha256) == 64,
+            "unbound/reused bundle manifest")
     cutoff = day(cutoff)
-    m, paths, checkpoint, transitions, classified = read_bundle(manifest_path, archive_references, stream_histories)
+    m, paths, checkpoint, transitions, classified = read_bundle(manifest_path, archive_references, stream_histories, expected_manifest_sha256)
     output = Path(output)
     require(not output.exists(), "prepared output already exists")
     # Fully validate CSV label/state joins before creating outputs.
@@ -408,7 +414,7 @@ def prepare(manifest_path, cutoff, output, expected_manifest_sha256, archive_ref
     with (output/"inference-state.csv").open("w",newline="") as handle:
         w=csv.DictWriter(handle,["Sex","ID","state_date","state_event_id",*STREAMS]);w.writeheader();w.writerows(states)
     receipt={"schema_version":"nordicnumbers.alpine-feature-inputs/v1", "mode":"state-v1", "bundle_id":m["bundle_id"],
-             "adapter_sha256":digest(Path(__file__)), "bundle_manifest_sha256":digest(Path(manifest_path)),"cutoff_exclusive":str(cutoff),
+             "adapter_sha256":digest(Path(__file__)), "bundle_manifest_sha256":m["_verified_manifest_sha256"],"cutoff_exclusive":str(cutoff),
              "training_normalization":"classified-event pre-state / classified-event maximum per stream",
              "inference_normalization":"strictly prior post-state / selected inference field maximum per stream",
              "rating_generation_provenance":m["generation_provenance"],"causal_prefix_certified":False,
