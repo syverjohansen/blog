@@ -77,7 +77,16 @@ jobs:
         run: |
           python3 - <<'PY'
           import sys, unittest
+          from tests.test_alpine_points_check import R_AVAILABLE
+          if not R_AVAILABLE:
+              raise SystemExit("Dedicated boundary job requires Rscript and jsonlite")
+          required_points = "tests.test_alpine_points_check.PointsTests.test_actual_source_mapping_on_ties_and_classified_beyond30_without_fullscript"
+          passed = set()
+          class RequiredResult(unittest.TextTestResult):
+              def addSuccess(self, test):
+                  super().addSuccess(test)
+                  passed.add(test.id())
           suite = unittest.defaultTestLoader.loadTestsFromNames(['tests.test_alpine_feature_state', 'tests.test_alpine_archive_init_consumer', 'tests.test_alpine_stream_consumer', 'tests.test_alpine_selection_consumer', 'tests.test_alpine_hosted_inputs', 'tests.test_alpine_points_check', 'tests.test_alpine_shadow_runner'])
-          result = unittest.TextTestRunner(verbosity=2).run(suite)
-          sys.exit(not result.wasSuccessful() or bool(result.skipped))
+          result = unittest.TextTestRunner(verbosity=2, resultclass=RequiredResult).run(suite)
+          sys.exit(not result.wasSuccessful() or bool(result.skipped) or required_points not in passed)
           PY

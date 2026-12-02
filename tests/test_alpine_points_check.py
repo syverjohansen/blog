@@ -1,6 +1,10 @@
-import csv,hashlib,json,tempfile,unittest
+import csv,hashlib,json,tempfile,unittest,shutil,subprocess
 from pathlib import Path
 from pipelines import alpine_points_check as p,alpine_hosted_inputs as h
+R_AVAILABLE = bool(shutil.which("Rscript")) and subprocess.run(
+ ["Rscript", "--vanilla", "-e", 'quit(status=if(requireNamespace("jsonlite",quietly=TRUE))0 else 1)'],
+ capture_output=True).returncode == 0
+
 class PointsTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name)
@@ -13,6 +17,7 @@ class PointsTests(unittest.TestCase):
      for i,place in enumerate([1,3,3,30,31,55]):w.writerow(dict(Season=2027,Race=1,Sex=sex,ID=str(i),Place=place,Event='World Cup'))
     self.hashes[role+'_'+sex]=h.hash_file(path)[0]
   self.code=Path(__file__).resolve().parents[1]/'content/post/alpine/drafts/race-picks-simulation.R';self.pin=h.hash_file(self.code)[0]
+ @unittest.skipUnless(R_AVAILABLE, "Rscript/jsonlite required; dedicated CI requires this test to pass")
  def test_actual_source_mapping_on_ties_and_classified_beyond30_without_fullscript(self):
   r=p.check(self.originals,self.candidates,self.hashes,self.code,self.pin,self.code,self.pin,2027,12)
   self.assertEqual(12,r['classified_rows']);self.assertEqual(4,r['actual_classified_above30']);self.assertEqual(107,r['source_boundary_cases']);self.assertFalse(r['persisted_Points'])
