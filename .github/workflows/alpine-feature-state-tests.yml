@@ -2,6 +2,14 @@ name: Alpine feature state boundary
 on:
   pull_request:
     paths:
+      - 'pipelines/alpine_hosted_inputs.py'
+      - 'pipelines/alpine_points_check.py'
+      - 'pipelines/config/alpine-daily-inputs.json'
+      - 'pipelines/alpine_shadow_runner.py'
+      - 'tests/test_alpine_hosted_inputs.py'
+      - 'tests/test_alpine_points_check.py'
+      - 'tests/test_alpine_shadow_runner.py'
+      - '.github/workflows/alpine-production-shadow.yml'
       - 'pipelines/alpine_feature_state.py'
       - 'pipelines/alpine_archive_authority.py'
       - 'pipelines/alpine_stream_authority.py'
@@ -20,6 +28,14 @@ on:
   push:
     branches: [main]
     paths:
+      - 'pipelines/alpine_hosted_inputs.py'
+      - 'pipelines/alpine_points_check.py'
+      - 'pipelines/config/alpine-daily-inputs.json'
+      - 'pipelines/alpine_shadow_runner.py'
+      - 'tests/test_alpine_hosted_inputs.py'
+      - 'tests/test_alpine_points_check.py'
+      - 'tests/test_alpine_shadow_runner.py'
+      - '.github/workflows/alpine-production-shadow.yml'
       - 'pipelines/alpine_feature_state.py'
       - 'pipelines/alpine_archive_authority.py'
       - 'pipelines/alpine_stream_authority.py'
@@ -61,7 +77,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import sys, unittest
-          suite = unittest.defaultTestLoader.loadTestsFromNames(['tests.test_alpine_feature_state', 'tests.test_alpine_archive_init_consumer', 'tests.test_alpine_stream_consumer', 'tests.test_alpine_selection_consumer'])
+          suite = unittest.defaultTestLoader.loadTestsFromNames(['tests.test_alpine_feature_state', 'tests.test_alpine_archive_init_consumer', 'tests.test_alpine_stream_consumer', 'tests.test_alpine_selection_consumer', 'tests.test_alpine_hosted_inputs', 'tests.test_alpine_points_check', 'tests.test_alpine_shadow_runner'])
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           sys.exit(not result.wasSuccessful() or bool(result.skipped))
           PY

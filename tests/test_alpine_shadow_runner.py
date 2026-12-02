@@ -16,6 +16,10 @@ class AlpineShadowRunnerTests(unittest.TestCase):
         ski = root / "ski"
         (blog / "pipelines").mkdir(parents=True)
         (blog / "pipelines/test_pipeline.py").write_text("# fixture\n")
+        (blog / "pipelines/config").mkdir()
+        (blog / "pipelines/config/alpine-daily-inputs.json").write_text(json.dumps({
+            "schema_id":"nordicnumbers.alpine-hosted-input-deployment/v1", "mode":"legacy-classified",
+            "terminal_state_coverage":False,"state_control":None}))
         runtime = ski / "elo/python/alpine/polars"
         (runtime / "excel365").mkdir(parents=True)
         (runtime / "startlist-scrape-races.py").write_text("# fixture\n")
@@ -34,6 +38,18 @@ class AlpineShadowRunnerTests(unittest.TestCase):
             "commit_sha": f"{root.name}-sha",
             "working_tree_dirty": False,
         }
+
+    def test_state_mode_or_config_flip_rejected_before_any_command(self) -> None:
+        with tempfile.TemporaryDirectory() as text:
+            root=Path(text);blog,ski=self.build_repositories(root)
+            def no_command(*args,**kwargs):raise AssertionError("ACQUISITION_OR_MODEL_SENTINEL")
+            with patch.dict("os.environ",{"NORDIC_ALPINE_FEATURE_MODE":"state-v1"}):
+                with self.assertRaisesRegex(ShadowRunnerError,"contradicts"):
+                    run_shadow(blog_root=blog,ski_root=ski,output_root=root/'out',logical_date="2026-12-03",expected_season=2027,n_simulations=1,run_id="guard",allow_network=False,command_runner=no_command)
+            config=blog/'pipelines/config/alpine-daily-inputs.json'
+            c=json.loads(config.read_text());c['mode']='state-v1';config.write_text(json.dumps(c))
+            with self.assertRaisesRegex(ShadowRunnerError,"activation disabled"):
+                run_shadow(blog_root=blog,ski_root=ski,output_root=root/'out',logical_date="2026-12-03",expected_season=2027,n_simulations=1,run_id="guard",allow_network=False,command_runner=no_command)
 
     def test_success_retains_workspace_and_enriches_manifest(self) -> None:
         with tempfile.TemporaryDirectory(prefix="alpine-shadow-runner-") as text:
@@ -56,7 +72,7 @@ class AlpineShadowRunnerTests(unittest.TestCase):
                 workspace.mkdir(parents=True)
                 (workspace / "candidate.json").write_text("{}\n")
                 manifest = Path(command[command.index("--manifest") + 1])
-                manifest.parent.mkdir(parents=True)
+                manifest.parent.mkdir(parents=True, exist_ok=True)
                 manifest.write_text(
                     json.dumps(
                         {
