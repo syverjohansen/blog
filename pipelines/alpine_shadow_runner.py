@@ -7,6 +7,7 @@ import csv
 import json
 import re
 import subprocess
+import os
 import sys
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -15,6 +16,8 @@ from typing import Any
 
 from pipelines.alpine_smoke_evidence import write_json_atomic
 from pipelines.test_pipeline import PipelineCheckError, git_state, parse_iso_date
+
+from pipelines.alpine_hosted_inputs import resolve_hosted, InputError
 
 RUN_SCHEMA_VERSION = "nordicnumbers.alpine-production-shadow/v1"
 SAFE_RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -129,6 +132,12 @@ def run_shadow(
     ensure_outside_repository(output_root, blog_root)
     ensure_outside_repository(output_root, ski_root)
 
+    try:
+        deployment = resolve_hosted(blog_root / "pipelines/config/alpine-daily-inputs.json", logical_date)
+    except InputError as exc:
+        raise ShadowRunnerError(str(exc)) from exc
+    if os.environ.get("NORDIC_ALPINE_FEATURE_MODE", "legacy-classified") != deployment["mode"]:
+        raise ShadowRunnerError("Inherited Alpine mode contradicts the shared deployment; no acquisition/model work")
     ski_runtime = ski_root / "elo/python/alpine/polars"
     scraper = require_file(ski_runtime / "startlist-scrape-races.py")
     races = require_file(ski_runtime / "excel365/races.csv")
@@ -154,6 +163,7 @@ def run_shadow(
     pipeline_log = logs_root / "run-current-smoke.log"
 
     code = {"blog": git_state(blog_root), "ski": git_state(ski_root)}
+    write_json_atomic(manifests_root / "input-deployment.json", deployment)
     tasks = [
         "schedule_gate",
         "acquire_current_inputs",
@@ -302,6 +312,7 @@ def run_shadow(
             ),
         )
         raise ShadowRunnerError(f"shadow manifest failed safety checks: {manifest_path}")
+    manifest["input_deployment"] = deployment
     manifest["schema_version"] = RUN_SCHEMA_VERSION
     manifest["pipeline_id"] = "alpine_production_shadow"
     manifest["task_outcomes"] = [

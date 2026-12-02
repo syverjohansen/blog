@@ -54,6 +54,7 @@ jobs:
           fetch-depth: 1
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /.github/workflows/alpine-production-shadow.yml
             /pipelines/
             /content/post/alpine/drafts/race-picks-simulation.R
             /content/post/shared/
@@ -188,6 +189,14 @@ jobs:
             -r pipelines/requirements-integration.txt \
             -r external/ski/elo/python/alpine/polars/requirements-startlist-replay.txt
 
+      - name: Bind the shared daily input deployment (activation disabled)
+        if: steps.prepare.outputs.has_race == 'true'
+        run: |
+          python3 -m pipelines.alpine_hosted_inputs resolve-hosted \
+            --config pipelines/config/alpine-daily-inputs.json \
+            --logical-date "$LOGICAL_DATE" \
+            --report "$OUTPUT_ROOT/input-deployment.json"
+
       - name: Set up race-day R runtime
         if: steps.prepare.outputs.has_race == 'true'
         uses: r-lib/actions/setup-r@v2
@@ -264,6 +273,7 @@ jobs:
           name: ${{ steps.prepare.outputs.artifact_name }}
           path: |
             ${{ runner.temp }}/alpine-production-shadow/runner.log
+            ${{ runner.temp }}/alpine-production-shadow/input-deployment.json
             ${{ runner.temp }}/alpine-production-shadow/runs/
           if-no-files-found: warn
           retention-days: 30

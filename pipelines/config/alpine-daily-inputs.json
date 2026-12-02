@@ -1,0 +1,6 @@
+{
+  "schema_id": "nordicnumbers.alpine-hosted-input-deployment/v1",
+  "mode": "legacy-classified",
+  "terminal_state_coverage": false,
+  "state_control": null
+}
