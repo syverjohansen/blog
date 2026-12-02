@@ -16,7 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "nordicnumbers.weekly-recap-inputs/v2"
 MODEL_FILES = tuple(f"content/post/{s}/drafts/race-recap2.R" for s in SUPPORTED_SPORTS) + (
     "content/post/shared/recap_history.R", "content/post/shared/sport_params.R",
-    "content/post/shared/alpine_feature_state.R", "pipelines/alpine_feature_state.py", "pipelines/alpine_archive_authority.py", "pipelines/alpine_stream_authority.py", "pipelines/alpine_selection_authority.py",
+    "content/post/shared/alpine_feature_state.R", "pipelines/alpine_feature_state.py", "pipelines/alpine_archive_authority.py", "pipelines/alpine_stream_authority.py", "pipelines/alpine_selection_authority.py", "pipelines/alpine_reconciliation_authority.py",
+    "pipelines/resources/alpine_reconciliation/witness-transport.json",
+    "pipelines/resources/alpine_reconciliation/semantic-obligations.json",
+    "pipelines/resources/alpine_reconciliation/authority-control-inventory.json",
     "static/python/excel_to_hugo_multiple_sheets.py", "pipelines/weekly_recap_publication.py",
     "pipelines/weekly_recap_recovery.py", "pipelines/weekly_recap_inputs.py",
 )
@@ -73,6 +76,8 @@ def bindings(*, blog_root, ski_root, prepared_root, logical_date, sports):
         bundle, paths, *_ = read_bundle(manifest_path, expected_manifest_sha256=expected)
         if "_archive_authority_receipt" in bundle:
             files["alpine/archive-reference-authority"] = {"status": "verified", "bindings": bundle["_archive_authority_receipt"]}
+        if "_identity_reconciliation_receipt" in bundle:
+            files["alpine/existing-identity-reconciliation-authority"] = {"status":"verified", "bindings":bundle["_identity_reconciliation_receipt"]}
         if "_stream_authority_receipt" in bundle:
             files["alpine/stream-checkpoint-authority"] = {"status": "verified", "bindings": bundle["_stream_authority_receipt"]}
         files["alpine/bundle-manifest"] = {"status": "present", "sha256": expected}

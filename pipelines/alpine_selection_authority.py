@@ -41,11 +41,21 @@ def unique(rows, key, label):
 
 
 class SelectionAuthority:
-    def __init__(self, paths, stream_policy, revision, streams, source_record, integer, source_path, histories, proof_file_sha256):
+    def __init__(self, paths, stream_policy, revision, streams, source_record, integer, source_path, histories, proof_file_sha256, reconciliation=None):
         require(FILES <= paths.keys(), 'missing fa19 selection authority/proof members')
-        self.policy = a.pinned_json(paths['checkpoint_selection_policy'], AUTHORITY_SHA256, 'selection policy')
+        self.authority_sha256 = AUTHORITY_SHA256
+        if reconciliation is not None:
+            if __package__:
+                from . import alpine_reconciliation_authority as recon
+            else:
+                import alpine_reconciliation_authority as recon
+            require(isinstance(reconciliation, recon.ReconciliationAuthority)
+                    and reconciliation.receipt['policy_sha256'] == recon.R_SHA,
+                    'selection requires independently verified reconciliation')
+            self.authority_sha256 = recon.T_SHA
+        self.policy = a.pinned_json(paths['checkpoint_selection_policy'], self.authority_sha256, 'selection policy')
         p = self.policy
-        require(p.get('schema_id') == 'nordicnumbers.alpine-scoped-checkpoint-selection-authority/v1'
+        require(p.get('schema_id') == ('nordicnumbers.alpine-scoped-checkpoint-selection-authority/v2' if reconciliation else 'nordicnumbers.alpine-scoped-checkpoint-selection-authority/v1')
                 and p.get('issuer') == 'root' and p.get('status') == 'ADOPTED_FOR_REVIEWED_IMPLEMENTATION_ONLY'
                 and all(p.get(k) is False for k in ('execution_released','state_vectors_or_rating_math_authorized','real_retry_or_cap_change_authorized')),
                 'wrong fa19 selection authority role')
@@ -62,6 +72,23 @@ class SelectionAuthority:
         expected_diag = [{'sex':r['sex'],'canonical_athlete_id':r['canonical_athlete_id'],'stream':r['stream'],
                           'source_reference':r['root17f_bound_reference'],'root_identity_record_sha256':r['root17f_bound_identity_record_sha256'],
                           'root_cell_sha256':r['root17f_bound_cell_sha256']} for r in diag]
+        if reconciliation is not None:
+            r = reconciliation
+            require(p['identity_reconciliation_policy']['sha256'] == r.receipt['policy_sha256']
+                    and p['identity_reconciliation_metadata']['sha256'] == r.receipt['metadata_sha256'],
+                    'selection reconciliation tuple mismatch')
+            base = r.control_json('base_selector_policy')
+            require(a.same(base['exact_authorized_superseded_tie_groups'], p['exact_authorized_superseded_tie_groups'])
+                    and a.same(expected_diag, base['stream_reference_authority']), 'selection changed base1976/ties')
+            from_metadata = r.metadata['stream_evidence_extension']
+            record = next(x for x in stream_policy['records'] if a.key(x) == a.key(from_metadata))
+            cells = {c['stream']:c for c in record['cells']}
+            expected_diag += [{'sex':from_metadata['sex'], 'canonical_athlete_id':from_metadata['canonical_athlete_id'],
+                               'stream':c['stream'], 'source_reference':c['latest_accepted_stream_participation'],
+                               'root_identity_record_sha256':record['identity_evidence_record_sha256'],
+                               'root_cell_sha256':cells[c['stream']]['source_cell_evidence_sha256']}
+                              for c in from_metadata['cells']]
+            expected_diag.sort(key=lambda x:(x['sex'],x['canonical_athlete_id'],x['stream']))
         require(a.same(expected_diag,p['stream_reference_authority']), 'selection stream diagnostic mismatch')
         self.approved = unique(stream_policy['records'], a.key, 'root17f keys')
         require(len(self.approved) == exact_count(p['selected_primary_identities'],1), 'selection scoped key count mismatch')
@@ -154,10 +181,10 @@ class SelectionAuthority:
         require(seen==set(self.ties),'selection missing authorized earlier groups')
         if 'expected_first_last_mismatch_count' in self.policy:
             require(mismatches==exact_count(self.policy['expected_first_last_mismatch_count']), 'selection FIRST/LAST diagnostic count mismatch')
-        proof={'schema_id':'nordicnumbers.alpine-checkpoint-selection-proof/v1','authority_sha256':AUTHORITY_SHA256,
+        proof={'schema_id':'nordicnumbers.alpine-checkpoint-selection-proof/v1','authority_sha256':self.authority_sha256,
                'scoped_prefix_rows':self.count,'tie_groups':len(seen),'records':records}
         require(a.same(self.saved_proof,proof),'saved selection proof differs from independently consumed prefix')
-        self.receipt={'schema_version':'nordicnumbers.alpine-selection-consumer-authority/v1','authority_sha256':AUTHORITY_SHA256,
+        self.receipt={'schema_version':'nordicnumbers.alpine-selection-consumer-authority/v1','authority_sha256':self.authority_sha256,
                       'dependency_sha256':self.dependency_hashes,'proof_file_sha256':self.proof_file_sha256,'proof_sha256':a.hash_value(proof),'scoped_prefix_rows':self.count,
                       'tie_groups':len(seen),'selected_keys':len(records),'stream_references':len(self.refs),'first_last_mismatches':mismatches,
                       'semantic_validation':True,'consumer_sha256':a.file_hash(Path(__file__)),'state_or_rating_math':False}

@@ -345,3 +345,65 @@ JSON/dependencies can be loaded with observer/finish ERROR sentinels; that is no
 actual247-prefix selection or real273-state interoperability. Root/E source review,
 source integration, fresh plan/adapter/resource/release and post-candidate real
 validation remain separate gates. Both failed releases remain consumed.
+
+### Existing-primary reconciliation context (disabled hosted deployment)
+
+The consumer supports the externally adopted implementation-only tuple
+R `25d3e8b4…`, S `193a43ce…`, C `9c6da247…`, T `ffb7acad…` and metadata
+`f2dc295e…`. This is a separate closed context from the historical token/cold
+candidate. It does not rename that candidate, adopt its prior, or provide a
+rebuild/selection/forecast release. The held `75217…` composite remains immutable.
+
+`alpine_reconciliation_authority.py` independently verifies the seven exact
+`identity_reconciliation_*` roles before stream/state/output validation. It
+imports no producer identity, selector, replay, K or model helpers. The three
+source-controlled resources in `pipelines/resources/alpine_reconciliation/`
+are hash-pinned: witness index `66689…`, exact embedded semantic control
+`d1c7…`, and the finite 41-role control inventory. All are included in hosted
+runtime and recap recovery fingerprints. The semantic resource must match BOTH
+R and the index. Reports alone cannot establish identity.
+
+The explicitly operator-provided JSON environment maps are:
+
+- `NORDIC_ALPINE_RECONCILIATION_WITNESSES`: exactly 24 role strings from the index.
+- `NORDIC_ALPINE_RECONCILIATION_CONTROLS`: only the finite control roles not
+  automatically supplied by the seven bundle members plus S/C/T. Missing control
+  roles fail; the embedded semantic control cannot be overridden.
+
+Each locator is either `{"kind":"FILE","path":"/operator/absolute/file"}` or
+`{"kind":"Git","repository":"/operator/repo","revision":"<full40hex>","path":"safe/blob/path"}`.
+A content-addressed FILE may live at `sha256/<digest>`. No URL downloading or
+provenance-path following occurs. The four existing package CSV references do
+not by themselves supply all these witnesses; no acquisition/transport or hosted
+activation is silently added. Missing external sources fail closed. Local
+packager/installer validation inherits these maps and still needs all existing
+selection, publication, permit and runtime gates.
+
+Every consumed input is length/SHA checked through EOF and parsed from an owned
+snapshot. Small evidence has exact decoded hashes/lengths and media types;
+gzip requires one complete member and no trailing/concatenated data. Catalogs
+are spooled with bounded memory, parsed without retaining whole histories, and
+scanned for exact source-row hashes and event/place uniqueness. Raw biography,
+three dated positive profile matches and the native final row are checked
+independently; source spelling/DOB/venue conflicts remain unchanged. No rating
+values are allocated by this identity verifier. Root numeric stream authority
+remains separate.
+
+S v2 preserves the original 247 records and evidence bytes plus the explicitly
+approved hash-only eight-cell extension in metadata M. The stream engine derives
+raw text and verifies the provided descriptor/state against source proofs; it
+never hydrates a history label from latest state. Reconciliation and selector
+are both mandatory under v2; old policies or stripped proof members cannot
+activate its context. Archive25 and the historical closed token path remain
+separate. The installer allows baseline30 + seven reviewed logical names,
+not an arbitrary number of physical files. Recap input receipts retain the new
+identity authority and code/resource hashes without changing recap cohorts.
+
+Safety limits are exact per-role bytes plus 64 MiB stored/72 MiB decoded raw
+witness totals, 32 MiB controls, 120-second cooperative deadline checks and
+bounded cancellable Git reads. The existing guarded installer additionally
+supplies a parent wall/RSS guard. These are safety bounds, not a real-data
+runtime certification. Hosted configuration remains `legacy-classified`,
+`terminal_state_coverage:false`; no actual revised bundle, package, install,
+rebuild, field eligibility, pre-race availability, causal rating provenance or
+forecast improvement is certified by merging this source.
