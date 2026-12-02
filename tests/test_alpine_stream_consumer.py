@@ -70,9 +70,10 @@ class StreamConsumerTests(unittest.TestCase):
         state=list(csv.DictReader(io.StringIO((self.root/'prepared/inference-state.csv').read_text())))
         self.assertNotIn('99',[r['ID'] for r in state])
         # Same-day transition unavailable: checkpoint strictly before only.
-        before=self.prepare('2026-11-20','before')
-        self.assertEqual(8,before['state_rows'])
-        self.assertEqual({'men':14,'ladies':17},before['training_rows'])
+        for cutoff in ('2026-11-20','2026-11-22'):
+            before=self.prepare(cutoff,'before-'+cutoff)
+            self.assertEqual(8,before['state_rows'])
+            self.assertEqual({'men':14,'ladies':17},before['training_rows'])
 
     def test_metadata_only_constructor_never_validates_or_initializes_state(self):
         m=json.loads(self.manifest.read_text());paths={k:self.bundle/v['path'] for k,v in m['files'].items()}
