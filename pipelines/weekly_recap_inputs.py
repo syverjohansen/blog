@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "nordicnumbers.weekly-recap-inputs/v2"
 MODEL_FILES = tuple(f"content/post/{s}/drafts/race-recap2.R" for s in SUPPORTED_SPORTS) + (
     "content/post/shared/recap_history.R", "content/post/shared/sport_params.R",
-    "content/post/shared/alpine_feature_state.R", "pipelines/alpine_feature_state.py",
+    "content/post/shared/alpine_feature_state.R", "pipelines/alpine_feature_state.py", "pipelines/alpine_archive_authority.py",
     "static/python/excel_to_hugo_multiple_sheets.py", "pipelines/weekly_recap_publication.py",
     "pipelines/weekly_recap_recovery.py", "pipelines/weekly_recap_inputs.py",
 )
@@ -70,7 +70,9 @@ def bindings(*, blog_root, ski_root, prepared_root, logical_date, sports):
         expected = os.environ.get("NORDIC_ALPINE_BUNDLE_SHA256", "")
         if digest(manifest_path) != expected:
             raise WeeklyRecapError("Alpine bundle external digest mismatch")
-        _, paths, *_ = read_bundle(manifest_path)
+        bundle, paths, *_ = read_bundle(manifest_path)
+        if "_archive_authority_receipt" in bundle:
+            files["alpine/archive-reference-authority"] = {"status": "verified", "bindings": bundle["_archive_authority_receipt"]}
         files["alpine/bundle-manifest"] = {"status": "present", "sha256": expected}
         for key, path in paths.items():
             files[f"alpine/bundle/{key}"] = {"status": "present", "sha256": digest(path)}

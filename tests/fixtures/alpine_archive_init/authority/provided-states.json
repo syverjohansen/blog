@@ -1,0 +1,526 @@
+[
+  {
+    "sex": "L",
+    "canonical_athlete_id": "4",
+    "ratings": {
+      "Elo": 1300.0,
+      "Downhill_Elo": 1300.0,
+      "Super G_Elo": 1300.0,
+      "Giant Slalom_Elo": 1300.0,
+      "Slalom_Elo": 1300.0,
+      "Combined_Elo": 1300.0,
+      "Tech_Elo": 1300.0,
+      "Speed_Elo": 1300.0
+    },
+    "experience": 0,
+    "last_event": null,
+    "admission_kind": "reviewed_archive_reference_init",
+    "admission_provenance": "declared_reference_initialization_not_recovered_prior",
+    "admission_effective_event": {
+      "event_id": "FIS:AL:race:131579:final:L",
+      "source_namespace": "FIS:AL",
+      "source_event_id": "131579",
+      "stage": "final",
+      "sex": "L",
+      "date": "2026-11-14",
+      "season": 2027,
+      "race": 1,
+      "discipline": "Slalom"
+    },
+    "admission_receipt_sha256": "0fc9fb4007abfdae132f89471cba55d1d6998468057b83cc3ba99380772a1698",
+    "admission_policy_record_sha256": "e8a78f367b2fd703665c5b03cea7237d586d370ee49e65c86955f5954db2fc9e",
+    "admission_proposal_record_sha256": "79c1b91e039cd7889b50aa91ac5fe747fb9efe81628cacc5b41f8017b4352517",
+    "admission_decision_record_sha256": "042c4a58a2da3eb3802463498d006b535d88eb83afb762f564a692dd9a566f76",
+    "archive_reference_authority": {
+      "sex": "L",
+      "canonical_athlete_id": "4",
+      "source_identity_key": "FIS:AL:L:competitor:904",
+      "policy_case": "R1",
+      "effective_event": {
+        "event_id": "FIS:AL:race:131579:final:L",
+        "source_namespace": "FIS:AL",
+        "source_event_id": "131579",
+        "stage": "final",
+        "sex": "L",
+        "date": "2026-11-14",
+        "season": 2027,
+        "race": 1,
+        "discipline": "Slalom"
+      },
+      "policy_sha256": "0fc9fb4007abfdae132f89471cba55d1d6998468057b83cc3ba99380772a1698",
+      "policy_record_sha256": "e8a78f367b2fd703665c5b03cea7237d586d370ee49e65c86955f5954db2fc9e",
+      "proposal_sha256": "df7f85f5c18485563a08357822b6eac3df560b576d065a73241e0219d1cc9bdf",
+      "proposal_record_sha256": "79c1b91e039cd7889b50aa91ac5fe747fb9efe81628cacc5b41f8017b4352517",
+      "decisions_sha256": "9d240beba3dc4894889434b112647f6a63a7833b5f72e023118a27299098207a",
+      "decision_record_sha256": "042c4a58a2da3eb3802463498d006b535d88eb83afb762f564a692dd9a566f76",
+      "evidence_sha256": "dbb735369a921a9c1ded1d8daeb72484817f5d953b926a6f2bffb7570d45f75e",
+      "reference_source_sha256": "8723879e03b8b41974d61f30c4df6706afaed44647a97078af7d68838ffbcac6",
+      "selected_reference_line": 2,
+      "selected_reference_full_row_sha256": "a62b708f139aca941f9feff38b9cf524808b752678b737a64ba934e6a6d5961e",
+      "raw_reference_rows": [
+        {
+          "line": 2,
+          "full_row_sha256": "a62b708f139aca941f9feff38b9cf524808b752678b737a64ba934e6a6d5961e",
+          "row": {
+            "ID": "4",
+            "Sex": "L",
+            "Date": "2026-01-01",
+            "Skier": "Synthetic É 4",
+            "Nation": "Test",
+            "Birthday": "2000-01-01T00:00:00.000000",
+            "Exp": "99"
+          }
+        }
+      ],
+      "raw_reference_rowset_sha256": "20fda629bee546f6c30d5aec505a89acf335eeffe086abc2cd00ef2391a33079",
+      "eligible_metadata_subset": [
+        {
+          "line": 2,
+          "full_row_sha256": "a62b708f139aca941f9feff38b9cf524808b752678b737a64ba934e6a6d5961e",
+          "row": {
+            "ID": "4",
+            "Sex": "L",
+            "Date": "2026-01-01",
+            "Skier": "Synthetic É 4",
+            "Nation": "Test",
+            "Birthday": "2000-01-01T00:00:00.000000",
+            "Exp": "99"
+          }
+        }
+      ],
+      "eligible_metadata_subset_sha256": "20fda629bee546f6c30d5aec505a89acf335eeffe086abc2cd00ef2391a33079",
+      "eligible_metadata_subset_count": 1,
+      "official_biography": {
+        "official_name": "Synthetic É 4",
+        "fis_code": "8004",
+        "official_nation_code": "TST",
+        "sex": "L",
+        "official_birthdate_iso": "2000-01-01",
+        "official_birth_year": "2000",
+        "official_birthdate_precision": "day"
+      },
+      "official_biography_sha256": "5510d6a48a736be6b5c4835b0dd7f2af602cef72cb9173ed5508910f89e59ecb",
+      "metadata_conditions": [
+        "synthetic metadata condition"
+      ]
+    },
+    "last_stream_update_keys": {
+      "Elo": null,
+      "Downhill_Elo": null,
+      "Super G_Elo": null,
+      "Giant Slalom_Elo": null,
+      "Slalom_Elo": null,
+      "Combined_Elo": null,
+      "Tech_Elo": null,
+      "Speed_Elo": null
+    },
+    "checkpoint_id": "archive-declared:e8a78f367b2fd703665c5b03cea7237d586d370ee49e65c86955f5954db2fc9e",
+    "source_row_identity": null,
+    "source_row_sha256": null,
+    "rollover_operation_receipt": {
+      "operation": "none_declared_reference_scope_init"
+    },
+    "state_sha256": "937b800b77d37e987ae961659119906aa2179f2fcfb142031b67be87d02ca295"
+  },
+  {
+    "sex": "L",
+    "canonical_athlete_id": "5945",
+    "ratings": {
+      "Elo": 1300.0,
+      "Downhill_Elo": 1300.0,
+      "Super G_Elo": 1300.0,
+      "Giant Slalom_Elo": 1300.0,
+      "Slalom_Elo": 1300.0,
+      "Combined_Elo": 1300.0,
+      "Tech_Elo": 1300.0,
+      "Speed_Elo": 1300.0
+    },
+    "experience": 0,
+    "last_event": null,
+    "admission_kind": "reviewed_archive_reference_init",
+    "admission_provenance": "declared_reference_initialization_not_recovered_prior",
+    "admission_effective_event": {
+      "event_id": "FIS:AL:race:131579:final:L",
+      "source_namespace": "FIS:AL",
+      "source_event_id": "131579",
+      "stage": "final",
+      "sex": "L",
+      "date": "2026-11-14",
+      "season": 2027,
+      "race": 1,
+      "discipline": "Slalom"
+    },
+    "admission_receipt_sha256": "0fc9fb4007abfdae132f89471cba55d1d6998468057b83cc3ba99380772a1698",
+    "admission_policy_record_sha256": "0330f9fc36bdb651f647e65d2432d8beb80452fc1afca4facf2f6549c0287aed",
+    "admission_proposal_record_sha256": "3b555e2b5b865b1e653426eda62ab650de2211f3eaf3860e828877d9242d2164",
+    "admission_decision_record_sha256": "6d9679d4cf6bd3383d20ab8e456c3e737315e50d9b39996d9799afdc080455c2",
+    "archive_reference_authority": {
+      "sex": "L",
+      "canonical_athlete_id": "5945",
+      "source_identity_key": "FIS:AL:L:competitor:95945",
+      "policy_case": "R2",
+      "effective_event": {
+        "event_id": "FIS:AL:race:131579:final:L",
+        "source_namespace": "FIS:AL",
+        "source_event_id": "131579",
+        "stage": "final",
+        "sex": "L",
+        "date": "2026-11-14",
+        "season": 2027,
+        "race": 1,
+        "discipline": "Slalom"
+      },
+      "policy_sha256": "0fc9fb4007abfdae132f89471cba55d1d6998468057b83cc3ba99380772a1698",
+      "policy_record_sha256": "0330f9fc36bdb651f647e65d2432d8beb80452fc1afca4facf2f6549c0287aed",
+      "proposal_sha256": "df7f85f5c18485563a08357822b6eac3df560b576d065a73241e0219d1cc9bdf",
+      "proposal_record_sha256": "3b555e2b5b865b1e653426eda62ab650de2211f3eaf3860e828877d9242d2164",
+      "decisions_sha256": "9d240beba3dc4894889434b112647f6a63a7833b5f72e023118a27299098207a",
+      "decision_record_sha256": "6d9679d4cf6bd3383d20ab8e456c3e737315e50d9b39996d9799afdc080455c2",
+      "evidence_sha256": "dbb735369a921a9c1ded1d8daeb72484817f5d953b926a6f2bffb7570d45f75e",
+      "reference_source_sha256": "8723879e03b8b41974d61f30c4df6706afaed44647a97078af7d68838ffbcac6",
+      "selected_reference_line": 9,
+      "selected_reference_full_row_sha256": "39f24eac302e17c823f7c64a16904cc04f88a63d680b157b2dd532ee9fd58f85",
+      "raw_reference_rows": [
+        {
+          "line": 3,
+          "full_row_sha256": "11e0343865ac4dd3392bfd29fca0483a8e541675243b501678f62137345aef7b",
+          "row": {
+            "ID": "5945",
+            "Sex": "L",
+            "Date": "2026-01-01",
+            "Skier": "Synthetic É 5945",
+            "Nation": "Test",
+            "Birthday": "2002-01-21T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 4,
+          "full_row_sha256": "829914ea8697ca14952e201eb5b692d3023defcf64b0d8dd310d72dac4fe8845",
+          "row": {
+            "ID": "5945",
+            "Sex": "L",
+            "Date": "2026-01-02",
+            "Skier": "Synthetic É 5945",
+            "Nation": "Test",
+            "Birthday": "2002-01-21T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 5,
+          "full_row_sha256": "8b25934290b9ec51b89dc7af27f2e7fa6e9ee75ed73201bdf6717eba9ad61c50",
+          "row": {
+            "ID": "5945",
+            "Sex": "L",
+            "Date": "2026-01-03",
+            "Skier": "Synthetic É 5945",
+            "Nation": "Test",
+            "Birthday": "2002-01-21T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 6,
+          "full_row_sha256": "f6bf41eb3021e9f246876c0353658b5701df31fea2dbcf57075dfdc3ffa762b4",
+          "row": {
+            "ID": "5945",
+            "Sex": "L",
+            "Date": "2026-01-04",
+            "Skier": "Synthetic É 5945",
+            "Nation": "Test",
+            "Birthday": "2002-01-21T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 7,
+          "full_row_sha256": "dc0e5c9e3a9c4d1dca0b9d4b6a0ae44ab7927820e50c146d54c7ec84e40177b8",
+          "row": {
+            "ID": "5945",
+            "Sex": "L",
+            "Date": "2026-01-05",
+            "Skier": "Synthetic É 5945",
+            "Nation": "Test",
+            "Birthday": "2006-11-15T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 8,
+          "full_row_sha256": "b0e81aae94443fa0b036d78a520ac8763032a9a146ead46b026e50305e199127",
+          "row": {
+            "ID": "5945",
+            "Sex": "L",
+            "Date": "2026-01-06",
+            "Skier": "Synthetic É 5945",
+            "Nation": "Test",
+            "Birthday": "2006-11-15T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 9,
+          "full_row_sha256": "39f24eac302e17c823f7c64a16904cc04f88a63d680b157b2dd532ee9fd58f85",
+          "row": {
+            "ID": "5945",
+            "Sex": "L",
+            "Date": "2026-01-07",
+            "Skier": "Synthetic É 5945",
+            "Nation": "Test",
+            "Birthday": "2006-11-15T00:00:00.000000",
+            "Exp": "99"
+          }
+        }
+      ],
+      "raw_reference_rowset_sha256": "364a5feb58412d59ac4fe64f739d1383f4a70db5d4f5f0728520f92d8d44e5c5",
+      "eligible_metadata_subset": [
+        {
+          "line": 7,
+          "full_row_sha256": "dc0e5c9e3a9c4d1dca0b9d4b6a0ae44ab7927820e50c146d54c7ec84e40177b8",
+          "row": {
+            "ID": "5945",
+            "Sex": "L",
+            "Date": "2026-01-05",
+            "Skier": "Synthetic É 5945",
+            "Nation": "Test",
+            "Birthday": "2006-11-15T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 8,
+          "full_row_sha256": "b0e81aae94443fa0b036d78a520ac8763032a9a146ead46b026e50305e199127",
+          "row": {
+            "ID": "5945",
+            "Sex": "L",
+            "Date": "2026-01-06",
+            "Skier": "Synthetic É 5945",
+            "Nation": "Test",
+            "Birthday": "2006-11-15T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 9,
+          "full_row_sha256": "39f24eac302e17c823f7c64a16904cc04f88a63d680b157b2dd532ee9fd58f85",
+          "row": {
+            "ID": "5945",
+            "Sex": "L",
+            "Date": "2026-01-07",
+            "Skier": "Synthetic É 5945",
+            "Nation": "Test",
+            "Birthday": "2006-11-15T00:00:00.000000",
+            "Exp": "99"
+          }
+        }
+      ],
+      "eligible_metadata_subset_sha256": "9ca19840e22d350eb744db57cc1a8a7e90b1cc01e2b103821bc726f7e18e183c",
+      "eligible_metadata_subset_count": 3,
+      "official_biography": {
+        "official_name": "Synthetic É 5945",
+        "fis_code": "85945",
+        "official_nation_code": "TST",
+        "sex": "L",
+        "official_birthdate_iso": "2006-11-15",
+        "official_birth_year": "2006",
+        "official_birthdate_precision": "day"
+      },
+      "official_biography_sha256": "4d3b7e0bd47a8a9de020a3dec90d5c10b71edc7c086f0434e65dcdf4e5cc80bf",
+      "metadata_conditions": [
+        "synthetic metadata condition"
+      ]
+    },
+    "last_stream_update_keys": {
+      "Elo": null,
+      "Downhill_Elo": null,
+      "Super G_Elo": null,
+      "Giant Slalom_Elo": null,
+      "Slalom_Elo": null,
+      "Combined_Elo": null,
+      "Tech_Elo": null,
+      "Speed_Elo": null
+    },
+    "checkpoint_id": "archive-declared:0330f9fc36bdb651f647e65d2432d8beb80452fc1afca4facf2f6549c0287aed",
+    "source_row_identity": null,
+    "source_row_sha256": null,
+    "rollover_operation_receipt": {
+      "operation": "none_declared_reference_scope_init"
+    },
+    "state_sha256": "71388249f6cc9b112dfb11932d3a888c43534baa46a013c8eca81fe627e5d324"
+  },
+  {
+    "sex": "L",
+    "canonical_athlete_id": "6226",
+    "ratings": {
+      "Elo": 1300.0,
+      "Downhill_Elo": 1300.0,
+      "Super G_Elo": 1300.0,
+      "Giant Slalom_Elo": 1300.0,
+      "Slalom_Elo": 1300.0,
+      "Combined_Elo": 1300.0,
+      "Tech_Elo": 1300.0,
+      "Speed_Elo": 1300.0
+    },
+    "experience": 0,
+    "last_event": null,
+    "admission_kind": "reviewed_archive_reference_init",
+    "admission_provenance": "declared_reference_initialization_not_recovered_prior",
+    "admission_effective_event": {
+      "event_id": "FIS:AL:race:131579:final:L",
+      "source_namespace": "FIS:AL",
+      "source_event_id": "131579",
+      "stage": "final",
+      "sex": "L",
+      "date": "2026-11-14",
+      "season": 2027,
+      "race": 1,
+      "discipline": "Slalom"
+    },
+    "admission_receipt_sha256": "0fc9fb4007abfdae132f89471cba55d1d6998468057b83cc3ba99380772a1698",
+    "admission_policy_record_sha256": "27398eeabc7d8b7bbed7b081bda36d07347654ad8443b4faaf933dc689144802",
+    "admission_proposal_record_sha256": "724a5008db62ce5103d40037593df8c0f8619a652c12ef2452f8c61c935bf1e4",
+    "admission_decision_record_sha256": "e904964d40f0c3b54a84d742c213c198e5a74856fb8fa787c95e1d8ee272ec2c",
+    "archive_reference_authority": {
+      "sex": "L",
+      "canonical_athlete_id": "6226",
+      "source_identity_key": "FIS:AL:L:competitor:96226",
+      "policy_case": "R3",
+      "effective_event": {
+        "event_id": "FIS:AL:race:131579:final:L",
+        "source_namespace": "FIS:AL",
+        "source_event_id": "131579",
+        "stage": "final",
+        "sex": "L",
+        "date": "2026-11-14",
+        "season": 2027,
+        "race": 1,
+        "discipline": "Slalom"
+      },
+      "policy_sha256": "0fc9fb4007abfdae132f89471cba55d1d6998468057b83cc3ba99380772a1698",
+      "policy_record_sha256": "27398eeabc7d8b7bbed7b081bda36d07347654ad8443b4faaf933dc689144802",
+      "proposal_sha256": "df7f85f5c18485563a08357822b6eac3df560b576d065a73241e0219d1cc9bdf",
+      "proposal_record_sha256": "724a5008db62ce5103d40037593df8c0f8619a652c12ef2452f8c61c935bf1e4",
+      "decisions_sha256": "9d240beba3dc4894889434b112647f6a63a7833b5f72e023118a27299098207a",
+      "decision_record_sha256": "e904964d40f0c3b54a84d742c213c198e5a74856fb8fa787c95e1d8ee272ec2c",
+      "evidence_sha256": "dbb735369a921a9c1ded1d8daeb72484817f5d953b926a6f2bffb7570d45f75e",
+      "reference_source_sha256": "8723879e03b8b41974d61f30c4df6706afaed44647a97078af7d68838ffbcac6",
+      "selected_reference_line": 15,
+      "selected_reference_full_row_sha256": "34fee501ca713cce0cc7ff7b5683bb07a8ce86e3b0c1ded913a31154d824c88c",
+      "raw_reference_rows": [
+        {
+          "line": 10,
+          "full_row_sha256": "5b8213fd9266b10ea7f24e86356cb001f98e1691415e0fcd700928b86513d8ff",
+          "row": {
+            "ID": "6226",
+            "Sex": "L",
+            "Date": "2026-01-01",
+            "Skier": "Synthetic É 6226",
+            "Nation": "Test",
+            "Birthday": "2003-01-31T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 11,
+          "full_row_sha256": "907ae7c645f7f9e5ecca53956408d40e4a0c105e3bb810a1ab12acaa43f1c184",
+          "row": {
+            "ID": "6226",
+            "Sex": "L",
+            "Date": "2026-01-02",
+            "Skier": "Synthetic É 6226",
+            "Nation": "Test",
+            "Birthday": "2003-01-31T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 12,
+          "full_row_sha256": "f381a4e781968ccdc8cb7f1a482ad564e28acbd5772bc6d771fc0180f71f7888",
+          "row": {
+            "ID": "6226",
+            "Sex": "L",
+            "Date": "2026-01-03",
+            "Skier": "Synthetic É 6226",
+            "Nation": "Test",
+            "Birthday": "2003-01-31T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 13,
+          "full_row_sha256": "8b6e835055bf50dd812e040b73cf030eac7b67dea750c6882d9afff1fc990e0d",
+          "row": {
+            "ID": "6226",
+            "Sex": "L",
+            "Date": "2026-01-04",
+            "Skier": "Synthetic É 6226",
+            "Nation": "Test",
+            "Birthday": "2003-01-31T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 14,
+          "full_row_sha256": "391e2c3c4cde38aa8bd1b56d44db483e779649f1a7c2dbd04f0159cc371fc574",
+          "row": {
+            "ID": "6226",
+            "Sex": "L",
+            "Date": "2026-01-05",
+            "Skier": "Synthetic É 6226",
+            "Nation": "Test",
+            "Birthday": "2004-02-24T00:00:00.000000",
+            "Exp": "99"
+          }
+        },
+        {
+          "line": 15,
+          "full_row_sha256": "34fee501ca713cce0cc7ff7b5683bb07a8ce86e3b0c1ded913a31154d824c88c",
+          "row": {
+            "ID": "6226",
+            "Sex": "L",
+            "Date": "2026-01-06",
+            "Skier": "Synthetic É 6226",
+            "Nation": "Test",
+            "Birthday": "2004-02-24T00:00:00.000000",
+            "Exp": "99"
+          }
+        }
+      ],
+      "raw_reference_rowset_sha256": "41003b9fc5dc9cefd5bef1b709d29824e13c335707a9a5960811363dadedf8ae",
+      "eligible_metadata_subset": [],
+      "eligible_metadata_subset_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "eligible_metadata_subset_count": 0,
+      "official_biography": {
+        "official_name": "Synthetic É 6226",
+        "fis_code": "86226",
+        "official_nation_code": "TST",
+        "sex": "L",
+        "official_birthdate_iso": "2007-06-26",
+        "official_birth_year": "2007",
+        "official_birthdate_precision": "day"
+      },
+      "official_biography_sha256": "6e0ed077e58556005c400cb04ddd94b97fcd794820a0b76708f57d4ea8812ee8",
+      "metadata_conditions": [
+        "synthetic metadata condition"
+      ]
+    },
+    "last_stream_update_keys": {
+      "Elo": null,
+      "Downhill_Elo": null,
+      "Super G_Elo": null,
+      "Giant Slalom_Elo": null,
+      "Slalom_Elo": null,
+      "Combined_Elo": null,
+      "Tech_Elo": null,
+      "Speed_Elo": null
+    },
+    "checkpoint_id": "archive-declared:27398eeabc7d8b7bbed7b081bda36d07347654ad8443b4faaf933dc689144802",
+    "source_row_identity": null,
+    "source_row_sha256": null,
+    "rollover_operation_receipt": {
+      "operation": "none_declared_reference_scope_init"
+    },
+    "state_sha256": "031fe540c98afbd074bd11d51c22151899cdd13982f76b649162194a6b76fadd"
+  }
+]
