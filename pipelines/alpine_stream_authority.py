@@ -149,7 +149,7 @@ class StreamAuthority:
                 and all(policy.get(k) is False for k in ("real_checkpoint_vectors_generated", "real_rating_initialization_or_replay_authorized", "production_activation_authorized")),
                 "wrong stream policy role")
         self.revision = policy["accepted_revision"]
-        require(self.revision == evidence["source_revision"] == (proposal["selected_source"]["revision"] if reconciliation else proposal["scope"]["accepted_revision"]), "stream source vintage mismatch")
+        require(self.revision == evidence["source_revision"] == (proposal["stream_evidence_extension"]["selected_row"]["revision"] if reconciliation else proposal["scope"]["accepted_revision"]), "stream source vintage mismatch")
         self.records = index_records(policy["records"], "policy")
         self.evidence = index_records(evidence["records"], "evidence")
         if reconciliation is not None:
