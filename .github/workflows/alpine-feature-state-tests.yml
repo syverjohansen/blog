@@ -3,19 +3,25 @@ on:
   pull_request:
     paths:
       - 'pipelines/alpine_feature_state.py'
+      - 'pipelines/alpine_archive_authority.py'
       - 'content/post/shared/alpine_feature_state.R'
       - 'content/post/alpine/drafts/race-picks-simulation.R'
       - 'content/post/alpine/drafts/race-recap2.R'
       - 'tests/test_alpine_feature_state.py'
+      - 'tests/test_alpine_archive_init_consumer.py'
+      - 'tests/fixtures/alpine_archive_init/**'
       - '.github/workflows/alpine-feature-state-tests.yml'
   push:
     branches: [main]
     paths:
       - 'pipelines/alpine_feature_state.py'
+      - 'pipelines/alpine_archive_authority.py'
       - 'content/post/shared/alpine_feature_state.R'
       - 'content/post/alpine/drafts/race-picks-simulation.R'
       - 'content/post/alpine/drafts/race-recap2.R'
       - 'tests/test_alpine_feature_state.py'
+      - 'tests/test_alpine_archive_init_consumer.py'
+      - 'tests/fixtures/alpine_archive_init/**'
       - '.github/workflows/alpine-feature-state-tests.yml'
 permissions:
   contents: read
@@ -41,7 +47,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import sys, unittest
-          suite = unittest.defaultTestLoader.loadTestsFromName('tests.test_alpine_feature_state')
+          suite = unittest.defaultTestLoader.loadTestsFromNames(['tests.test_alpine_feature_state', 'tests.test_alpine_archive_init_consumer'])
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           sys.exit(not result.wasSuccessful() or bool(result.skipped))
           PY

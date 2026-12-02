@@ -169,3 +169,56 @@ manifest/member tampering, stale bundle digest, namespace/stage/registry joins,
 path escape, overwrite refusal and legacy mode are covered. Dedicated CI requires
 zero skips; general Python-only CI may skip the R boundary when its dependencies
 are absent. No real nine-event replay, fit or forecast is authorized by these tests.
+
+## Distinct reviewed archive-reference initialization
+
+The archive consumer follow-up supports only `reviewed_archive_reference_init`
+with declared provenance `declared_reference_initialization_not_recovered_prior`.
+It consumes supplied values; it never calls an initializer, allocates an identity,
+uses reference Elo/experience as prior state, or fills a missing rating stream.
+Normal observed checkpoints remain strict; the separately approved mixed-stream
+representation and scoped-checkpoint policy require their own source follow-up.
+
+The trusted root-policy byte digest is fixed in the source at `9253859d...`.
+`archive_init_policy`, `archive_init_proposals`, `archive_init_decisions`,
+`archive_init_evidence`, and `archive_init_metadata` must be actual bundle members.
+The consumer hashes their bytes independently and follows root→proposal/E-decision
+→evidence bindings, including each exact per-ID record. Issued root record hashes
+use ASCII-escaped canonical JSON; state/raw-reference/descriptor hashes retain
+UTF-8 canonical JSON. These are separate declared conventions, not interchangeable.
+
+The descriptor's raw reference rows and R1/R2/R3 metadata subsets are independently
+recomputed from exact accepted reference bytes, without copying the full catalogs.
+Provide explicit `NORDIC_ALPINE_ARCHIVE_MEN_REFERENCE` and
+`NORDIC_ALPINE_ARCHIVE_LADIES_REFERENCE` file paths, or
+`NORDIC_ALPINE_ARCHIVE_REFERENCES` naming a JSON sex→source mapping. A source may
+be a file path or a closed Git descriptor with `git_repository`, immutable
+`git_revision`, `source_path`, and `sha256`; only the two approved catalog paths
+and source byte hashes are accepted. Missing/wrong sources reject before outputs.
+The reference binding is retained in feature/recovery receipts. A reference date
+is metadata availability evidence, never an invented prior rating event.
+
+R1 preserves all reviewed earlier reference metadata; R2 preserves all seven
+raw rows and the exact three official-DOB metadata rows; R3 preserves all six
+conflicting rows with an empty matching subset. Official biography facts/body
+hashes are loaded from the root-pinned, independently reviewed evidence file.
+The consumer compares the descriptor to those facts and does **not** claim to
+parse or re-certify raw biography HTML; that remains producer/evidence review.
+DOB/nation/name qualifications remain explicit. No catalog metadata is rewritten.
+
+Every archive checkpoint has null `last_event` and an exact bound first own event,
+source identity/body, root/per-record receipts, provided eight numeric policy
+values and integer scope experience0. This is not recovered Elo or career Exp.
+A dated, missing, unlisted, contradictory or generic null checkpoint rejects.
+The first transition must match that exact event; immutable authority metadata
+must persist through later states. No date-based inference uses the undated
+checkpoint: only a proper strictly-prior post-transition state becomes available.
+Historical classified labels still use only their own bound event's pre-state.
+The Nikolina branch remains separate; it cannot authorize archive initialization.
+
+Tests include retained **fictional** outputs from actual Ski producer declarations
+and its complete synthetic bundle writer. Fixtures patch trust anchors only in
+unit-test memory; production CLI exposes no fixture-policy override and rejects
+these fictional authority bytes. No real25 initialization,626-person replay,
+checkpoint generation, model fit/predict/draw, recap cohort change or activation
+is authorized by this follow-up. Existing hosted callers stay explicitly legacy.

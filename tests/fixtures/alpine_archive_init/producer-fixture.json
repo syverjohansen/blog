@@ -1,0 +1,7 @@
+{
+  "scope": "FICTIONAL complete producer fixture, not actualstate authority",
+  "manifest_sha256": "a84d603f312918a15065dc245539307c29b11c0ecf1aa54baa2bf6a2bc5a90f2",
+  "policy_sha256": "1996c28b710f07691dec55777d3cfe7465ec7cfd79db58a96d623f429d5c0cc0",
+  "reference_sha256": "89f2948c94d934b48cf543a39501fe46eecc2aab1204c6d6fa07ed67ed6e8c4d",
+  "producer_manifest_source": "/Users/syverjohansen/.t3/projects/ski/audit/alpine-archive-init-producer-20261201/synthetic-proof-v2/candidate-output/54e92581f50771bee06c9174d038a3dbc27dc82c25d322db1ed4a5006e0dea71/manifest.json"
+}

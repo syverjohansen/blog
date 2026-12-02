@@ -1,0 +1,21 @@
+{
+  "scope": "FICTIONAL metadata/state helper fixture, not actual25/626 initialization",
+  "authority_files": {
+    "archive_init_policy": "policy.json",
+    "archive_init_proposals": "proposals.json",
+    "archive_init_decisions": "decisions.json",
+    "archive_init_evidence": "evidence.json",
+    "archive_init_metadata": "metadata.json"
+  },
+  "policy_sha256": "0fc9fb4007abfdae132f89471cba55d1d6998468057b83cc3ba99380772a1698",
+  "reference_files": {
+    "L": {
+      "path": "raw.csv",
+      "sha256": "8723879e03b8b41974d61f30c4df6706afaed44647a97078af7d68838ffbcac6"
+    }
+  },
+  "producer_source_sha256": {
+    "alpine_archive_init.py": "fcea7b74db38add61f96da695da125b018241b844aedd6c675dd9ddc8b16a849",
+    "test_alpine_archive_init.py": "f522751efb55fa3409d7ff52ac8d47911b9ebddebebce5a62584f55d00483c78"
+  }
+}

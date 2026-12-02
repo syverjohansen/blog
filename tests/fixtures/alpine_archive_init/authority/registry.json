@@ -1,0 +1,14 @@
+{
+  "FIS:AL:race:131579:final:L": {
+    "event_id": "FIS:AL:race:131579:final:L",
+    "source_namespace": "FIS:AL",
+    "source_event_id": "131579",
+    "stage": "final",
+    "sex": "L",
+    "date": "2026-11-14",
+    "season": 2027,
+    "race": 1,
+    "discipline": "Slalom",
+    "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}
