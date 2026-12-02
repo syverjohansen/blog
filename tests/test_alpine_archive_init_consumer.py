@@ -50,6 +50,13 @@ class ArchiveConsumerTests(unittest.TestCase):
         value = json.loads(path.read_text()); mutate(value["records"])
         path.write_text(json.dumps(value, ensure_ascii=False))
 
+    def test_retained_fictional_producer_payloads_are_exact_bytes(self):
+        manifest = json.loads((self.root / "fixture/fixture-hashes.json").read_text())
+        self.assertEqual(36, len(manifest["files"]))
+        for name, expected in manifest["files"].items():
+            with self.subTest(name=name):
+                self.assertEqual(expected, a.file_hash(self.root / "fixture" / name))
+
     def test_actual_producer_declarations_all_R1_R2_R3_authority(self):
         authority = self.load()
         for state in self.states:
