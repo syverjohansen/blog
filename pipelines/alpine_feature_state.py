@@ -139,7 +139,7 @@ def load_rows(path):
     return parse_json(path.read_text())
 
 
-def read_bundle(manifest_path, archive_references=None):
+def read_bundle(manifest_path, archive_references=None, stream_histories=None):
     manifest_path = Path(manifest_path)
     require(manifest_path.is_file() and not manifest_path.is_symlink(), "missing/unsafe bundle manifest")
     root = manifest_path.parent.resolve()
@@ -207,14 +207,34 @@ def read_bundle(manifest_path, archive_references=None):
         for sex, path in archive.reference_paths.items():
             paths["archive_reference_source_" + sex] = path
         m["_archive_authority_receipt"] = archive.receipt
+    if __package__:
+        from . import alpine_stream_authority as stream_api
+    else:
+        import alpine_stream_authority as stream_api
+    require(all("checkpoint_representation" not in r or r["checkpoint_representation"] == stream_api.REPRESENTATION for r in rows["checkpoint"]),
+            "unsupported checkpoint representation requires separate consumer review")
+    stream = None
+    if (any(any(k in r for k in stream_api.IMMUTABLE) for r in rows["checkpoint"])
+            or any(k in paths for k in stream_api.FILES) or "state_coverage" in m
+            or any(m.get("source_history_sha256", {}).get(s) == h for s, h in stream_api.HISTORY_SHA256.items())):
+        try:
+            stream = stream_api.StreamAuthority(paths, rows["observations"], stream_histories)
+        except (stream_api.StreamAuthorityError, ArchiveAuthorityError) as exc:
+            raise FeatureStateError(str(exc)) from exc
     checkpoints = {}
     for r in rows["checkpoint"]:
-        require("checkpoint_representation" not in r, "unsupported checkpoint representation requires separate consumer review")
         key = identity(r); ratings(r.get("ratings"))
+        require(not any(k in r for k in stream_api.IMMUTABLE) or (stream is not None and key in stream.records),
+                "stream provenance attached outside approved observed checkpoint domain")
         require(key not in checkpoints, "duplicate checkpoint athlete")
         require(type(r.get("experience")) is int and r["experience"] >= 0, "invalid checkpoint experience")
         require(r.get("state_sha256") == row_digest(r, "state_sha256"), "checkpoint row hash mismatch")
-        if key in CLOSED_ARCHIVE_IDS or r.get("admission_kind") == "reviewed_archive_reference_init" or r.get("admission_provenance") == "declared_reference_initialization_not_recovered_prior" or "archive_reference_authority" in r:
+        if stream is not None and key in stream.records:
+            try:
+                stream.validate_checkpoint(r)
+            except stream_api.StreamAuthorityError as exc:
+                raise FeatureStateError(str(exc)) from exc
+        elif key in CLOSED_ARCHIVE_IDS or r.get("admission_kind") == "reviewed_archive_reference_init" or r.get("admission_provenance") == "declared_reference_initialization_not_recovered_prior" or "archive_reference_authority" in r:
             require(archive is not None, "archive initializer authority unavailable")
             try:
                 archive.validate_checkpoint(r, registry)
@@ -224,6 +244,15 @@ def read_bundle(manifest_path, archive_references=None):
             require(isinstance(r.get("last_event"), dict), "missing checkpoint event")
             day(r["last_event"].get("date"))
         checkpoints[key] = r
+    if stream is not None:
+        try:
+            m["_state_coverage"] = stream.validate_scope(m, paths, rows["observations"], checkpoints)
+        except stream_api.StreamAuthorityError as exc:
+            raise FeatureStateError(str(exc)) from exc
+        m["_stream_authority_receipt"] = stream.receipt
+        for sex, spec in stream.histories.items():
+            if isinstance(spec, str) or "path" in spec:
+                paths["stream_history_source_" + sex] = Path(spec if isinstance(spec, str) else spec["path"])
     transitions = {}; by_athlete = {}; previous = dict(checkpoints)
     # Ordering is part of the receipt; never silently sort malformed input.
     last_order = {}
@@ -275,6 +304,13 @@ def read_bundle(manifest_path, archive_references=None):
                 and r.get("post_state_sha256") == post_state["state_sha256"], "post-state hash mismatch")
         if predecessor.get("admission_kind") == "reviewed_archive_reference_init":
             require(set(post_state) == set(predecessor), "archive post-state shape changed")
+        if predecessor.get("checkpoint_representation") == stream_api.REPRESENTATION:
+            mutable = {"ratings", "experience", "last_event", "last_stream_update_keys", "state_sha256"}
+            require(set(post_state) == set(predecessor)
+                    and all(canonical(post_state[k]) == canonical(v) for k,v in predecessor.items() if k not in mutable),
+                    "stream state immutable source/origin provenance changed")
+            require(canonical(post_state.get("last_stream_update_keys")) == canonical({s:ev if s in active else predecessor["last_stream_update_keys"][s] for s in STREAMS}),
+                    "stream state update lineage changed")
         require(all(canonical(post_state.get(k)) == canonical(predecessor.get(k)) for k in
                     ("admission_receipt_sha256", "admission_effective_event", "admission_provenance", "admission_kind",
                      "admission_policy_record_sha256", "admission_proposal_record_sha256",
@@ -315,11 +351,11 @@ def read_bundle(manifest_path, archive_references=None):
     return m, paths, checkpoints, by_athlete, classified
 
 
-def prepare(manifest_path, cutoff, output, expected_manifest_sha256, archive_references=None):
+def prepare(manifest_path, cutoff, output, expected_manifest_sha256, archive_references=None, stream_histories=None):
     require(isinstance(expected_manifest_sha256, str) and len(expected_manifest_sha256) == 64
             and digest(Path(manifest_path)) == expected_manifest_sha256, "unbound/reused bundle manifest")
     cutoff = day(cutoff)
-    m, paths, checkpoint, transitions, classified = read_bundle(manifest_path, archive_references)
+    m, paths, checkpoint, transitions, classified = read_bundle(manifest_path, archive_references, stream_histories)
     output = Path(output)
     require(not output.exists(), "prepared output already exists")
     # Fully validate CSV label/state joins before creating outputs.
@@ -377,6 +413,7 @@ def prepare(manifest_path, cutoff, output, expected_manifest_sha256, archive_ref
              "inference_normalization":"strictly prior post-state / selected inference field maximum per stream",
              "rating_generation_provenance":m["generation_provenance"],"causal_prefix_certified":False,
              "archive_initializer_authority":m.get("_archive_authority_receipt"),
+             "stream_checkpoint_authority":m.get("_stream_authority_receipt"), "state_coverage":m.get("_state_coverage"),
              "training_rows":counts,"state_rows":len(states),
              "historical_event_ids":sorted({ev for ev, ident in classified}),
              "files":{n:{"path":str((output/n).resolve()),"sha256":digest(output/n)} for n in ("men_chrono.csv","ladies_chrono.csv","inference-state.csv")}}

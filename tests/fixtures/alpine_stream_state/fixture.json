@@ -1,0 +1,11 @@
+{
+  "producer_head": "216eaaede5222201dd7382b06575aa2fd6df97fa",
+  "manifest_sha256": "4c8117d5e98d730c9c327d48fdfdb9dc83efc7712f41e1c338a80fdc24b09b16",
+  "policy_sha256": "2ee8fa4bda082d6652b5981dc02ee60ad7053aae7f3bc0515ffaadfdccb99e27",
+  "scope_sha256": "3e6ac2cd2532e51462395068851eac3d9688bd722612c007870a4804ab1306bb",
+  "history_sha256": {
+    "L": "0303493ccecf7d35980083bd5ce18a2b9c0f2a7ca95162b9b545809b34168822",
+    "M": "e0f3706ccc4aad36c4e225d78228f54be6f00f337513fe6014b1becb00e3fa8f"
+  },
+  "scope": "Fictional2events8keys_no_actual247vectors_or626updates"
+}
