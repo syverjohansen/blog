@@ -5,6 +5,8 @@ patch module constants only inside temporary fictional fixtures; no real state,
 reference catalog, identity, model or publication is touched.
 """
 import copy
+import contextlib
+import io
 import csv
 import json
 import shutil
@@ -151,6 +153,81 @@ class ArchiveConsumerTests(unittest.TestCase):
         with self.assertRaisesRegex(a.ArchiveAuthorityError, "reference source bytes"):
             self.load()
 
+    def changed_R2_reference(self):
+        original = self.refs["L"].read_bytes()
+        table = list(csv.DictReader(io.StringIO(original.decode())))
+        target = next(r for r in table if r["ID"] == "5945" and r["Birthday"].startswith("2002"))
+        target["Exp"] = "100"
+        out = io.StringIO(newline="")
+        writer = csv.DictWriter(out, fieldnames=list(table[0]), lineterminator="\r\n")
+        writer.writeheader(); writer.writerows(table)
+        def change(records):
+            record = next(r for r in records if r["canonical_athlete_id"] == "5945")
+            row = next(r for r in record["raw_reference_rows"] if r["row"]["Date"] == target["Date"] and r["row"]["Birthday"] == target["Birthday"])
+            self.assertNotEqual(row["line"], record["selected_reference_line"])
+            row["row"] = target; row["full_row_sha256"] = a.hash_value(target)
+            record["raw_reference_rowset_sha256"] = a.hash_value(record["raw_reference_rows"])
+        self.rewrite_metadata(change)
+        return original, out.getvalue().encode()
+
+    def test_reviewer_second_open_replacement_cannot_accept_unpinned_metadata(self):
+        original, modified = self.changed_R2_reference()
+        real_open = a.reference_stream
+        opens = []
+        def switching(spec):
+            opens.append(spec)
+            if len(opens) == 2:
+                self.refs["L"].write_bytes(modified)
+            return real_open(spec)
+        with patch.object(a, "reference_stream", side_effect=switching):
+            with self.assertRaisesRegex(a.ArchiveAuthorityError, "descriptor differs"):
+                self.load()
+        self.assertEqual(1, len(opens))
+        self.assertEqual(original, self.refs["L"].read_bytes())
+        self.assertEqual(self.config["policy_sha256"], a.file_hash(self.paths["archive_init_policy"]))
+
+    def test_consumed_inplace_replacement_bytes_reject_even_with_rehashed_metadata(self):
+        original, modified = self.changed_R2_reference()
+        class ChangingStream(io.BytesIO):
+            def read(inner, n=-1):
+                if inner.tell() >= 32:
+                    pos = inner.tell(); inner.seek(0); inner.write(modified); inner.truncate(); inner.seek(pos)
+                return super(ChangingStream, inner).read(min(n, 32))
+        @contextlib.contextmanager
+        def changing(spec):
+            with ChangingStream(original) as stream:
+                yield stream
+        with patch.object(a, "reference_stream", side_effect=changing) as opened:
+            with self.assertRaisesRegex(a.ArchiveAuthorityError, "reference source bytes changed"):
+                self.load()
+        self.assertEqual(1, opened.call_count)
+
+    def test_valid_FILE_single_consumed_stream(self):
+        with patch.object(a, "reference_stream", wraps=a.reference_stream) as opened:
+            authority = self.load()
+        self.assertEqual(1, opened.call_count)
+        self.assertEqual(self.config["reference_files"]["L"]["sha256"], authority.receipt["reference_source_sha256"]["L"])
+
+    def test_changed_ignored_tail_rejects_before_prepare_output(self):
+        config = json.loads((self.root / "fixture/producer-fixture.json").read_text())
+        manifest = self.root / "fixture/producer-v2/manifest.json"
+        reference = self.root / "fixture/producer-reference.csv"
+        # Ignored rows are also part of the pinned source, including after the
+        # last relevant record. No extra target or authority changes required.
+        table = list(csv.DictReader(io.StringIO(reference.read_text())))
+        extra = dict(table[0]); extra["ID"] = "not-in-scope"
+        out = io.StringIO(newline=""); writer = csv.DictWriter(out, fieldnames=list(extra), lineterminator="\r\n")
+        writer.writerow(extra)
+        @contextlib.contextmanager
+        def changed(spec):
+            with io.BytesIO(reference.read_bytes() + out.getvalue().encode()) as stream:
+                yield stream
+        output = self.root / "changed-reference-reject"
+        with patch.object(a, "ROOT_POLICY_SHA256", config["policy_sha256"]), patch.dict(a.REFERENCE_SOURCE_SHA256, {"L": config["reference_sha256"]}), patch.object(a, "CLOSED_ARCHIVE_IDS", frozenset({("L", "4")})), patch.object(a, "reference_stream", side_effect=changed):
+            with self.assertRaisesRegex(f.FeatureStateError, "reference source bytes changed"):
+                f.prepare(manifest, "2026-12-01", output, config["manifest_sha256"], {"L": reference})
+        self.assertFalse(output.exists())
+
     def test_R2_subset_preserves_exact_three_of_seven(self):
         def change(records):
             row = records[1]
@@ -200,7 +277,9 @@ class ArchiveConsumerTests(unittest.TestCase):
         ref = {"git_repository": str(repo), "git_revision": revision,
                "source_path": "elo/python/alpine/polars/excel365/all_ladies_scrape.csv",
                "sha256": self.config["reference_files"]["L"]["sha256"]}
-        authority = a.ArchiveAuthority(self.paths, {"L": ref})
+        with patch.object(a, "reference_stream", wraps=a.reference_stream) as opened:
+            authority = a.ArchiveAuthority(self.paths, {"L": ref})
+        self.assertEqual(1, opened.call_count)
         self.assertEqual(3, len(authority.metadata))
         self.assertEqual(revision, authority.receipt["reference_source_bindings"]["L"]["source"]["git_revision"])
         with self.assertRaises(a.ArchiveAuthorityError): a.ArchiveAuthority(self.paths, {"L": {**ref, "source_path": "unexpected"}})

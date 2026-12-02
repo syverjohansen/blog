@@ -189,6 +189,12 @@ UTF-8 canonical JSON. These are separate declared conventions, not interchangeab
 
 The descriptor's raw reference rows and R1/R2/R3 metadata subsets are independently
 recomputed from exact accepted reference bytes, without copying the full catalogs.
+FILE and immutable Git references use one bounded buffered stream: the SHA256 covers
+the same bytes decoded by the CSV reader, including ignored rows and the full tail.
+EOF and the external digest must pass before authority acceptance or preparation
+outputs. Retained relevant rows are bounded by the reviewed earlier-row counts.
+Authority JSON and metadata receipts likewise bind the snapshots actually parsed;
+paths are not reopened to claim a digest for different bytes.
 Provide explicit `NORDIC_ALPINE_ARCHIVE_MEN_REFERENCE` and
 `NORDIC_ALPINE_ARCHIVE_LADIES_REFERENCE` file paths, or
 `NORDIC_ALPINE_ARCHIVE_REFERENCES` naming a JSON sex→source mapping. A source may

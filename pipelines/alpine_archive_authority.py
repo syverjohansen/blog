@@ -7,6 +7,7 @@ validates supplied state and metadata; it never allocates IDs or computes Elo.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import math
 from pathlib import Path
@@ -103,9 +104,10 @@ def parse(data):
 
 
 def pinned_json(path, expected, label):
-    require(isinstance(expected, str) and len(expected) == 64 and file_hash(path) == expected,
+    data = Path(path).read_bytes()
+    require(isinstance(expected, str) and len(expected) == 64 and hashlib.sha256(data).hexdigest() == expected,
             f"archive {label} external byte binding mismatch")
-    return parse(Path(path).read_bytes())
+    return parse(data)
 
 
 def key(row, id_field="canonical_athlete_id"):
@@ -169,6 +171,8 @@ def authority_chain(paths):
                 == event_fields(reviewed[k].get("first_eligible_event")) == event_fields(facts[k].get("first_own_eligible_event")),
                 "archive authority source/effective-event mismatch")
         checked_initial_values(row)
+    policy = dict(policy)
+    policy["_verified_evidence_sha256"] = proposals["evidence_sha256"]
     return policy, records, proposed, reviewed, facts
 
 
@@ -224,9 +228,35 @@ def reference_stream(spec):
     return opened()
 
 
-def reference_rows(paths, targets):
+class _DigestingReference(io.RawIOBase):
+    """Bounded adapter: hash exactly the bytes delivered to the CSV decoder.
+
+    The caller owns the source descriptor. Closing this adapter never reopens
+    the path or closes an unrelated descriptor; reference_stream owns cleanup.
+    """
+    def __init__(self, source):
+        super().__init__()
+        self.source = source
+        self.digest = hashlib.sha256()
+        self.at_eof = False
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        block = self.source.read(len(buffer))
+        if not block:
+            self.at_eof = True
+            return 0
+        self.digest.update(block)
+        buffer[:len(block)] = block
+        return len(block)
+
+
+def reference_rows(paths, targets, limits):
     import csv
-    import io
+    require(set(limits) == set(targets) and all(type(v[1]) is int and v[1] > 0 for v in limits.values()),
+            "archive reference row limits require trusted decision counts")
     result = {k: [] for k in targets}
     for sex in {k[0] for k in targets}:
         require(sex in paths, "external pinned archive reference source required")
@@ -235,13 +265,9 @@ def reference_rows(paths, targets):
             require(spec.get("sha256", REFERENCE_SOURCE_SHA256[sex]) == REFERENCE_SOURCE_SHA256[sex], "archive claimed reference hash mismatch")
             expected_path = f"elo/python/alpine/polars/excel365/all_{'men' if sex == 'M' else 'ladies'}_scrape.csv"
             require(spec.get("source_path", expected_path) == expected_path, "archive reference sex/path mismatch")
-        h = hashlib.sha256()
         with reference_stream(spec) as binary:
-            for block in iter(lambda: binary.read(1024 * 1024), b""):
-                h.update(block)
-        require(h.hexdigest() == REFERENCE_SOURCE_SHA256[sex], "archive external reference source bytes changed")
-        with reference_stream(spec) as binary:
-            text = io.TextIOWrapper(binary, encoding="utf-8-sig", newline="")
+            consumed = _DigestingReference(binary)
+            text = io.TextIOWrapper(io.BufferedReader(consumed), encoding="utf-8-sig", newline="")
             try:
                 reader = csv.DictReader(text)
                 require(reader.fieldnames and len(reader.fieldnames) == len(set(reader.fieldnames))
@@ -252,9 +278,16 @@ def reference_rows(paths, targets):
                     if k not in targets:
                         continue
                     require(None not in row and row.get("Sex") == sex, "archive reference sex/width mismatch")
+                    if row["Date"] >= limits[k][0]:
+                        continue
+                    # The same count was already required after parsing. Enforce
+                    # its upper bound while reading, before unverified rows grow.
+                    require(len(result[k]) < limits[k][1], "archive reference exceeds reviewed metadata row budget")
                     result[k].append({"line": reader.line_num, "full_row_sha256": hash_value(row), "row": row})
+                require(consumed.at_eof and consumed.digest.hexdigest() == REFERENCE_SOURCE_SHA256[sex],
+                        "archive external reference source bytes changed")
             finally:
-                text.detach()
+                text.close()
     return result
 
 
@@ -264,7 +297,8 @@ class ArchiveAuthority:
         from collections import Counter
         policy, self.records, proposed, reviewed, facts = authority_chain(paths)
         mp = Path(paths["archive_init_metadata"])
-        metadata = [parse(line) for line in mp.read_bytes().splitlines() if line.strip()] if mp.suffix == ".jsonl" else parse(mp.read_bytes())
+        metadata_bytes = mp.read_bytes()
+        metadata = [parse(line) for line in metadata_bytes.splitlines() if line.strip()] if mp.suffix == ".jsonl" else parse(metadata_bytes)
         if isinstance(metadata, dict):
             require(metadata.get("schema_version") == "nordicnumbers.alpine-archive-init-metadata/v1", "unknown archive metadata schema")
             metadata = metadata.get("records")
@@ -288,7 +322,9 @@ class ArchiveAuthority:
                         normalized[field] = str(Path(normalized[field]).resolve())
                 self.references[sex] = normalized
         self.reference_paths = {s: Path(v) for s, v in self.references.items() if isinstance(v, (str, Path))}
-        raw = reference_rows(self.references, self.metadata)
+        raw = reference_rows(self.references, self.metadata,
+                             {k: (self.records[k]["effective_event"]["date"], reviewed[k]["earlier_reference_rows"])
+                              for k in self.metadata})
         self.facts = facts
         for k, item in self.metadata.items():
             record = self.records[k]; prop = proposed[k]; decision = reviewed[k]; fact = facts[k]
@@ -336,7 +372,7 @@ class ArchiveAuthority:
                         "policy_case": case, "effective_event": event_fields(effective), "policy_sha256": ROOT_POLICY_SHA256,
                         "policy_record_sha256": root_record_hash(record), "proposal_sha256": policy["proposal_sha256"],
                         "proposal_record_sha256": root_record_hash(prop), "decisions_sha256": policy["E_decisions_sha256"],
-                        "decision_record_sha256": root_record_hash(decision), "evidence_sha256": file_hash(paths["archive_init_evidence"]),
+                        "decision_record_sha256": root_record_hash(decision), "evidence_sha256": policy["_verified_evidence_sha256"],
                         "reference_source_sha256": REFERENCE_SOURCE_SHA256[k[0]], "selected_reference_line": selected["line"],
                         "selected_reference_full_row_sha256": selected["full_row_sha256"], "raw_reference_rows": earlier,
                         "raw_reference_rowset_sha256": hash_value(earlier), "eligible_metadata_subset": subset,
@@ -344,7 +380,11 @@ class ArchiveAuthority:
                         "official_biography": bio, "official_biography_sha256": known.get("sha256"), "metadata_conditions": conditions}
             require(same(item, expected), "archive descriptor differs from independently loaded policy/reference/bio authority")
         self.receipt = {"kind": KIND, "consumer_source_sha256": file_hash(Path(__file__)), "policy_sha256": ROOT_POLICY_SHA256,
-                        "authority_files": {k: file_hash(paths[k]) for k in sorted(FILES)},
+                        "authority_files": {"archive_init_policy": ROOT_POLICY_SHA256,
+                                            "archive_init_proposals": policy["proposal_sha256"],
+                                            "archive_init_decisions": policy["E_decisions_sha256"],
+                                            "archive_init_evidence": policy["_verified_evidence_sha256"],
+                                            "archive_init_metadata": hashlib.sha256(metadata_bytes).hexdigest()},
                         "reference_source_sha256": {s: REFERENCE_SOURCE_SHA256[s] for s in self.references},
                         "reference_source_bindings": {s: {"source": str(v) if isinstance(v, Path) else v, "sha256": REFERENCE_SOURCE_SHA256[s]} for s, v in self.references.items()},
                         "metadata_records": len(self.metadata),
