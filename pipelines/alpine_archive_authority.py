@@ -49,6 +49,11 @@ STREAMS = ("Elo", "Downhill_Elo", "Super G_Elo", "Giant Slalom_Elo", "Slalom_Elo
            "Combined_Elo", "Tech_Elo", "Speed_Elo")
 EVENT_FIELDS = ("event_id", "source_namespace", "source_event_id", "stage", "sex",
                 "date", "season", "race", "discipline")
+STATE_FIELDS = {"sex", "canonical_athlete_id", "ratings", "experience", "last_event", "admission_kind",
+                "admission_provenance", "admission_effective_event", "admission_receipt_sha256",
+                "admission_policy_record_sha256", "admission_proposal_record_sha256", "admission_decision_record_sha256",
+                "archive_reference_authority", "last_stream_update_keys", "checkpoint_id", "source_row_identity",
+                "source_row_sha256", "rollover_operation_receipt", "state_sha256"}
 FILES = {"archive_init_policy", "archive_init_proposals", "archive_init_decisions",
          "archive_init_evidence", "archive_init_metadata"}
 
@@ -347,6 +352,7 @@ class ArchiveAuthority:
 
     def validate_checkpoint(self, row, registry):
         k = key(row)
+        require(set(row) == STATE_FIELDS, "unsupported archive checkpoint fields")
         require({"last_event", "source_row_identity", "source_row_sha256", "admission_kind", "admission_provenance",
                  "admission_receipt_sha256", "admission_effective_event", "admission_policy_record_sha256",
                  "admission_proposal_record_sha256", "admission_decision_record_sha256", "archive_reference_authority"} <= row.keys(),
@@ -357,6 +363,10 @@ class ArchiveAuthority:
                 and row.get("last_event") is None and row.get("source_row_identity") is None
                 and row.get("source_row_sha256") is None, "archive declaration must not invent a prior event or row")
         checked_initial_values(row)
+        require(same(row.get("last_stream_update_keys"), {s: None for s in STREAMS})
+                and row.get("checkpoint_id") == "archive-declared:" + root_record_hash(record)
+                and same(row.get("rollover_operation_receipt"), {"operation": "none_declared_reference_scope_init"}),
+                "archive checkpoint invents stream history or a transform")
         require(row.get("admission_receipt_sha256") == ROOT_POLICY_SHA256
                 and row.get("admission_policy_record_sha256") == root_record_hash(record)
                 and row.get("admission_proposal_record_sha256") == record["proposal_record_sha256"]

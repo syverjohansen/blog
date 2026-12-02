@@ -108,6 +108,15 @@ class ArchiveConsumerTests(unittest.TestCase):
                     with self.assertRaises(a.ArchiveAuthorityError):
                         authority.validate_checkpoint(state, self.registry)
 
+    def test_no_extra_DOB_prior_event_stream_history_or_transform(self):
+        authority = self.load()
+        for field, value in (("Birthday", "invented-DOB"), ("source_row_identity", {"date": "2026-01-01"}),
+                             ("last_stream_update_keys", {s: "invented-prior-event" for s in a.STREAMS}),
+                             ("rollover_operation_receipt", {"operation": "discount-again"}), ("checkpoint_id", "observed-row")):
+            with self.subTest(field=field):
+                state = copy.deepcopy(self.states[0]); state[field] = value
+                with self.assertRaises(a.ArchiveAuthorityError): authority.validate_checkpoint(state, self.registry)
+
     def test_wrong_effective_event_and_first_transition_reject(self):
         authority = self.load()
         for state in self.states:

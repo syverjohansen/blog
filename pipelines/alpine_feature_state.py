@@ -272,10 +272,13 @@ def read_bundle(manifest_path, archive_references=None):
         require(isinstance(post_state, dict) and identity(post_state) == ident, "missing/mismatched post-state")
         require(post_state.get("state_sha256") == row_digest(post_state, "state_sha256")
                 and r.get("post_state_sha256") == post_state["state_sha256"], "post-state hash mismatch")
+        if predecessor.get("admission_kind") == "reviewed_archive_reference_init":
+            require(set(post_state) == set(predecessor), "archive post-state shape changed")
         require(all(canonical(post_state.get(k)) == canonical(predecessor.get(k)) for k in
                     ("admission_receipt_sha256", "admission_effective_event", "admission_provenance", "admission_kind",
                      "admission_policy_record_sha256", "admission_proposal_record_sha256",
-                     "admission_decision_record_sha256", "archive_reference_authority")), "admission provenance changed")
+                     "admission_decision_record_sha256", "archive_reference_authority", "checkpoint_id",
+                     "source_row_identity", "source_row_sha256", "rollover_operation_receipt")), "admission provenance changed")
         require(post_state.get("ratings") == r["post_ratings"]
                 and isinstance(post_state.get("last_event"), dict)
                 and all(post_state["last_event"].get(k) == registry[ev].get(k) for k in ("event_id", "source_namespace", "source_event_id", "stage", "sex", "date", "season", "race", "discipline")), "post-state event/ratings mismatch")
