@@ -228,3 +228,75 @@ unit-test memory; production CLI exposes no fixture-policy override and rejects
 these fictional authority bytes. No real25 initialization,626-person replay,
 checkpoint generation, model fit/predict/draw, recap cohort change or activation
 is authorized by this follow-up. Existing hosted callers stay explicitly legacy.
+
+
+## Scoped reviewed stream-cell checkpoints (implementation only)
+
+The separate consumer supports `reviewed_stream_cells/v1`. Root policy
+`17f22aabfe3f1c05a3432bfe3fbd21d822783450786fd46d71c943c75f59f06c`
+permits only the exact 247 existing primary identities / 1,976 cells: 1,112
+finite source cells and 864 explicitly declared, empty, never-observed-in-prefix
+cells. Root scope
+`1ce54c718899d875db67fb30b6d9557e36cd93d76f79746cef5d970c75ef1895`
+binds the full repair field: all 626 eligible observations / 273 sex-scoped
+canonical keys = 247 observed checkpoints + 25 separate archive initializers +
+one separately admitted newcomer. These implementation policies do not release
+checkpoint generation, replay, activation or publication.
+
+`pipelines/alpine_stream_authority.py` independently loads root-pinned policy,
+proposal and evidence bytes. The bundle's metadata is compared to a reconstructed
+descriptor, not trusted because its hashes match another bundle member. External
+M/L accepted histories are mandatory: pass `stream_histories=` to `read_bundle`
+or `prepare`, or JSON in `NORDIC_ALPINE_STREAM_HISTORIES` for CLI/recap use.
+Values are file paths or closed descriptors `{path,sha256,source_path}` or
+`{git_repository,git_revision,source_path,sha256}`. The two history SHA256s are
+fixed in the consumer; a Git revision must also equal the root-policy revision.
+The two source paths are the primary `men_chrono.csv` / `ladies_chrono.csv` under
+`elo/python/alpine/polars/excel365/`. There is no caller trust-anchor override.
+
+Each history is opened once. CSV parsing and SHA256 use exactly the same consumed
+bytes through EOF, including ignored/future rows. Only selected original raw
+records and fixed per-identity/per-stream counters are retained in memory.
+Latest-source uniqueness, row/line/raw-record hashes, experience, source column,
+all earlier finite cells in either Elo/Pelo column, participation and last actual
+stream-update records are rechecked. An empty source is admitted only for its
+exact reviewed cell with neither earlier finite evidence nor participation;
+malformed/nonfinite cells remain errors. No forward fill or invented update/date.
+Compatibility CSVs must preserve every pre2027 record byte, including unrelated
+historical IDs, before the appended classified suffix.
+
+The consumer checks supplied numeric values against the approved once-only
+transform; it does not initialize or overwrite them. The 233 previous-season
+Offseason rows use their selected Pelo with `.85*value + .15*1300` once; 14 older
+rows use selected Elo directly, with no missed-year loop. Declared BASE is
+explicitly distinguished from observed finite values in immutable cell provenance.
+Any extra discount, changed raw scalar/origin, fabricated stream update or retagged
+checkpoint source rejects, even with self-consistent new bundle/row hashes.
+
+Coverage is rederived from all validated eligible observations and must exactly
+equal the root category union; DNS1 remains observation-only. Scoped keys cannot
+be replaced by a classified/survivor intersection or extra historical IDs.
+Checkpoints retain their category-specific authorities. Post-state transitions
+preserve every immutable stream source/provenance field; only ratings, experience,
+last event and actual active-stream update keys can change. Training still uses
+classified performance / each event's own pre-state. Inference still uses strictly
+prior states for the actual selected field. An uncovered field athlete fails the
+existing actual R boundary with no fallback or cohort change.
+
+Preparation and weekly recap/recovery receipts bind the stream authority,
+external history sources, source/normalization cutoff semantics and exact scoped
+coverage. The new Python helper is a required recovery code dependency. No new
+model predictor is added. All R declarations, model settings, current hosted
+`legacy-classified` mode, workflows and recap cohort remain unchanged (except the
+separate no-fit test workflow). This dormant source support makes no repaired
+forecast claim.
+
+Validation uses the exact final Ski168 `216eaaede5222201dd7382b06575aa2fd6df97fa`
+fictional producer fixture: two events, eight keys, 16 declared / 48 finite cells,
+no archive/newcomer state. Actual R boundary tests use prepared fictional inputs
+and no model calls. Separate archive and cold-start regressions remain; a full
+real mixed bundle/273-state interoperability run has **not** occurred. Actual
+247-record metadata-only proof blocks state and scope vector validation; it is
+not execution authorization, rating authenticity, causal-prefix certification,
+full historical-pool coverage or a model-accuracy measurement. Source merge and
+real bundle preparation/activation require their separate reviews/releases.

@@ -249,7 +249,7 @@ class RecoveryTests(unittest.TestCase):
             p = blog / name;p.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(recovery.ROOT / name, p)
         self.blog = blog
-        for name in ("content/post/shared/sport_params.R", "content/post/shared/recap_history.R", "static/python/excel_to_hugo_multiple_sheets.py"):
+        for name in ("content/post/shared/sport_params.R", "content/post/shared/recap_history.R", "static/python/excel_to_hugo_multiple_sheets.py", "pipelines/alpine_stream_authority.py"):
             with self.subTest(name=name):
                 p = blog / name;original = p.read_bytes();p.write_bytes(original + b"\n# changed\n")
                 self.record()
