@@ -1,3 +1,5 @@
 # Retain exact producer fixture bytes; CRLF is intentional evidence.
 tests/fixtures/alpine_stream_state/*.csv -text whitespace=cr-at-eol
 tests/fixtures/alpine_stream_state/bundle/*.csv -text whitespace=cr-at-eol
+tests/fixtures/alpine_selection_state/*.csv -text whitespace=cr-at-eol
+tests/fixtures/alpine_selection_state/bundle/*.csv -text whitespace=cr-at-eol

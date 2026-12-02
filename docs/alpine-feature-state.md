@@ -300,3 +300,48 @@ real mixed bundle/273-state interoperability run has **not** occurred. Actual
 not execution authorization, rating authenticity, causal-prefix certification,
 full historical-pool coverage or a model-accuracy measurement. Source merge and
 real bundle preparation/activation require their separate reviews/releases.
+
+## Independent fa19 selection semantics
+
+Root17f scoped stream bundles now require the separately pinned `fa19f481...`
+selection policy, six dependency members and saved proof. Ordinary unscoped
+interfaces and current hosted `legacy-classified` configuration remain unchanged.
+The guard is `pipelines/alpine_selection_authority.py`; it does not import the
+producer selector or perform rating math. The existing single-pass externally
+pinned history scan feeds bounded source signatures to this independent observer.
+Both source EOF/digests must pass before proof completion; compatibility-prefix
+byte equality subsequently binds those same source records to saved bundle CSVs.
+
+The policy and dependencies must match exact external hashes and root17f evidence.
+Every scoped earlier multiplicity must match the exact authorized two-row group:
+physical lines, all supplied member metadata, full/raw row hashes, distinct Event
+labels, identical non-Event fields, and a strictly later unique ultimate row.
+Unknown/substantive earlier ties and every final multiplicity (even identical)
+reject. All authorized groups must occur; no deduplication or label preference.
+Participation references use maximum(Date, Season, Race, physical CSV start line),
+exclude Offseason, preserve null and bind every root17f identity/cell reference.
+The complete deterministic saved proof must equal the independently recomputed
+proof. Root authority counts are155groups/247keys/1976references/15493rows;
+the production89 FIRST/LAST diagnostic is checked when supplied by that policy.
+
+Additional files remain manifest members rather than checkpoint fields. The
+manifest snapshot is now hashed and parsed once for `prepare`, and recovery also
+passes the external expected digest to `read_bundle`. Its optional inspection API
+remains backward compatible. Selection proof bytes are hashed from the exact
+snapshot parsed, using the member digest from that verified manifest. The receipt
+retains both proof-file SHA256 and recomputed semantic SHA256, dependency hashes,
+counts and `semantic_validation:true` only after completion. This evidence flows
+through preparation/recap/recovery and the new helper is a required code binding.
+No CLI trust override, numerical parameter, predictor, label, field cohort,
+workflow publication mode or rating-state shape is added.
+
+The retained171 fictional writer fixture (manifest7d9898b5) demonstrates one
+Event-only earlier tie,8keys/64references/27scoped rows and6classified labels.
+Tests cover rehashed proof/authority/line/raw/member corruption, unknown and
+substantive ties, identical/conflicting final duplicates, group omissions,
+encounter-order invariance, physical LAST, snapshot bindings, strict cutoffs and
+actual R/recovery boundaries without fits/predictions/draws. Actual authority
+JSON/dependencies can be loaded with observer/finish ERROR sentinels; that is not
+actual247-prefix selection or real273-state interoperability. Root/E source review,
+source integration, fresh plan/adapter/resource/release and post-candidate real
+validation remain separate gates. Both failed releases remain consumed.

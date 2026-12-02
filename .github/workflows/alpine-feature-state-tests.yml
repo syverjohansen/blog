@@ -5,12 +5,15 @@ on:
       - 'pipelines/alpine_feature_state.py'
       - 'pipelines/alpine_archive_authority.py'
       - 'pipelines/alpine_stream_authority.py'
+      - 'pipelines/alpine_selection_authority.py'
       - 'content/post/shared/alpine_feature_state.R'
       - 'content/post/alpine/drafts/race-picks-simulation.R'
       - 'content/post/alpine/drafts/race-recap2.R'
       - 'tests/test_alpine_feature_state.py'
       - 'tests/test_alpine_archive_init_consumer.py'
       - 'tests/test_alpine_stream_consumer.py'
+      - 'tests/test_alpine_selection_consumer.py'
+      - 'tests/fixtures/alpine_selection_state/**'
       - 'tests/fixtures/alpine_stream_state/**'
       - 'tests/fixtures/alpine_archive_init/**'
       - '.github/workflows/alpine-feature-state-tests.yml'
@@ -20,12 +23,15 @@ on:
       - 'pipelines/alpine_feature_state.py'
       - 'pipelines/alpine_archive_authority.py'
       - 'pipelines/alpine_stream_authority.py'
+      - 'pipelines/alpine_selection_authority.py'
       - 'content/post/shared/alpine_feature_state.R'
       - 'content/post/alpine/drafts/race-picks-simulation.R'
       - 'content/post/alpine/drafts/race-recap2.R'
       - 'tests/test_alpine_feature_state.py'
       - 'tests/test_alpine_archive_init_consumer.py'
       - 'tests/test_alpine_stream_consumer.py'
+      - 'tests/test_alpine_selection_consumer.py'
+      - 'tests/fixtures/alpine_selection_state/**'
       - 'tests/fixtures/alpine_stream_state/**'
       - 'tests/fixtures/alpine_archive_init/**'
       - '.github/workflows/alpine-feature-state-tests.yml'
@@ -55,7 +61,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import sys, unittest
-          suite = unittest.defaultTestLoader.loadTestsFromNames(['tests.test_alpine_feature_state', 'tests.test_alpine_archive_init_consumer', 'tests.test_alpine_stream_consumer'])
+          suite = unittest.defaultTestLoader.loadTestsFromNames(['tests.test_alpine_feature_state', 'tests.test_alpine_archive_init_consumer', 'tests.test_alpine_stream_consumer', 'tests.test_alpine_selection_consumer'])
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           sys.exit(not result.wasSuccessful() or bool(result.skipped))
           PY
