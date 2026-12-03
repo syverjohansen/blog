@@ -137,3 +137,72 @@ history/GAM eligibility for those52 is unknown, and the true0.8 rate is null;
 fetch receipt can authorize dropping entrants, constructing histories, reducing
 both existing0.8 gates or changing the recap Summer cohort. The unchanged hosted
 resolver rejects state activation before acquisition.
+
+## Portable proof v2 (local input-only, activation still disabled)
+
+`pipelines/alpine_portable_inputs.py` adds the explicit v2 package/install path.
+It implements the reviewed finite contract without changing the independent
+consumer's policy constants, source semantic checks, state representation, labels,
+identity mappings or model methods. V1 remains a separate legacy transport path;
+a reconciliation bundle cannot downgrade to v1 or borrow ambient proof maps.
+
+The ready inventory/payload/detached archive receipt/local installation receipt
+use their respective `v2` schema IDs. Each includes the required portable-map
+binding; payloads also retain the externally bound selection execution subjects.
+The same local `package` and `install` commands dispatch by explicit schema ID.
+No manifest/policy/index discovered in a directory is adopted automatically.
+
+The finite map has exactly24 witness roles and41 controls (40 FILE sources plus
+one fixed embedded resource). Its field set is only schema/candidate/W/I hashes
+and typed role locations. Expected hashes, lengths, codec, decoded media/encoding
+and per-role caps come from the fixed reviewed role-definition resource and
+unchanged embedded W/I definitions, not map-supplied overrides. Each location is
+a registered byte-identical bundle/reference alias or one exact
+`proofs/sha256/<digest>` name. The embedded semantic control cannot be transported
+or replaced. Missing/duplicate/unknown roles, unknown aliases, traversal,
+collisions, symlinks, hardlinks, mutable Git and remote/provenance paths reject.
+All expected candidate logical members are required; physical count is not a
+substitute. Original accepted bundle bytes and absolute provenance data stay
+unchanged.
+
+Witness verification hashes exact consumed stored bytes through EOF, checks
+strict decoded encoding, exact decoded digest/length and fixed caps, and rejects
+truncated/concatenated/tail-bearing gzip streams. Summed budgets count roles,
+not unique CAS blobs:64MiB stored witnesses,72MiB decoded,32MiB controls. All four
+original CSV references remain separately pinned source proofs. They are not
+substituted for the repaired model histories. The owned private extracted tree
+must contain exactly the accepted bundle, references, selected CAS closure and
+literal `portable-proof-map.json`, plus its first internal payload manifest.
+
+Before exposure the resolver removes inherited reconciliation source maps and
+constructs exactly the closed FILE maps rooted in this tree. Auto-resolved roles
+use their actual bundled member path; any provided alternative byte alias is
+independently verified rather than silently overriding it. The actual independent
+`read_bundle` then validates provided saved states/proofs. No producer loader,
+initializer, K/replay helper, fitting, inference, preparation or randomness runs.
+The validation child retains the120-second/1GiB owned-process guard; timeout,
+nonzero/unknown outcome or unconfirmed cleanup rejects. Rehash the complete tree
+again before atomic no-replace exposure; existing installations remain unchanged.
+The receipt records proof/runtime/map bindings and explicitly denies activation,
+publication and actual-field eligibility. New resolver/resource files join the
+runtime/recovery allowlist, so older permits intentionally become stale.
+
+Ready packaging requires both the exact successful selected/quiescent action
+receipt and the separately independently pinned six-key root successful-return
+acceptance, plus bound action authority/context/controller/helper/review/index
+subjects. The source never generates those records. Isolated selection and root
+return records now exist externally; neither is a package, fetch, installation
+or publication permit, and the source does not follow the live index. Actual
+execution still requires fresh output/current-runtime permits and a reviewed
+publication/content/retention decision. The seal remains acyclic: predecessors
+and map → inventory/internal manifest → completed archive → detached receipt →
+external owner controls. No archive or future install receipt hashes itself.
+
+Tests use an unchanged tiny retained **fictional** writer corpus, with test-local
+trust patches only. The full fictional transport reaches actual consumer
+validation (8 saved states/8 transitions/6 classified labels,65 proof roles);
+those patches cannot be passed to the production CLI. An actual supervised child
+with default production trust rejects that fictional package. This is not a real
+v4 portable installation/runtime or field-readiness certification. The genuine
+59-entry field, dual0.8/history/features and unchanged Summer recap cohort still
+need their separate reviewed scope. No current workflow/config/pointer is changed.

@@ -1,4 +1,4 @@
-"""Bounded local Alpine input sealing/installation. Hosted activation stays disabled.
+"""Bounded local Alpine v1/v2 input sealing/installation. Hosted activation stays disabled.
 
 An expected digest is an external input, never permission derived from payloads.
 No producer callbacks, rating arithmetic, fitting, prediction or publication.
@@ -44,7 +44,8 @@ BUNDLE_KEYS = {'K_receipt','archive_init_decisions','archive_init_evidence','arc
  'stream_checkpoint_policy','stream_checkpoint_proposal',
  *('identity_reconciliation_'+n for n in ('policy','root_decision','evidence_manifest',
  'personal_decisions','personal_review','root_personal_review','metadata'))}
-RUNTIME = ('pipelines/alpine_hosted_inputs.py','pipelines/alpine_release_stage.py','pipelines/alpine_feature_state.py',
+RUNTIME = ('pipelines/alpine_hosted_inputs.py','pipelines/alpine_release_stage.py','pipelines/alpine_portable_inputs.py',
+ 'pipelines/resources/alpine_portable/role-definitions.json','pipelines/alpine_feature_state.py',
  'pipelines/alpine_archive_authority.py','pipelines/alpine_stream_authority.py',
  'pipelines/alpine_selection_authority.py','pipelines/alpine_reconciliation_authority.py',
  'pipelines/resources/alpine_reconciliation/witness-transport.json',
@@ -148,6 +149,9 @@ def live(value):
 
 
 def payload_manifest(value):
+    if type(value) is dict and value.get('schema_id') == PREFIX+'payload-manifest/v2':
+        from pipelines import alpine_portable_inputs as portable
+        return portable.payload_manifest(value)
     fields(value, ('schema_id','bundle_manifest_sha256','inventory_sha256','selection_acceptance_sha256','source_bindings','members'))
     require(value['schema_id'] == PREFIX+'payload-manifest/v1', 'unsupported payload manifest')
     digest(value['bundle_manifest_sha256']); digest(value['inventory_sha256']);digest(value['selection_acceptance_sha256']);bindings(value['source_bindings'])
@@ -204,6 +208,9 @@ def selection_dependency(value, receipt_sha, candidate_sha):
 
 def inventory(path, expected):
     value, actual = snapshot(path, expected)
+    if type(value) is dict and value.get('schema_id') == PREFIX+'publication-inventory/v2':
+        from pipelines import alpine_portable_inputs as portable
+        return portable.inventory(value,actual)
     fields(value, ('schema_id','bundle_manifest_sha256','source_bindings','members','selection_dependency'))
     require(value['schema_id'] == PREFIX+'publication-inventory/v1', 'publication inventory not ready/unsupported')
     bindings(value['source_bindings'])
@@ -219,6 +226,8 @@ def inventory(path, expected):
               inventory_sha256=actual, selection_acceptance_sha256=accepted_selection, source_bindings=value['source_bindings'], members=public)
     lookup = payload_manifest(pm)
     candidate, _ = snapshot(sources['bundle/manifest.json'], value['bundle_manifest_sha256'])
+    require(not any(k.startswith('identity_reconciliation_') for k in candidate['files']),
+            'reconciliation bundles require portable v2; no ambient-proof v1 fallback')
     require(set(lookup) == bundle_paths(candidate), 'inventory differs from exact bundle + four proof files')
     require(pm['source_bindings']['producer_source_sha256']==digest(candidate.get('source_code_sha256')), 'candidate producer source binding mismatch')
     base = sources['bundle/manifest.json'].parent.resolve()
@@ -281,10 +290,12 @@ def package(inventory_path, inventory_sha, permit_path, permit_sha, output):
                         require(not reader.read(1) and reader.count==m['bytes'] and reader.h.hexdigest()==m['sha256'], 'source changed/incorrect consumed payload bytes')
                     require(raw.tell() <= ARCHIVE_LIMIT, 'compressed archive budget')
         ah,n=hash_file(archive)
-        receipt={'schema_id':PREFIX+'detached-archive-receipt/v1','archive_sha256':ah,'archive_bytes':n,
+        v2=pm['schema_id']==PREFIX+'payload-manifest/v2'
+        receipt={'schema_id':PREFIX+'detached-archive-receipt/'+('v2' if v2 else 'v1'),'archive_sha256':ah,'archive_bytes':n,
                  'payload_manifest_sha256':sha(pmbytes),'bundle_manifest_sha256':pm['bundle_manifest_sha256'],
                  'inventory_sha256':pm['inventory_sha256'],'selection_acceptance_sha256':pm['selection_acceptance_sha256'],'source_bindings':pm['source_bindings'],
                  'root_packaging_permit_sha256':digest(permit_sha),'packaging_runtime_sha256':auth['runtime_sha256']}
+        if v2: receipt['portable_map_sha256']=pm['portable_map_sha256']
         (stage/'archive-receipt.json').write_bytes(canonical(receipt))
         require(not output.exists(), 'concurrent output; no overwrite')
         require(time.monotonic()<deadline, 'package wall deadline exceeded')
@@ -294,6 +305,9 @@ def package(inventory_path, inventory_sha, permit_path, permit_sha, output):
     return receipt
 
 def archive_receipt(value):
+    if type(value) is dict and value.get('schema_id') == PREFIX+'detached-archive-receipt/v2':
+        from pipelines import alpine_portable_inputs as portable
+        return portable.archive_receipt(value)
     fields(value, ('schema_id','archive_sha256','archive_bytes','payload_manifest_sha256',
                    'bundle_manifest_sha256','inventory_sha256','selection_acceptance_sha256','source_bindings','root_packaging_permit_sha256','packaging_runtime_sha256'))
     require(value['schema_id']==PREFIX+'detached-archive-receipt/v1', 'unsupported detached receipt')
@@ -322,12 +336,18 @@ def _extract(handle, stage, receipt, deadline):
     # Parse the exact hashed bytes using the same duplicate/nonfinite policy.
     internal=stage/'payload-manifest.json';internal.write_bytes(pmraw)
     pm,_=snapshot(internal,receipt['payload_manifest_sha256']);require(pmraw==canonical(pm),'noncanonical internal payload manifest');lookup=payload_manifest(pm)
+    v2=receipt['schema_id']==PREFIX+'detached-archive-receipt/v2'
+    require(pm['schema_id']==PREFIX+'payload-manifest/'+('v2' if v2 else 'v1'),'transport version mismatch')
+    if v2: require(pm['portable_map_sha256']==receipt['portable_map_sha256'],'detached/internal map mismatch')
     require(pm['bundle_manifest_sha256']==receipt['bundle_manifest_sha256'] and pm['inventory_sha256']==receipt['inventory_sha256']
             and pm['source_bindings']==receipt['source_bindings'] and pm['selection_acceptance_sha256']==receipt['selection_acceptance_sha256'], 'detached/internal binding mismatch')
     require(read((-first.size)%512)==b'\0'*((-first.size)%512),'nonzero tar padding')
     seen=set()
     while (h:=header()) is not None:
-        name=rel(h.name);require(name in lookup and name not in seen,'unregistered/duplicate extracted member');seen.add(name)
+        if v2:
+            from pipelines.alpine_portable_inputs import rel as payload_rel
+        else: payload_rel=rel
+        name=payload_rel(h.name);require(name in lookup and name not in seen,'unregistered/duplicate extracted member');seen.add(name)
         expected=lookup[name];require(type(h.size) is int and h.size==expected['bytes'],'member size mismatch')
         target=stage/name;target.parent.mkdir(parents=True,exist_ok=True,mode=0o700);hasher=hashlib.sha256();remaining=h.size
         with target.open('xb') as out:
@@ -338,11 +358,27 @@ def _extract(handle, stage, receipt, deadline):
     require(read(512)==b'\0'*512 and seen==set(lookup),'incomplete archive/end markers')
     tail=handle.read(10241);require(len(tail)<=10240 and not tail.strip(b'\0'),'extra/nonzero tar tail')
     candidate,_=snapshot(stage/'bundle/manifest.json',receipt['bundle_manifest_sha256'])
-    require(set(lookup)==bundle_paths(candidate),'installed payload differs from registered bundle')
+    if v2:
+        from pipelines import alpine_portable_inputs as portable
+        proof,_=snapshot(stage/portable.MAP_NAME,receipt['portable_map_sha256'])
+        require(set(lookup)==portable.expected_paths(candidate,portable.parse_map(proof,receipt['bundle_manifest_sha256'])),
+                'installed payload differs from exact portable closure')
+    else:
+        require(not any(k.startswith('identity_reconciliation_') for k in candidate['files']), 'portable v2 required; no v1 downgrade')
+        require(set(lookup)==bundle_paths(candidate),'installed payload differs from registered bundle')
     return pm
 
-def validate_installed(stage, candidate_sha):
+def validate_installed(stage, candidate_sha, portable_map_sha=None):
     from pipelines import alpine_feature_state as f
+    if portable_map_sha is not None:
+        from pipelines import alpine_portable_inputs as portable
+        resolved=portable.resolve_proof_inputs(stage,candidate_sha,portable_map_sha,runtime_sha256())
+        with portable.source_environment(resolved):
+            m,_,cp,tr,cl=f.read_bundle(stage/'bundle/manifest.json',resolved['archive_references'],resolved['stream_histories'],candidate_sha)
+        return {'checkpoints':len(cp),'transitions':sum(map(len,tr.values())),'classified':len(cl),
+                'causal_prefix_certified':m['causal_prefix_certified'],'portable_proofs':resolved['validation_receipt']}
+    candidate,_=snapshot(stage/'bundle/manifest.json',candidate_sha)
+    require(not any(k.startswith('identity_reconciliation_') for k in candidate['files']), 'portable map required for reconciliation bundle')
     histories={'M':stage/'references/men_chrono.csv','L':stage/'references/ladies_chrono.csv'}
     archives={'M':stage/'references/all_men_scrape.csv','L':stage/'references/all_ladies_scrape.csv'}
     m,_,cp,tr,cl=f.read_bundle(stage/'bundle/manifest.json',archives,histories,candidate_sha)
@@ -360,13 +396,16 @@ def verify_tree(stage, pm, manifest_sha):
     require(actual==expected,'unregistered/incomplete installed tree')
 
 
-def guarded_validate(stage, candidate_sha):
+def guarded_validate(stage, candidate_sha, portable_map_sha=None):
     from pipelines.historical_xc_benchmark import run_guarded
     output=stage/'validation-result.json';log_path=stage/'validation.log'
     with log_path.open('wb') as log:
-        resource=run_guarded([sys.executable,'-B','-m','pipelines.alpine_hosted_inputs','validate-local',
-            '--root',str(stage),'--bundle-sha256',candidate_sha,'--report',str(output)],log,
-            env={**os.environ,'OMP_NUM_THREADS':'1','OPENBLAS_NUM_THREADS':'1','MKL_NUM_THREADS':'1'},
+        command=[sys.executable,'-B','-m','pipelines.alpine_hosted_inputs','validate-local',
+            '--root',str(stage),'--bundle-sha256',candidate_sha,'--report',str(output)]
+        if portable_map_sha is not None: command+=['--portable-map-sha256',portable_map_sha]
+        env={k:v for k,v in os.environ.items() if k not in ('NORDIC_ALPINE_RECONCILIATION_CONTROLS','NORDIC_ALPINE_RECONCILIATION_WITNESSES')}
+        resource=run_guarded(command,log,
+            env={**env,'OMP_NUM_THREADS':'1','OPENBLAS_NUM_THREADS':'1','MKL_NUM_THREADS':'1'},
             wall_seconds=120,memory_bytes=1024**3)
     require(resource['returncode']==0 and resource['termination_reason'] is None and resource['cleanup']['termination_confirmed'],
             'bounded no-fit consumer validation failed')
@@ -395,13 +434,16 @@ def install(archive, receipt_path, receipt_sha, permit_path, permit_sha, install
             stream.seek(0);again=hashlib.sha256();n2=0
             while raw:=stream.read(CHUNK):n2+=len(raw);require(n2<=ARCHIVE_LIMIT,'archive recheck budget');again.update(raw)
             require(again.hexdigest()==receipt['archive_sha256'] and n2==n,'archive changed during consumption')
-            result=guarded_validate(stage,receipt['bundle_manifest_sha256'])
+            v2=receipt['schema_id']==PREFIX+'detached-archive-receipt/v2'
+            result=(guarded_validate(stage,receipt['bundle_manifest_sha256'],receipt['portable_map_sha256'])
+                    if v2 else guarded_validate(stage,receipt['bundle_manifest_sha256']))
             require(type(result) is dict,'missing structural validation receipt')
             verify_tree(stage,pm,receipt['payload_manifest_sha256'])
-            record={'schema_id':PREFIX+'local-installation-receipt/v1','archive_receipt_sha256':actual,
+            record={'schema_id':PREFIX+'local-installation-receipt/'+('v2' if v2 else 'v1'),'archive_receipt_sha256':actual,
                     'archive_sha256':receipt['archive_sha256'],'bundle_manifest_sha256':receipt['bundle_manifest_sha256'],
                     'runtime_sha256':auth['runtime_sha256'],'root_installation_permit_sha256':digest(permit_sha),
                     'packaging_runtime_sha256':receipt['packaging_runtime_sha256'],'validation':result,'activation':False,'publication':False}
+            if v2: record['portable_map_sha256']=receipt['portable_map_sha256']
             (stage/'installation-receipt.json').write_bytes(canonical(record))
             require(time.monotonic()<deadline, 'install wall deadline exceeded')
             live(auth);require(runtime_sha256()==auth['runtime_sha256'],'runtime changed during installation')
@@ -468,14 +510,14 @@ def main():
         p=sub.add_parser(name);p.add_argument('--permit',required=True);p.add_argument('--permit-sha256',required=True)
         if name=='package':p.add_argument('--inventory',required=True);p.add_argument('--inventory-sha256',required=True);p.add_argument('--output',required=True)
         else:p.add_argument('--archive',required=True);p.add_argument('--receipt',required=True);p.add_argument('--receipt-sha256',required=True);p.add_argument('--output',required=True)
-    p=sub.add_parser('validate-local');p.add_argument('--root',required=True);p.add_argument('--bundle-sha256',required=True);p.add_argument('--report',required=True)
+    p=sub.add_parser('validate-local');p.add_argument('--root',required=True);p.add_argument('--bundle-sha256',required=True);p.add_argument('--portable-map-sha256');p.add_argument('--report',required=True)
     p=sub.add_parser('resolve-hosted');p.add_argument('--config',required=True);p.add_argument('--logical-date',required=True);p.add_argument('--report',required=True)
     args=parser.parse_args()
     if args.command=='package':result=package(args.inventory,args.inventory_sha256,args.permit,args.permit_sha256,args.output)
     elif args.command=='install':
         _,result=install(args.archive,args.receipt,args.receipt_sha256,args.permit,args.permit_sha256,args.output)
     elif args.command=='validate-local':
-        result=validate_installed(Path(args.root),digest(args.bundle_sha256));report=Path(args.report);require(not report.exists(),'validation receipt exists');write_new(report,canonical(result))
+        result=validate_installed(Path(args.root),digest(args.bundle_sha256),digest(args.portable_map_sha256) if args.portable_map_sha256 else None);report=Path(args.report);require(not report.exists(),'validation receipt exists');write_new(report,canonical(result))
     else:
         result=resolve_hosted(args.config,args.logical_date)
         report=Path(args.report);report.parent.mkdir(parents=True,exist_ok=True);require(not report.exists(),'resolution receipt already exists');write_new(report,canonical(result))
