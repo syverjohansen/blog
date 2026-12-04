@@ -50,7 +50,10 @@ class CrossCountryWeekendShadowWorkflowTests(unittest.TestCase):
                 continue
             self.assertIn('inputs.participation_only != true', step['if'], step['name'])
         inspection = next(s for s in steps if s['name']=='Retain exact pre-model participation masks')
-        self.assertNotIn('participation_only',inspection['if'])
+        self.assertIn('inputs.participation_only != true',inspection['if'])
+        source_inspection=next(s for s in steps if s['name']=='Inspect source-only participation masks without model readiness')
+        self.assertIn('inputs.participation_only == true',source_inspection['if'])
+        self.assertNotIn('--runtime-root',source_inspection['run'])
         self.assertIn('--runtime-root "$RUNTIME_ROOT"',inspection['run'])
         materialize = next(s for s in steps if s['name']=='Materialize validated model runtime')
         self.assertIn('inputs.participation_only }}" != "true"',materialize['run'])
