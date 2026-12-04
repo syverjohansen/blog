@@ -119,7 +119,7 @@ def validate_participation(
     try:
         bundle, bindings["bundle_report"] = document(bundle_report)
         run, bindings["run_metadata"] = document(run_metadata)
-        from pipelines.cross_country_source_identity_curation import validate_inspection_markers, inspection_markers
+        from pipelines.cross_country_source_identity_curation import validate_inspection_markers, inspection_markers, validate_inspection_announcement
         validate_inspection_markers(bundle,participation_only)
         run_mode=run.get('participation_only',False)
         require(type(run_mode) is bool and run_mode is participation_only,'run/invocation phase flag mismatch')
@@ -275,7 +275,7 @@ def validate_participation(
                                                  date.fromisoformat(run['logical_date']))
                 announced = decode_document(consumed['announced_roster'])
                 validate_inspection_markers(handoff,participation_only)
-                validate_inspection_markers(announced,participation_only)
+                validate_inspection_announcement(announced,participation_only)
                 overlay_count = validate_overlay(identity_bindings, candidates, announced)
             except (KeyError, ValueError, TypeError) as exc:
                 raise ParticipationGateError('curated identity source replay: '+str(exc)) from exc

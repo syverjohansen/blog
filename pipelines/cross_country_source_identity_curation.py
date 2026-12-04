@@ -511,3 +511,9 @@ def decode_identity_document(raw):
                      parse_constant=lambda _: (_ for _ in ()).throw(SourceCurationError('nonfinite')))
     if type(value) is not dict:raise SourceCurationError('identity document must be an object')
     return value
+
+
+def validate_inspection_announcement(document, participation_only):
+    if participation_only is True and (type(document) is not dict or document.get('schema_version')!=SOURCE_INSPECTION_SCHEMA):
+        raise SourceCurationError('inspection requires the exact source-inspection announcement schema')
+    validate_inspection_markers(document,participation_only)
