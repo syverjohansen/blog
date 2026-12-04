@@ -23,6 +23,7 @@ class ParticipationGateError(ValueError):
 
 JSON_LIMIT = 4 * 1024 * 1024
 SOURCE_LIMIT = 2 * 1024 * 1024
+MAX_CAPTURE_BYTES = 21 * SOURCE_LIMIT
 
 
 def snapshot(path, limit=JSON_LIMIT):
@@ -176,6 +177,8 @@ def validate_participation(
                 "missing participation subjects",
             )
             require(len(sources) <= 26, "too many captured source roles")
+            raw_source_bytes = 0
+            subject_lengths = {}
             for role, digest in sources.items():
                 if role in fixed:
                     path = fixed[role]
@@ -184,6 +187,16 @@ def validate_participation(
                         roster_root
                         / "evidence/threads"
                         / ("fantasyxc-thread-" + role[7:] + ".json")
+                    )
+                elif (
+                    role.startswith("reply_context:")
+                    and role[14:].isascii()
+                    and role[14:].isdigit()
+                ):
+                    path = (
+                        roster_root
+                        / "evidence/reply-contexts"
+                        / ("fantasyxc-public-" + role[14:] + ".html")
                     )
                 else:
                     raise ParticipationGateError("unknown participation source role")
@@ -195,14 +208,24 @@ def validate_participation(
                     type(digest) is str and len(digest) == 64,
                     "invalid participation digest",
                 )
-                _, actual = snapshot(
+                subject, actual = snapshot(
                     path,
                     SOURCE_LIMIT
-                    if role == "raw_profile" or role.startswith("thread:")
+                    if role == "raw_profile"
+                    or role.startswith(("thread:", "reply_context:"))
                     else JSON_LIMIT,
                 )
                 require(actual == digest, "participation source bytes changed: " + role)
                 bindings[role] = actual
+                subject_lengths[role] = len(subject)
+                if role == "raw_profile" or role.startswith(
+                    ("thread:", "reply_context:")
+                ):
+                    raw_source_bytes += len(subject)
+                    require(
+                        raw_source_bytes <= MAX_CAPTURE_BYTES,
+                        "participation capture total byte cap",
+                    )
             candidates, candidate_hash = document(fixed["candidates"])
             feed_items, feed_hash = document(fixed["feed_items"])
             require(
@@ -213,6 +236,43 @@ def validate_participation(
             require(
                 candidates.get("resolver_version") == "fantasyxc-resolver-v9",
                 "closed-subset correction requires the current Ski resolver",
+            )
+            contexts = feed_items.get("source", {}).get("reply_contexts", [])
+            require(type(contexts) is list, "invalid public reply contexts")
+            context_roles = set()
+            for context in contexts:
+                require(
+                    type(context) is dict
+                    and set(context)
+                    == {"status_id", "url", "sha256", "bytes", "media_type"},
+                    "unknown public reply context metadata",
+                )
+                ident = context["status_id"]
+                require(
+                    type(ident) is str and ident.isascii() and ident.isdigit(),
+                    "invalid public reply context identity",
+                )
+                role = "reply_context:" + ident
+                require(
+                    role not in context_roles and role in sources,
+                    "duplicate/missing public reply context subject",
+                )
+                context_roles.add(role)
+                require(
+                    context["url"] == "https://x.com/FantasyXC/status/" + ident
+                    and context["media_type"] == "text/html",
+                    "public reply context URL/media mismatch",
+                )
+                require(
+                    type(context["bytes"]) is int
+                    and context["bytes"] == subject_lengths[role]
+                    and context["sha256"] == sources[role],
+                    "public reply context size/digest mismatch",
+                )
+            require(
+                context_roles
+                == {role for role in sources if role.startswith("reply_context:")},
+                "unbound extra public reply context",
             )
             coverage = (
                 feed_items.get("source", {})

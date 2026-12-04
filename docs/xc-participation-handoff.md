@@ -49,5 +49,34 @@ The public gate requires `fantasyxc-resolver-v9` and the consumed feed's explici
 reply-coverage diagnostics. Ski PR175 (`e7444b6029e64d04b7c342ea5813b2da39a15994`)
 implements closed-subset replacement and bounded reply-coverage recovery/replay.
 A pre-fix Ski174 handoff cannot qualify merely by using this newer Blog gate.
-Pin the actual reviewed/user-merged Ski175 revision for a future dispatch; its
-merge revision and live handoff remain unset until those steps occur.
+The earlier correction is merged at Ski `6efd759d9f41e6beeffdecc20408504d056ab243`.
+The supplemental public-context protocol below additionally depends on proposed
+Ski PR176 (`59143546f7557be664625007307fe449f3da14cb`). Its actual reviewed/merged
+pin and any new live handoff remain unset until their separate steps occur.
+
+## Supplemental public reply coverage (source protocol)
+
+With `--resolve-public-replies`, unresolved mirror counts can request the fixed
+`https://x.com/FantasyXC/status/<decimal-ID>` page. Redirects, alternate URLs,
+non-HTML/non-UTF8/compressed responses are rejected. Public context lookups share
+the existing twenty thread-lookup ceiling; profile plus all thread/context raw
+bodies have a combined 42MiB cap, with 2MiB per source body. A failed or changed
+shape remains held; counters are never edited.
+
+The native decoder requires an unambiguous logged-out conversation, explicit
+Top+Bottom termination, no recursive cursors or unknown pagination, unique native
+posts, encoded stable-ID namespaces, visible status-link agreement, exact focal
+source author, native parent status AND user/handle, chronology and source
+counters/text. Only already captured self posts are allowed. Additional direct
+nonself replies may account for the focal counter; third-party text never enters
+roster resolution. Native t.co expansions are compared as retained text metadata,
+never fetched. Raw HTML is a separate `reply_context:<ID>` hash-bound role,
+replayed from the same consumed snapshots by the handoff and explicitly bounded
+by the Blog gate; no mirror JSON rewriting or self-approved completion flag.
+
+D's retained five-record page proves only that exact captured case. New current
+captures must independently satisfy this proposed protocol and require reviewed
+source before use. Changed authors/parents/counters, new self continuations,
+missing records, incomplete pagination or source-byte mismatch remain holds.
+The fixture and source support do not adopt the commenter's Finnish attendance
+claims, resolve any of the seven identity/history holds, or authorize a run.

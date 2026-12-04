@@ -172,6 +172,57 @@ class ParticipationGateTests(unittest.TestCase):
             self.handoff["inputs"][role] = oldhash
         self.save()
 
+    def test_public_context_role_is_byte_bound_closed_and_media_bounded(self):
+        directory = self.roster / "evidence/reply-contexts"
+        directory.mkdir()
+        path = directory / "fantasyxc-public-123.html"
+        path.write_bytes(b"<html>fixture</html>")
+        context = {
+            "status_id": "123",
+            "url": "https://x.com/FantasyXC/status/123",
+            "sha256": H(path.read_bytes()),
+            "bytes": path.stat().st_size,
+            "media_type": "text/html",
+        }
+        feed_path = self.roster / "evidence/fantasyxc-feed-items.json"
+        feed = json.loads(feed_path.read_text())
+        feed["source"]["reply_contexts"] = [context]
+
+        def bind():
+            feed_path.write_text(json.dumps(feed))
+            self.handoff["inputs"]["feed_items"] = H(feed_path.read_bytes())
+            self.handoff["inputs"]["reply_context:123"] = H(path.read_bytes())
+            self.save()
+
+        bind()
+        self.assertFalse(self.call()["public_fantasy_blocked"])
+        for key, value in [
+            ("url", "https://elsewhere.invalid/123"),
+            ("media_type", "application/json"),
+            ("bytes", True),
+            ("sha256", "0" * 64),
+        ]:
+            old = context[key]
+            context[key] = value
+            bind()
+            with self.assertRaises(ParticipationGateError):
+                self.call()
+            context[key] = old
+        bind()
+        path.write_bytes(b"x" * (2 * 1024 * 1024 + 1))
+        self.handoff["inputs"]["reply_context:123"] = H(path.read_bytes())
+        self.save()
+        with self.assertRaisesRegex(ParticipationGateError, "cap"):
+            self.call()
+
+    def test_public_context_unknown_role_traversal_and_extra_subject_reject(self):
+        for role in ["reply_context:../123", "reply_context:/123", "reply_context:123"]:
+            self.handoff["inputs"][role] = "0" * 64
+            self.save()
+            with self.assertRaises(ParticipationGateError):
+                self.call()
+            del self.handoff["inputs"][role]
+
     def test_full_official_fields_override_social_failure_but_not_history_claim(self):
         for e in self.report["events"]:
             e["source_mode"] = "official_fis_startlist"
