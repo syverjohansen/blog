@@ -43,7 +43,7 @@ class ParticipationGateTests(unittest.TestCase):
         for key, p in fixed.items():
             if key != "schedule":
                 value = (
-                    {"resolver_version": "fantasyxc-resolver-v9"}
+                    {"resolver_version": "fantasyxc-resolver-v10", "candidates": []}
                     if key == "candidates"
                     else {
                         "source": {
@@ -53,7 +53,7 @@ class ParticipationGateTests(unittest.TestCase):
                         }
                     }
                     if key == "feed_items"
-                    else {}
+                    else {"entries": []} if key == "announced_roster" else {}
                 )
                 p.write_text(json.dumps(value))
         from pipelines.cross_country_native_reply import _normalise, _roots
@@ -152,6 +152,26 @@ class ParticipationGateTests(unittest.TestCase):
             output=self.out,
             now=datetime(2026, 12, 4, 0, 2, tzinfo=timezone.utc),
         )
+
+    def test_malformed_candidates_replace_old_success_with_blocked_receipt(self):
+        self.call()
+        self.assertEqual(json.loads(self.out.read_bytes())['status'],'participation_dependency_validated')
+        path=self.roster/'roster-candidates.json'
+        for rows in [None,{},[None],[[]],[42]]:
+            path.write_text(json.dumps({'resolver_version':'fantasyxc-resolver-v10','candidates':rows}))
+            self.handoff['inputs']['candidates']=H(path.read_bytes());self.save()
+            with self.subTest(rows=rows),self.assertRaises(ParticipationGateError):self.call()
+            result=json.loads(self.out.read_bytes())
+            self.assertEqual(result['status'],'blocked');self.assertTrue(result['public_fantasy_blocked'])
+
+    def test_missing_or_malformed_announced_rows_block(self):
+        path=self.roster/'automated-announced-rosters.json'
+        for doc in [{},{'entries':None},{'entries':[None]},{'entries':[{}]}]:
+            path.write_text(json.dumps(doc));digest=H(path.read_bytes())
+            self.handoff['inputs']['announced_roster']=digest
+            self.report['input_sha256']['automated-announced-rosters.json']=digest;self.save()
+            with self.subTest(doc=doc),self.assertRaises(ParticipationGateError):self.call()
+            self.assertTrue(json.loads(self.out.read_bytes())['public_fantasy_blocked'])
 
     def test_ready_partial_country_evidence_not_global_completeness(self):
         r = self.call()
