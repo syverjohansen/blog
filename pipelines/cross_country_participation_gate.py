@@ -235,9 +235,17 @@ def validate_participation(
             candidates = decode_document(consumed["candidates"])
             feed_items = decode_document(consumed["feed_items"])
             require(
-                candidates.get("resolver_version") == "fantasyxc-resolver-v9",
+                candidates.get("resolver_version") == "fantasyxc-resolver-v10",
                 "closed-subset correction requires the current Ski resolver",
             )
+            from pipelines.cross_country_source_identity_curation import (
+                bindings as source_identity_bindings, replay_curations,
+            )
+            try:
+                curated_count = replay_curations(source_identity_bindings(), candidates, feed_items,
+                                                 date.fromisoformat(run['logical_date']))
+            except (KeyError, ValueError, TypeError) as exc:
+                raise ParticipationGateError('curated identity source replay: '+str(exc)) from exc
             contexts = feed_items.get("source", {}).get("reply_contexts", [])
             require(type(contexts) is list, "invalid public reply contexts")
             context_roles = set()
@@ -315,6 +323,7 @@ def validate_participation(
                 "events": len(events),
                 "country_coverage": handoff["facts"]["countries"],
                 "native_source_replay": replay,
+                "source_identity_claims_replayed": curated_count,
                 "unknown_country_or_person_means_absent": False,
                 "global_roster_completeness": False,
                 "actual_full_field_history_or_feature_coverage_certified": False,

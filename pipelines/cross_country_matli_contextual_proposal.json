@@ -1,0 +1,604 @@
+{
+  "contract.json": {
+    "candidate_domains": {
+      "accepted_primary": "legacy_cross_country_canonical_id",
+      "full_reference": "legacy_cross_country_canonical_id"
+    },
+    "completeness": {
+      "candidate_discovery": "all exact-name matches in both specified mens domains; whole source scan attested by pinned B receipts and retrieval superset",
+      "domains": [
+        "accepted_primary",
+        "full_reference"
+      ],
+      "full_reference_fixed_ID19932_also_complete": true,
+      "global_identity_completeness": false,
+      "kind": "bounded_exact_reviewed_representations_not_all_historical_names",
+      "name_representations": [
+        "Gabriele Matli",
+        "MATLI Gabriele"
+      ],
+      "native_authority_scope": "No reviewed Matli canonical/native crosswalk exists in supplied decisions; native tuple is current source evidence only",
+      "sex": "M",
+      "source_revision": "6efd759d9f41e6beeffdecc20408504d056ab243"
+    },
+    "declared_candidate_keys": [
+      [
+        "legacy_cross_country_canonical_id",
+        "M",
+        "19932"
+      ],
+      [
+        "legacy_cross_country_canonical_id",
+        "M",
+        "3290955"
+      ]
+    ],
+    "diagnostic_non_candidate_domain": "supplied_derived_elevation",
+    "event_literal": "World Cup",
+    "exclusive_cutoff": "2026-12-04",
+    "name_relation_id": "source2128051224603717768-matli-exact-representations/v1",
+    "name_representations": [
+      "Gabriele Matli",
+      "MATLI Gabriele"
+    ],
+    "nation_relation_id": "source2128051224603717768-Italy-ITA/v1",
+    "nation_relations": {
+      "ITA": "ITA",
+      "Italy": "ITA"
+    },
+    "native_tuple": {
+      "code": "3290955",
+      "namespace": "FIS:CC",
+      "nation": "ITA",
+      "profile": "265468",
+      "sex": "M"
+    },
+    "no_runtime_permissions": true,
+    "review_basis": "Policy-independent review requests finite relation proposal, not adoption. Native/current source qualification and literal relation pinned separately; no inherited historical native crosswalk.",
+    "rule_id": "trondheim-matli-exact-context/v2",
+    "schema_version": "nordicnumbers.xc-contextual-match-contract/v2",
+    "season_labels": [
+      "2026",
+      "2027"
+    ],
+    "sex": "M",
+    "source_claim": {
+      "published_at": "2026-12-02T08:58:43Z",
+      "raw_literal": "Gabriele Matli",
+      "raw_status_ref": {
+        "file_sha256": "d7ec43607946c835c14dd271c084c43a995d4ebe1ce3c49a262ba421ac8ffd17",
+        "json_pointer": "/results/7",
+        "object_sha256": "fad9ad40441771037bafc3f5ea1c6ca61770a6d631016ed53005e12d0b0962ba",
+        "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/fantasyxc-profile.json"
+      },
+      "status_id": "2128051224603717768"
+    },
+    "stable_authority_kinds": [
+      "reviewed_native_crosswalk",
+      "explicit_user_pairing"
+    ],
+    "stable_decision_sha256s": [],
+    "status": "PROPOSED_NOT_ADOPTED",
+    "target_logical_date": "2026-12-04"
+  },
+  "matli-candidate-projection.json": [
+    {
+      "conflict": false,
+      "date": "2023-01-23",
+      "domain": "full_reference",
+      "event": "European Youth Olympic Festival",
+      "id": "19932",
+      "locator": {
+        "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+        "line_end": 124870,
+        "line_start": 124870,
+        "raw_row_sha256": "850af3054a24c09a62ad81b48be42f8c16f04068a74ba61568abc4dc067590bb",
+        "retained_projection_index": 137,
+        "retained_record_sha256": "43ac153d0adbf8e0041dfa19fd737e7bc306fb9bf01097e6e3d61362d32475dd",
+        "source_name": "all_men_scrape.csv"
+      },
+      "name": "Gabriele Matli",
+      "namespace": "legacy_cross_country_canonical_id",
+      "nation": "Italy",
+      "native_tuple": null,
+      "season": "2023",
+      "sex": "M"
+    },
+    {
+      "conflict": false,
+      "date": "2023-01-24",
+      "domain": "full_reference",
+      "event": "European Youth Olympic Festival",
+      "id": "19932",
+      "locator": {
+        "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+        "line_end": 124871,
+        "line_start": 124871,
+        "raw_row_sha256": "fefbb175d1267fd8a3d73771b2e3f42cde963740053abcb694b34553e11fe607",
+        "retained_projection_index": 138,
+        "retained_record_sha256": "433a8946c231d7f754a6a96bea9feb532aedc120e7fddebd69f5f290612c0d50",
+        "source_name": "all_men_scrape.csv"
+      },
+      "name": "Gabriele Matli",
+      "namespace": "legacy_cross_country_canonical_id",
+      "nation": "Italy",
+      "native_tuple": null,
+      "season": "2023",
+      "sex": "M"
+    },
+    {
+      "conflict": false,
+      "date": "2023-01-26",
+      "domain": "full_reference",
+      "event": "European Youth Olympic Festival",
+      "id": "19932",
+      "locator": {
+        "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+        "line_end": 124872,
+        "line_start": 124872,
+        "raw_row_sha256": "6a17b1a3777f963fd6c0751a4090bc894e105f451eca1fdaebddf12b7eb4c392",
+        "retained_projection_index": 139,
+        "retained_record_sha256": "b04793232f317e963e4710e5bfd7be4af96ad8cc548da2a42a05147536048e71",
+        "source_name": "all_men_scrape.csv"
+      },
+      "name": "Gabriele Matli",
+      "namespace": "legacy_cross_country_canonical_id",
+      "nation": "Italy",
+      "native_tuple": null,
+      "season": "2023",
+      "sex": "M"
+    },
+    {
+      "conflict": false,
+      "date": "2024-02-05",
+      "domain": "full_reference",
+      "event": "Junior World Championship",
+      "id": "19932",
+      "locator": {
+        "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+        "line_end": 124873,
+        "line_start": 124873,
+        "raw_row_sha256": "fd98f22ad2f010778c45877ad1e10d011be0b674768ffa2d2548ba126a8013e4",
+        "retained_projection_index": 140,
+        "retained_record_sha256": "256cf4f3706e9a6a15b25a94dc2e84709e66a13b9984c37b72abdd803f978c0d",
+        "source_name": "all_men_scrape.csv"
+      },
+      "name": "Gabriele Matli",
+      "namespace": "legacy_cross_country_canonical_id",
+      "nation": "Italy",
+      "native_tuple": null,
+      "season": "2024",
+      "sex": "M"
+    },
+    {
+      "conflict": false,
+      "date": "2024-02-07",
+      "domain": "full_reference",
+      "event": "Junior World Championship",
+      "id": "19932",
+      "locator": {
+        "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+        "line_end": 124874,
+        "line_start": 124874,
+        "raw_row_sha256": "e81fd4e0359ecf43bd82942251dc1146bd818ac7d8ae46e71e5a5ef4f4ce8a18",
+        "retained_projection_index": 141,
+        "retained_record_sha256": "740da8c90e95d9521642446bcd6fabcbbb43d485d693248b6670e9786a468ccb",
+        "source_name": "all_men_scrape.csv"
+      },
+      "name": "Gabriele Matli",
+      "namespace": "legacy_cross_country_canonical_id",
+      "nation": "Italy",
+      "native_tuple": null,
+      "season": "2024",
+      "sex": "M"
+    },
+    {
+      "conflict": false,
+      "date": "2024-02-09",
+      "domain": "full_reference",
+      "event": "Junior World Championship",
+      "id": "19932",
+      "locator": {
+        "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+        "line_end": 124875,
+        "line_start": 124875,
+        "raw_row_sha256": "e1951953810772ab368c29e640a09e133e8763452324bb8f38cd488e0d59a38a",
+        "retained_projection_index": 142,
+        "retained_record_sha256": "3c461044e9a27c28dc8bccbd7fd66eef0fa3969924c9d7fef91bbc9315c6f892",
+        "source_name": "all_men_scrape.csv"
+      },
+      "name": "Gabriele Matli",
+      "namespace": "legacy_cross_country_canonical_id",
+      "nation": "Italy",
+      "native_tuple": null,
+      "season": "2024",
+      "sex": "M"
+    },
+    {
+      "conflict": false,
+      "date": "2025-02-03",
+      "domain": "full_reference",
+      "event": "Junior World Championship",
+      "id": "19932",
+      "locator": {
+        "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+        "line_end": 124876,
+        "line_start": 124876,
+        "raw_row_sha256": "81fb0a94648688ef8228b1be3f866ccbb39f0fc0b6cc92d3ba353419a699fbcd",
+        "retained_projection_index": 143,
+        "retained_record_sha256": "90d906e5d9475362eacd0335bb0442afd224b4f29a99347adce30cdac72c45bc",
+        "source_name": "all_men_scrape.csv"
+      },
+      "name": "Gabriele Matli",
+      "namespace": "legacy_cross_country_canonical_id",
+      "nation": "Italy",
+      "native_tuple": null,
+      "season": "2025",
+      "sex": "M"
+    },
+    {
+      "conflict": false,
+      "date": "2025-02-05",
+      "domain": "full_reference",
+      "event": "Junior World Championship",
+      "id": "19932",
+      "locator": {
+        "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+        "line_end": 124877,
+        "line_start": 124877,
+        "raw_row_sha256": "4043fd83224ab0cff78510e8d60b0a198e2694cfe41970a13cbee2d1c81f481e",
+        "retained_projection_index": 144,
+        "retained_record_sha256": "139003539fa7761aa39aab19100a0993f573c3403c282dfac13c65074b3ec86f",
+        "source_name": "all_men_scrape.csv"
+      },
+      "name": "Gabriele Matli",
+      "namespace": "legacy_cross_country_canonical_id",
+      "nation": "Italy",
+      "native_tuple": null,
+      "season": "2025",
+      "sex": "M"
+    },
+    {
+      "conflict": false,
+      "date": "2025-02-07",
+      "domain": "full_reference",
+      "event": "Junior World Championship",
+      "id": "19932",
+      "locator": {
+        "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+        "line_end": 124878,
+        "line_start": 124878,
+        "raw_row_sha256": "78b931de1ff608cb828c71e1369546df9e7d7dbedf94e8b94226ed1c1bbacaf2",
+        "retained_projection_index": 145,
+        "retained_record_sha256": "416a7ad2372a36bf743ef11d90fe214f966053c431aab00b6571697a11c0b9f8",
+        "source_name": "all_men_scrape.csv"
+      },
+      "name": "Gabriele Matli",
+      "namespace": "legacy_cross_country_canonical_id",
+      "nation": "Italy",
+      "native_tuple": null,
+      "season": "2025",
+      "sex": "M"
+    },
+    {
+      "conflict": false,
+      "date": "2026-11-27",
+      "domain": "accepted_primary",
+      "event": "World Cup",
+      "id": "3290955",
+      "locator": {
+        "git_blob_sha1": "cd4954b7fb5c6980b86809ec98025fbdd554dcbf",
+        "line_end": 100345,
+        "line_start": 100345,
+        "raw_row_sha256": "4f07a81e98d184647110c99ff47387b4c45899529b3e23f9023889007a5f7765",
+        "retained_projection_index": 793,
+        "retained_record_sha256": "2c764adf9e726a38f293f408c91f4717795b66e0cba80f8f4cd7fde05f767100",
+        "source_name": "men_chrono.csv"
+      },
+      "name": "MATLI Gabriele",
+      "namespace": "legacy_cross_country_canonical_id",
+      "nation": "ITA",
+      "native_tuple": null,
+      "season": "2027",
+      "sex": "M"
+    }
+  ],
+  "matli-decision-receipt.json": {
+    "actual_runtime_adoption": false,
+    "completeness": {
+      "candidate_discovery": "all exact-name matches in both specified mens domains; whole source scan attested by pinned B receipts and retrieval superset",
+      "domains": [
+        "accepted_primary",
+        "full_reference"
+      ],
+      "full_reference_fixed_ID19932_also_complete": true,
+      "global_identity_completeness": false,
+      "kind": "bounded_exact_reviewed_representations_not_all_historical_names",
+      "name_representations": [
+        "Gabriele Matli",
+        "MATLI Gabriele"
+      ],
+      "native_authority_scope": "No reviewed Matli canonical/native crosswalk exists in supplied decisions; native tuple is current source evidence only",
+      "sex": "M",
+      "source_revision": "6efd759d9f41e6beeffdecc20408504d056ab243"
+    },
+    "derived_elevation_matching_rows": 0,
+    "derived_rows_not_candidate_filter": true,
+    "historical_generation_method": null,
+    "inputs": {
+      "B_lock_sha256": "88cf44d09e2b4eff63137e6225c5f1ad139b8f65318ee56985572062685afa0b",
+      "B_manifest_sha256": "1dd58733d6db6e47bd4ebc2153f75f0c2316548e18cc012891a0f7463ae9c3c9",
+      "B_pass_receipts_sha256": "e5aa1e3a25b5c0789a09e55f54f4a88caefcebcd3748a8120c006e08e6cb5749",
+      "B_rows_sha256": "4d8b4bbee7dd50d166405238fd5e8cd1bdfd58f404af910d9654494f61f2ce67",
+      "decisions_sha256": "a4dc9bdb8ab4f8ee8f9dd82461ebc2eb70449bad3ab364b3e8bab6dd0cd4049b"
+    },
+    "limits": [
+      "Bounded finite raw-name/sex/domain scope only; unreviewed aliases not covered",
+      "No raw CSV reread; B scan completeness/EOF is retained worker attestation, not independently rerun",
+      "No ratings, Exp, features, ledger/price join or runtime participation masks consumed",
+      "No current source-adoption/execution authority; historical19932 merge remains prohibited"
+    ],
+    "native_to_historical_crosswalk_proven": false,
+    "phase": "metadata_only_proposed_current_roster_choice",
+    "result": {
+      "authority_kind": "contextual_internal_roster_match_not_historical_crosswalk",
+      "candidate_keys": [
+        [
+          "legacy_cross_country_canonical_id",
+          "M",
+          "19932"
+        ],
+        [
+          "legacy_cross_country_canonical_id",
+          "M",
+          "3290955"
+        ]
+      ],
+      "evaluated_rows": [
+        {
+          "excluded": [
+            "outside_configured_seasons",
+            "not_exact_World_Cup"
+          ],
+          "key": [
+            "legacy_cross_country_canonical_id",
+            "M",
+            "19932"
+          ],
+          "locator": {
+            "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+            "line_end": 124870,
+            "line_start": 124870,
+            "raw_row_sha256": "850af3054a24c09a62ad81b48be42f8c16f04068a74ba61568abc4dc067590bb",
+            "retained_projection_index": 137,
+            "retained_record_sha256": "43ac153d0adbf8e0041dfa19fd737e7bc306fb9bf01097e6e3d61362d32475dd",
+            "source_name": "all_men_scrape.csv"
+          }
+        },
+        {
+          "excluded": [
+            "outside_configured_seasons",
+            "not_exact_World_Cup"
+          ],
+          "key": [
+            "legacy_cross_country_canonical_id",
+            "M",
+            "19932"
+          ],
+          "locator": {
+            "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+            "line_end": 124871,
+            "line_start": 124871,
+            "raw_row_sha256": "fefbb175d1267fd8a3d73771b2e3f42cde963740053abcb694b34553e11fe607",
+            "retained_projection_index": 138,
+            "retained_record_sha256": "433a8946c231d7f754a6a96bea9feb532aedc120e7fddebd69f5f290612c0d50",
+            "source_name": "all_men_scrape.csv"
+          }
+        },
+        {
+          "excluded": [
+            "outside_configured_seasons",
+            "not_exact_World_Cup"
+          ],
+          "key": [
+            "legacy_cross_country_canonical_id",
+            "M",
+            "19932"
+          ],
+          "locator": {
+            "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+            "line_end": 124872,
+            "line_start": 124872,
+            "raw_row_sha256": "6a17b1a3777f963fd6c0751a4090bc894e105f451eca1fdaebddf12b7eb4c392",
+            "retained_projection_index": 139,
+            "retained_record_sha256": "b04793232f317e963e4710e5bfd7be4af96ad8cc548da2a42a05147536048e71",
+            "source_name": "all_men_scrape.csv"
+          }
+        },
+        {
+          "excluded": [
+            "outside_configured_seasons",
+            "not_exact_World_Cup"
+          ],
+          "key": [
+            "legacy_cross_country_canonical_id",
+            "M",
+            "19932"
+          ],
+          "locator": {
+            "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+            "line_end": 124873,
+            "line_start": 124873,
+            "raw_row_sha256": "fd98f22ad2f010778c45877ad1e10d011be0b674768ffa2d2548ba126a8013e4",
+            "retained_projection_index": 140,
+            "retained_record_sha256": "256cf4f3706e9a6a15b25a94dc2e84709e66a13b9984c37b72abdd803f978c0d",
+            "source_name": "all_men_scrape.csv"
+          }
+        },
+        {
+          "excluded": [
+            "outside_configured_seasons",
+            "not_exact_World_Cup"
+          ],
+          "key": [
+            "legacy_cross_country_canonical_id",
+            "M",
+            "19932"
+          ],
+          "locator": {
+            "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+            "line_end": 124874,
+            "line_start": 124874,
+            "raw_row_sha256": "e81fd4e0359ecf43bd82942251dc1146bd818ac7d8ae46e71e5a5ef4f4ce8a18",
+            "retained_projection_index": 141,
+            "retained_record_sha256": "740da8c90e95d9521642446bcd6fabcbbb43d485d693248b6670e9786a468ccb",
+            "source_name": "all_men_scrape.csv"
+          }
+        },
+        {
+          "excluded": [
+            "outside_configured_seasons",
+            "not_exact_World_Cup"
+          ],
+          "key": [
+            "legacy_cross_country_canonical_id",
+            "M",
+            "19932"
+          ],
+          "locator": {
+            "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+            "line_end": 124875,
+            "line_start": 124875,
+            "raw_row_sha256": "e1951953810772ab368c29e640a09e133e8763452324bb8f38cd488e0d59a38a",
+            "retained_projection_index": 142,
+            "retained_record_sha256": "3c461044e9a27c28dc8bccbd7fd66eef0fa3969924c9d7fef91bbc9315c6f892",
+            "source_name": "all_men_scrape.csv"
+          }
+        },
+        {
+          "excluded": [
+            "outside_configured_seasons",
+            "not_exact_World_Cup"
+          ],
+          "key": [
+            "legacy_cross_country_canonical_id",
+            "M",
+            "19932"
+          ],
+          "locator": {
+            "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+            "line_end": 124876,
+            "line_start": 124876,
+            "raw_row_sha256": "81fb0a94648688ef8228b1be3f866ccbb39f0fc0b6cc92d3ba353419a699fbcd",
+            "retained_projection_index": 143,
+            "retained_record_sha256": "90d906e5d9475362eacd0335bb0442afd224b4f29a99347adce30cdac72c45bc",
+            "source_name": "all_men_scrape.csv"
+          }
+        },
+        {
+          "excluded": [
+            "outside_configured_seasons",
+            "not_exact_World_Cup"
+          ],
+          "key": [
+            "legacy_cross_country_canonical_id",
+            "M",
+            "19932"
+          ],
+          "locator": {
+            "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+            "line_end": 124877,
+            "line_start": 124877,
+            "raw_row_sha256": "4043fd83224ab0cff78510e8d60b0a198e2694cfe41970a13cbee2d1c81f481e",
+            "retained_projection_index": 144,
+            "retained_record_sha256": "139003539fa7761aa39aab19100a0993f573c3403c282dfac13c65074b3ec86f",
+            "source_name": "all_men_scrape.csv"
+          }
+        },
+        {
+          "excluded": [
+            "outside_configured_seasons",
+            "not_exact_World_Cup"
+          ],
+          "key": [
+            "legacy_cross_country_canonical_id",
+            "M",
+            "19932"
+          ],
+          "locator": {
+            "git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+            "line_end": 124878,
+            "line_start": 124878,
+            "raw_row_sha256": "78b931de1ff608cb828c71e1369546df9e7d7dbedf94e8b94226ed1c1bbacaf2",
+            "retained_projection_index": 145,
+            "retained_record_sha256": "416a7ad2372a36bf743ef11d90fe214f966053c431aab00b6571697a11c0b9f8",
+            "source_name": "all_men_scrape.csv"
+          }
+        },
+        {
+          "excluded": [],
+          "key": [
+            "legacy_cross_country_canonical_id",
+            "M",
+            "3290955"
+          ],
+          "locator": {
+            "git_blob_sha1": "cd4954b7fb5c6980b86809ec98025fbdd554dcbf",
+            "line_end": 100345,
+            "line_start": 100345,
+            "raw_row_sha256": "4f07a81e98d184647110c99ff47387b4c45899529b3e23f9023889007a5f7765",
+            "retained_projection_index": 793,
+            "retained_record_sha256": "2c764adf9e726a38f293f408c91f4717795b66e0cba80f8f4cd7fde05f767100",
+            "source_name": "men_chrono.csv"
+          }
+        }
+      ],
+      "history_merge": false,
+      "outcome": "PROPOSED",
+      "qualifying_candidates": [
+        {
+          "key": [
+            "legacy_cross_country_canonical_id",
+            "M",
+            "3290955"
+          ],
+          "locators": [
+            {
+              "git_blob_sha1": "cd4954b7fb5c6980b86809ec98025fbdd554dcbf",
+              "line_end": 100345,
+              "line_start": 100345,
+              "raw_row_sha256": "4f07a81e98d184647110c99ff47387b4c45899529b3e23f9023889007a5f7765",
+              "retained_projection_index": 793,
+              "retained_record_sha256": "2c764adf9e726a38f293f408c91f4717795b66e0cba80f8f4cd7fde05f767100",
+              "source_name": "men_chrono.csv"
+            }
+          ]
+        }
+      ],
+      "readiness": {
+        "features": null,
+        "history": null,
+        "history_0_8": null,
+        "ledger": null
+      },
+      "rows_sha256": "c4e3e751359b18fdaf62dfd6e80b07413564efe1a8ae15ad69cbe9c4651c4a0e",
+      "rule_sha256": "9324a05cefa4fb230901e0816129c44aaffa63e3cc73ce58498006ba8e1afe36",
+      "runtime_adopted": false,
+      "selected": [
+        "legacy_cross_country_canonical_id",
+        "M",
+        "3290955"
+      ],
+      "vetoes": []
+    },
+    "separate_namespaces": {
+      "archive_id": "19932",
+      "native_code": "3290955",
+      "native_profile": "265468",
+      "prediction_id": "fis:265468",
+      "primary_id": "3290955"
+    },
+    "transformation": "All ten retained Matli case rows selected by exact case_id; no summary/latest-row substitution. ConflictFalse means no contradiction in these retained fields, not independently verified historical lineage. All original records/locators are hash-bound."
+  },
+  "review_sha256": "c00b7567cb843c9e402789a6a1524bb116615e3bfc67d4395891bf49c33c09d0"
+}

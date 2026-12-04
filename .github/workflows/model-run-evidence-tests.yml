@@ -9,6 +9,11 @@ on:
       - 'content/post/cross-country/drafts/weekly-picks-simulation.R'
       - 'pipelines/cross_country_participation_gate.py'
       - 'pipelines/cross_country_native_reply.py'
+      - 'pipelines/cross_country_source_identity_curation.py'
+      - 'pipelines/cross_country_source_identity_proposals.json'
+      - 'pipelines/cross_country_source_identity_decisions.json'
+      - 'pipelines/cross_country_matli_contextual_proposal.json'
+      - 'tests/test_cross_country_source_curation.py'
       - 'tests/test_cross_country_native_reply.py'
       - 'tests/fixtures/fantasyxc-public-replies/**'
       - 'pipelines/cross_country_weekend_consumer.py'
@@ -35,6 +40,11 @@ on:
       - 'content/post/cross-country/drafts/weekly-picks-simulation.R'
       - 'pipelines/cross_country_participation_gate.py'
       - 'pipelines/cross_country_native_reply.py'
+      - 'pipelines/cross_country_source_identity_curation.py'
+      - 'pipelines/cross_country_source_identity_proposals.json'
+      - 'pipelines/cross_country_source_identity_decisions.json'
+      - 'pipelines/cross_country_matli_contextual_proposal.json'
+      - 'tests/test_cross_country_source_curation.py'
       - 'tests/test_cross_country_native_reply.py'
       - 'tests/fixtures/fantasyxc-public-replies/**'
       - 'pipelines/cross_country_weekend_consumer.py'
@@ -91,6 +101,7 @@ jobs:
           suite = unittest.defaultTestLoader.discover('tests', pattern='test_model_run_evidence*.py')
           suite.addTests(unittest.defaultTestLoader.discover('tests', pattern='test_cross_country_participation*.py'))
           suite.addTests(unittest.defaultTestLoader.discover('tests', pattern='test_cross_country_native_reply.py'))
+          suite.addTests(unittest.defaultTestLoader.discover('tests', pattern='test_cross_country_source_curation.py'))
           def test_ids(node):
               for item in node:
                   if isinstance(item, unittest.TestSuite):

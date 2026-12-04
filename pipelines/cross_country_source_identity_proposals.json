@@ -1,0 +1,764 @@
+{
+  "decisions_sha256": "a4dc9bdb8ab4f8ee8f9dd82461ebc2eb70449bad3ab364b3e8bab6dd0cd4049b",
+  "entries": [
+    {
+      "admission": {
+        "feature_readiness": null,
+        "history_membership": null,
+        "per_event_participation": null,
+        "phase": "source_identity_proposal",
+        "prediction_ledger_join": null,
+        "runtime_adopted": false
+      },
+      "case_id": "exception:f04f21c545b0f1ff43efe443f9597988d70590690b71efe096f2c70d1619225c",
+      "identity": {
+        "canonical_athlete_id": "20542",
+        "canonical_namespace": "legacy_cross_country_canonical_id",
+        "fis_code": "3502067",
+        "fis_competitor_id": "238925",
+        "nation": "SWE",
+        "source_namespace": "FIS:CC"
+      },
+      "review": {
+        "canonical_evidence": [
+          {
+            "ID": "20542",
+            "domain": "full_reference",
+            "witness_row": {
+              "metadata": {
+                "Date": "2026-01-04",
+                "Distance": "10",
+                "Event": "Scandinavian Cup",
+                "ID": "20542",
+                "Nation": "Sweden",
+                "Race": "54",
+                "Season": "2026",
+                "Sex": "M",
+                "Skier": "Erik Johansson"
+              },
+              "opaque_full_object_sha256": "44b4ea98cbd67187596ad20abbe593454121ef87a318352729b4a59222112c51",
+              "raw_row_sha256": "ca62b4147b14f1ddcea1cc09180f73c4b5afd76eaafd0a3486c3b11a655fa1ab",
+              "row_projection_sha256": "7bb2b2702cb88a5b997ba174f5e370084600949bd993312f9e3629e23b7fc1cc",
+              "source_git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+              "source_line_end": 130481,
+              "source_line_start": 130481,
+              "source_name": "all_men_scrape.csv"
+            }
+          },
+          {
+            "ID": "20542",
+            "domain": "supplied_derived_elevation",
+            "witness_row": {
+              "metadata": {
+                "Date": "2026-03-21",
+                "Distance": "Sprint",
+                "Event": "World Cup",
+                "ID": "20542",
+                "Nation": "Sweden",
+                "Race": "35",
+                "Season": "2026",
+                "Sex": "M",
+                "Skier": "Erik Johansson"
+              },
+              "opaque_full_object_sha256": "3d05f7de46946c1c916aba4f13c55d25e3d3e4f166569699a481a759dcba3e41",
+              "raw_row_sha256": "a0460d7399653feacb1a34993539c29c6f43a2be74ce73ba44a4ab720ca5a422",
+              "row_projection_sha256": "01e9c0cee0e6504c9d8cb0f89e8ff3d63c042232e31df3ec8feac087b3fb14ef",
+              "source_git_blob_sha1": "492f40c069f16d155999f6b12751963553e6d030",
+              "source_line_end": 99786,
+              "source_line_start": 99786,
+              "source_name": "men_chrono_elevation.csv"
+            }
+          },
+          {
+            "ID": "20542",
+            "domain": "accepted_primary",
+            "witness_row": {
+              "metadata": {
+                "Date": "2026-03-21",
+                "Distance": "Sprint",
+                "Event": "World Cup",
+                "ID": "20542",
+                "Nation": "Sweden",
+                "Race": "35",
+                "Season": "2026",
+                "Sex": "M",
+                "Skier": "Erik Johansson"
+              },
+              "opaque_full_object_sha256": "cf0f725d4d0f8c0c6cd5554efd477867080284e197deab937fc4bb12d3686e09",
+              "raw_row_sha256": "4fc9e6304e18bc38dd2638f62952df2232c633a2c586362e57df414072ef5915",
+              "row_projection_sha256": "206dda3bcbd4d4354de8742e4f0bbc1aadafdeabdbb6a23e38d8e44d79ad7ddd",
+              "source_git_blob_sha1": "cd4954b7fb5c6980b86809ec98025fbdd554dcbf",
+              "source_line_end": 99786,
+              "source_line_start": 99786,
+              "source_name": "men_chrono.csv"
+            }
+          }
+        ],
+        "decision_object_sha256": "47c11273f1c4363695bb6840d3cc41a0d29589b8df3e7098d3d0aa94588e197e",
+        "decisions_sha256": "a4dc9bdb8ab4f8ee8f9dd82461ebc2eb70449bad3ab364b3e8bab6dd0cd4049b",
+        "native_witness": {
+          "fis_code": "3502067",
+          "fis_competitor_id": "238925",
+          "nation": "SWE",
+          "native_name": "JOHANSSON Erik",
+          "native_profile_url": "https://www.fis-ski.com/DB/general/athlete-biography.html?sectorcode=CC&competitorid=238925",
+          "raw_sha256": "f681fdca5933f1d8e8e0cd59e836eba6deb58d99c86204aeca54f2178e5a9685",
+          "sex": "M",
+          "source_namespace": "FIS:CC",
+          "source_role": "official_name_query_identity_record_NOT_event_entry",
+          "source_url": "https://www.fis-ski.com/DB/fis_athletes/ajax/athletessearchfunctions/load_athleteslist.html?lastname=Johansson&firstname=Erik&sectorcode=CC&gendercode=M&search=true"
+        },
+        "user_confirmation_sha256": "634e6a0d355c37a031c9518472843085f6a24e2859b40d82b6b932623b96d78b",
+        "verdict": "SUPPORT_USER_CONFIRMED_CURRENT_IDENTITY_PENDING_RUNTIME_CURATION"
+      },
+      "scope": {
+        "logical_date": "2026-12-04",
+        "potential_event_ids": [
+          "52093",
+          "52095",
+          "52099"
+        ],
+        "sex": "M",
+        "venue": "Trondheim"
+      },
+      "source": {
+        "country_context_literal": "Sweden / Swedish parent roster",
+        "normalized_item_ref": {
+          "file_sha256": "ca80865173545a7c2c7832f890074661d8fe09dd27620c347a00f02d1cf5c403",
+          "json_pointer": "/items/7",
+          "object_sha256": "507da4b7b0759e400fa2335dac78a0c1ba838488afdca1301c815ec96b2659a7",
+          "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/fantasyxc-feed-items.json"
+        },
+        "published_at": "2026-12-01T20:43:10Z",
+        "raw_literal": "Erik Johansson",
+        "raw_status_ref": {
+          "file_sha256": "d7ec43607946c835c14dd271c084c43a995d4ebe1ce3c49a262ba421ac8ffd17",
+          "json_pointer": "/results/13",
+          "object_sha256": "594ee4c84a0238c0a6e91cd9ce50b4792735bf158854cbc27bc1077ff85c8dde",
+          "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/fantasyxc-profile.json"
+        },
+        "status_id": "2127866115141378450",
+        "url": "https://x.com/FantasyXC/status/2127866115141378450"
+      }
+    },
+    {
+      "admission": {
+        "feature_readiness": null,
+        "history_membership": null,
+        "per_event_participation": null,
+        "phase": "source_identity_proposal",
+        "prediction_ledger_join": null,
+        "runtime_adopted": false
+      },
+      "case_id": "exception:47b9f0a0a6ae972c32870b83ae81d8e3a61e3f593f9614a8dbf97a9c818cf62f",
+      "identity": {
+        "canonical_athlete_id": "10867",
+        "canonical_namespace": "legacy_cross_country_canonical_id",
+        "fis_code": "3295498",
+        "fis_competitor_id": "240593",
+        "nation": "ITA",
+        "source_namespace": "FIS:CC"
+      },
+      "review": {
+        "canonical_evidence": [
+          {
+            "ID": "10867",
+            "domain": "full_reference",
+            "witness_row": {
+              "metadata": {
+                "Date": "2025-12-14",
+                "Distance": "10",
+                "Event": "World Cup",
+                "ID": "10867",
+                "Nation": "Italy",
+                "Race": "30",
+                "Season": "2026",
+                "Sex": "L",
+                "Skier": "Maria Gismondi"
+              },
+              "opaque_full_object_sha256": "3d35350e58712447990e9fd9a6c4a1bebdd857c276c56c6feb4984ea54b10681",
+              "raw_row_sha256": "b6f1ff2ffc8af413566b40fa198e1ee47c3c065c7a5c12916d011311e0fe2680",
+              "row_projection_sha256": "671293accd1f1430cd3890931fa1b05e54fb52949f36c66f0ec1a5dc485d6191",
+              "source_git_blob_sha1": "5f27f639d590d62833c3f02f087ca8b8b84a52b4",
+              "source_line_end": 9831,
+              "source_line_start": 9831,
+              "source_name": "all_ladies_scrape.csv"
+            }
+          },
+          {
+            "ID": "10867",
+            "domain": "supplied_derived_elevation",
+            "witness_row": {
+              "metadata": {
+                "Date": "2026-02-12",
+                "Distance": "10",
+                "Event": "Olympic Games",
+                "ID": "10867",
+                "Nation": "Italy",
+                "Race": "24",
+                "Season": "2026",
+                "Sex": "L",
+                "Skier": "Maria Gismondi"
+              },
+              "opaque_full_object_sha256": "9e09a3a1efa2d0f0699a645ffab5b27258d33d477a36debc78c74b4dfe30cf9d",
+              "raw_row_sha256": "b3ddb5b1054b7d8e7a37dceea9b1e10e5e4881800667561d4c5b2f17ac38de2a",
+              "row_projection_sha256": "7fc69790feba1a402e46dc32fcd9352504f64130020ff0e47b9318c95e49a391",
+              "source_git_blob_sha1": "753dbb9631940a0cf5f20a1a24bedb86253b6a4e",
+              "source_line_end": 72490,
+              "source_line_start": 72490,
+              "source_name": "ladies_chrono_elevation.csv"
+            }
+          },
+          {
+            "ID": "10867",
+            "domain": "accepted_primary",
+            "witness_row": {
+              "metadata": {
+                "Date": "2026-11-29",
+                "Distance": "20",
+                "Event": "World Cup",
+                "ID": "10867",
+                "Nation": "Italy",
+                "Race": "3",
+                "Season": "2027",
+                "Sex": "L",
+                "Skier": "Maria Gismondi"
+              },
+              "opaque_full_object_sha256": "b3c695c3c8792915930b099da0200c975a1ffb23fcb11591484d2c4aa2e3534a",
+              "raw_row_sha256": "6128d7ebaae532081a0694320384541104f91219ab2c251f25176f2975d3a7c0",
+              "row_projection_sha256": "3940491309b07b419ae1e449ffa40f5a09dc4b4295790b3d810fc1d8242d04a3",
+              "source_git_blob_sha1": "842c3138c91cd2465d4f705446acff799d570e37",
+              "source_line_end": 73537,
+              "source_line_start": 73537,
+              "source_name": "ladies_chrono.csv"
+            }
+          }
+        ],
+        "decision_object_sha256": "af248abe574044c0f25e6fdddc11c66f352243c98e1008743df5cb748006718b",
+        "decisions_sha256": "a4dc9bdb8ab4f8ee8f9dd82461ebc2eb70449bad3ab364b3e8bab6dd0cd4049b",
+        "native_witness": {
+          "discipline": "10km Interval Start Classic",
+          "event_date": "2026-12-04",
+          "event_id": "52092",
+          "fis_code": "3295498",
+          "fis_competitor_id": "240593",
+          "nation": "ITA",
+          "native_name": "GISMONDI Maria",
+          "native_profile_url": "https://www.fis-ski.com/DB/general/athlete-biography.html?sectorcode=cc&competitorid=240593",
+          "official_stage": "start_list",
+          "raw_sha256": "7368c5310aa5bdbc483bf1a930d352040a929268c336b2bd6d9dc36813798f9e",
+          "sex": "L",
+          "source_namespace": "FIS:CC",
+          "source_role": "official_current_event_identity_entry",
+          "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=52092"
+        },
+        "user_confirmation_sha256": null,
+        "verdict": "SUPPORT_NARROW_SOURCE_QUALIFIED_CURATION"
+      },
+      "scope": {
+        "logical_date": "2026-12-04",
+        "potential_event_ids": [
+          "52092",
+          "52094",
+          "52098"
+        ],
+        "sex": "L",
+        "venue": "Trondheim"
+      },
+      "source": {
+        "country_context_literal": "Italy / Italians header",
+        "normalized_item_ref": {
+          "file_sha256": "ca80865173545a7c2c7832f890074661d8fe09dd27620c347a00f02d1cf5c403",
+          "json_pointer": "/items/12",
+          "object_sha256": "eff670d66250473cd3e5cd2f317f33061a909f41d434169b13448cc6f68b2a69",
+          "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/fantasyxc-feed-items.json"
+        },
+        "published_at": "2026-12-02T08:58:43Z",
+        "raw_literal": "Maria Gismond",
+        "raw_status_ref": {
+          "file_sha256": "d7ec43607946c835c14dd271c084c43a995d4ebe1ce3c49a262ba421ac8ffd17",
+          "json_pointer": "/results/7",
+          "object_sha256": "fad9ad40441771037bafc3f5ea1c6ca61770a6d631016ed53005e12d0b0962ba",
+          "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/fantasyxc-profile.json"
+        },
+        "status_id": "2128051224603717768",
+        "url": "https://x.com/FantasyXC/status/2128051224603717768"
+      }
+    },
+    {
+      "admission": {
+        "feature_readiness": null,
+        "history_membership": null,
+        "per_event_participation": null,
+        "phase": "source_identity_proposal",
+        "prediction_ledger_join": null,
+        "runtime_adopted": false
+      },
+      "case_id": "exception:99703fc3755d9efb134736620bef388f1092d3d3fd2703b4bc8c14093da8423a",
+      "identity": {
+        "canonical_athlete_id": "1618",
+        "canonical_namespace": "legacy_cross_country_canonical_id",
+        "fis_code": "3205460",
+        "fis_competitor_id": "167367",
+        "nation": "GER",
+        "source_namespace": "FIS:CC"
+      },
+      "review": {
+        "canonical_evidence": [
+          {
+            "ID": "1618",
+            "domain": "full_reference",
+            "witness_row": {
+              "metadata": {
+                "Date": "2025-12-29",
+                "Distance": "10",
+                "Event": "Tour de Ski",
+                "ID": "1618",
+                "Nation": "Germany",
+                "Race": "45",
+                "Season": "2026",
+                "Sex": "L",
+                "Skier": "Katharina Hennig Dotzler"
+              },
+              "opaque_full_object_sha256": "4ac9e1192373b90335c138e8a9b83591c860521ccf0da47dbda753e2b81dfb8e",
+              "raw_row_sha256": "9159269c79797f2c0bedeb8bb0f5c1feaa27fe2c2a21aca66f0feb083a3da614",
+              "row_projection_sha256": "0bdf02a82c0d8e7c3eb03f18fcf04eb89f307142ef645b275865b2002916827a",
+              "source_git_blob_sha1": "5f27f639d590d62833c3f02f087ca8b8b84a52b4",
+              "source_line_end": 42910,
+              "source_line_start": 42910,
+              "source_name": "all_ladies_scrape.csv"
+            }
+          },
+          {
+            "ID": "1618",
+            "domain": "supplied_derived_elevation",
+            "witness_row": {
+              "metadata": {
+                "Date": "2026-03-21",
+                "Distance": "Sprint",
+                "Event": "World Cup",
+                "ID": "1618",
+                "Nation": "Germany",
+                "Race": "35",
+                "Season": "2026",
+                "Sex": "L",
+                "Skier": "Katharina Hennig Dotzler"
+              },
+              "opaque_full_object_sha256": "8d51710124b3ed3bdd93e917a87716d760c5b72988c7c05e3fbc9ca8e1462c0f",
+              "raw_row_sha256": "bd2ba50717f3a3ebcdf0698e4ed26a0917aa7f10ec7ee95e03440555c29338d2",
+              "row_projection_sha256": "b812739b7196affcb3289de5ed7f5693ff0709aefe47150cb69723dfecef4c02",
+              "source_git_blob_sha1": "753dbb9631940a0cf5f20a1a24bedb86253b6a4e",
+              "source_line_end": 73025,
+              "source_line_start": 73025,
+              "source_name": "ladies_chrono_elevation.csv"
+            }
+          },
+          {
+            "ID": "1618",
+            "domain": "accepted_primary",
+            "witness_row": {
+              "metadata": {
+                "Date": "2026-11-28",
+                "Distance": "Sprint",
+                "Event": "World Cup",
+                "ID": "1618",
+                "Nation": "Germany",
+                "Race": "2",
+                "Season": "2027",
+                "Sex": "L",
+                "Skier": "Katharina Hennig Dotzler"
+              },
+              "opaque_full_object_sha256": "5d2c98e3986eddc1812572749f9b08f7b5907819c51eb5f3cb7c326949c30717",
+              "raw_row_sha256": "ea7221a60231dbb4b8c7b602133a91daf8c7b21688f742a0b6ec4d6fe69b147f",
+              "row_projection_sha256": "e1bf1546ed34bde39a045dc9f41b233860d1a00fa4040a8480fecf1f43a4724d",
+              "source_git_blob_sha1": "842c3138c91cd2465d4f705446acff799d570e37",
+              "source_line_end": 73454,
+              "source_line_start": 73454,
+              "source_name": "ladies_chrono.csv"
+            }
+          }
+        ],
+        "decision_object_sha256": "52c1e3f9d1e68ab8e645f0973361cbd29080795f97288dab83e17ab8e52c99db",
+        "decisions_sha256": "a4dc9bdb8ab4f8ee8f9dd82461ebc2eb70449bad3ab364b3e8bab6dd0cd4049b",
+        "native_witness": {
+          "discipline": "10km Interval Start Classic",
+          "event_date": "2026-12-04",
+          "event_id": "52092",
+          "fis_code": "3205460",
+          "fis_competitor_id": "167367",
+          "nation": "GER",
+          "native_name": "HENNIG DOTZLER Katharina",
+          "native_profile_url": "https://www.fis-ski.com/DB/general/athlete-biography.html?sectorcode=cc&competitorid=167367",
+          "official_stage": "start_list",
+          "raw_sha256": "7368c5310aa5bdbc483bf1a930d352040a929268c336b2bd6d9dc36813798f9e",
+          "sex": "L",
+          "source_namespace": "FIS:CC",
+          "source_role": "official_current_event_identity_entry",
+          "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=52092"
+        },
+        "user_confirmation_sha256": null,
+        "verdict": "SUPPORT_NARROW_SOURCE_QUALIFIED_CURATION"
+      },
+      "scope": {
+        "logical_date": "2026-12-04",
+        "potential_event_ids": [
+          "52092",
+          "52094",
+          "52098"
+        ],
+        "sex": "L",
+        "venue": "Trondheim"
+      },
+      "source": {
+        "country_context_literal": "Germany / German header",
+        "normalized_item_ref": {
+          "file_sha256": "ca80865173545a7c2c7832f890074661d8fe09dd27620c347a00f02d1cf5c403",
+          "json_pointer": "/items/16",
+          "object_sha256": "1a4cd2ad021a64a7ff45d4a670a9278eb371821f907a347d3d2a464f65c607f7",
+          "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/fantasyxc-feed-items.json"
+        },
+        "published_at": "2026-12-02T15:23:18Z",
+        "raw_literal": "Katharina Hennig",
+        "raw_status_ref": {
+          "file_sha256": "d7ec43607946c835c14dd271c084c43a995d4ebe1ce3c49a262ba421ac8ffd17",
+          "json_pointer": "/results/3",
+          "object_sha256": "1825e20f4f520e9187ae6d8a381e7caa54ef86e19b2d30bd8912e2c49bedb8b2",
+          "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/fantasyxc-profile.json"
+        },
+        "status_id": "2128148006663008660",
+        "url": "https://x.com/FantasyXC/status/2128148006663008660"
+      }
+    },
+    {
+      "admission": {
+        "feature_readiness": null,
+        "history_membership": null,
+        "per_event_participation": null,
+        "phase": "source_identity_proposal",
+        "prediction_ledger_join": null,
+        "runtime_adopted": false
+      },
+      "case_id": "exception:972f6408aa6c30b76bd30fc37d0f5d56affbc1bf029655db9ca67cd2250d2a73",
+      "identity": {
+        "canonical_athlete_id": "12702",
+        "canonical_namespace": "legacy_cross_country_canonical_id",
+        "fis_code": "3150674",
+        "fis_competitor_id": "208806",
+        "nation": "CZE",
+        "source_namespace": "FIS:CC"
+      },
+      "review": {
+        "canonical_evidence": [
+          {
+            "ID": "12702",
+            "domain": "full_reference",
+            "witness_row": {
+              "metadata": {
+                "Date": "2026-01-11",
+                "Distance": "20",
+                "Event": "Alpen Cup",
+                "ID": "12702",
+                "Nation": "Czechia",
+                "Race": "63",
+                "Season": "2026",
+                "Sex": "M",
+                "Skier": "Mike Ophoff"
+              },
+              "opaque_full_object_sha256": "6ff61dd3363a698c6ebd060129b8534a9ca952f95506e32dd1e061f2a6e77f3d",
+              "raw_row_sha256": "192bf5a0a1b2af7c3121b601679b02a1694b5a7a40aa4580b36b1ebe35f300b3",
+              "row_projection_sha256": "ddfdad52e9930284dd8a1f67fe6e63087c31e6e97a3fc2483a7d21579d2be36d",
+              "source_git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+              "source_line_end": 31631,
+              "source_line_start": 31631,
+              "source_name": "all_men_scrape.csv"
+            }
+          },
+          {
+            "ID": "12702",
+            "domain": "supplied_derived_elevation",
+            "witness_row": {
+              "metadata": {
+                "Date": "2026-03-08",
+                "Distance": "10",
+                "Event": "World Cup",
+                "ID": "12702",
+                "Nation": "Czechia",
+                "Race": "31",
+                "Season": "2026",
+                "Sex": "M",
+                "Skier": "Mike Ophoff"
+              },
+              "opaque_full_object_sha256": "15140b13886cd7fc514afcd6d5518adaf17353c0c44a856bd310a7f90035a185",
+              "raw_row_sha256": "3fa34676b5c6b358a5f764d549d402771488ac7a2676ef755dba06ac2a42d55b",
+              "row_projection_sha256": "13d13437f02cf2531bc73085f79d931ad9aee5105a14fb4565191481a354f7f6",
+              "source_git_blob_sha1": "492f40c069f16d155999f6b12751963553e6d030",
+              "source_line_end": 99537,
+              "source_line_start": 99537,
+              "source_name": "men_chrono_elevation.csv"
+            }
+          },
+          {
+            "ID": "12702",
+            "domain": "accepted_primary",
+            "witness_row": {
+              "metadata": {
+                "Date": "2026-11-29",
+                "Distance": "20",
+                "Event": "World Cup",
+                "ID": "12702",
+                "Nation": "Czechia",
+                "Race": "3",
+                "Season": "2027",
+                "Sex": "M",
+                "Skier": "Mike Ophoff"
+              },
+              "opaque_full_object_sha256": "03b78b54a1e697f60c74341794b5a71a0542a41e5f0fe53cc1cef7c1d49102aa",
+              "raw_row_sha256": "3d116c1d4c744657d0d5dd8224af7ad5857f5c601cfb71a6f659a66b9ae37114",
+              "row_projection_sha256": "ae00ac54719f180d536297649a0f4e21707a668bee9e2aa6c4e331f8240c8c67",
+              "source_git_blob_sha1": "cd4954b7fb5c6980b86809ec98025fbdd554dcbf",
+              "source_line_end": 100490,
+              "source_line_start": 100490,
+              "source_name": "men_chrono.csv"
+            }
+          }
+        ],
+        "decision_object_sha256": "92d3ed5921948ed8c297f4bd62eb31f86a4dc79f1c604e535a192d3d76cf48f5",
+        "decisions_sha256": "a4dc9bdb8ab4f8ee8f9dd82461ebc2eb70449bad3ab364b3e8bab6dd0cd4049b",
+        "native_witness": {
+          "discipline": "10km Interval Start Classic",
+          "event_date": "2026-12-04",
+          "event_id": "52093",
+          "fis_code": "3150674",
+          "fis_competitor_id": "208806",
+          "nation": "CZE",
+          "native_name": "OPHOFF Mike",
+          "native_profile_url": "https://www.fis-ski.com/DB/general/athlete-biography.html?sectorcode=cc&competitorid=208806",
+          "official_stage": "start_list",
+          "raw_sha256": "e0667e648c57b4c336b96759787455641b6ee7a7a2b35e8aad75095ff1bd31e1",
+          "sex": "M",
+          "source_namespace": "FIS:CC",
+          "source_role": "official_current_event_identity_entry",
+          "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=52093"
+        },
+        "user_confirmation_sha256": null,
+        "verdict": "SUPPORT_NARROW_SOURCE_QUALIFIED_CURATION"
+      },
+      "scope": {
+        "logical_date": "2026-12-04",
+        "potential_event_ids": [
+          "52093",
+          "52095",
+          "52099"
+        ],
+        "sex": "M",
+        "venue": "Trondheim"
+      },
+      "source": {
+        "country_context_literal": "Czech selection HEADER ONLY, not independently verified athlete nationality",
+        "normalized_item_ref": {
+          "file_sha256": "ca80865173545a7c2c7832f890074661d8fe09dd27620c347a00f02d1cf5c403",
+          "json_pointer": "/items/18",
+          "object_sha256": "fc8814ede061603c95576ca7a3ad5926cb9a22d99fb4212d8a8765198d98d671",
+          "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/fantasyxc-feed-items.json"
+        },
+        "published_at": "2026-12-03T08:09:48Z",
+        "raw_literal": "Mike Ophof",
+        "raw_status_ref": {
+          "file_sha256": "d7ec43607946c835c14dd271c084c43a995d4ebe1ce3c49a262ba421ac8ffd17",
+          "json_pointer": "/results/2",
+          "object_sha256": "6cfb5c18ec930f3a41339a5c162e71ec894ddb41e65c05f01b3581d60cdd9a66",
+          "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/fantasyxc-profile.json"
+        },
+        "status_id": "2128401300945768915",
+        "url": "https://x.com/FantasyXC/status/2128401300945768915"
+      }
+    },
+    {
+      "admission": {
+        "feature_readiness": null,
+        "history_membership": null,
+        "per_event_participation": null,
+        "phase": "source_identity_proposal",
+        "prediction_ledger_join": null,
+        "runtime_adopted": false
+      },
+      "case_id": "candidate:ff76731e367f9d7d8c39a3ca29cc0a047df7425a8bf8ce5b67e5fe564ee9152e",
+      "identity": {
+        "canonical_athlete_id": "6795",
+        "canonical_namespace": "legacy_cross_country_canonical_id",
+        "fis_code": "3427162",
+        "fis_competitor_id": "224912",
+        "nation": "NOR",
+        "source_namespace": "FIS:CC"
+      },
+      "review": {
+        "canonical_evidence": [
+          {
+            "ID": "6795",
+            "domain": "full_reference",
+            "witness_row": {
+              "metadata": {
+                "Date": "2026-01-15",
+                "Distance": "10",
+                "Event": "National Championship",
+                "ID": "6795",
+                "Nation": "Norway",
+                "Race": "68",
+                "Season": "2026",
+                "Sex": "L",
+                "Skier": "Lea Stabæk Wenaas"
+              },
+              "opaque_full_object_sha256": "9a3ff9a1f41f8faf1917a321ecb3137356e0ad7c34228230b5b5f7b609ee3deb",
+              "raw_row_sha256": "3eae5652c3c5b2029d32787387067b4a8ac599da4f9b961144449dafb29b1fa9",
+              "row_projection_sha256": "6c4a4fd949b37b6a8fb74fa692c0c1b4c39e2e7f110105cef9a432f712da59cf",
+              "source_git_blob_sha1": "5f27f639d590d62833c3f02f087ca8b8b84a52b4",
+              "source_line_end": 178525,
+              "source_line_start": 178525,
+              "source_name": "all_ladies_scrape.csv"
+            }
+          }
+        ],
+        "decision_object_sha256": "48be9ec44636b8ed077a3d850febf8a86323498059a93a1e8026abbd755ef68d",
+        "decisions_sha256": "a4dc9bdb8ab4f8ee8f9dd82461ebc2eb70449bad3ab364b3e8bab6dd0cd4049b",
+        "native_witness": {
+          "fis_code": "3427162",
+          "fis_competitor_id": "224912",
+          "nation": "NOR",
+          "native_name": "WENAAS Lea Stabaek",
+          "native_profile_url": "https://www.fis-ski.com/DB/general/athlete-biography.html?sectorcode=CC&competitorid=224912",
+          "raw_sha256": "6cbac98ebe1b7410d8bef8b12b42daba326ec196a27b39984ad54e89c67cb3a8",
+          "sex": "L",
+          "source_namespace": "FIS:CC",
+          "source_role": "official_name_query_identity_record_NOT_event_entry",
+          "source_url": "https://www.fis-ski.com/DB/fis_athletes/ajax/athletessearchfunctions/load_athleteslist.html?lastname=Wenaas&firstname=Lea&sectorcode=CC&gendercode=W&search=true"
+        },
+        "user_confirmation_sha256": null,
+        "verdict": "SUPPORT_NARROW_SOURCE_QUALIFIED_CURATION"
+      },
+      "scope": {
+        "logical_date": "2026-12-04",
+        "potential_event_ids": [
+          "52092",
+          "52094",
+          "52098"
+        ],
+        "sex": "L",
+        "venue": "Trondheim"
+      },
+      "source": {
+        "country_context_literal": "Norway / Norwegian thread parent",
+        "normalized_item_ref": {
+          "file_sha256": "ca80865173545a7c2c7832f890074661d8fe09dd27620c347a00f02d1cf5c403",
+          "json_pointer": "/items/4",
+          "object_sha256": "02b468e967f69586fe0cfd43e62a9ae548260607cdb78e5538fa5a49245ba2e4",
+          "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/fantasyxc-feed-items.json"
+        },
+        "published_at": "2026-12-01T20:16:54Z",
+        "raw_literal": "Lea Stabæk Wenaas (20K)",
+        "raw_status_ref": {
+          "file_sha256": "d7ec43607946c835c14dd271c084c43a995d4ebe1ce3c49a262ba421ac8ffd17",
+          "json_pointer": "/results/15",
+          "object_sha256": "e5f9dfcb65bb1542bd40a22c7337553e38681129b5e4beccce977ae1c284a07a",
+          "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/fantasyxc-profile.json"
+        },
+        "status_id": "2127859506743030046",
+        "url": "https://x.com/FantasyXC/status/2127859506743030046"
+      }
+    },
+    {
+      "admission": {
+        "feature_readiness": null,
+        "history_membership": null,
+        "per_event_participation": null,
+        "phase": "source_identity_proposal",
+        "prediction_ledger_join": null,
+        "runtime_adopted": false
+      },
+      "case_id": "candidate:b269d19a909f51c244df8393486190731b68408703a85f022899ea025d475e67",
+      "identity": {
+        "canonical_athlete_id": "12337",
+        "canonical_namespace": "legacy_cross_country_canonical_id",
+        "fis_code": "3424466",
+        "fis_competitor_id": "223722",
+        "nation": "NOR",
+        "source_namespace": "FIS:CC"
+      },
+      "review": {
+        "canonical_evidence": [
+          {
+            "ID": "12337",
+            "domain": "full_reference",
+            "witness_row": {
+              "metadata": {
+                "Date": "2026-01-15",
+                "Distance": "10",
+                "Event": "National Championship",
+                "ID": "12337",
+                "Nation": "Norway",
+                "Race": "68",
+                "Season": "2026",
+                "Sex": "M",
+                "Skier": "Karsten Andre Vestad"
+              },
+              "opaque_full_object_sha256": "9972fce106357b5ba61705c1c6413d9fc7a3894105af669b6945cd21d00997da",
+              "raw_row_sha256": "939e0a5ab8855634b6fc0cee5cdca694ed10be142db0b5580b514e0aede144ea",
+              "row_projection_sha256": "f39ab2c6584fa8a701db2d0ee8f4ec45e3724ad12c285c841fda896917c19b2f",
+              "source_git_blob_sha1": "b1b1c3b3f90fcb2d9e6fa46a3531210e3a3aee54",
+              "source_line_end": 24720,
+              "source_line_start": 24720,
+              "source_name": "all_men_scrape.csv"
+            }
+          }
+        ],
+        "decision_object_sha256": "99bc3665bf0c9f5b02f8ec53207ac191f493fa90c9a4cc5d5e4d2c0b49f7284d",
+        "decisions_sha256": "a4dc9bdb8ab4f8ee8f9dd82461ebc2eb70449bad3ab364b3e8bab6dd0cd4049b",
+        "native_witness": {
+          "fis_code": "3424466",
+          "fis_competitor_id": "223722",
+          "nation": "NOR",
+          "native_name": "VESTAD Karsten Andre",
+          "native_profile_url": "https://www.fis-ski.com/DB/general/athlete-biography.html?sectorcode=CC&competitorid=223722",
+          "raw_sha256": "9fdbdedea796f1de751c97420b7c380d68e34c813d2b91cff1de98655f7e18d3",
+          "sex": "M",
+          "source_namespace": "FIS:CC",
+          "source_role": "official_name_query_identity_record_NOT_event_entry",
+          "source_url": "https://www.fis-ski.com/DB/fis_athletes/ajax/athletessearchfunctions/load_athleteslist.html?lastname=Vestad&firstname=Karsten&sectorcode=CC&gendercode=M&search=true"
+        },
+        "user_confirmation_sha256": null,
+        "verdict": "SUPPORT_NARROW_SOURCE_QUALIFIED_CURATION"
+      },
+      "scope": {
+        "logical_date": "2026-12-04",
+        "potential_event_ids": [
+          "52093",
+          "52095",
+          "52099"
+        ],
+        "sex": "M",
+        "venue": "Trondheim"
+      },
+      "source": {
+        "country_context_literal": "Norway / Norwegian parent roster",
+        "normalized_item_ref": {
+          "file_sha256": "ca80865173545a7c2c7832f890074661d8fe09dd27620c347a00f02d1cf5c403",
+          "json_pointer": "/items/2",
+          "object_sha256": "6b3ae74855b8cd50d44e774c1d4ce38522c0419f8a32f00f31180c8d6d410249",
+          "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/fantasyxc-feed-items.json"
+        },
+        "published_at": "2026-12-01T20:10:18Z",
+        "raw_literal": "Karsten Andre Vestad (s+20K)",
+        "raw_status_ref": {
+          "file_sha256": "92253faf1d866d0f5a4994184b77997507d74d23b0ab70662a95a437dc64b0a3",
+          "json_pointer": "/thread/2",
+          "object_sha256": "9c012c0635cc27d9773e605f7274f030efc161ac40dff529887efc85e9ff5d62",
+          "path": "evaluation/xc-roster-correction-20261204/participation-only-real-20261204/artifact/roster/evidence/threads/fantasyxc-thread-2127855293489123621.json"
+        },
+        "status_id": "2127857845014266278",
+        "url": "https://x.com/FantasyXC/status/2127857845014266278"
+      }
+    }
+  ],
+  "review_report_sha256": "a46f287bc90cd10d70a133d1f7884254f18dd7328fb1289263520b155d9dec49",
+  "runtime_enabled": false,
+  "schema_version": "nordicnumbers.xc-source-identity-proposals/v1"
+}

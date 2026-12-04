@@ -43,7 +43,7 @@ class ParticipationGateTests(unittest.TestCase):
         for key, p in fixed.items():
             if key != "schedule":
                 value = (
-                    {"resolver_version": "fantasyxc-resolver-v9"}
+                    {"resolver_version": "fantasyxc-resolver-v10"}
                     if key == "candidates"
                     else {
                         "source": {
