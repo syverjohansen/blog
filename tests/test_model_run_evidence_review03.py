@@ -254,7 +254,8 @@ class RouteAndPreflightReviewTests(unittest.TestCase):
         for failure in ("source", "schedule", "runtime_checkout"):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as tmp:
                 work = Path(tmp)
-                root = work / "evidence"
+                runner_temp = work / "runner-temp"
+                root = runner_temp / "cross-country-model-evidence"
                 bindir = work / "bin"
                 bindir.mkdir()
                 stub = bindir / "gh"
@@ -269,6 +270,7 @@ class RouteAndPreflightReviewTests(unittest.TestCase):
                 env = dict(
                     os.environ,
                     PATH=str(bindir) + os.pathsep + os.environ["PATH"],
+                    RUNNER_TEMP=str(runner_temp),
                     NORDIC_MODEL_EVIDENCE_ROOT=str(root),
                     MODEL_EVIDENCE_RUN_ID="earliest-fixture",
                     NORDIC_PREDICTION_OUTPUT_ROOT=str(work / "predictions"),
@@ -299,7 +301,13 @@ class RouteAndPreflightReviewTests(unittest.TestCase):
                         check=False,
                     )
 
-                self.assertEqual(run(params).returncode, 0)
+                bootstrap = run(params)
+                self.assertEqual(bootstrap.returncode, 0, bootstrap.stderr)
+                # Mirror the hosted runner: the bootstrap derives paths from
+                # RUNNER_TEMP and exports them through GITHUB_ENV for later steps.
+                exported = dict(line.split("=", 1) for line in envfile.read_text().splitlines())
+                self.assertEqual(exported["NORDIC_MODEL_EVIDENCE_ROOT"], str(root))
+                env.update(exported)
                 initial = json.loads((root / "attempt-ledger.json").read_text())
                 self.assertEqual(initial["plan_scope"], "unknown")
                 self.assertIsNone(initial["source_resolution"]["ski_revision"])
