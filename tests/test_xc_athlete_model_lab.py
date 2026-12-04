@@ -109,4 +109,66 @@ class AthleteModelLab(unittest.TestCase):
             bad=copy.deepcopy(frozen);bad['rows'][0]['points_B1']+=1;truth['forecast_sha256']=digest(bad)
             with self.assertRaisesRegex(ValueError,'product mismatch'):lab.evaluate(bad,truth)
 
+    @unittest.skipUnless(HAS_R,'optional production R quota bridge')
+    def test_complete_national_event_vector_cannot_be_split_or_duplicated(self):
+        original=fixture()
+        vector=original['quota_vectors'][0]
+        for split in (True,False):
+            data=copy.deepcopy(original);first=copy.deepcopy(vector);second=copy.deepcopy(vector)
+            if split:first['members']=vector['members'][:2];second['members']=vector['members'][2:]
+            else:second['shared_event_quota']=1
+            data['quota_vectors']=[first,second]
+            with self.subTest(split=split),self.assertRaisesRegex(ValueError,'incomplete|duplicate'):
+                lab.forecast(data,digest(data))
+        valid=lab.forecast(original,digest(original))
+        self.assertTrue(all(abs(a['sum_q']-2)<1e-12 for a in valid['quota_audit']))
+
+    @unittest.skipUnless(HAS_R,'optional production R quota bridge')
+    def test_every_effective_mask_requires_valid_precutoff_source_even_unknown_scope(self):
+        for bad in ('missing_hash','future','unknown_time'):
+            data=fixture();target=data['target_rows'][1]
+            target['event_known_mask']['official']=1;target['official_precedence']=True
+            target['selection_source_sha256']=None if bad=='missing_hash' else 'c'*64
+            target['selection_available_at']=None if bad=='unknown_time' else ('2026-12-05T00:00:00Z' if bad=='future' else '2026-12-03T00:00:00Z')
+            with self.subTest(bad=bad),self.assertRaises(ValueError):lab.forecast(data,digest(data))
+        data=fixture();target=data['target_rows'][1]
+        target['event_known_mask']['official']=1;target['official_precedence']=True
+        target['selection_source_sha256']='c'*64;target['selection_available_at']='2026-12-03T00:00:00Z'
+        x=lab.forecast(data,digest(data))
+        self.assertEqual(target['national_selection_scope'],'unknown')
+        self.assertTrue(x['rows'][1]['source_confirmed']);self.assertEqual(x['rows'][1]['q_raw_B1'],1)
+
+    @unittest.skipUnless(HAS_R,'optional production R quota bridge')
+    def test_selected_unallocated_and_fixed_mask_tracks_match_hand_arithmetic(self):
+        data=fixture();frozen=lab.forecast(data,digest(data))
+        truth={'forecast_sha256':digest(frozen),'source_sha256':'b'*64,'observed_at':'2026-12-04T12:00:00Z','rows':[]}
+        for i,target in enumerate(data['target_rows']):
+            truth['rows'].append({'canonical_id_string':target['canonical_id_string'],'sex':'L','event_id':'9001',
+                'native':target['native'],'status':'CLASSIFIED' if i<3 else 'DNS','started':i<3,'place':i+1 if i<3 else None})
+        report=lab.evaluate(frozen,truth);tracks=report['metric_tracks']
+        selected=tracks['positive_selected_unallocated'];masks=tracks['known_event_masks']
+        self.assertEqual(selected['rows'],1);self.assertEqual(masks['rows'],2)
+        for arm in ('A0','B1'):
+            q=frozen['rows'][0]['q_postquota_'+arm];pred=q*60
+            metrics=selected['event_macro_components'][0]['metrics']
+            self.assertAlmostEqual(metrics['point_AE'][arm],100-pred)
+            self.assertAlmostEqual(metrics['point_SE'][arm],(100-pred)**2)
+            self.assertAlmostEqual(metrics['point_bias'][arm],pred-100)
+            self.assertAlmostEqual(metrics['q_Brier'][arm],(q-1)**2)
+            self.assertAlmostEqual(selected['start_calibration'][arm]['expected_starts_all_rows'],q)
+            self.assertEqual(selected['start_calibration'][arm]['observed_starts_known_rows'],1)
+            known=masks['event_macro_components'][0]['metrics']
+            self.assertAlmostEqual(known['point_AE'][arm],10)
+            self.assertAlmostEqual(known['point_SE'][arm],200)
+            self.assertAlmostEqual(known['point_bias'][arm],-10)
+            self.assertEqual(known['q_Brier'][arm],0)
+        self.assertTrue(masks['source_mask_compliance'])
+        self.assertAlmostEqual(selected['weekend_event_macro_paired_delta']['point_AE']['B1_minus_A0'],
+            selected['event_macro_components'][0]['metrics']['point_AE']['B1']-selected['event_macro_components'][0]['metrics']['point_AE']['A0'])
+        truth['rows']=truth['rows'][1:];missing=lab.evaluate(frozen,truth)['metric_tracks']['positive_selected_unallocated']
+        self.assertEqual(missing['unknown_start_rows'],1);self.assertEqual(missing['known_point_rows'],0)
+        self.assertIsNone(missing['event_macro_components'][0]['metrics']['point_AE']['A0'])
+        self.assertIsNone(missing['weekend_event_macro_paired_delta']['point_AE']['B1_minus_A0'])
+        self.assertEqual(missing['start_calibration']['B1']['known_rows'],0)
+
 if __name__=='__main__':unittest.main()

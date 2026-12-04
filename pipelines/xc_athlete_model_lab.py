@@ -120,6 +120,9 @@ def validate_input(data):
         for name in ('official','announced'):require(mask[name] is None or (type(mask[name]) is int and mask[name] in (0,1)),'invalid exact mask')
         require(type(mask['complete_out']) is bool and type(t['official_precedence']) is bool,'mask flags must be booleans')
         require((mask['official'] is not None)==t['official_precedence'],'official precedence contradiction')
+        if mask['official'] is not None or mask['announced'] is not None or mask['complete_out']:
+            hash_value(t['selection_source_sha256'])
+            require(availability(t['selection_available_at'],cutoff),'event mask source availability unknown')
         require(mask['official'] is not None or not(mask['complete_out'] and mask['announced']==1),'conflicting nonofficial masks')
         require(t['national_selection_scope']!='complete_country_out' or mask['complete_out'],'closed OUT scope lacks mask')
         require(t['national_selection_scope']!='explicit_event' or mask['announced'] is not None or mask['official'] is not None,'event scope lacks mask')
@@ -164,8 +167,11 @@ def forecast(data,input_sha256):
                      'evidence_type':'strong_event_source' if fixed is not None else 'started_attendance_proxy_not_historical_selection',
                      'q_raw_A0':a0,'q_raw_B1':detail['raw_q'],'candidate':detail,'source_confirmed':fixed is not None,
                      'model_receipt_A0':t['model_receipt_sha256'],'model_receipt_B1':t['model_receipt_sha256']})
-    groups=[];layout=[];covered=set()
+    groups=[];layout=[];covered=set();quota_group_keys=set()
     for vector in data['quota_vectors']:
+        group_key=(vector['sex'],vector['event_id'],vector['nation'])
+        require(group_key not in quota_group_keys,'duplicate national event quota group')
+        quota_group_keys.add(group_key)
         require(vector['complete'] is True,'full nation/event quota vector required');hash_value(vector['source_sha256'])
         require(availability(vector['available_at'],cutoff),'quota availability unknown')
         require(type(vector['shared_event_quota']) is int and type(vector['max_nation_starters']) is int and 0<=vector['shared_event_quota']<=vector['max_nation_starters']<=128,'invalid quota bounds')
@@ -175,6 +181,8 @@ def forecast(data,input_sha256):
             require(targets[k]['nation']==vector['nation'],'quota nation/identity mismatch')
             require(type(member['personal_quota']) is int and member['personal_quota'] in (0,1),'invalid personal quota')
             covered.add(k);indices.append(next(i for i,r in enumerate(rows) if key(r)==k))
+        expected={key(t) for t in targets.values() if (t['sex'],t['event_id'],t['nation'])==group_key}
+        require(indices and {key(rows[i]) for i in indices}==expected,'national event quota vector is incomplete')
         for arm in ('A0','B1'):
             groups.append({'q':[rows[i]['q_raw_'+arm] for i in indices],'personal_quota':[m['personal_quota'] for m in members],
                            'shared_event_quota':vector['shared_event_quota'],'max_nation_starters':vector['max_nation_starters']})
@@ -254,9 +262,41 @@ def evaluate(frozen,truth):
     for metric in ('point_AE','point_SE','point_bias','q_Brier'):
         values=[event['metrics'][metric]['B1_minus_A0'] for event in events if event['metrics'][metric]['B1_minus_A0'] is not None]
         macro[metric]={'events':len(values),'unknown_events':len(events)-len(values),'B1_minus_A0':mean(values) if values else None}
+    metric_tracks={}
+    for label,track in (
+        ('positive_selected_unallocated',[r for r in rows if targets[tuple(r['key'])]['national_selection_scope']=='positive_weekend' and not r['source_confirmed']]),
+        ('known_event_masks',[r for r in rows if r['source_confirmed']])):
+        track_events=[]
+        for event in sorted({(r['key'][0],r['key'][2]) for r in track}):
+            event_rows=[r for r in track if (r['key'][0],r['key'][2])==event]
+            metrics={}
+            for metric in ('point_AE','point_SE','point_bias','q_Brier'):
+                paired=[r for r in event_rows if r['metrics']['A0'][metric] is not None]
+                values={arm:mean(r['metrics'][arm][metric] for r in paired) if paired else None for arm in ('A0','B1')}
+                metrics[metric]={**values,'paired_rows':len(paired),'unknown_rows':len(event_rows)-len(paired),
+                                 'B1_minus_A0':values['B1']-values['A0'] if paired else None}
+            track_events.append({'sex':event[0],'event_id':event[1],'metrics':metrics})
+        start_known=[r for r in track if r['actual_started'] is not None]
+        start_calibration={}
+        for arm in ('A0','B1'):
+            expected=sum(targets[tuple(r['key'])]['q_postquota_'+arm] for r in track)
+            paired_expected=sum(targets[tuple(r['key'])]['q_postquota_'+arm] for r in start_known)
+            observed=sum(int(r['actual_started']) for r in start_known)
+            start_calibration[arm]={'expected_starts_all_rows':expected,'expected_starts_known_result_rows':paired_expected,
+                                    'observed_starts_known_rows':observed,'known_rows':len(start_known),
+                                    'unknown_rows':len(track)-len(start_known),'paired_expected_minus_observed':paired_expected-observed}
+        track_macro={}
+        for metric in ('point_AE','point_SE','point_bias','q_Brier'):
+            paired_events=[e['metrics'][metric]['B1_minus_A0'] for e in track_events if e['metrics'][metric]['B1_minus_A0'] is not None]
+            track_macro[metric]={'events':len(paired_events),'unknown_events':len(track_events)-len(paired_events),
+                                 'B1_minus_A0':mean(paired_events) if paired_events else None}
+        metric_tracks[label]={'rows':len(track),'known_start_rows':len(start_known),'unknown_start_rows':len(track)-len(start_known),
+                             'known_point_rows':sum(r['actual_points'] is not None for r in track),
+                             'source_mask_compliance':all(not r['source_confirmed'] or all(targets[tuple(r['key'])]['q_postquota_'+arm]==targets[tuple(r['key'])]['q_raw_'+arm] for arm in ('A0','B1')) for r in track),
+                             'start_calibration':start_calibration,'event_macro_components':track_events,'weekend_event_macro_paired_delta':track_macro}
     return {'schema':SCHEMA,'phase':'athlete_point_evaluation','forecast_sha256':digest(frozen),'split':frozen['split'],
             'vintage_class':frozen['vintage_class'],'rows':rows,'event_macro_components':events,
-            'q_reliability':reliability,'weekend_event_macro_paired_delta':macro,
+            'q_reliability':reliability,'weekend_event_macro_paired_delta':macro,'metric_tracks':metric_tracks,
             'unknown_result_rows':sum(r['actual_points'] is None or r['actual_started'] is None for r in rows),
             'missing_result_rows':len(targets)-len(outcomes),'weekend_count':1,'meeting_block_uncertainty':None,
             'interpretation':'paired supplied-data diagnostic; no power/skill/adoption claim','fits':0,'draws':0,'public_output':False}
