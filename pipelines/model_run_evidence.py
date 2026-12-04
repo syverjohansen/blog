@@ -882,14 +882,21 @@ def public_environment(raw):
     }
 
 
-def public_safety(value):
+def public_safety(value, field=None):
     if isinstance(value, dict):
-        for v in value.values():
-            public_safety(v)
+        for key, v in value.items():
+            public_safety(v, field=key)
     elif isinstance(value, list):
         for v in value:
-            public_safety(v)
+            public_safety(v, field=field)
     elif isinstance(value, str):
+        # A dual-name City label is source metadata, not an absolute path.
+        # Keep this exception field-specific and alphabetic: no root slash,
+        # colon, dot segments, backslash, numeric component or extra separator.
+        if (field == "City" and len(value) <= 160 and re.fullmatch(
+            r"[^\W\d_](?:[^\W\d_]|[ '’-])* / [^\W\d_](?:[^\W\d_]|[ '’-])*", value
+        )):
+            return
         # URLs are separately constrained by closed schemas and target checks.
         if value.startswith("https://"):
             return
