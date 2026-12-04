@@ -29,6 +29,21 @@ PRICED_INPUT_SCHEMA = "nordicnumbers.cross-country-fantasy-priced-input/v2"
 REPORT_SCHEMA = "nordicnumbers.cross-country-fantasy-price-report/v1"
 SHEET_SEX = {"Men Full Pool": "M", "Ladies Full Pool": "L"}
 
+# Finite root-curated current-price identity relation. This is not a general
+# transliteration alias and does not change any historical athlete identifier.
+SCOPED_PRICE_BRIDGES = {
+    ("L", "3212", "Johanna Hagström", "Sweden"): {
+        "fis_code": "3506105",
+        "fis_competitor_id": "198571",
+        "price_name": "HAGSTROEM Johanna",
+        "price_country": "SWE",
+        "price_gender": "f",
+        "authority_kind": "root-curated-official-profile-inspection",
+        "source_url": "https://www.fis-ski.com/DB/general/athlete-biography.html?sectorcode=CC&competitorid=198571",
+        "raw_body_sha256": None,  # Root inspected rendered official fields only.
+    },
+}
+
 
 class FantasyPriceError(RuntimeError):
     """Fantasy price acquisition or enrichment could not be completed."""
@@ -234,10 +249,29 @@ def _active_priced_predictions(
     resolved: list[dict[str, object]] = []
     exact_fis = 0
     exact_name = 0
+    scoped_native = 0
     unavailable = 0
     ambiguous = 0
     for prediction in predictions:
         supplied_fis = str(prediction.get("fis_code", "")).strip()
+        bridge = SCOPED_PRICE_BRIDGES.get((prediction.get("sex"),
+            prediction.get("canonical_athlete_id"), prediction.get("canonical_name"),
+            prediction.get("canonical_nation")))
+        if bridge is not None:
+            price_row = active_prices.get(bridge["fis_code"])
+            if ((supplied_fis and supplied_fis != bridge["fis_code"])
+                or price_row is None
+                or any(price_row.get(field) != bridge[expected] for field,expected in
+                       (("name","price_name"),("country","price_country"),("gender","price_gender")))):
+                # An authenticated relation cannot fall through to a different
+                # name-based or supplied-code identity after a contradiction.
+                unavailable += 1
+                continue
+            resolved.append({**prediction,"fis_code":bridge["fis_code"],
+                "identity_match_method":"root_curated_official_profile_price_bridge",
+                "price_identity_provenance":dict(bridge)})
+            scoped_native += 1
+            continue
         if supplied_fis:
             if supplied_fis in active_prices:
                 resolved.append(
@@ -272,6 +306,7 @@ def _active_priced_predictions(
         "active_price_rows": len(active_prices),
         "exact_fis_matches": exact_fis,
         "exact_name_bridges": exact_name,
+        "scoped_native_bridges": scoped_native,
         "unavailable_rows": unavailable,
         "ambiguous_name_rows": ambiguous,
         "eligible_rows": len(resolved),

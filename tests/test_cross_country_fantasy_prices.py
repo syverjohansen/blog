@@ -203,6 +203,43 @@ class CrossCountryFantasyPriceTests(unittest.TestCase):
             self.assertEqual(15, report["identity_resolution"]["eligible_rows"])
             self.assertIn("8 men / 8 ladies", report["reason"])
 
+    def test_hagstrom_exact_official_bridge_enriches_actual_capture_path(self):
+        from openpyxl import load_workbook
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);workbook=root/"weekend_fantasy_inputs.xlsx"
+            prices=write_workbook(workbook,missing_fis=True)
+            wb=load_workbook(workbook);sheet=wb["Ladies Full Pool"]
+            for col,value in ((1,"3212"),(3,"Johanna Hagström"),(4,"Sweden")):
+                sheet.cell(row=9,column=col,value=value)
+            wb.save(workbook);wb.close()
+            prices[-1].update(athlete_id=3506105,name="HAGSTROEM Johanna",country="SWE",gender="f")
+            report=capture_and_enrich_prices(workbook_path=workbook,
+                logical_date=date(2026,11,27),random_seed=42,n_simulations=250,
+                output_dir=root/"fantasy",report_path=root/"report.json",
+                opener=lambda *_a,**_kw:FakeResponse(json.dumps(prices).encode()),sleep=lambda _:None)
+            self.assertEqual(report["status"],"candidate")
+            self.assertEqual(report["identity_resolution"]["scoped_native_bridges"],1)
+            doc=json.loads((root/"fantasy/fantasy_priced_inputs.json").read_text())
+            row=next(r for r in doc["rows"]if r["canonical_athlete_id"]=="3212")
+            self.assertEqual(row["fis_code"],"3506105")
+            self.assertEqual(row["price_identity_provenance"]["fis_competitor_id"],"198571")
+            self.assertIsNone(row["price_identity_provenance"]["raw_body_sha256"])
+
+    def test_hagstrom_bridge_is_exact_and_conflicts_never_fall_back(self):
+        from pipelines.cross_country_fantasy_prices import _active_priced_predictions
+        prediction=dict(canonical_athlete_id="3212",canonical_name="Johanna Hagström",
+                        canonical_nation="Sweden",sex="L",fis_code="")
+        price=dict(athlete_id=3506105,name="HAGSTROEM Johanna",country="SWE",gender="f",active=True,is_team=False)
+        for change in ({"canonical_athlete_id":"other"},{"canonical_name":"Other Hagström"},
+                       {"canonical_nation":"Norway"},{"sex":"M"},{"fis_code":"999999"}):
+            with self.subTest(prediction=change):
+                rows,_=_active_priced_predictions([{**prediction,**change}],[price])
+                self.assertEqual(rows,[])
+        for change in ({"name":"Johanna Hagström"},{"country":"NOR"},{"gender":"m"},{"active":False}):
+            with self.subTest(price=change):
+                rows,_=_active_priced_predictions([prediction],[{**price,**change}])
+                self.assertEqual(rows,[])
+
     def test_malformed_payload_is_captured_and_blocked(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
