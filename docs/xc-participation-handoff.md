@@ -80,3 +80,26 @@ source before use. Changed authors/parents/counters, new self continuations,
 missing records, incomplete pagination or source-byte mismatch remain holds.
 The fixture and source support do not adopt the commenter's Finnish attendance
 claims, resolve any of the seven identity/history holds, or authorize a run.
+
+## Independent consumer replay
+
+The Blog acceptance gate now retains each bounded input snapshot exactly once.
+Its fixed network-free `cross_country_native_reply.py` independently rebuilds
+source posts, parent graph and counter observations from consumed profile/mirror
+bytes, then validates the consumed public HTML. No producer module is loaded,
+no authority JSON chooses code, and a supplied helper-success flag or consistent
+new hashes cannot replace this replay. Source-role inventory, context opt-in,
+raw/normalized graph and coverage are rebound before any successful gate output.
+
+The native decoder's pure core has explicit AST/source parity pins with the
+corrected Ski parser. The consumer graph normalizer is a separate fixed-code
+implementation. Only the fetch wrapper remains Ski-only. Every native Tweet is
+classified by type/result tag/encoded namespace before required-field filtering;
+partial or duplicate records and unknown pagination remain holds.
+
+The retained witness is authenticated only by its exact capture hash and full
+identity tuple. A coherent structurally valid fresh response is not evidence
+that its nonself author equals the retained author; changed captures require
+renewed source assessment/actual-run acceptance. Structural replay and fixture
+green do not grant such adoption. Third-party athlete attendance text remains
+outside the roster contract, and the seven identity/history issues stay separate.

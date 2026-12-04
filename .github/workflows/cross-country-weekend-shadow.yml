@@ -56,6 +56,7 @@ jobs:
           sparse-checkout: |
             /pipelines/cross_country_weekend_consumer.py
             /pipelines/cross_country_participation_gate.py
+            /pipelines/cross_country_native_reply.py
             /pipelines/cross_country_fantasy_contract.py
             /pipelines/cross_country_fantasy_optimizer.py
             /pipelines/cross_country_fantasy_prices.py

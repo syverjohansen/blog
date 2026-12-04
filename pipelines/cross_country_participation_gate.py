@@ -12,7 +12,8 @@ import io
 import json
 import os
 import tempfile
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from pipelines.cross_country_native_reply import replay_public_sources
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
@@ -34,9 +35,7 @@ def snapshot(path, limit=JSON_LIMIT):
     return raw, hashlib.sha256(raw).hexdigest()
 
 
-def document(path):
-    raw, digest = snapshot(path)
-
+def decode_document(raw):
     def pairs(items):
         out = {}
         for k, v in items:
@@ -57,7 +56,12 @@ def document(path):
         raise ParticipationGateError("invalid dependency JSON") from exc
     if type(value) is not dict:
         raise ParticipationGateError("dependency must be a JSON object")
-    return value, digest
+    return value
+
+
+def document(path):
+    raw, digest = snapshot(path)
+    return decode_document(raw), digest
 
 
 def require(ok, reason):
@@ -179,6 +183,7 @@ def validate_participation(
             require(len(sources) <= 26, "too many captured source roles")
             raw_source_bytes = 0
             subject_lengths = {}
+            consumed = {}
             for role, digest in sources.items():
                 if role in fixed:
                     path = fixed[role]
@@ -217,6 +222,7 @@ def validate_participation(
                 )
                 require(actual == digest, "participation source bytes changed: " + role)
                 bindings[role] = actual
+                consumed[role] = subject
                 subject_lengths[role] = len(subject)
                 if role == "raw_profile" or role.startswith(
                     ("thread:", "reply_context:")
@@ -226,13 +232,8 @@ def validate_participation(
                         raw_source_bytes <= MAX_CAPTURE_BYTES,
                         "participation capture total byte cap",
                     )
-            candidates, candidate_hash = document(fixed["candidates"])
-            feed_items, feed_hash = document(fixed["feed_items"])
-            require(
-                candidate_hash == sources["candidates"]
-                and feed_hash == sources["feed_items"],
-                "participation subjects changed during validation",
-            )
+            candidates = decode_document(consumed["candidates"])
+            feed_items = decode_document(consumed["feed_items"])
             require(
                 candidates.get("resolver_version") == "fantasyxc-resolver-v9",
                 "closed-subset correction requires the current Ski resolver",
@@ -274,6 +275,15 @@ def validate_participation(
                 == {role for role in sources if role.startswith("reply_context:")},
                 "unbound extra public reply context",
             )
+            # Fixed, network-free consumer code. Rebuild raw source context
+            # independently; never execute producer modules or trust helper green.
+            replay = replay_public_sources(
+                consumed,
+                feed_items,
+                logical_date=date.fromisoformat(run["logical_date"]),
+                as_of=date.fromisoformat(run["roster_as_of_date"]),
+                schedule_raw=consumed["schedule"],
+            )
             coverage = (
                 feed_items.get("source", {})
                 .get("capture_validation", {})
@@ -304,6 +314,7 @@ def validate_participation(
                 "basis": "fresh_source_qualified_announcements_plus_official_precedence",
                 "events": len(events),
                 "country_coverage": handoff["facts"]["countries"],
+                "native_source_replay": replay,
                 "unknown_country_or_person_means_absent": False,
                 "global_roster_completeness": False,
                 "actual_full_field_history_or_feature_coverage_certified": False,
