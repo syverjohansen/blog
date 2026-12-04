@@ -129,7 +129,7 @@ def main():
     rendered=rendered.replace('date: 2026-12-04T06:00:00+00:00','date: '+now,1)
     note=('> **Late-generated estimates.** These December 4 race estimates were calculated after the scheduled race times '
           'in [run 47367056169](https://github.com/syverjohansen/blog/actions/runs/47367056169) and recovered for publication at '+now+'. '
-          'Training files are byte-identical to the December 3 20:08 UTC snapshot; December 4 results were not added to those files. '
+          'Source history files are byte-identical to the December 3 20:08 UTC snapshot; training derivatives were prepared from those files, without adding December 4 results. '
           'These are not forecasts published before the races.\n\n')
     require('## Cross-Country\n\n'in rendered,'sport heading binding');rendered=rendered.replace('## Cross-Country\n\n','## Cross-Country\n\n'+note,1)
     fragment=publication/'race-picks/fragments/20261204/cross-country-individual.md';publish.write_post(fragment,rendered)
