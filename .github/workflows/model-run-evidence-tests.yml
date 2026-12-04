@@ -5,6 +5,11 @@ on:
     paths:
       - '.github/workflows/cross-country-individual-predictions.yml'
       - '.github/workflows/model-run-evidence-tests.yml'
+      - '.github/workflows/cross-country-weekend-shadow.yml'
+      - 'content/post/cross-country/drafts/weekly-picks-simulation.R'
+      - 'pipelines/cross_country_participation_gate.py'
+      - 'pipelines/cross_country_weekend_consumer.py'
+      - 'tests/test_cross_country_participation*.py'
       - 'content/post/cross-country/drafts/race-picks-simulation.R'
       - 'content/post/shared/sport_params.R'
       - 'pipelines/model_run_evidence*'
@@ -23,6 +28,11 @@ on:
     paths:
       - '.github/workflows/cross-country-individual-predictions.yml'
       - '.github/workflows/model-run-evidence-tests.yml'
+      - '.github/workflows/cross-country-weekend-shadow.yml'
+      - 'content/post/cross-country/drafts/weekly-picks-simulation.R'
+      - 'pipelines/cross_country_participation_gate.py'
+      - 'pipelines/cross_country_weekend_consumer.py'
+      - 'tests/test_cross_country_participation*.py'
       - 'content/post/cross-country/drafts/race-picks-simulation.R'
       - 'content/post/shared/sport_params.R'
       - 'pipelines/model_run_evidence*'
@@ -49,7 +59,7 @@ jobs:
       - name: Validate actual capture workflow expression contexts
         run: |
           GOBIN="$RUNNER_TEMP/capture-workflow-tools" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
-          "$RUNNER_TEMP/capture-workflow-tools/actionlint" -shellcheck= -pyflakes= .github/workflows/xc-model-capture.yml .github/workflows/model-run-evidence-tests.yml
+          "$RUNNER_TEMP/capture-workflow-tools/actionlint" -shellcheck= -pyflakes= .github/workflows/xc-model-capture.yml .github/workflows/model-run-evidence-tests.yml .github/workflows/cross-country-weekend-shadow.yml
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -73,6 +83,16 @@ jobs:
           python3 - <<'PY'
           import sys, unittest
           suite = unittest.defaultTestLoader.discover('tests', pattern='test_model_run_evidence*.py')
+          suite.addTests(unittest.defaultTestLoader.discover('tests', pattern='test_cross_country_participation*.py'))
+          def test_ids(node):
+              for item in node:
+                  if isinstance(item, unittest.TestSuite):
+                      yield from test_ids(item)
+                  else:
+                      yield item.id()
+          required = 'test_cross_country_participation_boundary.ParticipationBoundaryTests.test_actual_R_preserves_any_country_known_0_1_unknown_fallback_no_RNG'
+          if required not in set(test_ids(suite)):
+              raise SystemExit('Required actual R participation declaration test was not collected')
           if suite.countTestCases() < 40:
               raise SystemExit('Expected full bounded evidence suite')
           result = unittest.TextTestRunner(verbosity=2).run(suite)

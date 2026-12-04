@@ -485,7 +485,9 @@ def _runtime_rows(
     event_modes: dict[tuple[str, str], str],
     shadow_ratings: dict[tuple[str, str, str], dict[str, str]] | None = None,
     quota_contract_enabled: bool = False,
+    announced_exclusions: set[tuple[str, str, str]] | None = None,
 ) -> tuple[list[str], list[dict[str, str]]]:
+    announced_exclusions = announced_exclusions or set()
     race_ids = [
         race_id
         for (event_sex, race_id), _ in sorted(
@@ -574,7 +576,7 @@ def _runtime_rows(
             )
         )
     for index in range(1, len(race_ids) + 1):
-        fields.extend((f"Race{index}_Prob", f"Race{index}_Official"))
+        fields.extend((f"Race{index}_Prob", f"Race{index}_Official", f"Race{index}_Announced"))
     rows: list[dict[str, str]] = []
     for athlete_id in sorted(athletes, key=lambda value: (not value.isdigit(), value)):
         row = dict(athletes[athlete_id])
@@ -596,14 +598,17 @@ def _runtime_rows(
                     and selection["source_mode"] == "announced_roster_evidence"
                     else (
                         "0"
-                        if has_explicit_announcement
-                        else ("" if selection else "0")
+                        if has_explicit_announcement or (sex, race_id, athlete_id) in announced_exclusions
+                        else ""
                     )
                 )
             else:
                 probability = ""
             row[f"Race{index}_Prob"] = probability
             row[f"Race{index}_Official"] = "true" if official else "false"
+            known_announcement = (not official and probability in {"0", "1"}
+                                  and (has_explicit_announcement or (sex, race_id, athlete_id) in announced_exclusions))
+            row[f"Race{index}_Announced"] = "true" if known_announcement else "false"
         rows.append(row)
     return fields, rows
 
@@ -672,6 +677,13 @@ def materialize_weekend_runtime(
     documents: dict[str, bytes] = {
         "weekends.csv": _csv_bytes(SCHEDULE_FIELDS, schedule_rows),
     }
+    announced_exclusions = set()
+    for event in report["events"]:
+        for evidence in event.get("announced_rosters", {}).get("evidence", []):
+            if evidence.get("status") not in {"confirmed", "excluded"}:
+                raise WeekendConsumerError("invalid announcement evidence status")
+            if evidence["status"] == "excluded":
+                announced_exclusions.add((event["sex"], event["race_id"], evidence["canonical_athlete_id"]))
     row_counts: dict[str, int] = {"weekends.csv": len(schedule_rows)}
     for sex, gender in (("M", "men"), ("L", "ladies")):
         fields, rows = _runtime_rows(
@@ -681,6 +693,7 @@ def materialize_weekend_runtime(
             event_modes,
             shadow_ratings,
             quota_contract_enabled,
+            announced_exclusions,
         )
         name = f"startlist_weekend_{gender}.csv"
         documents[name] = _csv_bytes(fields, rows)
@@ -691,6 +704,7 @@ def materialize_weekend_runtime(
         "status": "ready_for_shadow_simulation",
         "logical_date": logical_date.isoformat(),
         "source_bundle_schema": BUNDLE_SCHEMA,
+        "participation_provenance": "official-event-column+per-athlete-announced-bit/v1",
         "source_report_sha256": _sha256((bundle_dir / "report.json").read_bytes()),
         "prediction_elo_shadow": {
             "enabled": shadow_ratings is not None,

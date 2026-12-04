@@ -85,7 +85,9 @@ def _provenance_note(event_modes: dict[str, str]) -> tuple[str, str]:
             (
                 "Official startlists were not available for every race. Participation "
                 "uses verified roster announcements with historical/quota fallback for "
-                "unmentioned athletes and may change before race day."
+                "unmentioned athletes and may change before race day. Event-specific "
+                "announcements constrain participation; race counts for athletes without "
+                "an event-specific claim remain estimates."
             ),
         )
     if "latest_season_fallback" in modes:

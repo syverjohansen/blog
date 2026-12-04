@@ -478,6 +478,17 @@ class CrossCountryWeekendConsumerTests(unittest.TestCase):
                 },
             )
 
+            # Missing rows are not themselves negative evidence. Bind the
+            # explicitly excluded event in the producer's retained evidence.
+            bundle_report_path = bundle / "report.json"
+            bundle_report = json.loads(bundle_report_path.read_text())
+            for event in bundle_report["events"]:
+                if event["race_id"] == "101":
+                    event["announced_rosters"] = {"evidence": [
+                        {"canonical_athlete_id": "2", "status": "excluded"}
+                    ]}
+            bundle_report_path.write_text(json.dumps(bundle_report))
+
             materialize_weekend_runtime(
                 bundle_dir=bundle,
                 logical_date=date(2026, 11, 27),

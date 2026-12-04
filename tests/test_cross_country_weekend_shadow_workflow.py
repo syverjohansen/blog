@@ -20,6 +20,41 @@ class CrossCountryWeekendShadowWorkflowTests(unittest.TestCase):
                         self.source,
                     )
 
+    def test_fresh_no_email_roster_precedes_bundle_and_public_fantasy(self):
+        acquire = self.source.index("name: Acquire and validate fresh participation evidence without email")
+        bundle = self.source.index("name: Build isolated weekend input bundle")
+        gate = self.source.index("name: Require participation dependency before model or public fantasy")
+        model = self.source.index("name: Run publication-disabled weekend simulation")
+        recheck = self.source.index("name: Recheck participation dependency before optimizer/publication")
+        optimize = self.source.index("name: Optimize optional fantasy teams")
+        self.assertLess(acquire, bundle)
+        self.assertLess(bundle, gate)
+        self.assertLess(gate, model)
+        self.assertLess(model, recheck)
+        self.assertLess(recheck, optimize)
+        self.assertIn("--prefer-profile --allow-network", self.source)
+        self.assertIn("cross_country_fantasyxc_review.py validate-handoff", self.source)
+        self.assertIn('roster="$SHADOW_ROOT/roster/automated-announced-rosters.json"', self.source)
+        self.assertNotIn('roster="$GITHUB_WORKSPACE/.fantasyxc-handoff/automated-announced-rosters.json"', self.source)
+        self.assertNotIn("roster_digest.py send", self.source)
+        self.assertIn("pipelines.cross_country_participation_gate", self.source)
+
+    def test_source_only_phase_never_runs_models_or_publication(self):
+        import yaml
+        workflow = yaml.safe_load(self.source)
+        steps = workflow['jobs']['shadow']['steps']
+        model_index = next(i for i,s in enumerate(steps) if s['name']=='Set up R')
+        for step in steps[model_index:]:
+            if step['name']=='Retain complete shadow evidence':
+                continue
+            self.assertIn('inputs.participation_only != true', step['if'], step['name'])
+        inspection = next(s for s in steps if s['name']=='Retain exact pre-model participation masks')
+        self.assertNotIn('participation_only',inspection['if'])
+        self.assertIn('--runtime-root "$RUNTIME_ROOT"',inspection['run'])
+        materialize = next(s for s in steps if s['name']=='Materialize validated model runtime')
+        self.assertIn('inputs.participation_only }}" != "true"',materialize['run'])
+        self.assertIn('default: false', self.trigger.split('participation_only:',1)[1].split('official_quota_shadow:',1)[0])
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.source = WORKFLOW.read_text(encoding="utf-8")

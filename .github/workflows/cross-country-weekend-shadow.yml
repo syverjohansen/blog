@@ -22,6 +22,11 @@ on:
         required: true
         default: main
         type: string
+      participation_only:
+        description: Acquire and inspect participation inputs only; no model, optimizer, or publication
+        required: true
+        default: false
+        type: boolean
       official_quota_shadow:
         description: Retain the audited-quota candidate without publishing
         required: true
@@ -50,6 +55,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /pipelines/cross_country_weekend_consumer.py
+            /pipelines/cross_country_participation_gate.py
             /pipelines/cross_country_fantasy_contract.py
             /pipelines/cross_country_fantasy_optimizer.py
             /pipelines/cross_country_fantasy_prices.py
@@ -92,6 +98,9 @@ jobs:
             /elo/python/ski/polars/cross_country_prediction_elo_shadow.py
             /elo/python/ski/polars/cross_country_results_elo_replay.py
             /elo/python/ski/polars/cross_country_weekend_inputs.py
+            /elo/python/ski/polars/cross_country_fantasyxc_feed.py
+            /elo/python/ski/polars/cross_country_fantasyxc_resolve.py
+            /elo/python/ski/polars/cross_country_fantasyxc_review.py
             /elo/python/ski/polars/cross_country_results_identity.py
             /elo/python/ski/polars/cross_country_archive_identity.py
             /elo/python/ski/polars/cross_country_world_cup_quotas.py
@@ -115,6 +124,7 @@ jobs:
           N_SIMULATIONS_INPUT: ${{ inputs.n_simulations || 250 }}
           RANDOM_SEED_INPUT: ${{ inputs.random_seed || 20261127 }}
           SKI_SHA: ${{ steps.ski.outputs.sha }}
+          PARTICIPATION_ONLY: ${{ inputs.participation_only }}
         run: |
           as_of="${LOGICAL_DATE_INPUT:-$(date -u +%F)}"
           python3 - "$as_of" "$N_SIMULATIONS_INPUT" "$RANDOM_SEED_INPUT" <<'PY'
@@ -159,15 +169,19 @@ jobs:
           import os
           import sys
           from pathlib import Path
+          from datetime import datetime, timezone
 
           document = {
               "schema_version": "nordicnumbers.cross-country-weekend-run/v1",
               "logical_date": sys.argv[2],
               "as_of_date": sys.argv[3],
+              "started_at": datetime.now(timezone.utc).isoformat(),
+              "roster_as_of_date": datetime.now(timezone.utc).date().isoformat(),
               "blog_commit": sys.argv[4],
               "ski_commit": os.environ["SKI_SHA"],
               "n_simulations": int(os.environ["N_SIMULATIONS_INPUT"]),
               "random_seed": int(os.environ["RANDOM_SEED_INPUT"]),
+              "participation_only": os.environ["PARTICIPATION_ONLY"] == "true",
               "publication": {"status": "disabled"},
           }
           Path(sys.argv[1]).write_text(
@@ -175,13 +189,45 @@ jobs:
           )
           PY
 
-      - name: Restore latest automatic FantasyXC roster
+      - name: Restore optional prediction ledger (not roster authority)
         uses: actions/cache/restore@v4
         with:
           path: .fantasyxc-handoff/
           key: fantasyxc-roster-v2-${{ env.LOGICAL_DATE }}-${{ github.run_id }}
           restore-keys: |
             fantasyxc-roster-v2-${{ env.LOGICAL_DATE }}-
+
+      - name: Acquire and validate fresh participation evidence without email
+        id: roster
+        continue-on-error: true
+        working-directory: external/ski/elo/python/ski/polars
+        run: |
+          roster_root="$SHADOW_ROOT/roster"
+          mkdir -p "$roster_root"
+          as_of=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["roster_as_of_date"])' "$SHADOW_ROOT/run_metadata.json")
+          started=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["started_at"])' "$SHADOW_ROOT/run_metadata.json")
+          python3 cross_country_fantasyxc_feed.py \
+            --logical-date "$LOGICAL_DATE" --as-of "$as_of" --lookback-days 14 \
+            --prefer-profile --allow-network --output-dir "$roster_root/evidence" \
+            --report "$roster_root/feed-report.json" > "$roster_root/acquisition.log" 2>&1
+          python3 cross_country_fantasyxc_resolve.py \
+            --feed-items "$roster_root/evidence/fantasyxc-feed-items.json" \
+            --men-chrono excel365/men_chrono_elevation.csv --ladies-chrono excel365/ladies_chrono_elevation.csv \
+            --men-identity-history excel365/all_men_scrape.csv --ladies-identity-history excel365/all_ladies_scrape.csv \
+            --schedule excel365/weekends.csv --logical-date "$LOGICAL_DATE" \
+            --output "$roster_root/roster-candidates.json" --report "$roster_root/resolve-report.json" \
+            > "$roster_root/resolution.log" 2>&1
+          python3 cross_country_fantasyxc_review.py auto-promote \
+            --candidates "$roster_root/roster-candidates.json" \
+            --men-chrono excel365/men_chrono_elevation.csv --ladies-chrono excel365/ladies_chrono_elevation.csv \
+            --men-identity-history excel365/all_men_scrape.csv --ladies-identity-history excel365/all_ladies_scrape.csv \
+            --logical-date "$LOGICAL_DATE" --output "$roster_root/automated-announced-rosters.json" \
+            > "$roster_root/promotion.log" 2>&1
+          python3 cross_country_fantasyxc_review.py validate-handoff \
+            --feed-report "$roster_root/feed-report.json" --feed-items "$roster_root/evidence/fantasyxc-feed-items.json" \
+            --candidates "$roster_root/roster-candidates.json" --announced "$roster_root/automated-announced-rosters.json" \
+            --schedule excel365/weekends.csv --logical-date "$LOGICAL_DATE" --as-of "$as_of" --not-before "$started" \
+            --output "$roster_root/participation-handoff.json" > "$roster_root/validation.log" 2>&1
 
       - name: Build isolated weekend input bundle
         working-directory: external/ski/elo/python/ski/polars
@@ -198,8 +244,8 @@ jobs:
             --ladies-identity-history excel365/all_ladies_scrape.csv
             --prediction-shadow
           )
-          roster="$GITHUB_WORKSPACE/.fantasyxc-handoff/automated-announced-rosters.json"
-          if [[ -s "$roster" ]]; then
+          roster="$SHADOW_ROOT/roster/automated-announced-rosters.json"
+          if [[ "${{ steps.roster.outcome }}" == "success" && -s "$roster" ]]; then
             args+=(--announced-rosters "$roster")
           fi
           python3 cross_country_weekend_inputs.py "${args[@]}"
@@ -229,6 +275,15 @@ jobs:
         if: steps.bundle.outputs.has_work != 'true'
         run: echo "No normal individual cross-country weekend is grouped on $LOGICAL_DATE."
 
+      - name: Require participation dependency before model or public fantasy
+        if: steps.bundle.outputs.has_work == 'true'
+        run: |
+          python3 -m pipelines.cross_country_participation_gate \
+            --bundle-report "$BUNDLE_ROOT/report.json" --roster-root "$SHADOW_ROOT/roster" \
+            --source-schedule external/ski/elo/python/ski/polars/excel365/weekends.csv \
+            --run-metadata "$SHADOW_ROOT/run_metadata.json" \
+            --output "$SHADOW_ROOT/reports/participation_gate.json"
+
       - name: Set up Python validation runtime
         if: steps.bundle.outputs.has_work == 'true'
         uses: actions/setup-python@v5
@@ -252,7 +307,7 @@ jobs:
             --logical-date "$LOGICAL_DATE"
             --output-dir "$RUNTIME_ROOT"
           )
-          if [[ -s "$ledger" ]]; then
+          if [[ "${{ inputs.participation_only }}" != "true" && -s "$ledger" ]]; then
             for gender in men ladies; do
               startlist="$BUNDLE_ROOT/${gender}_startlist.csv"
               if [[ $(wc -l < "$startlist") -le 1 ]]; then
@@ -270,14 +325,24 @@ jobs:
           fi
           python3 -m pipelines.cross_country_weekend_consumer "${args[@]}"
 
-      - name: Set up R
+      - name: Retain exact pre-model participation masks
         if: steps.bundle.outputs.has_work == 'true'
+        run: |
+          python3 -m pipelines.cross_country_participation_gate \
+            --bundle-report "$BUNDLE_ROOT/report.json" --roster-root "$SHADOW_ROOT/roster" \
+            --source-schedule external/ski/elo/python/ski/polars/excel365/weekends.csv \
+            --run-metadata "$SHADOW_ROOT/run_metadata.json" \
+            --runtime-root "$RUNTIME_ROOT" \
+            --output "$SHADOW_ROOT/reports/participation_masks.json"
+
+      - name: Set up R
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
 
       - name: Install R simulation dependencies
-        if: steps.bundle.outputs.has_work == 'true'
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
           packages: |
@@ -291,7 +356,7 @@ jobs:
             any::writexl
 
       - name: Run publication-disabled weekend simulation
-        if: steps.bundle.outputs.has_work == 'true'
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         env:
           NORDIC_BLOG_ROOT: ${{ github.workspace }}
           NORDIC_WEEKEND_RUNTIME_ROOT: ${{ env.RUNTIME_ROOT }}
@@ -304,7 +369,7 @@ jobs:
         run: Rscript content/post/cross-country/drafts/weekly-picks-simulation.R
 
       - name: Validate shadow workbook and manifest
-        if: steps.bundle.outputs.has_work == 'true'
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         run: |
           python3 -m pipelines.cross_country_weekend_shadow \
             --runtime-dir "$RUNTIME_ROOT" \
@@ -314,8 +379,17 @@ jobs:
             --random-seed "$RANDOM_SEED" \
             --report "$VALIDATION_REPORT"
 
+      - name: Recheck participation dependency before optimizer/publication
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
+        run: |
+          python3 -m pipelines.cross_country_participation_gate \
+            --bundle-report "$BUNDLE_ROOT/report.json" --roster-root "$SHADOW_ROOT/roster" \
+            --source-schedule external/ski/elo/python/ski/polars/excel365/weekends.csv \
+            --run-metadata "$SHADOW_ROOT/run_metadata.json" \
+            --output "$SHADOW_ROOT/reports/participation_gate_before_fantasy.json"
+
       - name: Capture optional Fantasy XC prices
-        if: steps.bundle.outputs.has_work == 'true'
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         run: |
           date_key="${LOGICAL_DATE//-/}"
           python3 -m pipelines.cross_country_fantasy_prices \
@@ -327,7 +401,7 @@ jobs:
             --report "$FANTASY_REPORT"
 
       - name: Optimize optional fantasy teams
-        if: steps.bundle.outputs.has_work == 'true'
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         run: |
           python3 -m pipelines.cross_country_fantasy_optimizer \
             --price-report "$FANTASY_REPORT" \
@@ -337,7 +411,7 @@ jobs:
             --report "$FANTASY_OPTIMIZER_REPORT"
 
       - name: Build publication-disabled Hugo candidate
-        if: steps.bundle.outputs.has_work == 'true'
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         run: |
           date_key="${LOGICAL_DATE//-/}"
           python3 -m pipelines.cross_country_weekend_publication build \
@@ -351,14 +425,14 @@ jobs:
             --output-root "$CANDIDATE_ROOT"
 
       - name: Set up Hugo
-        if: steps.bundle.outputs.has_work == 'true'
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         uses: peaceiris/actions-hugo@v3
         with:
           hugo-version: "0.134.1"
           extended: true
 
       - name: Render publication-disabled Hugo candidate
-        if: steps.bundle.outputs.has_work == 'true'
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         run: |
           python3 -m pipelines.cross_country_weekend_publication render \
             --blog-root "$GITHUB_WORKSPACE" \
@@ -370,6 +444,7 @@ jobs:
       - name: Install validated weekend candidate
         if: >-
           steps.bundle.outputs.has_work == 'true' &&
+          inputs.participation_only != true &&
           inputs.official_quota_shadow != true
         run: |
           python3 -m pipelines.cross_country_weekend_publication install \
@@ -382,6 +457,7 @@ jobs:
       - name: Publish validated weekend predictions
         if: >-
           steps.bundle.outputs.has_work == 'true' &&
+          inputs.participation_only != true &&
           inputs.official_quota_shadow != true
         env:
           SKI_SHA: ${{ steps.ski.outputs.sha }}

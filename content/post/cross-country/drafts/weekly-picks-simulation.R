@@ -420,6 +420,34 @@ normalize_to_quota <- function(startlist) {
     ungroup()
 }
 
+# Event participation provenance is independent of a nation's legacy config.
+# Known announced exclusions are zero; missing/unknown remains eligible for the
+# existing history fallback. Official event fields keep their own precedence.
+explicit_participation_mask <- function(startlist, index) {
+  read_flag <- function(column) {
+    if(!(column %in% names(startlist))) return(rep(FALSE, nrow(startlist)))
+    value <- startlist[[column]]
+    if(is.character(value)) {
+      if(any(is.na(value)) || any(!tolower(value) %in% c("true", "false"))) {
+        stop(paste("Invalid participation provenance", column))
+      }
+      value <- tolower(value) == "true"
+    }
+    if(!is.logical(value) || any(is.na(value))) stop(paste("Invalid participation provenance", column))
+    value
+  }
+  official <- read_flag(paste0("Race", index, "_Official"))
+  announced <- read_flag(paste0("Race", index, "_Announced"))
+  if(any(official & announced)) stop("Participation cannot be both official and announced")
+  known <- official | announced
+  if(any(known)) {
+    column <- paste0("Race", index, "_Prob")
+    if(!(column %in% names(startlist)) || any(is.na(startlist[[column]][known])) ||
+       any(!startlist[[column]][known] %in% c(0, 1))) stop("Known participation must be exact 0 or 1")
+  }
+  known
+}
+
 # Process race probabilities for a gender
 process_gender_probabilities <- function(startlist, chronos, races) {
   # Add Config_Nation if not present
@@ -452,7 +480,8 @@ process_gender_probabilities <- function(startlist, chronos, races) {
       for(i in 1:nrow(races)) {
         race_prob_col <- paste0("Race", i, "_Prob")
         if(race_prob_col %in% names(startlist)) {
-          startlist[config_non_included, race_prob_col] <- 0
+          mutable_config <- config_non_included[!explicit_participation_mask(startlist, i)[config_non_included]]
+          startlist[mutable_config, race_prob_col] <- 0
         } else {
           startlist[[race_prob_col]] <- NA
           startlist[config_non_included, race_prob_col] <- 0
@@ -479,6 +508,7 @@ process_gender_probabilities <- function(startlist, chronos, races) {
       stop(paste("Inconsistent runtime provenance in", race_official_col))
     }
     race_is_official <- isTRUE(official_values[1])
+    source_known <- explicit_participation_mask(startlist, i)
 
     # Official event participation is authoritative for this exact race.
     if(race_is_official) {
@@ -499,7 +529,7 @@ process_gender_probabilities <- function(startlist, chronos, races) {
     # A reviewed legacy configuration may still explicitly confirm athletes
     # when the event uses the generated fallback candidate pool.
     if("In_Config" %in% names(startlist)) {
-      config_athletes <- which(startlist$In_Config == TRUE &
+      config_athletes <- which(!source_known & startlist$In_Config == TRUE &
                                (is.na(startlist[[race_prob_col]]) | startlist[[race_prob_col]] != 1))
       if(length(config_athletes) > 0) {
         startlist[config_athletes, race_prob_col] <- 1
@@ -522,6 +552,11 @@ process_gender_probabilities <- function(startlist, chronos, races) {
       for(j in 1:nrow(nation_skiers)) {
         skier <- nation_skiers$Skier[j]
         existing_prob <- startlist[startlist$Skier == skier, race_prob_col]
+        matching_rows <- which(startlist$Skier == skier)
+        if(any(source_known[matching_rows])) {
+          if(length(matching_rows) != 1) stop("Ambiguous athlete name for known participation")
+          next
+        }
 
         # Preserve prob==1 (confirmed racing)
         if(!is.na(existing_prob) && existing_prob == 1) next
