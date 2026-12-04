@@ -1,0 +1,124 @@
+{
+  "headers": [
+    "Skier",
+    "Nation",
+    "Sex",
+    "Price",
+    "Projected Points"
+  ],
+  "objective": "normal",
+  "rows": [
+    [
+      "Hugo Lapalus",
+      "France",
+      "M",
+      3447,
+      116.5
+    ],
+    [
+      "Mathis Desloges",
+      "France",
+      "M",
+      2366,
+      112.38
+    ],
+    [
+      "Elia Barp",
+      "Italy",
+      "M",
+      3019,
+      104.95
+    ],
+    [
+      "Erik Valnes",
+      "Norway",
+      "M",
+      6654,
+      170.45
+    ],
+    [
+      "Johannes H\u00f8sflot Kl\u00e6bo",
+      "Norway",
+      "M",
+      20085,
+      262.12
+    ],
+    [
+      "Harald \u00d8stberg Amundsen",
+      "Norway",
+      "M",
+      11327,
+      200.21
+    ],
+    [
+      "Edvin Anger",
+      "Sweden",
+      "M",
+      5819,
+      127.51
+    ],
+    [
+      "Lars Heggen",
+      "Norway",
+      "M",
+      8381,
+      159.14
+    ],
+    [
+      "Teresa Stadlober",
+      "Austria",
+      "L",
+      4149,
+      146.27
+    ],
+    [
+      "Katerina Janatova",
+      "Czechia",
+      "L",
+      1282,
+      125.25
+    ],
+    [
+      "Victoria Carl",
+      "Germany",
+      "L",
+      6637,
+      148.59
+    ],
+    [
+      "Heidi Weng",
+      "Norway",
+      "L",
+      10085,
+      174.1
+    ],
+    [
+      "Lotta Udnes Weng",
+      "Norway",
+      "L",
+      1019,
+      109.38
+    ],
+    [
+      "Kristin Austgulen Fosn\u00e6s",
+      "Norway",
+      "L",
+      4496,
+      124.46
+    ],
+    [
+      "Nora Sanness",
+      "Norway",
+      "L",
+      762,
+      106.62
+    ],
+    [
+      "Moa Ilar",
+      "Sweden",
+      "L",
+      10220,
+      167.65
+    ]
+  ]
+}

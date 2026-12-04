@@ -1,0 +1,124 @@
+{
+  "headers": [
+    "Skier",
+    "Nation",
+    "Sex",
+    "Price",
+    "Projected Points"
+  ],
+  "objective": "safe",
+  "rows": [
+    [
+      "Joe Davies",
+      "Great Britain",
+      "M",
+      279,
+      38.48
+    ],
+    [
+      "Hugo Lapalus",
+      "France",
+      "M",
+      3447,
+      77.9
+    ],
+    [
+      "Mathis Desloges",
+      "France",
+      "M",
+      2366,
+      64.17
+    ],
+    [
+      "Martin L\u00f8wstr\u00f8m Nyenget",
+      "Norway",
+      "M",
+      11457,
+      110.21
+    ],
+    [
+      "Erik Valnes",
+      "Norway",
+      "M",
+      6654,
+      107.02
+    ],
+    [
+      "Johannes H\u00f8sflot Kl\u00e6bo",
+      "Norway",
+      "M",
+      20085,
+      204.42
+    ],
+    [
+      "Harald \u00d8stberg Amundsen",
+      "Norway",
+      "M",
+      11327,
+      133.81
+    ],
+    [
+      "Lars Heggen",
+      "Norway",
+      "M",
+      8381,
+      94.45
+    ],
+    [
+      "Teresa Stadlober",
+      "Austria",
+      "L",
+      4149,
+      99.25
+    ],
+    [
+      "Katerina Janatova",
+      "Czechia",
+      "L",
+      1282,
+      55.72
+    ],
+    [
+      "Victoria Carl",
+      "Germany",
+      "L",
+      6637,
+      95.06
+    ],
+    [
+      "Pia Fink",
+      "Germany",
+      "L",
+      1461,
+      59.16
+    ],
+    [
+      "Heidi Weng",
+      "Norway",
+      "L",
+      10085,
+      133.66
+    ],
+    [
+      "Nora Sanness",
+      "Norway",
+      "L",
+      762,
+      56.67
+    ],
+    [
+      "Moa Ilar",
+      "Sweden",
+      "L",
+      10220,
+      111.6
+    ],
+    [
+      "Anja Weber",
+      "Switzerland",
+      "L",
+      1396,
+      55.22
+    ]
+  ]
+}

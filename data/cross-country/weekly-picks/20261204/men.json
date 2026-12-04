@@ -1,0 +1,3165 @@
+{
+  "headers": [
+    "Skier",
+    "ID",
+    "Nation",
+    "Sex",
+    "Predicted Weekend Points",
+    "Races Count",
+    "Avg Win Probability",
+    "Avg Podium Probability"
+  ],
+  "rows": [
+    [
+      "Johannes H\u00f8sflot Kl\u00e6bo",
+      "5164",
+      "Norway",
+      "M",
+      262.12,
+      3,
+      22.8,
+      60.1
+    ],
+    [
+      "Harald \u00d8stberg Amundsen",
+      "5449",
+      "Norway",
+      "M",
+      200.21,
+      3,
+      15.5,
+      35.5
+    ],
+    [
+      "Erik Valnes",
+      "5923",
+      "Norway",
+      "M",
+      170.45,
+      3,
+      4.4,
+      16.1
+    ],
+    [
+      "Lars Heggen",
+      "19104",
+      "Norway",
+      "M",
+      159.14,
+      3,
+      2.8,
+      11.6
+    ],
+    [
+      "Martin L\u00f8wstr\u00f8m Nyenget",
+      "2295",
+      "Norway",
+      "M",
+      147.68,
+      3,
+      10.8,
+      30.7
+    ],
+    [
+      "Edvin Anger",
+      "14039",
+      "Sweden",
+      "M",
+      127.51,
+      3,
+      2.8,
+      10.9
+    ],
+    [
+      "Andreas Fjorden Ree",
+      "8678",
+      "Norway",
+      "M",
+      121.53,
+      3,
+      1.9,
+      7.1
+    ],
+    [
+      "Hugo Lapalus",
+      "6018",
+      "France",
+      "M",
+      116.5,
+      3,
+      0.1,
+      1.9
+    ],
+    [
+      "Mathis Desloges",
+      "12767",
+      "France",
+      "M",
+      112.38,
+      3,
+      1.3,
+      3.5
+    ],
+    [
+      "Federico Pellegrino",
+      "44",
+      "Italy",
+      "M",
+      108.79,
+      2,
+      6.2,
+      16.2
+    ],
+    [
+      "Elia Barp",
+      "14042",
+      "Italy",
+      "M",
+      104.95,
+      3,
+      0.7,
+      3.2
+    ],
+    [
+      "Mattis Stenshagen",
+      "5165",
+      "Norway",
+      "M",
+      97.88,
+      3,
+      4.5,
+      14.1
+    ],
+    [
+      "Andrew Musgrave",
+      "277",
+      "Great Britain",
+      "M",
+      96.52,
+      3,
+      0.3,
+      0.8
+    ],
+    [
+      "Davide Graz",
+      "12165",
+      "Italy",
+      "M",
+      95.89,
+      3,
+      0.1,
+      0.5
+    ],
+    [
+      "Gus Schumacher",
+      "9172",
+      "USA",
+      "M",
+      94.61,
+      3,
+      0.1,
+      0.4
+    ],
+    [
+      "Saveliy Korostelev",
+      "13188",
+      "Russia",
+      "M",
+      93.6,
+      2,
+      1.4,
+      4.8
+    ],
+    [
+      "Benjamin Moser",
+      "5989",
+      "Austria",
+      "M",
+      93.5,
+      2,
+      1.2,
+      4.6
+    ],
+    [
+      "Michal Novak",
+      "3655",
+      "Czechia",
+      "M",
+      89.78,
+      3,
+      0,
+      0.1
+    ],
+    [
+      "Martino Carollo",
+      "19980",
+      "Italy",
+      "M",
+      89.66,
+      3,
+      0.1,
+      0.5
+    ],
+    [
+      "William Poromaa",
+      "12573",
+      "Sweden",
+      "M",
+      87.75,
+      3,
+      0.5,
+      2.1
+    ],
+    [
+      "Joe Davies",
+      "14110",
+      "Great Britain",
+      "M",
+      87.08,
+      3,
+      0,
+      0.1
+    ],
+    [
+      "Emil Iversen",
+      "1467",
+      "Norway",
+      "M",
+      86.74,
+      3,
+      8.4,
+      21.2
+    ],
+    [
+      "Antoine Cyr",
+      "9225",
+      "Canada",
+      "M",
+      74.45,
+      2,
+      0,
+      0.2
+    ],
+    [
+      "Lucas Chanavat",
+      "3582",
+      "France",
+      "M",
+      68.62,
+      2,
+      3.4,
+      8.8
+    ],
+    [
+      "Even Northug",
+      "3590",
+      "Norway",
+      "M",
+      63.11,
+      1,
+      6.8,
+      14
+    ],
+    [
+      "Friedrich Moch",
+      "9323",
+      "Germany",
+      "M",
+      63.08,
+      3,
+      0,
+      0
+    ],
+    [
+      "Theo Schely",
+      "12166",
+      "France",
+      "M",
+      62.13,
+      3,
+      0,
+      0.5
+    ],
+    [
+      "Valerio Grond",
+      "12164",
+      "Switzerland",
+      "M",
+      61.66,
+      2,
+      3.2,
+      7.6
+    ],
+    [
+      "Remi Bourdin",
+      "17445",
+      "France",
+      "M",
+      57.98,
+      3,
+      0,
+      0.1
+    ],
+    [
+      "Jiri Tuz",
+      "17348",
+      "Czechia",
+      "M",
+      57.23,
+      2,
+      0.4,
+      1.2
+    ],
+    [
+      "Mika Vermeulen",
+      "12673",
+      "Austria",
+      "M",
+      57.15,
+      2,
+      0,
+      1
+    ],
+    [
+      "Janik Riebli",
+      "7725",
+      "Switzerland",
+      "M",
+      55.66,
+      2,
+      0.8,
+      3
+    ],
+    [
+      "Simen Hegstad Kr\u00fcger",
+      "2355",
+      "Norway",
+      "M",
+      54.97,
+      2,
+      1.6,
+      7.4
+    ],
+    [
+      "Niko Anttola",
+      "17474",
+      "Finland",
+      "M",
+      53.78,
+      3,
+      0,
+      0
+    ],
+    [
+      "Jules Lapierre",
+      "3646",
+      "France",
+      "M",
+      53.02,
+      3,
+      0.1,
+      0.9
+    ],
+    [
+      "Ben Ogden",
+      "9179",
+      "USA",
+      "M",
+      52.36,
+      2,
+      0.6,
+      3.6
+    ],
+    [
+      "Truls Gisselman",
+      "12782",
+      "Sweden",
+      "M",
+      51.43,
+      3,
+      0,
+      0.4
+    ],
+    [
+      "Gustaf Berglund",
+      "12178",
+      "Sweden",
+      "M",
+      49.56,
+      3,
+      0,
+      0
+    ],
+    [
+      "Ville Ahonen",
+      "2754",
+      "Finland",
+      "M",
+      49.44,
+      3,
+      0,
+      0.5
+    ],
+    [
+      "Beda Klee",
+      "3651",
+      "Switzerland",
+      "M",
+      46.2,
+      3,
+      0,
+      0
+    ],
+    [
+      "Jan Thomas Jenssen",
+      "5406",
+      "Norway",
+      "M",
+      46.16,
+      2,
+      2.6,
+      6
+    ],
+    [
+      "Alvar Johannes Alev",
+      "1996",
+      "Estonia",
+      "M",
+      44.58,
+      3,
+      0,
+      0
+    ],
+    [
+      "Victor Lovera",
+      "17106",
+      "France",
+      "M",
+      43.97,
+      3,
+      0,
+      0.5
+    ],
+    [
+      "Jules Chappaz",
+      "12181",
+      "France",
+      "M",
+      43.15,
+      1,
+      1.2,
+      2.8
+    ],
+    [
+      "Oskar Opstad Vike",
+      "19279",
+      "Norway",
+      "M",
+      42.54,
+      1,
+      3.6,
+      14
+    ],
+    [
+      "Arsi Ruuskanen",
+      "8120",
+      "Finland",
+      "M",
+      42.22,
+      2,
+      0,
+      0.2
+    ],
+    [
+      "Naoto Baba",
+      "5186",
+      "Japan",
+      "M",
+      41.65,
+      3,
+      0,
+      0
+    ],
+    [
+      "Ristomatti Hakola",
+      "2553",
+      "Finland",
+      "M",
+      41.31,
+      3,
+      0,
+      0.3
+    ],
+    [
+      "Jaume Pueyo",
+      "12682",
+      "Spain",
+      "M",
+      41.27,
+      1,
+      0,
+      1.2
+    ],
+    [
+      "Iivo Niskanen",
+      "1470",
+      "Finland",
+      "M",
+      40.83,
+      2,
+      0,
+      0.4
+    ],
+    [
+      "Xavier McKeever",
+      "12676",
+      "Canada",
+      "M",
+      37.01,
+      2,
+      0,
+      0
+    ],
+    [
+      "Jakob Elias Moch",
+      "19936",
+      "Germany",
+      "M",
+      36.76,
+      3,
+      0,
+      0
+    ],
+    [
+      "Jack Young",
+      "14687",
+      "USA",
+      "M",
+      36.59,
+      2,
+      0,
+      0.6
+    ],
+    [
+      "Leo Johansson",
+      "8047",
+      "Sweden",
+      "M",
+      35.6,
+      3,
+      0,
+      0.3
+    ],
+    [
+      "Ansgar Evensen",
+      "8246",
+      "Norway",
+      "M",
+      35.57,
+      1,
+      1.2,
+      5.6
+    ],
+    [
+      "Lauri Vuorinen",
+      "2874",
+      "Finland",
+      "M",
+      35.43,
+      3,
+      0.3,
+      1.3
+    ],
+    [
+      "Florian Notz",
+      "1488",
+      "Germany",
+      "M",
+      35.05,
+      2,
+      0,
+      0
+    ],
+    [
+      "Elias Keck",
+      "14056",
+      "Germany",
+      "M",
+      32.66,
+      3,
+      0,
+      0
+    ],
+    [
+      "Janosch Brugger",
+      "3657",
+      "Germany",
+      "M",
+      31.18,
+      3,
+      0,
+      0.1
+    ],
+    [
+      "Jan St\u00f6lben",
+      "14033",
+      "Germany",
+      "M",
+      30.9,
+      3,
+      0,
+      0.1
+    ],
+    [
+      "Simone Dapra",
+      "6019",
+      "Italy",
+      "M",
+      30.18,
+      2,
+      0,
+      0
+    ],
+    [
+      "Richard Jouve",
+      "2768",
+      "France",
+      "M",
+      28.89,
+      2,
+      0.2,
+      0.8
+    ],
+    [
+      "James Clugnet",
+      "3615",
+      "Great Britain",
+      "M",
+      28.53,
+      1,
+      0,
+      0
+    ],
+    [
+      "Roman Alder",
+      "19983",
+      "Switzerland",
+      "M",
+      28.5,
+      1,
+      0.4,
+      0.4
+    ],
+    [
+      "Andrew Young",
+      "1642",
+      "Great Britain",
+      "M",
+      28.38,
+      2,
+      0,
+      0
+    ],
+    [
+      "Alexander St\u00e5hlberg",
+      "12449",
+      "Finland",
+      "M",
+      28.05,
+      2,
+      0,
+      0
+    ],
+    [
+      "MATLI Gabriele",
+      "fis:265468",
+      "ITA",
+      "M",
+      27.28,
+      1,
+      0,
+      0
+    ],
+    [
+      "Calle Halfvarsson",
+      "73",
+      "Sweden",
+      "M",
+      27.19,
+      2,
+      0.4,
+      1
+    ],
+    [
+      "Zak Ketterson",
+      "5988",
+      "USA",
+      "M",
+      27,
+      3,
+      0,
+      0
+    ],
+    [
+      "Sander Krouwel",
+      "18660",
+      "Sweden",
+      "M",
+      26.98,
+      1,
+      0,
+      0
+    ],
+    [
+      "Ryo Hirose",
+      "12172",
+      "Japan",
+      "M",
+      26.49,
+      3,
+      0,
+      0
+    ],
+    [
+      "Zanden McMullen",
+      "12698",
+      "USA",
+      "M",
+      26.47,
+      2,
+      0,
+      0.2
+    ],
+    [
+      "Remi Lindholm",
+      "5702",
+      "Finland",
+      "M",
+      26.06,
+      2,
+      0,
+      0
+    ],
+    [
+      "SOEDRING Sondre Holaas",
+      "fis:280744",
+      "DEN",
+      "M",
+      25.95,
+      1,
+      0,
+      0
+    ],
+    [
+      "Even Solem Michelsen",
+      "8605",
+      "Norway",
+      "M",
+      25.85,
+      2,
+      0,
+      0
+    ],
+    [
+      "Noe N\u00e4ff",
+      "19984",
+      "Switzerland",
+      "M",
+      25.68,
+      1,
+      0,
+      1.2
+    ],
+    [
+      "Lukas Mrkonjic",
+      "9689",
+      "Austria",
+      "M",
+      25.39,
+      1,
+      0,
+      0
+    ],
+    [
+      "Ondrej Cerny",
+      "8094",
+      "Czechia",
+      "M",
+      25.12,
+      1,
+      0,
+      0
+    ],
+    [
+      "Nartay Turlybekuly",
+      "17589",
+      "Kazakhstan",
+      "M",
+      24.87,
+      1,
+      0,
+      0
+    ],
+    [
+      "Qiang Wang",
+      "11198",
+      "China",
+      "M",
+      24.86,
+      2,
+      0,
+      0
+    ],
+    [
+      "Miha Simenc",
+      "2808",
+      "Slovenia",
+      "M",
+      24.68,
+      2,
+      0,
+      0
+    ],
+    [
+      "Mike Ophoff",
+      "12702",
+      "Czechia",
+      "M",
+      24.45,
+      2,
+      0,
+      0
+    ],
+    [
+      "Iver Tildheim Andersen",
+      "8590",
+      "Norway",
+      "M",
+      24.45,
+      2,
+      0,
+      1
+    ],
+    [
+      "Jason R\u00fcesch",
+      "2732",
+      "Switzerland",
+      "M",
+      24.01,
+      2,
+      0,
+      0
+    ],
+    [
+      "Sindre Bj\u00f8rnestad Skar",
+      "273",
+      "Norway",
+      "M",
+      23.69,
+      1,
+      0,
+      1.2
+    ],
+    [
+      "James Clinton Schoonmaker",
+      "9201",
+      "USA",
+      "M",
+      23.25,
+      2,
+      0,
+      0.4
+    ],
+    [
+      "Michael Hellweger",
+      "5979",
+      "Italy",
+      "M",
+      23.18,
+      1,
+      0,
+      0
+    ],
+    [
+      "Matteo Correia",
+      "14046",
+      "France",
+      "M",
+      22.47,
+      2,
+      0,
+      0
+    ],
+    [
+      "H\u00e5vard Moseby",
+      "6103",
+      "Norway",
+      "M",
+      22.47,
+      2,
+      0.6,
+      4.6
+    ],
+    [
+      "Matyas Bauer",
+      "18927",
+      "Czechia",
+      "M",
+      21.64,
+      3,
+      0,
+      0
+    ],
+    [
+      "Cyril F\u00e4hndrich",
+      "9975",
+      "Switzerland",
+      "M",
+      21.46,
+      3,
+      0,
+      0
+    ],
+    [
+      "Joni M\u00e4ki",
+      "3586",
+      "Finland",
+      "M",
+      21.05,
+      2,
+      0,
+      0.4
+    ],
+    [
+      "Tobias Ganner",
+      "19084",
+      "Austria",
+      "M",
+      20.95,
+      3,
+      0,
+      0
+    ],
+    [
+      "Thomas Hjalmar Westg\u00e5rd",
+      "5553",
+      "Ireland",
+      "M",
+      20.86,
+      3,
+      0,
+      0
+    ],
+    [
+      "Nicola Wigger",
+      "12697",
+      "Switzerland",
+      "M",
+      20.19,
+      3,
+      0,
+      0
+    ],
+    [
+      "Kevin Bolger",
+      "9159",
+      "USA",
+      "M",
+      19.58,
+      2,
+      0,
+      0
+    ],
+    [
+      "Alvar Myhlback",
+      "19652",
+      "Sweden",
+      "M",
+      19.54,
+      3,
+      0,
+      0
+    ],
+    [
+      "Perttu Hyv\u00e4rinen",
+      "1441",
+      "Finland",
+      "M",
+      19.49,
+      2,
+      0,
+      0
+    ],
+    [
+      "Simone Mocellini",
+      "12168",
+      "Italy",
+      "M",
+      18.67,
+      3,
+      0,
+      0
+    ],
+    [
+      "Filip Skari",
+      "19114",
+      "Norway",
+      "M",
+      18.05,
+      1,
+      0.8,
+      1.6
+    ],
+    [
+      "Emil Danielsson",
+      "12801",
+      "Sweden",
+      "M",
+      18.04,
+      1,
+      0,
+      0
+    ],
+    [
+      "Didrik T\u00f8nseth",
+      "1446",
+      "Norway",
+      "M",
+      18.01,
+      2,
+      1.4,
+      6.2
+    ],
+    [
+      "Michael F\u00f6ttinger",
+      "5978",
+      "Austria",
+      "M",
+      16.96,
+      2,
+      0,
+      0
+    ],
+    [
+      "Martin Kirkeberg M\u00f8rk",
+      "12331",
+      "Norway",
+      "M",
+      15.54,
+      1,
+      0.4,
+      2.4
+    ],
+    [
+      "Johan H\u00e4ggstr\u00f6m",
+      "4399",
+      "Sweden",
+      "M",
+      15.21,
+      2,
+      0,
+      0
+    ],
+    [
+      "Olivier Leveille",
+      "14108",
+      "Canada",
+      "M",
+      14.85,
+      2,
+      0,
+      0
+    ],
+    [
+      "Mathias Holb\u00e6k",
+      "18960",
+      "Norway",
+      "M",
+      14.44,
+      2,
+      0.4,
+      2
+    ],
+    [
+      "Antonin Savary",
+      "12775",
+      "Switzerland",
+      "M",
+      14.19,
+      2,
+      0,
+      0
+    ],
+    [
+      "Martin Himma",
+      "8092",
+      "Estonia",
+      "M",
+      14.13,
+      3,
+      0,
+      0
+    ],
+    [
+      "Jaime Luis Huerta Osorio",
+      "17238",
+      "Peru",
+      "M",
+      13.8,
+      1,
+      0,
+      0
+    ],
+    [
+      "Irineu Esteve Altimiras",
+      "3632",
+      "Andorra",
+      "M",
+      13.53,
+      2,
+      0,
+      0
+    ],
+    [
+      "George Ersson",
+      "12790",
+      "Sweden",
+      "M",
+      12.99,
+      2,
+      0.2,
+      0.4
+    ],
+    [
+      "Max Hollmann",
+      "18737",
+      "Canada",
+      "M",
+      12.9,
+      2,
+      0,
+      0
+    ],
+    [
+      "Victor Olsgard",
+      "21603",
+      "Peru",
+      "M",
+      12.68,
+      1,
+      0,
+      0
+    ],
+    [
+      "Niilo Moilanen",
+      "12446",
+      "Finland",
+      "M",
+      12.66,
+      1,
+      0.4,
+      0.4
+    ],
+    [
+      "Markus Vuorela",
+      "5635",
+      "Finland",
+      "M",
+      12.42,
+      2,
+      0,
+      0
+    ],
+    [
+      "Emil Liekari",
+      "12440",
+      "Finland",
+      "M",
+      12.22,
+      1,
+      0.8,
+      3.6
+    ],
+    [
+      "Dominik Bury",
+      "3623",
+      "Poland",
+      "M",
+      12.21,
+      3,
+      0,
+      0
+    ],
+    [
+      "Amirgali Muratbekov",
+      "17590",
+      "Kazakhstan",
+      "M",
+      12.21,
+      2,
+      0,
+      0
+    ],
+    [
+      "Jekabs Skolnieks",
+      "19618",
+      "Latvia",
+      "M",
+      12.16,
+      2,
+      0,
+      0
+    ],
+    [
+      "Adam Fellner",
+      "2162",
+      "Czechia",
+      "M",
+      12.12,
+      2,
+      0,
+      0
+    ],
+    [
+      "Anton Grahn",
+      "18667",
+      "Sweden",
+      "M",
+      11.62,
+      1,
+      0,
+      0.8
+    ],
+    [
+      "Marcus Grate",
+      "4225",
+      "Sweden",
+      "M",
+      11.21,
+      2,
+      0,
+      0
+    ],
+    [
+      "Luke Fricker",
+      "14748",
+      "Canada",
+      "M",
+      10.97,
+      1,
+      0,
+      0
+    ],
+    [
+      "Thomas Stephen",
+      "12678",
+      "Canada",
+      "M",
+      10.42,
+      1,
+      0,
+      0
+    ],
+    [
+      "Nejc Stern",
+      "18932",
+      "Slovenia",
+      "M",
+      10.18,
+      2,
+      0,
+      0
+    ],
+    [
+      "Jose Cabeca",
+      "17344",
+      "Portugal",
+      "M",
+      10.13,
+      1,
+      0,
+      0
+    ],
+    [
+      "Timo Juhani Gronlund",
+      "12119",
+      "Bolivia",
+      "M",
+      9.88,
+      2,
+      0,
+      0
+    ],
+    [
+      "Marius Kastner",
+      "14055",
+      "Germany",
+      "M",
+      9.87,
+      1,
+      0,
+      0
+    ],
+    [
+      "Oskar Svensson",
+      "2750",
+      "Sweden",
+      "M",
+      9.79,
+      2,
+      0,
+      0
+    ],
+    [
+      "Christopher Kalev",
+      "6469",
+      "Estonia",
+      "M",
+      9.57,
+      3,
+      0,
+      0
+    ],
+    [
+      "Jesper Persson",
+      "14715",
+      "Sweden",
+      "M",
+      9.35,
+      2,
+      0,
+      0
+    ],
+    [
+      "Haruki Yamashita",
+      "6555",
+      "Japan",
+      "M",
+      9.03,
+      3,
+      0,
+      0
+    ],
+    [
+      "Eric Rosj\u00f6",
+      "5940",
+      "Sweden",
+      "M",
+      8.9,
+      2,
+      0,
+      0
+    ],
+    [
+      "Hunter Wonders",
+      "5946",
+      "USA",
+      "M",
+      8.87,
+      2,
+      0,
+      0
+    ],
+    [
+      "Stanzin Lundup",
+      "20961",
+      "India",
+      "M",
+      8.67,
+      1,
+      0,
+      0
+    ],
+    [
+      "Vili Crv",
+      "5931",
+      "Slovenia",
+      "M",
+      8.62,
+      2,
+      0,
+      0
+    ],
+    [
+      "Mateo Lorenzo Sauma",
+      "14069",
+      "Argentina",
+      "M",
+      8.6,
+      1,
+      0,
+      0
+    ],
+    [
+      "Tomasz Wasowicz",
+      "17519",
+      "Poland",
+      "M",
+      8.59,
+      1,
+      0,
+      0
+    ],
+    [
+      "Anian Sossau-Daubermann",
+      "9340",
+      "Germany",
+      "M",
+      8.52,
+      1,
+      0,
+      0
+    ],
+    [
+      "Abdullah Yilmaz",
+      "16163",
+      "Turkey",
+      "M",
+      8.45,
+      1,
+      0,
+      0
+    ],
+    [
+      "Minglin Li",
+      "18931",
+      "China",
+      "M",
+      8.34,
+      2,
+      0,
+      0
+    ],
+    [
+      "Dagur Benediktsson",
+      "5956",
+      "Iceland",
+      "M",
+      8.33,
+      3,
+      0,
+      0
+    ],
+    [
+      "Ji-Yeong Byun",
+      "9429",
+      "South Korea",
+      "M",
+      8.21,
+      2,
+      0,
+      0
+    ],
+    [
+      "Guillaume Pelchat",
+      "16655",
+      "Canada",
+      "M",
+      8.19,
+      1,
+      0,
+      0
+    ],
+    [
+      "Clement Parisse",
+      "2353",
+      "France",
+      "M",
+      8.11,
+      2,
+      0,
+      0
+    ],
+    [
+      "Marc Colell Pantebre",
+      "17552",
+      "Spain",
+      "M",
+      8.11,
+      1,
+      0,
+      0
+    ],
+    [
+      "Candide Pralong",
+      "1538",
+      "Switzerland",
+      "M",
+      8.1,
+      2,
+      0,
+      0
+    ],
+    [
+      "Raimo Vigants",
+      "4153",
+      "Latvia",
+      "M",
+      8.09,
+      3,
+      0,
+      0
+    ],
+    [
+      "Victor Cullet",
+      "20654",
+      "France",
+      "M",
+      8.06,
+      2,
+      0,
+      0
+    ],
+    [
+      "Maciej Starega",
+      "139",
+      "Poland",
+      "M",
+      7.98,
+      2,
+      0,
+      0
+    ],
+    [
+      "Manex Silva",
+      "12689",
+      "Brazil",
+      "M",
+      7.98,
+      2,
+      0,
+      0
+    ],
+    [
+      "Peter Hinds",
+      "14864",
+      "Slovakia",
+      "M",
+      7.92,
+      2,
+      0,
+      0
+    ],
+    [
+      "Robin Frommelt",
+      "12795",
+      "Liechtenstein",
+      "M",
+      7.9,
+      2,
+      0,
+      0
+    ],
+    [
+      "Giandomenico Salvadori",
+      "2349",
+      "Italy",
+      "M",
+      7.82,
+      2,
+      0,
+      0
+    ],
+    [
+      "Matej Horniak",
+      "15538",
+      "Slovakia",
+      "M",
+      7.76,
+      2,
+      0,
+      0
+    ],
+    [
+      "Petteri Koivisto",
+      "8104",
+      "Finland",
+      "M",
+      7.73,
+      3,
+      0,
+      0
+    ],
+    [
+      "Einar Arni Gislason",
+      "14051",
+      "Iceland",
+      "M",
+      7.72,
+      1,
+      0,
+      0
+    ],
+    [
+      "Danial Savehshemshki",
+      "14082",
+      "Iran",
+      "M",
+      7.66,
+      1,
+      0,
+      0
+    ],
+    [
+      "Aleksander Holmboe",
+      "12900",
+      "Norway",
+      "M",
+      7.65,
+      1,
+      0.4,
+      1.2
+    ],
+    [
+      "Erik Johansson",
+      "20542",
+      "Sweden",
+      "M",
+      7.64,
+      1,
+      0,
+      0.8
+    ],
+    [
+      "Mathis Poutot",
+      "12809",
+      "Belgium",
+      "M",
+      7.61,
+      2,
+      0,
+      0
+    ],
+    [
+      "Matthew Smith",
+      "20251",
+      "South Africa",
+      "M",
+      7.52,
+      1,
+      0,
+      0
+    ],
+    [
+      "Sho Kasahara",
+      "13540",
+      "Japan",
+      "M",
+      7.47,
+      2,
+      0,
+      0
+    ],
+    [
+      "Gabriel Cojocaru",
+      "16169",
+      "Romania",
+      "M",
+      7.22,
+      2,
+      0,
+      0
+    ],
+    [
+      "Taschi Klaschka",
+      "14754",
+      "Canada",
+      "M",
+      7.22,
+      1,
+      0,
+      0
+    ],
+    [
+      "Remi Drolet",
+      "8051",
+      "Canada",
+      "M",
+      7.01,
+      1,
+      0,
+      0
+    ],
+    [
+      "Klaus Jungbluth Rodriguez",
+      "8141",
+      "Ecuador",
+      "M",
+      6.99,
+      1,
+      0,
+      0
+    ],
+    [
+      "Justin Boudreau",
+      "19914",
+      "Canada",
+      "M",
+      6.93,
+      1,
+      0,
+      0
+    ],
+    [
+      "Giovanni Ticco",
+      "12675",
+      "Italy",
+      "M",
+      6.66,
+      2,
+      0,
+      0
+    ],
+    [
+      "Johan Ekberg",
+      "13290",
+      "Sweden",
+      "M",
+      6.55,
+      2,
+      0,
+      0
+    ],
+    [
+      "Isai N\u00e4ff",
+      "18916",
+      "Switzerland",
+      "M",
+      6.52,
+      1,
+      0,
+      0
+    ],
+    [
+      "Erik Bergstr\u00f6m",
+      "18651",
+      "Sweden",
+      "M",
+      5.9,
+      1,
+      0,
+      0
+    ],
+    [
+      "Chieh-Han Lee",
+      "19988",
+      "Taiwan",
+      "M",
+      5.89,
+      1,
+      0,
+      0
+    ],
+    [
+      "Elisey Kuzmin",
+      "19884",
+      "Slovakia",
+      "M",
+      5.88,
+      1,
+      0,
+      0
+    ],
+    [
+      "Allan Corona",
+      "20012",
+      "Mexico",
+      "M",
+      5.87,
+      1,
+      0,
+      0
+    ],
+    [
+      "Edvard Sandvik",
+      "12332",
+      "Norway",
+      "M",
+      5.83,
+      1,
+      0,
+      0
+    ],
+    [
+      "Joon-Seo Lee",
+      "13376",
+      "South Korea",
+      "M",
+      5.81,
+      2,
+      0,
+      0
+    ],
+    [
+      "Simen Myhre",
+      "5483",
+      "Norway",
+      "M",
+      5.7,
+      1,
+      0,
+      0
+    ],
+    [
+      "Yernar Nursbekov",
+      "13114",
+      "Kazakhstan",
+      "M",
+      5.63,
+      3,
+      0,
+      0
+    ],
+    [
+      "Francesco De Fabiani",
+      "1496",
+      "Italy",
+      "M",
+      5.58,
+      2,
+      0,
+      0
+    ],
+    [
+      "Rongsheng Liu",
+      "18832",
+      "China",
+      "M",
+      5.31,
+      2,
+      0,
+      0
+    ],
+    [
+      "Stevenson Stavart",
+      "19979",
+      "Haiti",
+      "M",
+      5.27,
+      2,
+      0,
+      0
+    ],
+    [
+      "Paolo Ventura",
+      "6009",
+      "Italy",
+      "M",
+      5.15,
+      2,
+      0,
+      0
+    ],
+    [
+      "Daito Yamazaki",
+      "18669",
+      "Japan",
+      "M",
+      4.93,
+      1,
+      0,
+      0
+    ],
+    [
+      "Artur Saparbekov",
+      "19795",
+      "Kyrgyzstan",
+      "M",
+      4.88,
+      1,
+      0,
+      0
+    ],
+    [
+      "Guillermo Racero",
+      "18950",
+      "Venezuela",
+      "M",
+      4.85,
+      1,
+      0,
+      0
+    ],
+    [
+      "Christian Steiner",
+      "14071",
+      "Austria",
+      "M",
+      4.81,
+      1,
+      0,
+      0
+    ],
+    [
+      "Piotr Jarecki",
+      "15530",
+      "Poland",
+      "M",
+      4.79,
+      3,
+      0,
+      0
+    ],
+    [
+      "Harald Astrup Arnesen",
+      "5496",
+      "Norway",
+      "M",
+      4.61,
+      1,
+      2,
+      6.4
+    ],
+    [
+      "Sebastian Bryja",
+      "12700",
+      "Poland",
+      "M",
+      4.54,
+      2,
+      0,
+      0
+    ],
+    [
+      "Zachary Jayne",
+      "18790",
+      "USA",
+      "M",
+      4.45,
+      1,
+      0,
+      0
+    ],
+    [
+      "Gabriel Gledhill",
+      "14200",
+      "Great Britain",
+      "M",
+      4.39,
+      2,
+      0,
+      0
+    ],
+    [
+      "Andriy Dotsenko",
+      "20563",
+      "Ukraine",
+      "M",
+      4.37,
+      1,
+      0,
+      0
+    ],
+    [
+      "Mihail Carpov",
+      "20907",
+      "Moldova",
+      "M",
+      4.33,
+      1,
+      0,
+      0
+    ],
+    [
+      "Attila Mihaly Kertesz",
+      "21619",
+      "Israel",
+      "M",
+      4.26,
+      1,
+      0,
+      0
+    ],
+    [
+      "Samuel Maes",
+      "20006",
+      "Belgium",
+      "M",
+      4.22,
+      1,
+      0,
+      0
+    ],
+    [
+      "Erik Engel",
+      "14049",
+      "Austria",
+      "M",
+      4.08,
+      1,
+      0,
+      0
+    ],
+    [
+      "John Schwinghamer",
+      "14876",
+      "USA",
+      "M",
+      4.02,
+      1,
+      0,
+      0
+    ],
+    [
+      "Samer Tawk",
+      "12177",
+      "Lebanon",
+      "M",
+      3.96,
+      1,
+      0,
+      0
+    ],
+    [
+      "Oleksandr Lisohor",
+      "13173",
+      "Ukraine",
+      "M",
+      3.84,
+      2,
+      0,
+      0
+    ],
+    [
+      "Mario Matikanov",
+      "16167",
+      "Bulgaria",
+      "M",
+      3.79,
+      2,
+      0,
+      0
+    ],
+    [
+      "Lauris Kaparkalejs",
+      "14054",
+      "Latvia",
+      "M",
+      3.77,
+      3,
+      0,
+      0
+    ],
+    [
+      "Giacomo Gabrielli",
+      "5181",
+      "Italy",
+      "M",
+      3.76,
+      1,
+      0,
+      0
+    ],
+    [
+      "Dinu Belevac",
+      "19899",
+      "Moldova",
+      "M",
+      3.72,
+      1,
+      0,
+      0
+    ],
+    [
+      "Oskar Algotsson",
+      "19653",
+      "Sweden",
+      "M",
+      3.68,
+      1,
+      0,
+      0
+    ],
+    [
+      "Valeriy Gontar",
+      "5765",
+      "Slovenia",
+      "M",
+      3.61,
+      1,
+      0,
+      0
+    ],
+    [
+      "Fedele De Campo",
+      "9897",
+      "Australia",
+      "M",
+      3.6,
+      3,
+      0,
+      0
+    ],
+    [
+      "Owen Young",
+      "18718",
+      "USA",
+      "M",
+      3.53,
+      1,
+      0,
+      0
+    ],
+    [
+      "Milos Milosavljevic",
+      "12094",
+      "Serbia",
+      "M",
+      3.52,
+      2,
+      0,
+      0
+    ],
+    [
+      "Mikayel Mikayelyan",
+      "5226",
+      "Armenia",
+      "M",
+      3.52,
+      2,
+      0,
+      0
+    ],
+    [
+      "Ludek Seller",
+      "3525",
+      "Czechia",
+      "M",
+      3.47,
+      1,
+      0,
+      0
+    ],
+    [
+      "Dmytro Drahun",
+      "8058",
+      "Ukraine",
+      "M",
+      3.41,
+      2,
+      0,
+      0
+    ],
+    [
+      "Jannis Grimmecke",
+      "18926",
+      "Germany",
+      "M",
+      3.32,
+      1,
+      0,
+      0
+    ],
+    [
+      "Karl Sebastian Dremljuga",
+      "12667",
+      "Estonia",
+      "M",
+      2.96,
+      1,
+      0,
+      0
+    ],
+    [
+      "Iulian Luchin",
+      "19898",
+      "Moldova",
+      "M",
+      2.95,
+      1,
+      0,
+      0
+    ],
+    [
+      "Alexandre Cormier",
+      "18838",
+      "Canada",
+      "M",
+      2.87,
+      1,
+      0,
+      0
+    ],
+    [
+      "Markus Hietanen",
+      "3594",
+      "Finland",
+      "M",
+      2.83,
+      1,
+      0,
+      0
+    ],
+    [
+      "Michael Earnhart",
+      "14654",
+      "USA",
+      "M",
+      2.78,
+      1,
+      0,
+      0
+    ],
+    [
+      "Ruslan Denysenko",
+      "17447",
+      "Ukraine",
+      "M",
+      2.76,
+      2,
+      0,
+      0
+    ],
+    [
+      "Topias Kemppi",
+      "17554",
+      "Finland",
+      "M",
+      2.73,
+      1,
+      0,
+      0
+    ],
+    [
+      "Ralf Kivil",
+      "18890",
+      "Estonia",
+      "M",
+      2.72,
+      2,
+      0,
+      0
+    ],
+    [
+      "Paul Constantin Pepene",
+      "219",
+      "Romania",
+      "M",
+      2.68,
+      2,
+      0,
+      0
+    ],
+    [
+      "Franco Dal Farra",
+      "8039",
+      "Argentina",
+      "M",
+      2.68,
+      3,
+      0,
+      0
+    ],
+    [
+      "Thomas Linnebo Mollestad",
+      "18958",
+      "Norway",
+      "M",
+      2.6,
+      1,
+      0,
+      0
+    ],
+    [
+      "Nico Bennert",
+      "6558",
+      "Finland",
+      "M",
+      2.54,
+      1,
+      0,
+      0
+    ],
+    [
+      "Edward Limbaga",
+      "22639",
+      "Philippines",
+      "M",
+      2.44,
+      1,
+      0,
+      0
+    ],
+    [
+      "Lucas B\u00f6gl",
+      "1540",
+      "Germany",
+      "M",
+      2.39,
+      2,
+      0,
+      0
+    ],
+    [
+      "Ilan Pittier",
+      "17442",
+      "Switzerland",
+      "M",
+      2.37,
+      1,
+      0,
+      0
+    ],
+    [
+      "Jonas Hellmich",
+      "19956",
+      "Czechia",
+      "M",
+      2.36,
+      1,
+      0,
+      0
+    ],
+    [
+      "Tomas Dufek",
+      "8114",
+      "Czechia",
+      "M",
+      2.33,
+      2,
+      0,
+      0
+    ],
+    [
+      "Fredrik Gerardo Fodstad",
+      "13076",
+      "Colombia",
+      "M",
+      2.29,
+      2,
+      0,
+      0
+    ],
+    [
+      "Aapo Turtiainen",
+      "23031",
+      "Finland",
+      "M",
+      2.28,
+      1,
+      0,
+      0
+    ],
+    [
+      "Victor Sendrea",
+      "19888",
+      "Moldova",
+      "M",
+      2.26,
+      1,
+      0,
+      0
+    ],
+    [
+      "Iliyas Issabek",
+      "13111",
+      "Kazakhstan",
+      "M",
+      2.26,
+      1,
+      0,
+      0
+    ],
+    [
+      "Nicholas Lau",
+      "12108",
+      "Trinidad & Tobago",
+      "M",
+      2.26,
+      1,
+      0,
+      0
+    ],
+    [
+      "Valtteri Pennanen",
+      "12633",
+      "Finland",
+      "M",
+      2.24,
+      1,
+      0,
+      0
+    ],
+    [
+      "Janik Weidlich",
+      "19947",
+      "Germany",
+      "M",
+      2.24,
+      1,
+      0,
+      0
+    ],
+    [
+      "Sebastian Kristoffer Endrestad",
+      "12661",
+      "Chile",
+      "M",
+      2.21,
+      2,
+      0,
+      0
+    ],
+    [
+      "Davis Kalnins",
+      "20932",
+      "Latvia",
+      "M",
+      2.2,
+      1,
+      0,
+      0
+    ],
+    [
+      "Simeon Deyanov",
+      "1664",
+      "Bulgaria",
+      "M",
+      2.15,
+      2,
+      0,
+      0
+    ],
+    [
+      "Daniel Peshkov",
+      "17082",
+      "Bulgaria",
+      "M",
+      1.99,
+      2,
+      0,
+      0
+    ],
+    [
+      "Lukasz Gazurek",
+      "15521",
+      "Poland",
+      "M",
+      1.99,
+      1,
+      0,
+      0
+    ],
+    [
+      "Jonas Eriksson",
+      "5590",
+      "Sweden",
+      "M",
+      1.96,
+      2,
+      0,
+      0
+    ],
+    [
+      "Luke Jager",
+      "9176",
+      "USA",
+      "M",
+      1.89,
+      2,
+      0,
+      0
+    ],
+    [
+      "Jakob Walther",
+      "12156",
+      "Germany",
+      "M",
+      1.87,
+      1,
+      0,
+      0
+    ],
+    [
+      "Parker Courte-Rathwell",
+      "14751",
+      "Canada",
+      "M",
+      1.84,
+      1,
+      0,
+      0
+    ],
+    [
+      "Anton Packalen",
+      "19953",
+      "Finland",
+      "M",
+      1.82,
+      1,
+      0,
+      0
+    ],
+    [
+      "Rakan Alireza",
+      "18666",
+      "Saudi Arabia",
+      "M",
+      1.8,
+      1,
+      0,
+      0
+    ],
+    [
+      "Niklas Schmid",
+      "20927",
+      "Germany",
+      "M",
+      1.79,
+      1,
+      0,
+      0
+    ],
+    [
+      "Achbadrakh Batmunkh",
+      "5223",
+      "Mongolia",
+      "M",
+      1.79,
+      2,
+      0,
+      0
+    ],
+    [
+      "Florian Knopf",
+      "9319",
+      "Germany",
+      "M",
+      1.66,
+      2,
+      0,
+      0
+    ],
+    [
+      "Dawid Pilch",
+      "18773",
+      "Poland",
+      "M",
+      1.64,
+      1,
+      0,
+      0
+    ],
+    [
+      "Korbinian Fagerer",
+      "22645",
+      "Germany",
+      "M",
+      1.58,
+      1,
+      0,
+      0
+    ],
+    [
+      "Henri Roos",
+      "5317",
+      "Estonia",
+      "M",
+      1.56,
+      3,
+      0,
+      0
+    ],
+    [
+      "Sebastian Santiago Kildebo",
+      "19140",
+      "Norway",
+      "M",
+      1.52,
+      1,
+      0,
+      0
+    ],
+    [
+      "Seve De Campo",
+      "8036",
+      "Australia",
+      "M",
+      1.43,
+      3,
+      0,
+      0
+    ],
+    [
+      "Bernat Selles Gasch",
+      "17556",
+      "Spain",
+      "M",
+      1.43,
+      1,
+      0,
+      0
+    ],
+    [
+      "Markus Kasanen",
+      "13224",
+      "Finland",
+      "M",
+      1.41,
+      1,
+      0,
+      0
+    ],
+    [
+      "Kamil Bury",
+      "5182",
+      "Poland",
+      "M",
+      1.41,
+      2,
+      0,
+      0
+    ],
+    [
+      "Micha B\u00fcchel",
+      "12800",
+      "Liechtenstein",
+      "M",
+      1.4,
+      1,
+      0,
+      0
+    ],
+    [
+      "Lars Young Vik",
+      "12386",
+      "Australia",
+      "M",
+      1.38,
+      1,
+      0,
+      0
+    ],
+    [
+      "Niks Saulitis",
+      "8270",
+      "Latvia",
+      "M",
+      1.36,
+      2,
+      0,
+      0
+    ],
+    [
+      "Juuso Haarala",
+      "5645",
+      "Finland",
+      "M",
+      1.36,
+      1,
+      0,
+      0
+    ],
+    [
+      "Spartak Voskanyan",
+      "13221",
+      "Armenia",
+      "M",
+      1.33,
+      1,
+      0,
+      0
+    ],
+    [
+      "Samuel Uduigowme Ikpefan",
+      "13235",
+      "Nigeria",
+      "M",
+      1.26,
+      1,
+      0,
+      0
+    ],
+    [
+      "Johnny Hagenbuch",
+      "12699",
+      "USA",
+      "M",
+      1.25,
+      2,
+      0,
+      0
+    ],
+    [
+      "Andrej Renda",
+      "12475",
+      "Slovakia",
+      "M",
+      1.23,
+      2,
+      0,
+      0
+    ],
+    [
+      "Murphy Kimball",
+      "18706",
+      "USA",
+      "M",
+      1.22,
+      1,
+      0,
+      0
+    ],
+    [
+      "Silvan Hauser",
+      "20505",
+      "Switzerland",
+      "M",
+      1.16,
+      1,
+      0,
+      0
+    ],
+    [
+      "Ike Melnits",
+      "15495",
+      "Finland",
+      "M",
+      1.14,
+      1,
+      0,
+      0
+    ],
+    [
+      "Svyatoslav Matassov",
+      "11840",
+      "Kazakhstan",
+      "M",
+      1.12,
+      1,
+      0,
+      0
+    ],
+    [
+      "Adam Konya",
+      "2259",
+      "Hungary",
+      "M",
+      1.06,
+      3,
+      0,
+      0
+    ],
+    [
+      "Leevi Tarjanne",
+      "17573",
+      "Finland",
+      "M",
+      1.04,
+      1,
+      0,
+      0
+    ],
+    [
+      "Olof Jonsson",
+      "5176",
+      "Sweden",
+      "M",
+      1.01,
+      1,
+      0,
+      0
+    ],
+    [
+      "Hugo Hinckfuss",
+      "12412",
+      "Australia",
+      "M",
+      0.93,
+      2,
+      0,
+      0
+    ],
+    [
+      "Simon Jung",
+      "14053",
+      "Germany",
+      "M",
+      0.9,
+      1,
+      0,
+      0
+    ],
+    [
+      "Ivan Essonnier",
+      "19083",
+      "France",
+      "M",
+      0.88,
+      1,
+      0,
+      0
+    ],
+    [
+      "Wiljam Mattila",
+      "9732",
+      "Finland",
+      "M",
+      0.87,
+      1,
+      0,
+      0
+    ],
+    [
+      "Yernur Bexultan",
+      "13128",
+      "Kazakhstan",
+      "M",
+      0.82,
+      1,
+      0,
+      0
+    ],
+    [
+      "Olli Ahonen",
+      "5652",
+      "Finland",
+      "M",
+      0.81,
+      1,
+      0,
+      0
+    ],
+    [
+      "Aleksandar Grbovic",
+      "12827",
+      "Montenegro",
+      "M",
+      0.8,
+      1,
+      0,
+      0
+    ],
+    [
+      "Will Koch",
+      "13964",
+      "USA",
+      "M",
+      0.78,
+      1,
+      0,
+      0
+    ],
+    [
+      "Tautvydas Strolia",
+      "2281",
+      "Lithuania",
+      "M",
+      0.78,
+      2,
+      0,
+      0
+    ],
+    [
+      "Eero Rantala",
+      "17230",
+      "Finland",
+      "M",
+      0.77,
+      1,
+      0,
+      0
+    ],
+    [
+      "Jesse Kahara",
+      "19944",
+      "Finland",
+      "M",
+      0.76,
+      1,
+      0,
+      0
+    ],
+    [
+      "Apostolos Angelis",
+      "2848",
+      "Greece",
+      "M",
+      0.74,
+      1,
+      0,
+      0
+    ],
+    [
+      "Adam B\u00fcki",
+      "8078",
+      "Hungary",
+      "M",
+      0.69,
+      2,
+      0,
+      0
+    ],
+    [
+      "Jachym Cenek",
+      "15531",
+      "Slovakia",
+      "M",
+      0.68,
+      1,
+      0,
+      0
+    ],
+    [
+      "Degen Chen",
+      "18831",
+      "China",
+      "M",
+      0.67,
+      1,
+      0,
+      0
+    ],
+    [
+      "Sabin Coupat",
+      "17089",
+      "France",
+      "M",
+      0.58,
+      1,
+      0,
+      0
+    ],
+    [
+      "Fredrik Andersson",
+      "8052",
+      "Sweden",
+      "M",
+      0.57,
+      1,
+      0,
+      0
+    ],
+    [
+      "Bentley Walker-Broose",
+      "9894",
+      "Australia",
+      "M",
+      0.54,
+      2,
+      0,
+      0
+    ],
+    [
+      "Vladislav Kovalyov",
+      "5203",
+      "Kazakhstan",
+      "M",
+      0.53,
+      2,
+      0,
+      0
+    ],
+    [
+      "Niclas Steiger",
+      "17477",
+      "Switzerland",
+      "M",
+      0.52,
+      1,
+      0,
+      0
+    ],
+    [
+      "Robert Bugara",
+      "12770",
+      "Poland",
+      "M",
+      0.48,
+      1,
+      0,
+      0
+    ],
+    [
+      "Modestas Vaiciulis",
+      "1652",
+      "Lithuania",
+      "M",
+      0.32,
+      1,
+      0,
+      0
+    ],
+    [
+      "Miha Licef",
+      "5911",
+      "Slovenia",
+      "M",
+      0.32,
+      2,
+      0,
+      0
+    ],
+    [
+      "Nail Bashmakov",
+      "10385",
+      "Kazakhstan",
+      "M",
+      0.3,
+      2,
+      0,
+      0
+    ],
+    [
+      "Mateusz Haratyk",
+      "5942",
+      "Poland",
+      "M",
+      0.28,
+      1,
+      0,
+      0
+    ],
+    [
+      "Vitaliy Pukhkalo",
+      "5195",
+      "Kazakhstan",
+      "M",
+      0.27,
+      2,
+      0,
+      0
+    ],
+    [
+      "Ricardo Izquierdo-Bernier",
+      "3608",
+      "Spain",
+      "M",
+      0.25,
+      1,
+      0,
+      0
+    ],
+    [
+      "Marko Kilp",
+      "1993",
+      "Estonia",
+      "M",
+      0.24,
+      1,
+      0,
+      0
+    ],
+    [
+      "Olzhas Klimin",
+      "3603",
+      "Kazakhstan",
+      "M",
+      0.22,
+      3,
+      0,
+      0
+    ],
+    [
+      "Stavre Jada",
+      "5957",
+      "North Macedonia",
+      "M",
+      0.21,
+      1,
+      0,
+      0
+    ],
+    [
+      "Dmytro Romanchenko",
+      "13179",
+      "Ukraine",
+      "M",
+      0.18,
+      1,
+      0,
+      0
+    ],
+    [
+      "Strahinja Eric",
+      "8126",
+      "Bosnia&Herzegovina",
+      "M",
+      0.13,
+      1,
+      0,
+      0
+    ],
+    [
+      "Mark Chanloung",
+      "5172",
+      "Thailand",
+      "M",
+      0.11,
+      2,
+      0,
+      0
+    ],
+    [
+      "Cla-Ursin Nufer",
+      "12786",
+      "Switzerland",
+      "M",
+      0.07,
+      1,
+      0,
+      0
+    ],
+    [
+      "Thomas Bing",
+      "1522",
+      "Germany",
+      "M",
+      0.06,
+      1,
+      0,
+      0
+    ],
+    [
+      "Entemake Maowulietibieke",
+      "11992",
+      "China",
+      "M",
+      0.06,
+      2,
+      0,
+      0
+    ],
+    [
+      "Philip Bellingham",
+      "1951",
+      "Australia",
+      "M",
+      0.02,
+      2,
+      0,
+      0
+    ],
+    [
+      "Anze Gros",
+      "12796",
+      "Slovenia",
+      "M",
+      0.02,
+      1,
+      0,
+      0
+    ],
+    [
+      "Imanol Rojo",
+      "2225",
+      "Spain",
+      "M",
+      0,
+      2,
+      0,
+      0
+    ],
+    [
+      "Marko Skender",
+      "8034",
+      "Croatia",
+      "M",
+      0,
+      1,
+      0,
+      0
+    ]
+  ],
+  "sheet_name": "Men Top 30"
+}

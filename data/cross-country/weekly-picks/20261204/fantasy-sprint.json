@@ -1,0 +1,124 @@
+{
+  "headers": [
+    "Skier",
+    "Nation",
+    "Sex",
+    "Price",
+    "Projected Points"
+  ],
+  "objective": "sprint",
+  "rows": [
+    [
+      "Benjamin Moser",
+      "Austria",
+      "M",
+      1462,
+      54.82
+    ],
+    [
+      "Lucas Chanavat",
+      "France",
+      "M",
+      2516,
+      68.53
+    ],
+    [
+      "Even Northug",
+      "Norway",
+      "M",
+      1977,
+      63.11
+    ],
+    [
+      "Erik Valnes",
+      "Norway",
+      "M",
+      6654,
+      66.28
+    ],
+    [
+      "Johannes H\u00f8sflot Kl\u00e6bo",
+      "Norway",
+      "M",
+      20085,
+      78.77
+    ],
+    [
+      "Janik Riebli",
+      "Switzerland",
+      "M",
+      574,
+      54.91
+    ],
+    [
+      "Valerio Grond",
+      "Switzerland",
+      "M",
+      871,
+      58.18
+    ],
+    [
+      "Lars Heggen",
+      "Norway",
+      "M",
+      8381,
+      78.97
+    ],
+    [
+      "Katerina Janatova",
+      "Czechia",
+      "L",
+      1282,
+      42.89
+    ],
+    [
+      "Jasmi Joensuu",
+      "Finland",
+      "L",
+      6511,
+      49.07
+    ],
+    [
+      "Coletta Rydzek",
+      "Germany",
+      "L",
+      2287,
+      74.45
+    ],
+    [
+      "Federica Cassol",
+      "Italy",
+      "L",
+      219,
+      46.38
+    ],
+    [
+      "Julie Myhre",
+      "Norway",
+      "L",
+      422,
+      56.84
+    ],
+    [
+      "Mathilde Myhrvold",
+      "Norway",
+      "L",
+      836,
+      69.05
+    ],
+    [
+      "Maja Dahlqvist",
+      "Sweden",
+      "L",
+      9221,
+      70.46
+    ],
+    [
+      "Jonna Sundling",
+      "Sweden",
+      "L",
+      11494,
+      63.18
+    ]
+  ]
+}

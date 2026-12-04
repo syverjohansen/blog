@@ -1,0 +1,124 @@
+{
+  "headers": [
+    "Skier",
+    "Nation",
+    "Sex",
+    "Price",
+    "Projected Points"
+  ],
+  "objective": "upside",
+  "rows": [
+    [
+      "Michal Novak",
+      "Czechia",
+      "M",
+      639,
+      167.56
+    ],
+    [
+      "Davide Graz",
+      "Italy",
+      "M",
+      1072,
+      164.61
+    ],
+    [
+      "Elia Barp",
+      "Italy",
+      "M",
+      3019,
+      174.65
+    ],
+    [
+      "Erik Valnes",
+      "Norway",
+      "M",
+      6654,
+      225.72
+    ],
+    [
+      "Johannes H\u00f8sflot Kl\u00e6bo",
+      "Norway",
+      "M",
+      20085,
+      284.38
+    ],
+    [
+      "Harald \u00d8stberg Amundsen",
+      "Norway",
+      "M",
+      11327,
+      250.98
+    ],
+    [
+      "Edvin Anger",
+      "Sweden",
+      "M",
+      5819,
+      193.17
+    ],
+    [
+      "Lars Heggen",
+      "Norway",
+      "M",
+      8381,
+      219.17
+    ],
+    [
+      "Teresa Stadlober",
+      "Austria",
+      "L",
+      4149,
+      207.21
+    ],
+    [
+      "Katerina Janatova",
+      "Czechia",
+      "L",
+      1282,
+      190.03
+    ],
+    [
+      "Victoria Carl",
+      "Germany",
+      "L",
+      6637,
+      204.15
+    ],
+    [
+      "Heidi Weng",
+      "Norway",
+      "L",
+      10085,
+      207.32
+    ],
+    [
+      "Kristin Austgulen Fosn\u00e6s",
+      "Norway",
+      "L",
+      4496,
+      182.13
+    ],
+    [
+      "Moa Ilar",
+      "Sweden",
+      "L",
+      10220,
+      224.75
+    ],
+    [
+      "Anja Weber",
+      "Switzerland",
+      "L",
+      1396,
+      164.11
+    ],
+    [
+      "Nadja K\u00e4lin",
+      "Switzerland",
+      "L",
+      2145,
+      177.25
+    ]
+  ]
+}
