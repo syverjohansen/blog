@@ -27,10 +27,7 @@ jobs:
       NORDIC_SKI_DATA_ROOT: ${{ github.workspace }}/external/ski/elo/python/ski/polars/excel365
       NORDIC_TEAM_DATA_ROOT: ${{ github.workspace }}/external/ski/elo/python/ski/polars/relay/excel365
       TEST_MODE: "false"
-      NORDIC_MODEL_EVIDENCE_ROOT: ${{ runner.temp }}/cross-country-model-evidence
       MODEL_EVIDENCE_RUN_ID: github-actions:syverjohansen-blog:${{ github.run_id }}:${{ github.run_attempt }}
-      NORDIC_PREDICTION_OUTPUT_ROOT: ${{ runner.temp }}/cross-country-individual-predictions
-      NORDIC_LOG_ROOT: ${{ runner.temp }}/cross-country-individual-logs
 
     steps:
       - name: Resolve logical date and retain unknown-scope attempt
@@ -40,6 +37,16 @@ jobs:
           import hashlib,json,os,tempfile
           from pathlib import Path
           from datetime import datetime,timezone
+          # runner context is unavailable in job-level env. Derive the paths
+          # from the runner's shell environment before any source/network work.
+          paths={
+              "NORDIC_MODEL_EVIDENCE_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-model-evidence"),
+              "NORDIC_PREDICTION_OUTPUT_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-individual-predictions"),
+              "NORDIC_LOG_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-individual-logs"),
+          }
+          os.environ.update(paths)
+          with open(os.environ['GITHUB_ENV'],'a') as out:
+              for name,value in paths.items():out.write(name+'='+value+'\n')
           root=Path(os.environ["NORDIC_MODEL_EVIDENCE_ROOT"]);root.mkdir(parents=True,exist_ok=True)
           def atomic(name,value):
               fd,tmp=tempfile.mkstemp(dir=root)

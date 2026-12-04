@@ -1,4 +1,10 @@
 import unittest
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,6 +17,39 @@ class CrossCountryIndividualWorkflowTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.source = WORKFLOW.read_text(encoding="utf-8")
         cls.simulation = SIMULATION.read_text(encoding="utf-8")
+
+    def test_bootstrap_exports_roots_without_checkout_or_runner_job_context(self):
+        job_env = self.source.split("    env:\n",1)[1].split("    steps:",1)[0]
+        self.assertNotIn("runner.", job_env)
+        code = self.source.split("python3 - <<'PYPREFLIGHT'\n",1)[1].split("          PYPREFLIGHT",1)[0]
+        code = textwrap.dedent(code)
+        with tempfile.TemporaryDirectory(prefix="xc-bootstrap-") as directory:
+            root=Path(directory);runner=root/"runner temp with spaces";runner.mkdir()
+            cwd=root/"empty checkout";cwd.mkdir();env_file=root/"step.env";outputs=root/"outputs"
+            environment=dict(os.environ,RUNNER_TEMP=str(runner),GITHUB_ENV=str(env_file),
+                             GITHUB_OUTPUT=str(outputs),MODEL_EVIDENCE_RUN_ID="synthetic:1:1")
+            for key in ("NORDIC_MODEL_EVIDENCE_ROOT","NORDIC_PREDICTION_OUTPUT_ROOT","NORDIC_LOG_ROOT"):
+                environment.pop(key,None)
+            subprocess.run([sys.executable,"-I","-B","-c",code],cwd=cwd,
+                           env=environment,capture_output=True,text=True,check=True)
+            exported=dict(line.split("=",1) for line in env_file.read_text().splitlines())
+            self.assertEqual(exported,{
+                "NORDIC_MODEL_EVIDENCE_ROOT":str(runner/"cross-country-model-evidence"),
+                "NORDIC_PREDICTION_OUTPUT_ROOT":str(runner/"cross-country-individual-predictions"),
+                "NORDIC_LOG_ROOT":str(runner/"cross-country-individual-logs"),
+            })
+            for path in exported.values():self.assertTrue(Path(path).is_dir())
+            ledger=json.loads((Path(exported["NORDIC_MODEL_EVIDENCE_ROOT"])/"attempt-ledger.json").read_text())
+            self.assertEqual(ledger["state"],"pending_source_resolution")
+            self.assertEqual(ledger["plan_scope"],"unknown")
+            self.assertFalse(ledger["export_ready"])
+            self.assertTrue((Path(exported["NORDIC_MODEL_EVIDENCE_ROOT"])/"artifact-index.json").is_file())
+            self.assertFalse((cwd/"blog").exists())
+            self.assertIn("logical_date=",outputs.read_text())
+            # A subsequent source/checkout failure does not remove the bootstrap.
+            failed=subprocess.run([sys.executable,"-c","raise SystemExit(1)"],cwd=cwd,env=environment)
+            self.assertEqual(failed.returncode,1)
+            self.assertEqual(json.loads((Path(exported["NORDIC_MODEL_EVIDENCE_ROOT"])/"attempt-ledger.json").read_text()),ledger)
 
     def test_workflow_is_dispatched_and_github_hosted(self) -> None:
         trigger = self.source.split("on:\n", 1)[1].split("\npermissions:", 1)[0]
@@ -34,8 +73,8 @@ class CrossCountryIndividualWorkflowTests(unittest.TestCase):
         parameters = self.source.split("name: Resolve logical date", 1)[1].split(
             "- name: Detect today's individual events", 1
         )[0]
-        # Roots are job-level env values: the very first stdlib preflight creates
-        # them directly, before source resolution or a checkout can fail.
+        # The first stdlib preflight derives and exports roots before source
+        # resolution or a checkout can fail; job-level runner is invalid.
         for variable in ("NORDIC_PREDICTION_OUTPUT_ROOT", "NORDIC_LOG_ROOT"):
             self.assertIn(variable, parameters)
         self.assertIn("mkdir(parents=True,exist_ok=True)", parameters)
@@ -47,7 +86,8 @@ class CrossCountryIndividualWorkflowTests(unittest.TestCase):
             self.source.index("Initialize durable eligible-attempt plan"),
             self.source.index("Check out packaged cross-country runtime"),
         )
-        self.assertIn("NORDIC_PREDICTION_OUTPUT_ROOT: ${{ runner.temp }}/", self.source)
+        self.assertIn('Path(os.environ["RUNNER_TEMP"])', parameters)
+        self.assertIn("GITHUB_ENV", parameters)
 
     def test_python_runtime_is_pinned_before_system_install(self) -> None:
         setup = self.source.index("actions/setup-python@v5")
