@@ -628,10 +628,85 @@ process_gender_probabilities <- function(startlist, chronos, races) {
     }
   }
 
+  # Retain the existing values immediately before quota allocation. These
+  # additive audit columns do not match the Race*_Prob normalizer selector.
+  for(i in seq_len(nrow(races))) {
+    startlist[[paste0("Race", i, "_Q_Before_Quota")]] <-
+      startlist[[paste0("Race", i, "_Prob")]]
+  }
+
   # Normalize probabilities to respect quotas
   startlist <- normalize_to_quota(startlist)
 
   return(startlist)
+}
+
+# Additive diagnostics: q is participation, mu is the existing conditional
+# WC-finish-points score, and Expected_Points is its existing q-weighted score.
+# Neither quantity is a rank-remapped expected FantasyXC payoff.
+build_weekend_points_audit <- function(startlist, results, races, sex, logical_date) {
+  scored <- if(is.null(results)) data.frame() else results$all_results
+  parts <- lapply(seq_len(nrow(races)), function(i) {
+    known <- explicit_participation_mask(startlist, i)
+    flag <- function(suffix) {
+      column <- paste0("Race", i, suffix)
+      if(!column %in% names(startlist)) return(rep(FALSE, nrow(startlist)))
+      tolower(as.character(startlist[[column]])) == "true"
+    }
+    official <- flag("_Official")
+    announced <- flag("_Announced")
+    q <- as.numeric(startlist[[paste0("Race", i, "_Prob")]])
+    before <- as.numeric(startlist[[paste0("Race", i, "_Q_Before_Quota")]])
+    keys <- if(nrow(scored)) paste(scored$Race, as.character(scored$athlete_id), sep=":") else character()
+    index <- match(paste(i, as.character(startlist$ID), sep=":"), keys)
+    score <- function(column) {
+      if(!column %in% names(scored)) return(rep(NA_real_, nrow(startlist)))
+      as.numeric(scored[[column]][index])
+    }
+    expected <- score("Expected_Points")
+    expected[is.na(index) & !is.na(q) & q == 0] <- 0
+    data.frame(
+      schema_version = "nordicnumbers.xc-weekend-points-audit/v1",
+      logical_date = as.character(logical_date),
+      sex = sex, race_index = i,
+      race_distance = as.character(races$distance[i]),
+      race_technique = as.character(races$technique[i]),
+      canonical_athlete_id = as.character(startlist$ID),
+      fis_code = as.character(startlist$FIS_Code),
+      skier = startlist$Skier, nation = startlist$Nation,
+      participation_source = ifelse(official, "official_event",
+        ifelse(announced, "announced_event", "legacy_or_historical_fallback")),
+      known_status = ifelse(known, ifelse(q == 1, "IN", "OUT"), "UNKNOWN"),
+      source_known = known, official = official, announced = announced,
+      q_before_quota = before, q_after_quota = q,
+      confirmed_entry = known & q == 1,
+      modelled_row = !is.na(index),
+      scoring_target = "WC_finish_points_score",
+      conditional_wc_finish_points_score = score("mean_points"),
+      participation_adjusted_wc_finish_points_estimate = expected,
+      history_rows = score("n_actual_races"), gam_fill_rows = score("n_gam_fill"),
+      conditional_adjustment = score("adjustment"),
+      shared_event_quota = if("Shared_Event_Quota" %in% names(startlist))
+        as.numeric(startlist$Shared_Event_Quota) else as.numeric(startlist$Quota),
+      personal_quota = if("Personal_Quota" %in% names(startlist))
+        as.numeric(startlist$Personal_Quota) else 0,
+      probability_window_clock = "legacy Sys.Date() evaluation, unchanged",
+      stringsAsFactors = FALSE
+    )
+  })
+  bind_rows(parts)
+}
+
+summarize_weekend_points_audit <- function(audit) {
+  audit %>% group_by(logical_date, sex, race_index, race_distance, race_technique, nation) %>%
+    summarise(
+      runtime_rows = n(), modelled_rows = sum(modelled_row),
+      confirmed_entries = sum(confirmed_entry),
+      known_excluded_rows = sum(known_status == "OUT"),
+      unknown_status_rows = sum(known_status == "UNKNOWN"),
+      expected_starts_sum_q = sum(q_after_quota),
+      .groups = "drop"
+    )
 }
 
 # ============================================================================
@@ -1124,6 +1199,7 @@ simulate_race_positions <- function(athlete_distributions, n_simulations = N_SIM
     upside_points = upside_points,
     sd_points = sds,
     n_actual_races = sapply(valid_distributions, function(x) x$n_actual_races),
+    n_gam_fill = sapply(valid_distributions, function(x) x$n_gam_fill),
     adjustment = sapply(valid_distributions, function(x) {
       if(!is.null(x$adjustment)) x$adjustment else 0
     }),
@@ -1546,6 +1622,19 @@ if (!is.null(ladies_results) && nrow(ladies_results$athlete_totals) > 0) {
 fantasy_input_file <- file.path(weekly_output_dir, "weekend_fantasy_inputs.xlsx")
 write_xlsx(fantasy_input_sheets, fantasy_input_file)
 log_info(paste("Fantasy input workbook saved to:", fantasy_input_file))
+
+# Separate audit artifacts; preserve all legacy workbook fields and scores.
+points_audit <- bind_rows(
+  if(nrow(men_races)) build_weekend_points_audit(
+    men_startlist, men_results, men_races, "M", LOGICAL_DATE) else NULL,
+  if(nrow(ladies_races)) build_weekend_points_audit(
+    ladies_startlist, ladies_results, ladies_races, "L", LOGICAL_DATE) else NULL
+)
+write.csv(points_audit, file.path(weekly_output_dir, "weekend_points_audit.csv"),
+          row.names = FALSE, na = "")
+write.csv(summarize_weekend_points_audit(points_audit),
+          file.path(weekly_output_dir, "weekend_participation_summary.csv"),
+          row.names = FALSE, na = "")
 
 manifest_file <- file.path(weekly_output_dir, "shadow_manifest.json")
 manifest <- c(
