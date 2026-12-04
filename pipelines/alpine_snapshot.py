@@ -63,12 +63,29 @@ def parse_logical_date(value: str) -> date:
 
 def read_source(path: Path) -> pl.DataFrame:
     try:
-        return pl.read_csv(
+        is_schedule = path.name == INPUTS["race_schedule"]
+        frame = pl.read_csv(
             path,
             infer_schema_length=None,
-            try_parse_dates=True,
+            try_parse_dates=not is_schedule,
             null_values=["", "NA", "N/A"],
         )
+        if is_schedule:
+            if "Date" not in frame.columns:
+                raise SnapshotError("schedule is missing Date")
+            text = pl.col("Date").cast(pl.String)
+            frame = frame.with_columns(pl.coalesce(
+                pl.when(text.str.contains(r"^\d{1,2}/\d{1,2}/\d{4}$")).then(
+                    text.str.strptime(pl.Date, "%m/%d/%Y", strict=False)
+                ).otherwise(None),
+                pl.when(text.str.contains(r"^\d{1,2}/\d{1,2}/\d{2}$")).then(
+                    text.str.strptime(pl.Date, "%m/%d/%y", strict=False)
+                ).otherwise(None),
+                text.str.strptime(pl.Date, "%Y-%m-%d", strict=False),
+            ).alias("Date"))
+            if frame["Date"].null_count():
+                raise SnapshotError("schedule Date must use MM/DD/YYYY, MM/DD/YY or ISO format")
+        return frame
     except Exception as exc:
         raise SnapshotError(f"cannot parse {path}: {exc}") from exc
 
