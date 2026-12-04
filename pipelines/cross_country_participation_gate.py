@@ -92,6 +92,7 @@ def validate_participation(
     run_metadata: Path,
     output: Path,
     now=None,
+    participation_only: bool = False,
 ):
     paths = [
         bundle_report,
@@ -118,6 +119,10 @@ def validate_participation(
     try:
         bundle, bindings["bundle_report"] = document(bundle_report)
         run, bindings["run_metadata"] = document(run_metadata)
+        from pipelines.cross_country_source_identity_curation import validate_inspection_markers, inspection_markers, validate_inspection_announcement
+        validate_inspection_markers(bundle,participation_only)
+        run_mode=run.get('participation_only',False)
+        require(type(run_mode) is bool and run_mode is participation_only,'run/invocation phase flag mismatch')
         require(
             bundle.get("status") == "candidate"
             and bundle.get("logical_date") == run.get("logical_date"),
@@ -165,8 +170,8 @@ def validate_participation(
                 "unknown participation receipt",
             )
             require(
-                handoff.get("status") == "validated_current_run_evidence"
-                and handoff.get("public_fantasy_blocked") is False
+                handoff.get("status") == ("validated_source_identity_inspection" if participation_only else "validated_current_run_evidence")
+                and handoff.get("public_fantasy_blocked") is participation_only
                 and handoff.get("reasons") == [],
                 "roster acquisition/validation did not succeed",
             )
@@ -269,6 +274,8 @@ def validate_participation(
                 curated_count = replay_curations(identity_bindings, candidates, feed_items,
                                                  date.fromisoformat(run['logical_date']))
                 announced = decode_document(consumed['announced_roster'])
+                validate_inspection_markers(handoff,participation_only)
+                validate_inspection_announcement(announced,participation_only)
                 overlay_count = validate_overlay(identity_bindings, candidates, announced)
             except (KeyError, ValueError, TypeError) as exc:
                 raise ParticipationGateError('curated identity source replay: '+str(exc)) from exc
@@ -366,6 +373,12 @@ def validate_participation(
         "inputs": bindings,
         "publication": {"status": "disabled"},
     }
+    if participation_only:
+        from pipelines.cross_country_source_identity_curation import inspection_markers
+        receipt.update(inspection_markers())
+        receipt['status']='blocked' if errors else 'participation_identity_inspection_validated'
+        receipt['public_fantasy_blocked']=True
+        receipt['inspection_validated']=not errors
     _write_gate_receipt(output, receipt)
     if errors:
         raise ParticipationGateError("; ".join(errors))
@@ -492,10 +505,23 @@ def main():
     ):
         parser.add_argument("--" + flag, required=True, type=Path)
     parser.add_argument("--runtime-root", type=Path)
+    parser.add_argument("--participation-only",action="store_true")
+    parser.add_argument("--inspect-source-bundle",action="store_true")
     args = parser.parse_args()
     values = vars(args)
     runtime_root = values.pop("runtime_root")
-    if runtime_root is None:
+    source_inspection=values.pop('inspect_source_bundle')
+    if source_inspection:
+        destination=values['output'].resolve()
+        require(not any(destination==root or root in destination.parents for root in [values['bundle_report'].resolve().parent,values['roster_root'].resolve()]),'inspection output cannot replace source directories')
+        require(destination not in {values['run_metadata'].resolve(),values['source_schedule'].resolve()},'inspection output cannot replace inputs')
+        _write_gate_receipt(values['output'],{'status':'blocked','public_fantasy_blocked':True,'errors':['inspection_not_completed'],'publication':{'status':'disabled'}})
+        require(values['participation_only'] is True and runtime_root is None,'source-mask inspection requires source-only mode')
+        result=validate_participation(**{**values,'output':values['output'].with_suffix('.gate.json')})
+        from pipelines.cross_country_weekend_consumer import inspect_source_participation_bundle
+        result=inspect_source_participation_bundle(values['bundle_report'].parent,date.fromisoformat(document(values['run_metadata'])[0]['logical_date']))
+        _write_gate_receipt(values['output'],result)
+    elif runtime_root is None:
         result = validate_participation(**values)
     else:
         destination = values["output"].resolve()
