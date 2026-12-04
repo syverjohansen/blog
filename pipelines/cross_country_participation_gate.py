@@ -69,6 +69,21 @@ def require(ok, reason):
         raise ParticipationGateError(reason)
 
 
+def _write_gate_receipt(output, receipt):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=output.parent, prefix=".participation-")
+    try:
+        with os.fdopen(fd, "w") as handle:
+            json.dump(receipt, handle, indent=2)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp, output)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
 def validate_participation(
     *,
     bundle_report: Path,
@@ -88,6 +103,14 @@ def validate_participation(
         output.resolve() not in {p.resolve() for p in paths},
         "output cannot overwrite source",
     )
+    require(not output.resolve().is_relative_to(roster_root.resolve()),
+            'output cannot replace a roster source')
+    _write_gate_receipt(output, {
+        'schema_version':'nordicnumbers.cross-country-weekend-participation-gate/v1',
+        'status':'blocked','public_fantasy_blocked':True,
+        'errors':['validation_not_completed'],'facts':{},'inputs':{},
+        'publication':{'status':'disabled'},
+    })
     current = now or datetime.now(timezone.utc)
     errors = []
     facts = {}
@@ -239,11 +262,14 @@ def validate_participation(
                 "closed-subset correction requires the current Ski resolver",
             )
             from pipelines.cross_country_source_identity_curation import (
-                bindings as source_identity_bindings, replay_curations,
+                bindings as source_identity_bindings, replay_curations, validate_overlay,
             )
             try:
-                curated_count = replay_curations(source_identity_bindings(), candidates, feed_items,
+                identity_bindings = source_identity_bindings()
+                curated_count = replay_curations(identity_bindings, candidates, feed_items,
                                                  date.fromisoformat(run['logical_date']))
+                announced = decode_document(consumed['announced_roster'])
+                overlay_count = validate_overlay(identity_bindings, candidates, announced)
             except (KeyError, ValueError, TypeError) as exc:
                 raise ParticipationGateError('curated identity source replay: '+str(exc)) from exc
             contexts = feed_items.get("source", {}).get("reply_contexts", [])
@@ -324,6 +350,7 @@ def validate_participation(
                 "country_coverage": handoff["facts"]["countries"],
                 "native_source_replay": replay,
                 "source_identity_claims_replayed": curated_count,
+                "announced_claims_bound_to_candidates": overlay_count,
                 "unknown_country_or_person_means_absent": False,
                 "global_roster_completeness": False,
                 "actual_full_field_history_or_feature_coverage_certified": False,
@@ -339,18 +366,7 @@ def validate_participation(
         "inputs": bindings,
         "publication": {"status": "disabled"},
     }
-    output.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=output.parent, prefix=".participation-")
-    try:
-        with os.fdopen(fd, "w") as handle:
-            json.dump(receipt, handle, indent=2)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, output)
-    finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+    _write_gate_receipt(output, receipt)
     if errors:
         raise ParticipationGateError("; ".join(errors))
     return receipt

@@ -322,17 +322,50 @@ def is_scoped_claim(loaded, candidate):
     )
 
 
+def candidate_rows(document):
+    if type(document) is not dict or type(document.get("candidates")) is not list:
+        raise SourceCurationError("candidate container must contain a rows array")
+    if any(type(row) is not dict for row in document["candidates"]):
+        raise SourceCurationError("candidate rows must be objects")
+    return document["candidates"]
+
+
+def feed_rows(document):
+    if type(document) is not dict or type(document.get("items")) is not list:
+        raise SourceCurationError("feed container must contain an items array")
+    found = {}
+    for row in document["items"]:
+        if (
+            type(row) is not dict
+            or type(row.get("status_id")) is not str
+            or not row["status_id"].isdigit()
+        ):
+            raise SourceCurationError("feed rows require native string status IDs")
+        if row["status_id"] in found:
+            raise SourceCurationError("duplicate feed status ID")
+        if any(
+            type(row.get(field)) is not str
+            for field in ["source_url", "published_at", "description_html"]
+        ):
+            raise SourceCurationError("feed source fields must be strings")
+        found[row["status_id"]] = row
+    return found
+
+
 def replay_curations(loaded, candidates, feed, logical_date):
-    by_status = {item["status_id"]: item for item in feed["items"]}
+    rows = candidate_rows(candidates)
+    by_status = feed_rows(feed)
     count = 0
-    for row in candidates.get("candidates", []):
+    for row in rows:
         if row.get("identity_match_method") not in {
             METHOD,
             CONTEXT_METHOD,
         } and not is_scoped_claim(loaded, row):
             continue
         binding = check_claim(loaded, row)
-        item = by_status[binding["record"]["source_claim"]["status_id"]]
+        item = by_status.get(binding["record"]["source_claim"]["status_id"])
+        if item is None:
+            raise SourceCurationError("curated source status missing")
         matched = match_source(
             loaded,
             item=item,
@@ -346,3 +379,87 @@ def replay_curations(loaded, candidates, feed, logical_date):
             raise SourceCurationError("curated source claim replay mismatch")
         count += 1
     return count
+
+
+def _claim_signature(row, status_field):
+    if type(row) is not dict:
+        raise SourceCurationError("claim rows must be objects")
+    fields = [
+        "sex",
+        "canonical_athlete_id",
+        "canonical_name",
+        "source_url",
+        "observed_at",
+        "identity_match_method",
+        status_field,
+    ]
+    if any(type(row.get(field)) is not str or not row[field] for field in fields):
+        raise SourceCurationError(
+            "claim key/status/source fields must be nonempty strings"
+        )
+    if row["sex"] not in {"M", "L"} or row[status_field] not in {
+        "confirmed",
+        "excluded",
+    }:
+        raise SourceCurationError("invalid claim sex/status")
+    races = row.get("race_ids")
+    if (
+        type(races) is not list
+        or not races
+        or any(type(v) is not str or (v != "*" and not v.isdigit()) for v in races)
+        or len(set(races)) != len(races)
+        or ("*" in races and len(races) != 1)
+    ):
+        raise SourceCurationError("invalid claim event array")
+    return tuple(row[field] for field in fields) + (tuple(races),)
+
+
+def validate_overlay(loaded, candidates, announced):
+    """Bind the actual final consumed rows to complete candidate transformations."""
+    rows = candidate_rows(candidates)
+    if type(announced) is not dict or type(announced.get("entries")) is not list:
+        raise SourceCurationError("announced container must contain an entries array")
+    expected = {}
+    for candidate in rows:
+        signature = _claim_signature(candidate, "suggested_status")
+        if signature in expected:
+            raise SourceCurationError("duplicate candidate claim")
+        expected[signature] = candidate
+    supplied = set()
+    for entry in announced["entries"]:
+        signature = _claim_signature(entry, "status")
+        if signature in supplied or signature not in expected:
+            raise SourceCurationError(
+                "announced claim is duplicate, extra or substituted"
+            )
+        supplied.add(signature)
+        candidate = expected[signature]
+        curated = candidate.get("identity_match_method") in {
+            METHOD,
+            CONTEXT_METHOD,
+        } or is_scoped_claim(loaded, candidate)
+        if curated:
+            binding = check_claim(loaded, candidate)
+            # The promoter may add native fields; derive exact permitted values
+            # from immutable decision contents, never an entry's own digest label.
+            check_claim(loaded, {**entry, "evidence_text": candidate["evidence_text"]})
+            native = binding["identity"]
+            expected_native = {
+                "prediction_athlete_id": "fis:" + native["fis_competitor_id"],
+                "fis_competitor_id": native["fis_competitor_id"],
+                "fis_code": native["fis_code"],
+            }
+            if any(
+                type(entry.get(k)) is not str or entry[k] != v
+                for k, v in expected_native.items()
+            ):
+                raise SourceCurationError(
+                    "announced native namespace fields differ from curated identity"
+                )
+            if entry.get("canonical_nation") != binding["canonical_nation"]:
+                raise SourceCurationError("announced canonical nation mismatch")
+        elif entry.get("source_identity_curation") is not None:
+            raise SourceCurationError("unbound curation proof on generic announced row")
+    if supplied != set(expected):
+        raise SourceCurationError("announced roster omits complete candidate claims")
+    return len(supplied)
