@@ -203,7 +203,7 @@ log_info(paste("Current date:", current_date, "(", today_mmddyyyy, ")"))
 
 # Filter to today's races
 today_races <- races %>%
-  filter(Date == today_mmddyyyy)
+  filter(Date %in% c(today_mmddyyyy, format(current_date, "%m/%d/%y"), format(current_date, "%Y-%m-%d")))
 
 # Try short year format if no races found
 if(nrow(today_races) == 0) {
