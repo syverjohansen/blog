@@ -1,0 +1,25 @@
+# Opt-in field identity input validator
+
+`pipelines/alpine_field_identity_input.py` is an independent pure library for the exact reviewed Dec3 2026 men's Downhill131702 input. No production caller, configuration, workflow, hosted acquisition or approved packaging runtime imports it. It neither activates a registry nor changes the selected v4 scope. Default legacy behavior and both existing 0.8 gates remain unchanged and unexecuted by this library.
+
+`validate_identity_input` accepts immutable `bytes` snapshots for the root implementation-only record, identity input, B's packet manifest, schema, original roster and E's personal review, plus an exact dictionary of 28 already-acquired provenance snapshots. Keys are inert labels; the module never opens an authority path or invokes a resolver. All six primary snapshots and every provenance role are length-bounded, SHA-checked before interpretation, strictly UTF-8/JSON parsed (duplicate keys/nonfinite constants rejected) and collectively capped at16MiB. Per-snapshot cap is4MiB. There is no network, Git, file-reader callback, trust-pin argument or CLI.
+
+Production constants pin root record `df7dc8cc…`, input `fc4eb9a4…`, schema `d7d70783…` and roster `49af6ed3…`. The independently pinned root record binds the packet manifest and E report. The manifest binds input/schema/roster; the input binds every provenance snapshot. The exact schema is interpreted using its closed structural subset without loading schema URLs/references. Tests patch private constants only inside fictional test scope; the public API has no trust override.
+
+The caller must explicitly provide `phase='source_input_validation_only'`, `cutoff='2026-12-03'` and a dictionary with exactly these eight keys, each the Boolean `False`: `identity_import`, `state`, `prior`, `history_continuity`, `feature_preparation`, `history_gate_execution`, `forecast`, `publication_or_activation`. Missing/extra capabilities, integer lookalikes, execution phases and other dates reject the whole input. The date is a logical field boundary, not start-time or information-availability certification.
+
+The validator preserves all59 ordered official native profile/code/sex tuples and checks the original roster object, bib, literal name/nation/year precision, positive canonical ID **strings**, canonical namespace and collisions. It independently enumerates active decisions from the six pinned review families:7 carried-v4 metadata rows and52 latest personal physical supports. Each row's full-file and canonical-object decision hashes, current status, report/addendum hashes and source-evidence objects are checked. Carried rows require exact original raw JSONL line and object bindings; they are never relabeled new personal decisions. Stale holds, the obsolete2429 assignment, changed ties/participation qualifications, global aliases, DOB/nation rewrites and invented Olympic survivors reject.
+
+Manser7123 stays explicitly `accepted_archive_all_men_scrape`, with the reviewed127528 bridge. This does not imply actual primary membership, state, history continuity or any prior policy. The existing archive25/Nik/selected273 state authorities are not widened or inherited. The original input's `actual_primary_membership/state/features/prior/history_continuity/root_import_authority` remain null and `mapping_adopted` remains false.
+
+On complete success, `IdentityMappingData` returns immutable full rows and a read-only native tuple→canonical string **data** mapping. It reports `phase='source_input_validated_not_imported'`, `source_input_validated=True`, `actual_mapping_imported=False`, `root_import_authority=None`, all execution permissions false, and the source-implementation adoption digest. These fields are not an executed importer, runtime activation binding or forecast permission. Failure returns no partial registry; no entrant intersection, default prior, allocation or side effect exists.
+
+Further source review, an explicit runtime import design/adoption, actual full-field state source/prior/scope policies, production acquisition/history gates and real feature coverage remain separate. The accepted metadata audit found58/59 prior primary membership and only7/59 selected-state keys; neither quantity executes the production history gate or demonstrates usable GAM features. This module does not read those histories/states or claim repaired forecasts.
+
+Bounded tests:
+
+```sh
+python3 -B -m unittest discover -s tests -p 'test_alpine_field_identity_input.py' -v
+```
+
+The tiny fictional3-entry field exercises immutable data-only success, re-signed semantic mutations and contradictory provenance, missing/extra roles, types/collisions/order/full-field failures, stale decisions/2429, qualifications/namespace/event/cutoff, capability/authority escalation, strict snapshots/caps and no-I/O behavior. No production trust is bypassed outside test-local patches. The exact real59 check, if separately authorized, consumes only already-retained identity/review metadata snapshots; it requires no raw primary CSV, state values, acquisition, preparation or model functions.
