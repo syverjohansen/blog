@@ -18,7 +18,9 @@ class ParticipationGateTests(unittest.TestCase):
         (self.roster / "evidence").mkdir(parents=True)
         self.run = self.root / "run.json"
         self.schedule = self.root / "weekends.csv"
-        self.schedule.write_text("Date,Sex\n12/04/2026,M\n")
+        self.schedule.write_text(
+            "Date,Sex,City,Distance,Stage\n12/04/2026,M,Trondheim,10,0\n"
+        )
         self.bundle = self.root / "bundle.json"
         self.out = self.root / "output.json"
         self.run.write_text(
@@ -54,6 +56,53 @@ class ParticipationGateTests(unittest.TestCase):
                     else {}
                 )
                 p.write_text(json.dumps(value))
+        from pipelines.cross_country_native_reply import _normalise, _roots
+        from datetime import date
+
+        profile = {
+            "code": 200,
+            "results": [
+                {
+                    "type": "status",
+                    "id": "1",
+                    "url": "https://x.com/FantasyXC/status/1",
+                    "author": {"screen_name": "FantasyXC"},
+                    "created_timestamp": 1796155200,
+                    "text": "This weekend racing takes place in Trondheim",
+                    "replying_to": None,
+                    "replies": 0,
+                }
+            ],
+        }
+        raw = json.dumps(profile).encode()
+        self.profile_raw = raw
+        fixed["raw_profile"].write_bytes(raw)
+        graph = _normalise(profile["results"], date(2026, 12, 4), date(2026, 12, 4))
+        _roots(graph)
+        source = {
+            "kind": "profile_v2",
+            "url": "https://api.fxtwitter.com/2/profile/FantasyXC/statuses?count=100&with_replies=1&since=1795132800",
+            "sha256": H(raw),
+            "threads": [],
+            "reply_contexts": [],
+            "capture_validation": {
+                "profile_requested": True,
+                "public_reply_context_requested": False,
+                "unresolved_reply_terminal_status_ids": [],
+                "lookup_count": 0,
+                "source_bytes": len(raw),
+            },
+        }
+        fixed["feed_items"].write_text(
+            json.dumps(
+                {
+                    "logical_date": "2026-12-04",
+                    "as_of": "2026-12-04",
+                    "source": source,
+                    "items": list(graph.values()),
+                }
+            )
+        )
         self.handoff = {
             "schema_version": "nordicnumbers.cross-country-participation-dependency/v1",
             "logical_date": "2026-12-04",
@@ -138,7 +187,11 @@ class ParticipationGateTests(unittest.TestCase):
         (self.roster / "evidence/fantasyxc-profile.json").write_text('{"changed":true}')
         with self.assertRaisesRegex(ParticipationGateError, "bytes changed"):
             self.call()
-        (self.roster / "evidence/fantasyxc-profile.json").write_text("{}")
+        original_profile = json.loads(
+            (self.roster / "evidence/fantasyxc-feed-items.json").read_text()
+        )
+        # Restore the exact raw fixture saved by setUp, not a fake valid profile.
+        (self.roster / "evidence/fantasyxc-profile.json").write_bytes(self.profile_raw)
         self.report["input_sha256"]["automated-announced-rosters.json"] = "0" * 64
         self.save()
         with self.assertRaisesRegex(ParticipationGateError, "did not consume"):
@@ -171,6 +224,42 @@ class ParticipationGateTests(unittest.TestCase):
             path.write_bytes(old)
             self.handoff["inputs"][role] = oldhash
         self.save()
+
+    def test_fake_public_html_cannot_be_rebound_to_a_successful_helper(self):
+        directory = self.roster / "evidence/reply-contexts"
+        directory.mkdir()
+        path = directory / "fantasyxc-public-1.html"
+        path.write_bytes(b"<html>fixture</html>")
+        context = {
+            "status_id": "1",
+            "url": "https://x.com/FantasyXC/status/1",
+            "sha256": H(path.read_bytes()),
+            "bytes": path.stat().st_size,
+            "media_type": "text/html",
+        }
+        feed_path = self.roster / "evidence/fantasyxc-feed-items.json"
+        feed = json.loads(feed_path.read_text())
+        feed["source"]["reply_contexts"] = [context]
+        feed["source"]["capture_validation"]["public_reply_context_requested"] = True
+        feed_path.write_text(json.dumps(feed))
+        self.handoff["inputs"]["feed_items"] = H(feed_path.read_bytes())
+        self.handoff["inputs"]["reply_context:1"] = H(path.read_bytes())
+        self.save()
+        with self.assertRaises(ParticipationGateError):
+            self.call()
+        path.write_bytes(b"x" * (2 * 1024 * 1024 + 1))
+        self.handoff["inputs"]["reply_context:1"] = H(path.read_bytes())
+        self.save()
+        with self.assertRaisesRegex(ParticipationGateError, "cap"):
+            self.call()
+
+    def test_public_context_unknown_role_traversal_and_extra_subject_reject(self):
+        for role in ["reply_context:../123", "reply_context:/123", "reply_context:123"]:
+            self.handoff["inputs"][role] = "0" * 64
+            self.save()
+            with self.assertRaises(ParticipationGateError):
+                self.call()
+            del self.handoff["inputs"][role]
 
     def test_full_official_fields_override_social_failure_but_not_history_claim(self):
         for e in self.report["events"]:

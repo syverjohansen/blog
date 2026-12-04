@@ -12,7 +12,8 @@ import io
 import json
 import os
 import tempfile
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from pipelines.cross_country_native_reply import replay_public_sources
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
@@ -23,6 +24,7 @@ class ParticipationGateError(ValueError):
 
 JSON_LIMIT = 4 * 1024 * 1024
 SOURCE_LIMIT = 2 * 1024 * 1024
+MAX_CAPTURE_BYTES = 21 * SOURCE_LIMIT
 
 
 def snapshot(path, limit=JSON_LIMIT):
@@ -33,9 +35,7 @@ def snapshot(path, limit=JSON_LIMIT):
     return raw, hashlib.sha256(raw).hexdigest()
 
 
-def document(path):
-    raw, digest = snapshot(path)
-
+def decode_document(raw):
     def pairs(items):
         out = {}
         for k, v in items:
@@ -56,7 +56,12 @@ def document(path):
         raise ParticipationGateError("invalid dependency JSON") from exc
     if type(value) is not dict:
         raise ParticipationGateError("dependency must be a JSON object")
-    return value, digest
+    return value
+
+
+def document(path):
+    raw, digest = snapshot(path)
+    return decode_document(raw), digest
 
 
 def require(ok, reason):
@@ -176,6 +181,9 @@ def validate_participation(
                 "missing participation subjects",
             )
             require(len(sources) <= 26, "too many captured source roles")
+            raw_source_bytes = 0
+            subject_lengths = {}
+            consumed = {}
             for role, digest in sources.items():
                 if role in fixed:
                     path = fixed[role]
@@ -184,6 +192,16 @@ def validate_participation(
                         roster_root
                         / "evidence/threads"
                         / ("fantasyxc-thread-" + role[7:] + ".json")
+                    )
+                elif (
+                    role.startswith("reply_context:")
+                    and role[14:].isascii()
+                    and role[14:].isdigit()
+                ):
+                    path = (
+                        roster_root
+                        / "evidence/reply-contexts"
+                        / ("fantasyxc-public-" + role[14:] + ".html")
                     )
                 else:
                     raise ParticipationGateError("unknown participation source role")
@@ -195,24 +213,76 @@ def validate_participation(
                     type(digest) is str and len(digest) == 64,
                     "invalid participation digest",
                 )
-                _, actual = snapshot(
+                subject, actual = snapshot(
                     path,
                     SOURCE_LIMIT
-                    if role == "raw_profile" or role.startswith("thread:")
+                    if role == "raw_profile"
+                    or role.startswith(("thread:", "reply_context:"))
                     else JSON_LIMIT,
                 )
                 require(actual == digest, "participation source bytes changed: " + role)
                 bindings[role] = actual
-            candidates, candidate_hash = document(fixed["candidates"])
-            feed_items, feed_hash = document(fixed["feed_items"])
-            require(
-                candidate_hash == sources["candidates"]
-                and feed_hash == sources["feed_items"],
-                "participation subjects changed during validation",
-            )
+                consumed[role] = subject
+                subject_lengths[role] = len(subject)
+                if role == "raw_profile" or role.startswith(
+                    ("thread:", "reply_context:")
+                ):
+                    raw_source_bytes += len(subject)
+                    require(
+                        raw_source_bytes <= MAX_CAPTURE_BYTES,
+                        "participation capture total byte cap",
+                    )
+            candidates = decode_document(consumed["candidates"])
+            feed_items = decode_document(consumed["feed_items"])
             require(
                 candidates.get("resolver_version") == "fantasyxc-resolver-v9",
                 "closed-subset correction requires the current Ski resolver",
+            )
+            contexts = feed_items.get("source", {}).get("reply_contexts", [])
+            require(type(contexts) is list, "invalid public reply contexts")
+            context_roles = set()
+            for context in contexts:
+                require(
+                    type(context) is dict
+                    and set(context)
+                    == {"status_id", "url", "sha256", "bytes", "media_type"},
+                    "unknown public reply context metadata",
+                )
+                ident = context["status_id"]
+                require(
+                    type(ident) is str and ident.isascii() and ident.isdigit(),
+                    "invalid public reply context identity",
+                )
+                role = "reply_context:" + ident
+                require(
+                    role not in context_roles and role in sources,
+                    "duplicate/missing public reply context subject",
+                )
+                context_roles.add(role)
+                require(
+                    context["url"] == "https://x.com/FantasyXC/status/" + ident
+                    and context["media_type"] == "text/html",
+                    "public reply context URL/media mismatch",
+                )
+                require(
+                    type(context["bytes"]) is int
+                    and context["bytes"] == subject_lengths[role]
+                    and context["sha256"] == sources[role],
+                    "public reply context size/digest mismatch",
+                )
+            require(
+                context_roles
+                == {role for role in sources if role.startswith("reply_context:")},
+                "unbound extra public reply context",
+            )
+            # Fixed, network-free consumer code. Rebuild raw source context
+            # independently; never execute producer modules or trust helper green.
+            replay = replay_public_sources(
+                consumed,
+                feed_items,
+                logical_date=date.fromisoformat(run["logical_date"]),
+                as_of=date.fromisoformat(run["roster_as_of_date"]),
+                schedule_raw=consumed["schedule"],
             )
             coverage = (
                 feed_items.get("source", {})
@@ -244,6 +314,7 @@ def validate_participation(
                 "basis": "fresh_source_qualified_announcements_plus_official_precedence",
                 "events": len(events),
                 "country_coverage": handoff["facts"]["countries"],
+                "native_source_replay": replay,
                 "unknown_country_or_person_means_absent": False,
                 "global_roster_completeness": False,
                 "actual_full_field_history_or_feature_coverage_certified": False,

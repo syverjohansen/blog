@@ -1,0 +1,12 @@
+{
+  "fixture_kind": "retained_public_reply_context_source_not_roster_authority",
+  "source_packet_manifest_sha256": "749df1e273f08f13b9e5f38824c067ce07662e4b166be753d488492a7624d890",
+  "qualified_source_review_sha256": "9ac6f30580f760c1399edd1ebeeae00e39e8c06f5bc1547ad6f0687fc2df02cb",
+  "public-status.html_sha256": "87ebc884621ebef20ac4acee658a15bbcc8b41fe287bbd62cd7a73928b08e316",
+  "fresh-thread.json_sha256": "cbebea51d0fea6175b5557bea79113b59bcb8ba480e880172b7ad4298288cc22",
+  "production_protocol": "fresh_fixed_public_status_snapshot_native_namespace_parent_DOM_pagination_and_consumed_hash_replay",
+  "fixture_limits": "Exact retained five records only; production must validate each new snapshot, never hardcode the nonself author/reply as a universal exception.",
+  "third_party_participation_claims_adopted": false,
+  "real_identity_or_history_used_for_tests": false,
+  "actual_network_requests_in_tests": 0
+}

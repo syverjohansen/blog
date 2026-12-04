@@ -56,6 +56,7 @@ jobs:
           sparse-checkout: |
             /pipelines/cross_country_weekend_consumer.py
             /pipelines/cross_country_participation_gate.py
+            /pipelines/cross_country_native_reply.py
             /pipelines/cross_country_fantasy_contract.py
             /pipelines/cross_country_fantasy_optimizer.py
             /pipelines/cross_country_fantasy_prices.py
@@ -98,6 +99,7 @@ jobs:
             /elo/python/ski/polars/cross_country_prediction_elo_shadow.py
             /elo/python/ski/polars/cross_country_results_elo_replay.py
             /elo/python/ski/polars/cross_country_weekend_inputs.py
+            /elo/python/ski/polars/cross_country_fantasyxc_reply_context.py
             /elo/python/ski/polars/cross_country_fantasyxc_feed.py
             /elo/python/ski/polars/cross_country_fantasyxc_resolve.py
             /elo/python/ski/polars/cross_country_fantasyxc_review.py
@@ -208,7 +210,7 @@ jobs:
           started=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["started_at"])' "$SHADOW_ROOT/run_metadata.json")
           python3 cross_country_fantasyxc_feed.py \
             --logical-date "$LOGICAL_DATE" --as-of "$as_of" --lookback-days 14 \
-            --prefer-profile --allow-network --output-dir "$roster_root/evidence" \
+            --prefer-profile --allow-network --resolve-public-replies --output-dir "$roster_root/evidence" \
             --report "$roster_root/feed-report.json" > "$roster_root/acquisition.log" 2>&1
           python3 cross_country_fantasyxc_resolve.py \
             --feed-items "$roster_root/evidence/fantasyxc-feed-items.json" \

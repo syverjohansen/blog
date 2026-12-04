@@ -8,6 +8,9 @@ on:
       - '.github/workflows/cross-country-weekend-shadow.yml'
       - 'content/post/cross-country/drafts/weekly-picks-simulation.R'
       - 'pipelines/cross_country_participation_gate.py'
+      - 'pipelines/cross_country_native_reply.py'
+      - 'tests/test_cross_country_native_reply.py'
+      - 'tests/fixtures/fantasyxc-public-replies/**'
       - 'pipelines/cross_country_weekend_consumer.py'
       - 'tests/test_cross_country_participation*.py'
       - 'content/post/cross-country/drafts/race-picks-simulation.R'
@@ -31,6 +34,9 @@ on:
       - '.github/workflows/cross-country-weekend-shadow.yml'
       - 'content/post/cross-country/drafts/weekly-picks-simulation.R'
       - 'pipelines/cross_country_participation_gate.py'
+      - 'pipelines/cross_country_native_reply.py'
+      - 'tests/test_cross_country_native_reply.py'
+      - 'tests/fixtures/fantasyxc-public-replies/**'
       - 'pipelines/cross_country_weekend_consumer.py'
       - 'tests/test_cross_country_participation*.py'
       - 'content/post/cross-country/drafts/race-picks-simulation.R'
@@ -84,6 +90,7 @@ jobs:
           import sys, unittest
           suite = unittest.defaultTestLoader.discover('tests', pattern='test_model_run_evidence*.py')
           suite.addTests(unittest.defaultTestLoader.discover('tests', pattern='test_cross_country_participation*.py'))
+          suite.addTests(unittest.defaultTestLoader.discover('tests', pattern='test_cross_country_native_reply.py'))
           def test_ids(node):
               for item in node:
                   if isinstance(item, unittest.TestSuite):
