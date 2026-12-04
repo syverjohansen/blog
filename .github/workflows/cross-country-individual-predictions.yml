@@ -1,481 +1,73 @@
-name: Cross-country individual predictions
-
+name: Cross-country individual saved recovery
 on:
   workflow_dispatch:
-    inputs:
-      ski_ref:
-        description: Ski branch, tag, or commit to use
-        required: true
-        default: main
-        type: string
-
 permissions:
   actions: write
   contents: write
-
 concurrency:
   group: cross-country-individual-predictions
   cancel-in-progress: false
-
 jobs:
-  predict-and-publish:
+  recover-and-publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     env:
-      NORDIC_BLOG_ROOT: ${{ github.workspace }}/blog
-      NORDIC_SKI_ELO_ROOT: ${{ github.workspace }}/external/ski/elo
-      NORDIC_SKI_DATA_ROOT: ${{ github.workspace }}/external/ski/elo/python/ski/polars/excel365
-      NORDIC_TEAM_DATA_ROOT: ${{ github.workspace }}/external/ski/elo/python/ski/polars/relay/excel365
-      TEST_MODE: "false"
-      MODEL_EVIDENCE_RUN_ID: github-actions:syverjohansen-blog:${{ github.run_id }}:${{ github.run_attempt }}
-
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
     steps:
-      - name: Resolve logical date and retain unknown-scope attempt
-        id: parameters
-        run: |
-          python3 - <<'PYPREFLIGHT'
-          import hashlib,json,os,tempfile
-          from pathlib import Path
-          from datetime import datetime,timezone
-          # runner context is unavailable in job-level env. Derive the paths
-          # from the runner's shell environment before any source/network work.
-          paths={
-              "NORDIC_MODEL_EVIDENCE_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-model-evidence"),
-              "NORDIC_PREDICTION_OUTPUT_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-individual-predictions"),
-              "NORDIC_LOG_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-individual-logs"),
-          }
-          os.environ.update(paths)
-          with open(os.environ['GITHUB_ENV'],'a') as out:
-              for name,value in paths.items():out.write(name+'='+value+'\n')
-          root=Path(os.environ["NORDIC_MODEL_EVIDENCE_ROOT"]);root.mkdir(parents=True,exist_ok=True)
-          def atomic(name,value):
-              fd,tmp=tempfile.mkstemp(dir=root)
-              with os.fdopen(fd,'w') as out:
-                  json.dump(value,out);out.flush();os.fsync(out.fileno())
-              os.replace(tmp,root/name)
-          now=datetime.now(timezone.utc)
-          identity={"run_id":os.environ["MODEL_EVIDENCE_RUN_ID"],"logical_date":now.date().isoformat(),"generated_at":{"value":now.isoformat(),"status":"producer_clock"},"source_resolution":{"status":"pending","blog_revision":None,"ski_revision":None},"independent_retention":None}
-          # This unknown-scope record precedes ALL network/source/checkout work.
-          atomic('attempt-ledger.json',{**identity,"state":"pending_source_resolution","plan_scope":"unknown","attempts":[],"errors":[],"export_ready":False})
-          atomic('bootstrap-receipt.json',identity)
-          atomic('artifact-index.json',{"run_id":identity['run_id'],"export_ready":False,"files":[{"path":x.name,"sha256":hashlib.sha256(x.read_bytes()).hexdigest()} for x in sorted(root.iterdir()) if x.is_file() and x.name!='artifact-index.json']})
-          for name in ('NORDIC_PREDICTION_OUTPUT_ROOT','NORDIC_LOG_ROOT'):Path(os.environ[name]).mkdir(parents=True,exist_ok=True)
-          with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('logical_date='+identity['logical_date']+'\ndate_key='+now.strftime('%Y%m%d')+'\n')
-          PYPREFLIGHT
-
-      - name: Retain bootstrap evidence before any source network or checkout
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: cross-country-bootstrap-${{ github.run_id }}-${{ github.run_attempt }}
-          if-no-files-found: error
-          retention-days: 14
-          path: ${{ runner.temp }}/cross-country-model-evidence/
-
-      - name: Resolve exact source revisions
-        id: source
-        env:
-          GH_TOKEN: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
-          SKI_REF: ${{ inputs.ski_ref || 'main' }}
-        run: |
-          ski_sha=$(gh api "repos/syverjohansen/ski/commits/$SKI_REF" --jq .sha)
-          blog_sha=$(gh api "repos/syverjohansen/blog/commits/main" --jq .sha)
-          if ! [[ "$ski_sha" =~ ^[0-9a-f]{40}$ && "$blog_sha" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "Unable to resolve exact source revisions" >&2
-            exit 1
-          fi
-          echo "ski_sha=$ski_sha" >> "$GITHUB_OUTPUT"
-          echo "blog_sha=$blog_sha" >> "$GITHUB_OUTPUT"
-      - name: Acquire pinned schedule before runtime checkout
-        id: schedule
-        env:
-          GH_TOKEN: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
-          SKI_SHA: ${{ steps.source.outputs.ski_sha }}
-          BLOG_SHA: ${{ steps.source.outputs.blog_sha }}
-        run: |
-          python3 - <<'PYSOURCE'
-          import json, os, tempfile
-          from pathlib import Path
-          root=Path(os.environ['NORDIC_MODEL_EVIDENCE_ROOT'])
-          value={'run_id':os.environ['MODEL_EVIDENCE_RUN_ID'],'status':'resolved_producer_assertion','ski_revision':os.environ['SKI_SHA'],'blog_revision':os.environ['BLOG_SHA'],'independent_retention':None}
-          fd,tmp=tempfile.mkstemp(dir=root)
-          with os.fdopen(fd,'w') as out:
-              json.dump(value,out);out.flush();os.fsync(out.fileno())
-          os.replace(tmp,root/'source-resolution.json')
-          PYSOURCE
-          gh api -H "Accept: application/vnd.github.raw+json" \
-            "repos/syverjohansen/ski/contents/elo/python/ski/polars/excel365/races.csv?ref=$SKI_SHA" \
-            > "$NORDIC_MODEL_EVIDENCE_ROOT/acquired-schedule.csv.tmp"
-          mv "$NORDIC_MODEL_EVIDENCE_ROOT/acquired-schedule.csv.tmp" "$NORDIC_MODEL_EVIDENCE_ROOT/acquired-schedule.csv"
-
-      - name: Initialize durable eligible-attempt plan
-        id: plan
-        env:
-          NORDIC_PLAN_SCHEDULE_PATH: ${{ runner.temp }}/cross-country-model-evidence/acquired-schedule.csv
-          LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
-          MODEL_EVIDENCE_RUN_ID: github-actions:syverjohansen-blog:${{ github.run_id }}:${{ github.run_attempt }}
-          NORDIC_MODEL_EVIDENCE_ROOT: ${{ runner.temp }}/cross-country-model-evidence
-        run: |
-          echo "NORDIC_MODEL_EVIDENCE_ROOT=$NORDIC_MODEL_EVIDENCE_ROOT" >> "$GITHUB_ENV"
-          echo "MODEL_EVIDENCE_RUN_ID=$MODEL_EVIDENCE_RUN_ID" >> "$GITHUB_ENV"
-          python3 - <<'PYBOOT'
-          import csv, hashlib, json, os, re, shutil, tempfile
-          from pathlib import Path
-          from datetime import date, datetime
-          class EvidenceError(ValueError):
-              pass
-
-          def digest(path: Path) -> str:
-              return hashlib.sha256(path.read_bytes()).hexdigest()
-
-          def canonical(value) -> bytes:
-              return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode()
-
-          def hash_value(value) -> str:
-              return hashlib.sha256(canonical(value)).hexdigest()
-
-          def write(path: Path, value):
-              path.parent.mkdir(parents=True, exist_ok=True)
-              data = json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + '\n'
-              fd, temporary = tempfile.mkstemp(dir=path.parent, prefix='.evidence-')
-              try:
-                  with os.fdopen(fd, 'w') as handle:
-                      handle.write(data)
-                      handle.flush()
-                      os.fsync(handle.fileno())
-                  os.replace(temporary, path)
-              finally:
-                  if os.path.exists(temporary):
-                      os.unlink(temporary)
-
-          def require(ok, message):
-              if not ok:
-                  raise EvidenceError(message)
-
-          def safe_run_id(value):
-              require(isinstance(value, str) and value not in ('.', '..') and re.fullmatch('[A-Za-z0-9][A-Za-z0-9:._-]*', value), 'Unsafe run ID')
-              return value
-
-          def parse_plan(schedule, logical_date):
-              target = date.fromisoformat(logical_date)
-              plan = []
-              for row in csv.DictReader(schedule.read_text().splitlines()):
-                  day = None
-                  for fmt in ('%m/%d/%Y', '%Y-%m-%d'):
-                      try:
-                          day = datetime.strptime(row.get('Date', ''), fmt).date()
-                          break
-                      except ValueError:
-                          pass
-                  if day != target or row.get('Distance', '').strip() in ('Rel', 'Ts') or row.get('Sex', '').strip() not in ('M', 'L'):
-                      continue
-                  match = re.search('[?&]raceid=([0-9]+)', row.get('Startlist', ''))
-                  require(match is not None, 'Eligible schedule row lacks source race ID')
-                  plan.append({'event_id': 'fis:CC:' + match.group(1) + ':final', 'source_event_id': match.group(1)})
-              require(bool(plan), 'No eligible events')
-              require(len({x['event_id'] for x in plan}) == len(plan), 'Duplicate eligible event plan')
-              return plan
-
-          def begin(root, schedule, logical_date, run_id):
-              safe_run_id(run_id)
-              root.mkdir(parents=True, exist_ok=True)
-              require(not (root / 'plan-receipt.json').exists(), 'Attempt already initialized')
-              initial = {'run_id': run_id, 'state': 'initializing', 'plan_scope': 'unknown', 'attempts': [], 'errors': [], 'export_ready': False}
-              write(root / 'attempt-ledger.json', initial)
-              try:
-                  plan = parse_plan(schedule, logical_date)
-                  shutil.copyfile(schedule, root / 'initial-schedule.csv')
-                  receipt = {'run_id': run_id, 'logical_date': logical_date, 'schedule_sha256': digest(root / 'initial-schedule.csv'), 'planned_events': plan, 'planned_events_sha256': hash_value(plan)}
-                  write(root / 'plan-receipt.json', receipt)
-                  write(root / 'attempt-ledger.json', {'run_id': run_id, 'state': 'planned', 'plan_scope': 'complete', 'plan_receipt_sha256': digest(root / 'plan-receipt.json'), 'planned_events': plan, 'attempts': [{**x, 'run_id': run_id, 'status': 'planned'} for x in plan], 'errors': [], 'export_ready': False})
-              except Exception as ex:
-                  initial.update(state='failed_plan', errors=[type(ex).__name__])
-                  write(root / 'attempt-ledger.json', initial)
-                  raise
-              return receipt
-          root=Path(os.environ["NORDIC_MODEL_EVIDENCE_ROOT"]);schedule=Path(os.environ.get("NORDIC_PLAN_SCHEDULE_PATH",str(Path(os.environ["NORDIC_SKI_DATA_ROOT"])/"races.csv")))
-          try:begin(root,schedule,os.environ["LOGICAL_DATE"],os.environ["MODEL_EVIDENCE_RUN_ID"])
-          except EvidenceError as ex:
-              if str(ex)!="No eligible events":raise
-              shutil.copyfile(schedule,root/"initial-schedule.csv")
-              receipt={"run_id":os.environ["MODEL_EVIDENCE_RUN_ID"],"logical_date":os.environ["LOGICAL_DATE"],"schedule_sha256":digest(root/"initial-schedule.csv"),"planned_events":[],"planned_events_sha256":hash_value([])}
-              write(root/"plan-receipt.json",receipt)
-              write(root/"attempt-ledger.json",{"run_id":receipt["run_id"],"state":"no_eligible_events","attempts":[],"plan_scope":"complete","errors":[],"export_ready":False})
-          PYBOOT
-      - name: Index preflight evidence before runtime checkout
-        if: always()
-        run: |
-          python3 - <<'PYPREFLIGHTINDEX'
-          import hashlib,json,os,tempfile
-          from pathlib import Path
-          root=Path(os.environ['NORDIC_MODEL_EVIDENCE_ROOT']);root.mkdir(parents=True,exist_ok=True)
-          value={'run_id':os.environ['MODEL_EVIDENCE_RUN_ID'],'export_ready':False,'files':[{'path':x.name,'sha256':hashlib.sha256(x.read_bytes()).hexdigest()} for x in sorted(root.iterdir()) if x.is_file() and x.name!='artifact-index.json']}
-          fd,tmp=tempfile.mkstemp(dir=root)
-          with os.fdopen(fd,'w') as out:
-              json.dump(value,out);out.flush();os.fsync(out.fileno())
-          os.replace(tmp,root/'artifact-index.json')
-          PYPREFLIGHTINDEX
-
-      - name: Retain initial attempt ledger before runtime checkout and R setup
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: cross-country-initial-plan-${{ github.run_id }}-${{ github.run_attempt }}
-          if-no-files-found: error
-          retention-days: 14
-          path: |
-            ${{ runner.temp }}/cross-country-model-evidence/
-
-      - name: Check out packaged cross-country runtime
-        id: runtime_checkout
+      - name: Check out pinned reviewed recovery executor
         uses: actions/checkout@v4
         with:
-          repository: syverjohansen/ski
-          ref: ${{ steps.source.outputs.ski_sha }}
-          token: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
-          path: external/ski
-          fetch-depth: 1
+          ref: ${{ github.sha }}
+          path: recovery-source
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /elo/python/pipeline_config.py
-            /elo/python/ski/polars/
-      - name: Detect today's individual events
-        id: detect
-        env:
-          GH_TOKEN: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
-        run: |
-          gh api \
-            -H "Accept: application/vnd.github.raw+json" \
-            "repos/syverjohansen/blog/contents/pipelines/cross_country_individual_publication.py?ref=${{ steps.source.outputs.blog_sha }}" \
-            > "$RUNNER_TEMP/cross_country_individual_publication.py"
-          python3 "$RUNNER_TEMP/cross_country_individual_publication.py" detect \
-            --schedule "$NORDIC_SKI_DATA_ROOT/races.csv" \
-            --logical-date "${{ steps.parameters.outputs.logical_date }}"
-
-      - name: Explain no-op day
-        if: steps.detect.outputs.has_individual_event != 'true'
-        run: echo "No supported individual cross-country race is scheduled today."
-
-      - name: Check out blog main
-        if: steps.detect.outputs.has_individual_event == 'true'
+            /pipelines/__init__.py
+            /pipelines/xc_daily_saved_recovery.py
+            /pipelines/model_run_evidence.py
+            /pipelines/model_run_evidence.schema.json
+            /pipelines/cross_country_individual_publication.py
+            /static/python/excel_to_hugo_multiple_sheets.py
+      - name: Check out current publication base
         uses: actions/checkout@v4
         with:
-          ref: ${{ steps.source.outputs.blog_sha }}
-          path: blog
+          ref: main
+          path: publication
           fetch-depth: 1
-
-      - name: Set up supported Python runtime
-        if: steps.detect.outputs.has_individual_event == 'true'
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-
-      - uses: astral-sh/setup-uv@v6
-        if: steps.detect.outputs.has_individual_event == 'true'
-
-      - name: Install Python runtime
-        if: steps.detect.outputs.has_individual_event == 'true'
+          python-version: '3.12'
+      - name: Install metadata and workbook dependencies only
+        run: python3 -m pip install jsonschema openpyxl pandas
+      - name: Revalidate original captured states and recover outputs without R
+        working-directory: recovery-source
+        run: python3 -m pipelines.xc_daily_saved_recovery
+      - name: Publish validated late individual content only
+        working-directory: publication
         run: |
-          uv pip install --system \
-            beautifulsoup4 openpyxl pandas polars requests thefuzz jsonschema
-
-      - uses: r-lib/actions/setup-r@v2
-        if: steps.detect.outputs.has_individual_event == 'true'
-        with:
-          r-version: "4.5.1"
-
-      - name: Install R prediction dependencies
-        if: steps.detect.outputs.has_individual_event == 'true'
-        uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          packages: |
-            any::digest
-            any::jsonlite
-            any::dplyr
-            any::leaps
-            any::logger
-            any::lubridate
-            any::mgcv
-            any::openxlsx
-            any::purrr
-            any::tidyr
-
-      - name: Prepare isolated prediction inputs
-        if: steps.detect.outputs.has_individual_event == 'true'
-        working-directory: blog
-        run: |
-          python3 -m pipelines.cross_country_individual_publication prepare \
-            --schedule "$NORDIC_SKI_DATA_ROOT/races.csv" \
-            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
-            --data-root "$NORDIC_SKI_DATA_ROOT"
-
-      - name: Build individual startlists
-        if: steps.detect.outputs.has_individual_event == 'true'
-        working-directory: external/ski/elo/python/ski/polars
-        run: python3 startlist-scrape-races.py
-
-      - name: Snapshot exact producer evidence inputs
-        if: steps.detect.outputs.has_individual_event == 'true'
-        working-directory: blog
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BLOG_REVISION: ${{ steps.source.outputs.blog_sha }}
-          SKI_REVISION: ${{ steps.source.outputs.ski_sha }}
-          WORKFLOW_REVISION: ${{ github.workflow_sha }}
-          EVIDENCE_RUN_ID: github-actions:syverjohansen-blog:${{ github.run_id }}:${{ github.run_attempt }}
-        run: |
-          evidence_root="$RUNNER_TEMP/cross-country-model-evidence"
-          gh api -H 'Accept: application/vnd.github.raw+json' \
-            "repos/$GITHUB_REPOSITORY/contents/.github/workflows/cross-country-individual-predictions.yml?ref=$WORKFLOW_REVISION" \
-            > "$RUNNER_TEMP/invoked-xc-workflow.yml"
-          python3 -m pipelines.model_run_evidence snapshot \
-            --root "$evidence_root" --blog-root "$PWD" --data-root "$NORDIC_SKI_DATA_ROOT" \
-            --run-id "$EVIDENCE_RUN_ID" --blog-revision "$BLOG_REVISION" \
-            --ski-revision "$SKI_REVISION" --workflow-revision "$WORKFLOW_REVISION" \
-            --workflow-file "$RUNNER_TEMP/invoked-xc-workflow.yml" --logical-date "${{ steps.parameters.outputs.logical_date }}"
-          echo "NORDIC_MODEL_EVIDENCE_ROOT=$evidence_root" >> "$GITHUB_ENV"
-          echo "MODEL_EVIDENCE_RUN_ID=$EVIDENCE_RUN_ID" >> "$GITHUB_ENV"
-
-      - name: Simulate individual predictions
-        id: simulate
-        if: steps.detect.outputs.has_individual_event == 'true'
-        working-directory: blog
-        env:
-          NORDIC_LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
-        run: Rscript content/post/cross-country/drafts/race-picks-simulation.R
-
-      - name: Reconcile and retain attempt outcomes even after failure
-        id: evidence
-        if: always()
-        env:
-          SOURCE_OUTCOME: ${{ steps.source.outcome || 'skipped' }}
-          SCHEDULE_OUTCOME: ${{ steps.schedule.outcome || 'skipped' }}
-          PLAN_OUTCOME: ${{ steps.plan.outcome || 'skipped' }}
-          RUNTIME_CHECKOUT_OUTCOME: ${{ steps.runtime_checkout.outcome || 'skipped' }}
-          CALCULATION_OUTCOME: ${{ steps.simulate.outcome || 'skipped' }}
-        run: |
-          if python3 -c 'import json,os; from pathlib import Path; p=Path(os.environ["NORDIC_MODEL_EVIDENCE_ROOT"])/"attempt-ledger.json"; raise SystemExit(0 if p.exists() and json.loads(p.read_text()).get("state")=="no_eligible_events" else 1)'; then
-            echo "export_ready=false" >> "$GITHUB_OUTPUT"
-          elif [[ -f blog/pipelines/model_run_evidence.py ]]; then
-            python3 blog/pipelines/model_run_evidence.py reconcile \
-              --root "$NORDIC_MODEL_EVIDENCE_ROOT" --run-id "$MODEL_EVIDENCE_RUN_ID" \
-              --run-status "$CALCULATION_OUTCOME" --github-output "$GITHUB_OUTPUT"
-          else
-            python3 - <<'PYFAIL'
-          import hashlib, json, os, tempfile
-          from pathlib import Path
-          root=Path(os.environ['NORDIC_MODEL_EVIDENCE_ROOT']);root.mkdir(parents=True,exist_ok=True)
-          p=root/'attempt-ledger.json'
-          try: ledger=json.loads(p.read_text())
-          except (OSError,ValueError): ledger={'run_id':os.environ['MODEL_EVIDENCE_RUN_ID'],'attempts':[],'plan_scope':'unknown'}
-          ledger.update(state='failed_runtime_exporter_unavailable',export_ready=False,run_status='skipped',failure_outcomes={k:os.environ.get(k,'unknown') for k in ('SOURCE_OUTCOME','SCHEDULE_OUTCOME','PLAN_OUTCOME','RUNTIME_CHECKOUT_OUTCOME','CALCULATION_OUTCOME')})
-          for row in ledger.get('attempts',[]):row['status']='failed_no_event_export'
-          fd,tmp=tempfile.mkstemp(dir=root)
-          with os.fdopen(fd,'w') as out:json.dump(ledger,out)
-          os.replace(tmp,p)
-          files=[{'path':x.name,'sha256':hashlib.sha256(x.read_bytes()).hexdigest()} for x in sorted(root.iterdir()) if x.is_file() and x.name!='artifact-index.json' and not x.name.startswith(('.', 'tmp')) and x.suffix not in ('.tmp','.temp','.part','.partial')]
-          index={'run_id':ledger['run_id'],'export_ready':False,'files':files}
-          fd,tmp=tempfile.mkstemp(dir=root,prefix='.evidence-index-')
-          with os.fdopen(fd,'w') as out:
-              json.dump(index,out);out.flush();os.fsync(out.fileno())
-          os.replace(tmp,root/'artifact-index.json')
-          PYFAIL
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- data/cross-country/drafts/race-picks/20261204 race-picks/fragments/20261204/cross-country-individual.md static/data/models/run-evidence
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish late-generated December 4 XC race estimates from saved validated capture'
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi
-
-      - name: Stage unverified producer manifest for Model Zone
-        if: steps.evidence.outputs.export_ready == 'true' && steps.simulate.outcome == 'success'
-        working-directory: blog
-        run: |
-          # Stage the public-safe download only; no trusted/latest/pre-race claim.
-          python3 -m pipelines.model_run_evidence stage \
-            --manifest "$NORDIC_MODEL_EVIDENCE_ROOT/model-run-evidence.json" \
-            --expected-run-id "$MODEL_EVIDENCE_RUN_ID" \
-            --public-root static/data/models/run-evidence
-
-      - name: Convert workbooks to Hugo JSON
-        if: steps.detect.outputs.has_individual_event == 'true'
-        working-directory: blog
-        env:
-          DATE_KEY: ${{ steps.parameters.outputs.date_key }}
-        run: |
-          prediction_dir="$NORDIC_PREDICTION_OUTPUT_ROOT/$DATE_KEY"
-          data_dir="$PWD/data/cross-country/drafts/race-picks/$DATE_KEY"
-          mkdir -p "$data_dir"
-          found=false
-          while IFS= read -r -d '' workbook; do
-            found=true
-            python3 static/python/excel_to_hugo_multiple_sheets.py \
-              "$workbook" "$data_dir"
-          done < <(find "$prediction_dir" -maxdepth 1 \
-            -name '*_position_probabilities.xlsx' -print0)
-          if [[ "$found" != true ]]; then
-            echo "No individual prediction workbooks were generated" >&2
-            exit 1
-          fi
-
-      - name: Validate JSON and build publication post
-        if: steps.detect.outputs.has_individual_event == 'true'
-        working-directory: blog
-        env:
-          DATE_KEY: ${{ steps.parameters.outputs.date_key }}
-        run: |
-          python3 -m pipelines.cross_country_individual_publication build \
-            --schedule "$NORDIC_SKI_DATA_ROOT/races.csv" \
-            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
-            --data-root "data/cross-country/drafts/race-picks/$DATE_KEY" \
-            --output "race-picks/fragments/$DATE_KEY/cross-country-individual.md"
-
-      - name: Publish validated individual predictions
-        if: steps.detect.outputs.has_individual_event == 'true'
-        working-directory: blog
-        env:
-          DATE_KEY: ${{ steps.parameters.outputs.date_key }}
-          SKI_SHA: ${{ steps.source.outputs.ski_sha }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add \
-            "data/cross-country/drafts/race-picks/$DATE_KEY" \
-            "race-picks/fragments/$DATE_KEY/cross-country-individual.md" \
-            "static/data/models/run-evidence"
-          if git diff --cached --quiet; then
-            echo "Validated individual prediction artifacts are already current."
-            exit 0
-          fi
-          git commit -m "Publish cross-country individual predictions for $DATE_KEY" \
-            -m "Ski source: $SKI_SHA"
-          git pull --rebase origin main
-          git push origin HEAD:main
-
-      - name: Refresh combined Race Picks
-        if: steps.detect.outputs.has_individual_event == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
-        run: |
-          gh workflow run combined-race-picks.yml \
-            --repo "$GITHUB_REPOSITORY" \
-            --ref main \
-            -f logical_date="$LOGICAL_DATE"
-
-      - name: Continue with team predictions
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh workflow run cross-country-team-predictions.yml \
-            --repo "$GITHUB_REPOSITORY" \
-            --ref main \
-            -f ski_ref=main
-
-      - name: Retain individual prediction evidence
+      - name: Refresh standard combined Race Picks
+        run: gh workflow run combined-race-picks.yml --repo syverjohansen/blog --ref main -f logical_date=2026-12-04
+      - name: Continue standard team route
+        run: gh workflow run cross-country-team-predictions.yml --repo syverjohansen/blog --ref main -f ski_ref=00bdd0f1caa1d74993d48c96d543b5f59670ac80
+      - name: Retain recovery proof and immutable original outputs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cross-country-individual-predictions-${{ steps.parameters.outputs.date_key }}-${{ github.run_id }}
+          name: xc-daily-saved-recovery-${{ github.run_id }}
           if-no-files-found: warn
           retention-days: 14
           path: |
-            ${{ runner.temp }}/cross-country-individual-predictions/
-            ${{ runner.temp }}/cross-country-individual-logs/
-            ${{ runner.temp }}/cross-country-model-evidence/
+            ${{ runner.temp }}/xc-saved-recovery-${{ github.run_id }}/recovery-receipt.json
+            ${{ runner.temp }}/xc-saved-recovery-${{ github.run_id }}/saved/cross-country-individual-predictions/
+            ${{ runner.temp }}/xc-saved-recovery-${{ github.run_id }}/saved/cross-country-model-evidence/model-run-evidence.json
+            ${{ runner.temp }}/xc-saved-recovery-${{ github.run_id }}/saved/cross-country-model-evidence/attempt-ledger.json
