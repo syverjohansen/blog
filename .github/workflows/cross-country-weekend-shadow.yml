@@ -93,6 +93,7 @@ jobs:
             /elo/python/ski/polars/cross_country_results_elo_replay.py
             /elo/python/ski/polars/cross_country_weekend_inputs.py
             /elo/python/ski/polars/cross_country_results_identity.py
+            /elo/python/ski/polars/cross_country_archive_identity.py
             /elo/python/ski/polars/cross_country_world_cup_quotas.py
             /elo/python/ski/polars/cross_country_world_cup_quotas_2027.json
             /elo/python/ski/polars/schedule_contract.py
@@ -101,6 +102,10 @@ jobs:
             /elo/python/ski/polars/excel365/ladies_chrono_elevation.csv
             /elo/python/ski/polars/excel365/all_men_scrape.csv
             /elo/python/ski/polars/excel365/all_ladies_scrape.csv
+            /elo/python/ski/polars/excel365/combined_men_scrape.csv
+            /elo/python/ski/polars/excel365/combined_ladies_scrape.csv
+            /elo/python/ski/polars/excel365/russia_men_scrape.csv
+            /elo/python/ski/polars/excel365/russia_ladies_scrape.csv
             /elo/python/ski/polars/excel365/fis_identity_aliases.csv
 
       - name: Prepare immutable shadow parameters

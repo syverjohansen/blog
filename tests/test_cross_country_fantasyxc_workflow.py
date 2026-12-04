@@ -7,6 +7,20 @@ WORKFLOW = ROOT / ".github/workflows/cross-country-fantasyxc-evidence.yml"
 
 
 class CrossCountryFantasyXCWorkflowTests(unittest.TestCase):
+    def test_bounded_identity_archive_dependency_closure(self) -> None:
+        self.assertIn(
+            "/elo/python/ski/polars/cross_country_archive_identity.py", self.source
+        )
+        # The actual archive reader requires all four configured catalogs;
+        # all_* identity references do not replace this catalog contract.
+        for kind in ("combined", "russia"):
+            for gender in ("men", "ladies"):
+                with self.subTest(kind=kind, gender=gender):
+                    self.assertIn(
+                        f"/elo/python/ski/polars/excel365/{kind}_{gender}_scrape.csv",
+                        self.source,
+                    )
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.source = WORKFLOW.read_text(encoding="utf-8")
