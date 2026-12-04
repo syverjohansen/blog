@@ -4,6 +4,10 @@ on:
     paths:
       - 'pipelines/alpine_hosted_inputs.py'
       - 'pipelines/alpine_release_stage.py'
+      - 'pipelines/alpine_portable_inputs.py'
+      - 'pipelines/resources/alpine_portable/**'
+      - 'tests/test_alpine_portable_inputs.py'
+      - 'tests/fixtures/alpine_portable_v2/**'
       - 'tests/test_alpine_release_stage.py'
       - 'pipelines/alpine_points_check.py'
       - 'pipelines/config/alpine-daily-inputs.json'
@@ -35,6 +39,10 @@ on:
     paths:
       - 'pipelines/alpine_hosted_inputs.py'
       - 'pipelines/alpine_release_stage.py'
+      - 'pipelines/alpine_portable_inputs.py'
+      - 'pipelines/resources/alpine_portable/**'
+      - 'tests/test_alpine_portable_inputs.py'
+      - 'tests/fixtures/alpine_portable_v2/**'
       - 'tests/test_alpine_release_stage.py'
       - 'pipelines/alpine_points_check.py'
       - 'pipelines/config/alpine-daily-inputs.json'
@@ -96,7 +104,7 @@ jobs:
               def addSuccess(self, test):
                   super().addSuccess(test)
                   passed.add(test.id())
-          suite = unittest.defaultTestLoader.loadTestsFromNames(['tests.test_alpine_feature_state', 'tests.test_alpine_archive_init_consumer', 'tests.test_alpine_stream_consumer', 'tests.test_alpine_selection_consumer', 'tests.test_alpine_reconciliation_consumer', 'tests.test_alpine_hosted_inputs', 'tests.test_alpine_release_stage', 'tests.test_alpine_points_check', 'tests.test_alpine_shadow_runner'])
+          suite = unittest.defaultTestLoader.loadTestsFromNames(['tests.test_alpine_feature_state', 'tests.test_alpine_archive_init_consumer', 'tests.test_alpine_stream_consumer', 'tests.test_alpine_selection_consumer', 'tests.test_alpine_reconciliation_consumer', 'tests.test_alpine_hosted_inputs', 'tests.test_alpine_release_stage', 'tests.test_alpine_portable_inputs', 'tests.test_alpine_points_check', 'tests.test_alpine_shadow_runner'])
           result = unittest.TextTestRunner(verbosity=2, resultclass=RequiredResult).run(suite)
           sys.exit(not result.wasSuccessful() or bool(result.skipped) or required_points not in passed)
           PY
