@@ -203,6 +203,27 @@ def validate_participation(
                 )
                 require(actual == digest, "participation source bytes changed: " + role)
                 bindings[role] = actual
+            candidates, candidate_hash = document(fixed["candidates"])
+            feed_items, feed_hash = document(fixed["feed_items"])
+            require(
+                candidate_hash == sources["candidates"]
+                and feed_hash == sources["feed_items"],
+                "participation subjects changed during validation",
+            )
+            require(
+                candidates.get("resolver_version") == "fantasyxc-resolver-v9",
+                "closed-subset correction requires the current Ski resolver",
+            )
+            coverage = (
+                feed_items.get("source", {})
+                .get("capture_validation", {})
+                .get("unresolved_reply_terminal_status_ids")
+            )
+            require(
+                type(coverage) is list
+                and all(type(value) is str and value.isdigit() for value in coverage),
+                "reply-coverage replay dependency is missing",
+            )
             require(
                 bundle.get("input_sha256", {}).get("automated-announced-rosters.json")
                 == sources["announced_roster"],

@@ -42,3 +42,12 @@ They do not adopt those frozen source bodies for a live run. The D source packet
 `4c7264e158490e4690b414545d442f14d891ecb6ca08b3902e7f1a5cca3dd65b`
 remains a separately reviewed subject; source adoption and actual execution are
 not granted by these tests or by merging code.
+
+## Reviewed correction dependency
+
+The public gate requires `fantasyxc-resolver-v9` and the consumed feed's explicit
+reply-coverage diagnostics. Ski PR175 (`e7444b6029e64d04b7c342ea5813b2da39a15994`)
+implements closed-subset replacement and bounded reply-coverage recovery/replay.
+A pre-fix Ski174 handoff cannot qualify merely by using this newer Blog gate.
+Pin the actual reviewed/user-merged Ski175 revision for a future dispatch; its
+merge revision and live handoff remain unset until those steps occur.

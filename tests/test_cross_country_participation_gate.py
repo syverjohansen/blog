@@ -40,7 +40,20 @@ class ParticipationGateTests(unittest.TestCase):
         }
         for key, p in fixed.items():
             if key != "schedule":
-                p.write_text("{}")
+                value = (
+                    {"resolver_version": "fantasyxc-resolver-v9"}
+                    if key == "candidates"
+                    else {
+                        "source": {
+                            "capture_validation": {
+                                "unresolved_reply_terminal_status_ids": []
+                            }
+                        }
+                    }
+                    if key == "feed_items"
+                    else {}
+                )
+                p.write_text(json.dumps(value))
         self.handoff = {
             "schema_version": "nordicnumbers.cross-country-participation-dependency/v1",
             "logical_date": "2026-12-04",
@@ -137,6 +150,27 @@ class ParticipationGateTests(unittest.TestCase):
         self.save()
         with self.assertRaisesRegex(ParticipationGateError, "unqualified"):
             self.call()
+
+    def test_old_resolver_or_missing_coverage_cannot_reuse_new_gate(self):
+        for role, value in [
+            ("candidates", {"resolver_version": "fantasyxc-resolver-v8"}),
+            ("feed_items", {"source": {"capture_validation": {}}}),
+        ]:
+            path = (
+                self.roster / "roster-candidates.json"
+                if role == "candidates"
+                else self.roster / "evidence/fantasyxc-feed-items.json"
+            )
+            old = path.read_bytes()
+            oldhash = self.handoff["inputs"][role]
+            path.write_text(json.dumps(value))
+            self.handoff["inputs"][role] = H(path.read_bytes())
+            self.save()
+            with self.assertRaises(ParticipationGateError):
+                self.call()
+            path.write_bytes(old)
+            self.handoff["inputs"][role] = oldhash
+        self.save()
 
     def test_full_official_fields_override_social_failure_but_not_history_claim(self):
         for e in self.report["events"]:
