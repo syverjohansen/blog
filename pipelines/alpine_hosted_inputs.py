@@ -44,7 +44,7 @@ BUNDLE_KEYS = {'K_receipt','archive_init_decisions','archive_init_evidence','arc
  'stream_checkpoint_policy','stream_checkpoint_proposal',
  *('identity_reconciliation_'+n for n in ('policy','root_decision','evidence_manifest',
  'personal_decisions','personal_review','root_personal_review','metadata'))}
-RUNTIME = ('pipelines/alpine_hosted_inputs.py','pipelines/alpine_feature_state.py',
+RUNTIME = ('pipelines/alpine_hosted_inputs.py','pipelines/alpine_release_stage.py','pipelines/alpine_feature_state.py',
  'pipelines/alpine_archive_authority.py','pipelines/alpine_stream_authority.py',
  'pipelines/alpine_selection_authority.py','pipelines/alpine_reconciliation_authority.py',
  'pipelines/resources/alpine_reconciliation/witness-transport.json',
