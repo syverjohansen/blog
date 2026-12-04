@@ -463,3 +463,51 @@ def validate_overlay(loaded, candidates, announced):
     if supplied != set(expected):
         raise SourceCurationError("announced roster omits complete candidate claims")
     return len(supplied)
+
+
+SOURCE_INSPECTION_SCHEMA = 'nordicnumbers.xc-announced-identity-inspection/v1'
+SOURCE_INSPECTION_PHASE = 'participation_identity_inspection'
+SOURCE_INSPECTION_PERMISSIONS = {name:False for name in (
+    'rating_generation','feature_preparation','model','prices','optimizer','publication','email')}
+
+
+def inspection_markers():
+    return {'participation_only':True,'phase':SOURCE_INSPECTION_PHASE,
+            'permissions':dict(SOURCE_INSPECTION_PERMISSIONS)}
+
+
+def validate_inspection_markers(document, participation_only):
+    if type(participation_only) is not bool or type(document) is not dict:
+        raise SourceCurationError('inspection phase requires an explicit boolean')
+    marker_keys={'participation_only','phase','permissions'}
+    if not participation_only:
+        if marker_keys & set(document):
+            raise SourceCurationError('full forecast cannot consume source-inspection payload')
+        if document.get('schema_version')==SOURCE_INSPECTION_SCHEMA:
+            raise SourceCurationError('source-inspection schema cannot confer forecast permission')
+        return
+    if (document.get('participation_only') is not True
+            or document.get('phase')!=SOURCE_INSPECTION_PHASE):
+        raise SourceCurationError('missing source-inspection phase binding')
+    if document.get('schema_version')==SOURCE_INSPECTION_SCHEMA:
+        allowed={'schema_version','status','logical_date','publication','automation','entries','unresolved',
+                 'participation_only','phase','permissions','eligibility_holds'}
+        if set(document)!=allowed or type(document.get('eligibility_holds')) is not list:
+            raise SourceCurationError('closed source-inspection document fields')
+        if document.get('status')!='source_inspection':
+            raise SourceCurationError('invalid inspection document status')
+        if type(document.get('entries')) is not list or any(type(row) is not dict or 'rating_eligibility' in row for row in document['entries']):
+            raise SourceCurationError('inspection rows cannot confer prediction rating eligibility')
+    permissions=document.get('permissions')
+    if (type(permissions) is not dict or set(permissions)!=set(SOURCE_INSPECTION_PERMISSIONS)
+            or any(type(value) is not bool or value is not False for value in permissions.values())):
+        raise SourceCurationError('inspection permissions must be closed boolean FALSE values')
+
+
+def decode_identity_document(raw):
+    if type(raw) is not bytes or len(raw)>4*1024*1024:
+        raise SourceCurationError('identity document snapshot bound/type')
+    value=json.loads(raw.decode('utf8'),object_pairs_hook=_pairs,
+                     parse_constant=lambda _: (_ for _ in ()).throw(SourceCurationError('nonfinite')))
+    if type(value) is not dict:raise SourceCurationError('identity document must be an object')
+    return value

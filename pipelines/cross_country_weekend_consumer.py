@@ -20,6 +20,7 @@ from collections import defaultdict
 from datetime import date
 from pathlib import Path
 from typing import Any
+from pipelines.cross_country_source_identity_curation import validate_inspection_markers, inspection_markers
 from urllib.parse import parse_qs, urlparse
 
 BUNDLE_SCHEMA = "nordicnumbers.cross-country-weekend-inputs/v1"
@@ -132,12 +133,13 @@ def _race_id(url: str) -> str:
     return race_ids[0]
 
 
-def _load_report(bundle_dir: Path) -> dict[str, Any]:
+def _load_report(bundle_dir: Path, *, participation_only: bool = False) -> dict[str, Any]:
     path = bundle_dir / "report.json"
     try:
         report = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise WeekendConsumerError(f"cannot read bundle report: {exc}") from exc
+    validate_inspection_markers(report,participation_only)
     if report.get("schema_version") != BUNDLE_SCHEMA:
         raise WeekendConsumerError("unsupported weekend bundle schema")
     if report.get("status") != "candidate":
@@ -754,6 +756,33 @@ def materialize_weekend_runtime(
         raise
     return runtime_report
 
+
+
+def inspect_source_participation_bundle(bundle_dir: Path, logical_date: date):
+    """Read verified identity/event metadata only; never materialize model files."""
+    report=_load_report(bundle_dir,participation_only=True)
+    if report.get('logical_date')!=logical_date.isoformat():raise WeekendConsumerError('inspection date mismatch')
+    _verify_outputs(bundle_dir,report)
+    schedule,event_order=_validate_schedule(bundle_dir,logical_date)
+    modes=_event_modes(report,event_order)
+    by_sex,modes,quota=_validate_startlists(bundle_dir,logical_date,event_order,modes)
+    exclusions=set()
+    for event in report['events']:
+        for evidence in event.get('announced_rosters',{}).get('evidence',[]):
+            if evidence.get('status')=='excluded':exclusions.add((event['sex'],event['race_id'],evidence['canonical_athlete_id']))
+    masks={}
+    for sex in ['M','L']:
+        fields,rows=_runtime_rows(sex,by_sex[sex],event_order,modes,None,quota,exclusions)
+        if any('Elo' in field or field.startswith('Shadow_') for field in fields):
+            raise WeekendConsumerError('inspection cannot contain ratings or features')
+        masks[sex]={'fields':fields,'rows':rows}
+    return {'schema_version':'nordicnumbers.xc-source-participation-masks/v1',
+            'status':'source_masks_inspected','logical_date':logical_date.isoformat(),
+            **inspection_markers(),'public_fantasy_blocked':True,
+            'source_report_sha256':_sha256((bundle_dir/'report.json').read_bytes()),
+            'masks':masks,'event_order':[{'sex':key[0],'race_id':key[1],'order':value} for key,value in sorted(event_order.items(),key=lambda item:item[1])],
+            'eligibility_holds':report.get('eligibility_holds',[]),
+            'actual_history_0_8':None,'GAM_feature_coverage':None,'publication':{'status':'disabled'}}
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)

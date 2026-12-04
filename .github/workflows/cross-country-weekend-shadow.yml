@@ -196,6 +196,7 @@ jobs:
           PY
 
       - name: Restore optional prediction ledger (not roster authority)
+        if: inputs.participation_only != true
         uses: actions/cache/restore@v4
         with:
           path: .fantasyxc-handoff/
@@ -223,6 +224,10 @@ jobs:
             --schedule excel365/weekends.csv --logical-date "$LOGICAL_DATE" \
             --output "$roster_root/roster-candidates.json" --report "$roster_root/resolve-report.json" \
             > "$roster_root/resolution.log" 2>&1
+          phase=()
+          if [[ "${{ inputs.participation_only }}" == "true" ]]; then
+            phase+=(--participation-only)
+          fi
           python3 cross_country_fantasyxc_review.py auto-promote \
             --candidates "$roster_root/roster-candidates.json" \
             --men-chrono excel365/men_chrono_elevation.csv --ladies-chrono excel365/ladies_chrono_elevation.csv \
@@ -233,7 +238,7 @@ jobs:
             --feed-report "$roster_root/feed-report.json" --feed-items "$roster_root/evidence/fantasyxc-feed-items.json" \
             --candidates "$roster_root/roster-candidates.json" --announced "$roster_root/automated-announced-rosters.json" \
             --schedule excel365/weekends.csv --logical-date "$LOGICAL_DATE" --as-of "$as_of" --not-before "$started" \
-            --output "$roster_root/participation-handoff.json" > "$roster_root/validation.log" 2>&1
+            --output "$roster_root/participation-handoff.json" "${phase[@]}" > "$roster_root/validation.log" 2>&1
 
       - name: Build isolated weekend input bundle
         working-directory: external/ski/elo/python/ski/polars
@@ -253,6 +258,9 @@ jobs:
           roster="$SHADOW_ROOT/roster/automated-announced-rosters.json"
           if [[ "${{ steps.roster.outcome }}" == "success" && -s "$roster" ]]; then
             args+=(--announced-rosters "$roster")
+          fi
+          if [[ "${{ inputs.participation_only }}" == "true" ]]; then
+            args+=(--participation-only)
           fi
           python3 cross_country_weekend_inputs.py "${args[@]}"
 
@@ -284,14 +292,16 @@ jobs:
       - name: Require participation dependency before model or public fantasy
         if: steps.bundle.outputs.has_work == 'true'
         run: |
+          phase=()
+          if [[ "${{ inputs.participation_only }}" == "true" ]]; then phase+=(--participation-only); fi
           python3 -m pipelines.cross_country_participation_gate \
             --bundle-report "$BUNDLE_ROOT/report.json" --roster-root "$SHADOW_ROOT/roster" \
             --source-schedule external/ski/elo/python/ski/polars/excel365/weekends.csv \
             --run-metadata "$SHADOW_ROOT/run_metadata.json" \
-            --output "$SHADOW_ROOT/reports/participation_gate.json"
+            --output "$SHADOW_ROOT/reports/participation_gate.json" "${phase[@]}"
 
       - name: Set up Python validation runtime
-        if: steps.bundle.outputs.has_work == 'true'
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -301,11 +311,11 @@ jobs:
             pipelines/requirements-snapshot.txt
 
       - name: Install Python validation dependencies
-        if: steps.bundle.outputs.has_work == 'true'
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         run: python3 -m pip install -r pipelines/requirements-integration.txt
 
       - name: Materialize validated model runtime
-        if: steps.bundle.outputs.has_work == 'true'
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         run: |
           ledger="$GITHUB_WORKSPACE/.fantasyxc-handoff/fis-prediction-ledger.csv"
           args=(
@@ -332,13 +342,23 @@ jobs:
           python3 -m pipelines.cross_country_weekend_consumer "${args[@]}"
 
       - name: Retain exact pre-model participation masks
-        if: steps.bundle.outputs.has_work == 'true'
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         run: |
           python3 -m pipelines.cross_country_participation_gate \
             --bundle-report "$BUNDLE_ROOT/report.json" --roster-root "$SHADOW_ROOT/roster" \
             --source-schedule external/ski/elo/python/ski/polars/excel365/weekends.csv \
             --run-metadata "$SHADOW_ROOT/run_metadata.json" \
             --runtime-root "$RUNTIME_ROOT" \
+            --output "$SHADOW_ROOT/reports/participation_masks.json"
+
+      - name: Inspect source-only participation masks without model readiness
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only == true
+        run: |
+          python3 -m pipelines.cross_country_participation_gate \
+            --bundle-report "$BUNDLE_ROOT/report.json" --roster-root "$SHADOW_ROOT/roster" \
+            --source-schedule external/ski/elo/python/ski/polars/excel365/weekends.csv \
+            --run-metadata "$SHADOW_ROOT/run_metadata.json" \
+            --participation-only --inspect-source-bundle \
             --output "$SHADOW_ROOT/reports/participation_masks.json"
 
       - name: Set up R
