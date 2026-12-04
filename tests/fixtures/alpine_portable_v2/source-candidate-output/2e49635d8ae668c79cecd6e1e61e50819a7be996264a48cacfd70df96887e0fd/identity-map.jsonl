@@ -1,0 +1,8 @@
+{"authority":"109b64a6ff111ffce28fbb7cef194db0a853ea8b05114050c5894a5d0fb9733c","canonical_athlete_id":"4180","decision_sha256":"1d645423a01ea21e0913b4f230e5cfe74fa1cf894e77fdec48ca7b437e996600","fis_code":"715185","fis_competitor_id":"245736","official_profile_sha256":"8baf0292bf8f4ba3f8379319f07efafcc7797d3f3c68bb072b90b6fd66c262ec","prior_rating_state_inferred":false,"sex":"L","source_namespace":"FIS:AL"}
+{"authority":"pinned_previously_reviewed_candidate_base","canonical_athlete_id":"1","fis_code":"8001","fis_competitor_id":"901","sex":"L","source_namespace":"FIS:AL"}
+{"authority":"pinned_previously_reviewed_candidate_base","canonical_athlete_id":"2","fis_code":"8002","fis_competitor_id":"902","sex":"L","source_namespace":"FIS:AL"}
+{"authority":"pinned_previously_reviewed_candidate_base","canonical_athlete_id":"3","fis_code":"8003","fis_competitor_id":"903","sex":"L","source_namespace":"FIS:AL"}
+{"authority":"pinned_previously_reviewed_candidate_base","canonical_athlete_id":"1","fis_code":"8001","fis_competitor_id":"901","sex":"M","source_namespace":"FIS:AL"}
+{"authority":"pinned_previously_reviewed_candidate_base","canonical_athlete_id":"2","fis_code":"8002","fis_competitor_id":"902","sex":"M","source_namespace":"FIS:AL"}
+{"authority":"pinned_previously_reviewed_candidate_base","canonical_athlete_id":"3","fis_code":"8003","fis_competitor_id":"903","sex":"M","source_namespace":"FIS:AL"}
+{"authority":"pinned_previously_reviewed_candidate_base","canonical_athlete_id":"4","fis_code":"8004","fis_competitor_id":"904","sex":"M","source_namespace":"FIS:AL"}
