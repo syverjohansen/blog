@@ -1,0 +1,277 @@
+{
+  "schema_id": "nordicnumbers.rank-geometry-fixed-cases/v1",
+  "source_spec_manifest_sha256": "4c1d0fc0363d8d4d053c6fa2135fe1f14e720033fa61f6146b394a1bea7988ee",
+  "scope": "fixed arithmetic examples only, no random draws/model results",
+  "cases": [
+    {
+      "name": "strict_interior",
+      "fixed_latent_X": [
+        10,
+        30,
+        20
+      ],
+      "fixed_priority_U": [
+        0.3,
+        0.1,
+        0.2
+      ],
+      "bounded_Y": [
+        10,
+        30,
+        20
+      ],
+      "A0_ranks": [
+        3,
+        1,
+        2
+      ],
+      "B1_ranks": [
+        3,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "upper_bound_lost_order",
+      "fixed_latent_X": [
+        120,
+        105,
+        80
+      ],
+      "fixed_priority_U": [
+        0.9,
+        0.1,
+        0.5
+      ],
+      "bounded_Y": [
+        100,
+        100,
+        80
+      ],
+      "A0_ranks": [
+        2,
+        1,
+        3
+      ],
+      "B1_ranks": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "lower_bound_lost_order",
+      "fixed_latent_X": [
+        -20,
+        -5,
+        50
+      ],
+      "fixed_priority_U": [
+        0.1,
+        0.9,
+        0.5
+      ],
+      "bounded_Y": [
+        0,
+        0,
+        50
+      ],
+      "A0_ranks": [
+        2,
+        3,
+        1
+      ],
+      "B1_ranks": [
+        3,
+        2,
+        1
+      ]
+    },
+    {
+      "name": "genuine_latent_tie",
+      "fixed_latent_X": [
+        120,
+        120,
+        80
+      ],
+      "fixed_priority_U": [
+        0.9,
+        0.1,
+        0.5
+      ],
+      "bounded_Y": [
+        100,
+        100,
+        80
+      ],
+      "A0_ranks": [
+        2,
+        1,
+        3
+      ],
+      "B1_ranks": [
+        2,
+        1,
+        3
+      ]
+    },
+    {
+      "name": "exact_U_and_X_tie_stable_input_index",
+      "fixed_latent_X": [
+        120,
+        120,
+        80
+      ],
+      "fixed_priority_U": [
+        0.1,
+        0.1,
+        0.5
+      ],
+      "bounded_Y": [
+        100,
+        100,
+        80
+      ],
+      "A0_ranks": [
+        1,
+        2,
+        3
+      ],
+      "B1_ranks": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "exact_upper_endpoint",
+      "fixed_latent_X": [
+        100,
+        101,
+        50
+      ],
+      "fixed_priority_U": [
+        0.1,
+        0.9,
+        0.5
+      ],
+      "bounded_Y": [
+        100,
+        100,
+        50
+      ],
+      "A0_ranks": [
+        1,
+        2,
+        3
+      ],
+      "B1_ranks": [
+        2,
+        1,
+        3
+      ]
+    },
+    {
+      "name": "exact_lower_endpoint",
+      "fixed_latent_X": [
+        0,
+        -1,
+        50
+      ],
+      "fixed_priority_U": [
+        0.9,
+        0.1,
+        0.5
+      ],
+      "bounded_Y": [
+        0,
+        0,
+        50
+      ],
+      "A0_ranks": [
+        3,
+        2,
+        1
+      ],
+      "B1_ranks": [
+        2,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "common_shock_before",
+      "fixed_latent_X": [
+        95,
+        90
+      ],
+      "fixed_priority_U": [
+        0.9,
+        0.1
+      ],
+      "bounded_Y": [
+        95,
+        90
+      ],
+      "A0_ranks": [
+        1,
+        2
+      ],
+      "B1_ranks": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "common_shock_after",
+      "fixed_latent_X": [
+        105,
+        100
+      ],
+      "fixed_priority_U": [
+        0.9,
+        0.1
+      ],
+      "bounded_Y": [
+        100,
+        100
+      ],
+      "A0_ranks": [
+        2,
+        1
+      ],
+      "B1_ranks": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "all_negative_internal_scores",
+      "fixed_latent_X": [
+        -2,
+        -10,
+        -5
+      ],
+      "fixed_priority_U": [
+        0.9,
+        0.1,
+        0.5
+      ],
+      "bounded_Y": [
+        0,
+        0,
+        0
+      ],
+      "A0_ranks": [
+        3,
+        1,
+        2
+      ],
+      "B1_ranks": [
+        1,
+        3,
+        2
+      ]
+    }
+  ]
+}
