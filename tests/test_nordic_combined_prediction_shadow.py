@@ -38,7 +38,7 @@ CATEGORIES = (
     ("mixed_team", "Mixed", "Team"),
     ("mixed_team_sprint", "Mixed", "Team Sprint"),
 )
-NORMALIZATION_SCHEMA = "nordicnumbers.nordic-combined-startlist-normalization/v1"
+NORMALIZATION_SCHEMA = "nordicnumbers.nordic-combined-startlist-normalization/v2"
 
 
 def write_csv(path: Path, fields: tuple[str, ...], rows: list[dict[str, object]]) -> None:
@@ -94,14 +94,19 @@ def build_runtime(root: Path, *, all_categories: bool = True) -> tuple[Path, Pat
         )
         target = ski / relative
         if "_team" in category:
-            write_csv(
-                target,
-                ("Nation", "Race_Date", "Member_1_ID"),
-                [
-                    {"Nation": "NOR", "Race_Date": DATE, "Member_1_ID": 1},
-                    {"Nation": "GER", "Race_Date": DATE, "Member_1_ID": 2},
-                ],
-            )
+            count = 2 if category.endswith("team_sprint") else 4
+            fields = ["Nation", "Race_Date"] + [f"Member_{i}_{suffix}" for i in range(1, count + 1)
+                                                       for suffix in ("ID", "FisCode", "Sex")]
+            teams = []
+            for team_index, nation in enumerate(("NOR", "GER"), 1):
+                row = {"Nation": nation, "Race_Date": DATE}
+                for i in range(1, count + 1):
+                    identifier = team_index + (i - 1) * 100
+                    row.update({f"Member_{i}_ID": identifier,
+                                f"Member_{i}_FisCode": 700000 + identifier,
+                                f"Member_{i}_Sex": "L" if category.startswith("ladies") or category.startswith("mixed") and i % 2 == 0 else "M"})
+                teams.append(row)
+            write_csv(target, fields, teams)
         else:
             write_csv(
                 target,
@@ -138,20 +143,30 @@ def build_normalized_startlists(
             "rows": rows,
             "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
         }
+    from nc_source_evidence_fixtures import official_row, attach_sources
+    pairs = []
+    for race, (category, _, _) in enumerate(selected, 1):
+        candidate = candidate_root / Path(next(p for p in CATEGORY_CONTRACTS[category]["inputs"] if "startlist" in Path(p).name)).name
+        with candidate.open(newline="") as handle:
+            candidate_rows = list(csv.DictReader(handle))
+        for row in candidate_rows:
+            if category in {"men", "ladies"}:
+                pair = official_row(category, race, int(row["ID"]), row["ID"], name=row["Skier"], nation=row["Nation"])
+                pairs.append(pair)
+            else:
+                positions = sorted(int(k.split("_")[1]) for k in row if k.endswith("_ID"))
+                for i in positions:
+                    pair = official_row(category, race, int(row[f"Member_{i}_ID"]), row[f"Member_{i}_ID"],
+                                        name={"1": "One", "2": "Two"}.get(row[f"Member_{i}_ID"]),
+                                        nation=row["Nation"], team_name=row["Nation"], leg=i)
+                    pair[1]["canonical_sex"] = row[f"Member_{i}_Sex"]
+                    pairs.append(pair)
+    for row, mapped in pairs:
+        row["source_url"] = f"https://fis.example/{row['race']}"
+        if mapped is not None: mapped["source_url"] = row["source_url"]
+    document = attach_sources(normalization_root, {"logical_date": DATE, "outputs": outputs}, pairs)
     report = normalization_root / "report.json"
-    report.write_text(
-        json.dumps(
-            {
-                "schema_version": NORMALIZATION_SCHEMA,
-                "logical_date": DATE,
-                "status": "ready",
-                "prediction_eligible": True,
-                "accepted_startlists_modified": False,
-                "outputs": outputs,
-            }
-        ),
-        encoding="utf-8",
-    )
+    report.write_text(json.dumps(document), encoding="utf-8")
     return candidate_root, report
 
 
