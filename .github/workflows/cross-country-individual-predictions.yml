@@ -17,6 +17,7 @@ on:
 permissions:
   actions: write
   contents: write
+  issues: write
 
 concurrency:
   group: cross-country-individual-predictions
@@ -48,6 +49,7 @@ jobs:
               "NORDIC_MODEL_EVIDENCE_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-model-evidence"),
               "NORDIC_PREDICTION_OUTPUT_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-individual-predictions"),
               "NORDIC_LOG_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-individual-logs"),
+              "NORDIC_DAILY_FIELD_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-daily-field"),
           }
           os.environ.update(paths)
           with open(os.environ['GITHUB_ENV'],'a') as out:
@@ -315,10 +317,42 @@ jobs:
             --logical-date "${{ steps.parameters.outputs.logical_date }}" \
             --data-root "$NORDIC_SKI_DATA_ROOT"
 
-      - name: Build individual startlists
+      - name: Build resolved daily individual startlists
+        id: startlists
         if: steps.detect.outputs.has_individual_event == 'true'
         working-directory: external/ski/elo/python/ski/polars
-        run: python3 startlist-scrape-races.py
+        run: |
+          python3 cross_country_daily_startlists.py \
+            --schedule "$NORDIC_SKI_DATA_ROOT/races.csv" --data-root "$NORDIC_SKI_DATA_ROOT" \
+            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
+            --output-root "$NORDIC_DAILY_FIELD_ROOT"
+
+      - name: Notify daily athlete identity reviews independently
+        if: always() && steps.detect.outputs.has_individual_event == 'true'
+        continue-on-error: true
+        working-directory: blog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FANTASYXC_EMAIL_ADDRESS: ${{ vars.FANTASYXC_NOTIFICATION_EMAIL || 'syverjohansen@gmail.com' }}
+          FANTASYXC_SMTP_PASSWORD: ${{ secrets.FANTASYXC_EMAIL_APP_PASSWORD }}
+          RESULT_STATUS: ${{ job.status }}
+        run: |
+          python3 .github/scripts/daily_results_digest.py \
+            --sport cross-country --phase predictions --as-of "${{ steps.parameters.outputs.logical_date }}" \
+            --status "$RESULT_STATUS" --root "$NORDIC_DAILY_FIELD_ROOT" \
+            --expected-evidence "$NORDIC_DAILY_FIELD_ROOT/report.json" \
+            --output "$NORDIC_DAILY_FIELD_ROOT/notification" --sync-issues --send
+
+      - name: Bind usable field to actual model scope
+        if: steps.detect.outputs.has_individual_event == 'true'
+        working-directory: blog
+        run: |
+          python3 -m pipelines.cross_country_individual_publication field-scope \
+            --schedule "$NORDIC_SKI_DATA_ROOT/races.csv" --data-root "$NORDIC_SKI_DATA_ROOT" \
+            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
+            --field-report "$NORDIC_DAILY_FIELD_ROOT/report.json" \
+            --evidence-root "$NORDIC_MODEL_EVIDENCE_ROOT" --run-id "$MODEL_EVIDENCE_RUN_ID" \
+            --github-env "$GITHUB_ENV"
 
       - name: Snapshot exact producer evidence inputs
         if: steps.detect.outputs.has_individual_event == 'true'
@@ -330,7 +364,7 @@ jobs:
           WORKFLOW_REVISION: ${{ github.workflow_sha }}
           EVIDENCE_RUN_ID: github-actions:syverjohansen-blog:${{ github.run_id }}:${{ github.run_attempt }}
         run: |
-          evidence_root="$RUNNER_TEMP/cross-country-model-evidence"
+          evidence_root="$NORDIC_MODEL_EVIDENCE_ROOT"
           gh api -H 'Accept: application/vnd.github.raw+json' \
             "repos/$GITHUB_REPOSITORY/contents/.github/workflows/cross-country-individual-predictions.yml?ref=$WORKFLOW_REVISION" \
             > "$RUNNER_TEMP/invoked-xc-workflow.yml"
@@ -405,7 +439,7 @@ jobs:
           DATE_KEY: ${{ steps.parameters.outputs.date_key }}
         run: |
           prediction_dir="$NORDIC_PREDICTION_OUTPUT_ROOT/$DATE_KEY"
-          data_dir="$PWD/data/cross-country/drafts/race-picks/$DATE_KEY"
+          data_dir="$RUNNER_TEMP/cross-country-individual-json/$DATE_KEY"
           mkdir -p "$data_dir"
           found=false
           while IFS= read -r -d '' workbook; do
@@ -428,7 +462,10 @@ jobs:
           python3 -m pipelines.cross_country_individual_publication build \
             --schedule "$NORDIC_SKI_DATA_ROOT/races.csv" \
             --logical-date "${{ steps.parameters.outputs.logical_date }}" \
-            --data-root "data/cross-country/drafts/race-picks/$DATE_KEY" \
+            --data-root "$RUNNER_TEMP/cross-country-individual-json/$DATE_KEY" \
+            --public-data-root "data/cross-country/drafts/race-picks/$DATE_KEY" \
+            --model-data-root "$NORDIC_SKI_DATA_ROOT" \
+            --field-report "$NORDIC_DAILY_FIELD_ROOT/report.json" \
             --output "race-picks/fragments/$DATE_KEY/cross-country-individual.md"
 
       - name: Publish validated individual predictions
@@ -484,4 +521,6 @@ jobs:
           path: |
             ${{ runner.temp }}/cross-country-individual-predictions/
             ${{ runner.temp }}/cross-country-individual-logs/
+            ${{ runner.temp }}/cross-country-individual-json/
+            ${{ runner.temp }}/cross-country-daily-field/
             ${{ runner.temp }}/cross-country-model-evidence/

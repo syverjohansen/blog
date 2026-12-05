@@ -5,6 +5,8 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+from xc_daily_field_fixtures import field_fixture
+
 from pipelines.cross_country_individual_publication import (
     IndividualEvent,
     IndividualPublicationError,
@@ -158,7 +160,7 @@ class CrossCountryIndividualPublicationTests(unittest.TestCase):
             rendered = render_post(
                 date(2026, 11, 27),
                 (IndividualEvent(gender="men", distance="Sprint", technique="C"),),
-                root,
+                root, field_report=field_fixture(root/"field-proof",date(2026,11,27),unknown=False),
             )
             self.assertIn("Cross-Country Race Picks", rendered)
             self.assertIn("men_position_probabilities", rendered)
@@ -174,7 +176,7 @@ class CrossCountryIndividualPublicationTests(unittest.TestCase):
                 render_post(
                     date(2026, 11, 27),
                     (IndividualEvent(gender="men", distance="Sprint", technique="C"),),
-                    root,
+                    root, field_report=field_fixture(root/"field-proof",date(2026,11,27),unknown=False),
                 )
 
 

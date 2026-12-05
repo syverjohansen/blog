@@ -222,5 +222,41 @@ class ExpectedIdentityEvidenceMainTests(unittest.TestCase):
                 self.assertEqual(send.call_count, 1)
 
 
+
+
+class XCDailyNotificationTests(unittest.TestCase):
+    def test_actual_main_valid_sidecar_and_missing_or_changed_sidecar(self):
+        import csv,io,os
+        import daily_results_digest as digest
+        for mode in ("valid","missing","changed","duplicate","wrong_schema"):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as directory:
+                root=Path(directory);report=root/"report.json";out=root/"notification"
+                row=dict(sex="M",fis_competitor_id="2",fis_code="10002",fis_name="Unknown Athlete",fis_nation="NOR",
+                         reason="No accepted identity",race_id="1",source_url="https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=1",
+                         source_sha256="a"*64,candidate_identities=[],prediction_status="unknown",omitted_from_prediction=True)
+                event=dict(sex="M",race_id="1",schedule={"Startlist":row["source_url"]},source={"sha256":"a"*64},omitted_identities=[row])
+                body=dict(schema_version="nordicnumbers.cross-country-daily-field/v1",events=[event],review_rows=1)
+                if mode=="wrong_schema":body["schema_version"]="unrelated"
+                if mode=="duplicate":event["omitted_identities"].append(dict(row));body["review_rows"]=2
+                report.write_text(json.dumps(body))
+                fields=("sex","fis_competitor_id","fis_code","fis_name","fis_nation","reason","race_id","source_url","source_sha256","candidate_identities")
+                if mode!="missing":
+                    observed={k:json.dumps(v) if isinstance(v,list) else v for k,v in row.items() if k in fields}
+                    if mode=="changed":observed["fis_competitor_id"]="999"
+                    output=io.StringIO(newline="");writer=csv.DictWriter(output,fieldnames=fields);writer.writeheader();writer.writerow(observed)
+                    if mode=="duplicate":writer.writerow(observed)
+                    (root/"unresolved_identities.csv").write_text(output.getvalue())
+                argv=["digest","--sport","cross-country","--phase","predictions","--as-of","2026-12-05","--status","failure",
+                      "--root",str(root),"--expected-evidence",str(report),"--output",str(out),"--sync-issues","--send"]
+                env={"GITHUB_REPOSITORY":"owner/repo","GITHUB_RUN_ID":"123","FANTASYXC_EMAIL_ADDRESS":"fake","FANTASYXC_SMTP_PASSWORD":"fake"}
+                with patch("sys.argv",argv),patch.dict(os.environ,env),patch.object(digest,"sync_issues",return_value=[]) as queue,patch.object(digest,"send_digest") as send:
+                    if mode=="valid":digest.main()
+                    else:
+                        with self.assertRaises(RuntimeError):digest.main()
+                receipt=json.loads((out/"notification-status.json").read_text())
+                self.assertEqual(receipt["collection"],"complete" if mode=="valid" else "failed")
+                self.assertEqual(queue.call_count,int(mode=="valid"));self.assertEqual(send.call_count,1)
+
+
 if __name__ == "__main__":
     unittest.main()

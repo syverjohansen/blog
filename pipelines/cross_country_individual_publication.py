@@ -6,12 +6,15 @@ import argparse
 import csv
 import hashlib
 import json
+import math
+import html
 import os
 import shutil
 import tempfile
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
+
 
 TEAM_DISTANCES = {"Rel", "Ts"}
 GENDERS = {"M": "men", "L": "ladies"}
@@ -29,6 +32,15 @@ PROBABILITY_COLUMNS = (
 
 class IndividualPublicationError(RuntimeError):
     """Raised when an individual prediction artifact is unsafe to publish."""
+
+
+def _verify_field(*args, **kwargs):
+    # detect runs as an early standalone stdlib-only script before checkout/pip.
+    from pipelines.cross_country_daily_field import verify_field
+    try:
+        return verify_field(*args, **kwargs)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise IndividualPublicationError(f"daily field proof failed: {error}") from error
 
 
 @dataclass(frozen=True, order=True)
@@ -230,16 +242,16 @@ def prepare_runtime(schedule: Path, logical_date: date, data_root: Path) -> None
         )
 
 
-def _load_prediction(path: Path) -> dict:
+def _load_prediction(path: Path, consumed: bytes | None = None) -> dict:
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
+        document = json.loads(path.read_bytes() if consumed is None else consumed)
     except (OSError, json.JSONDecodeError) as exc:
         raise IndividualPublicationError(
             f"cannot read prediction artifact {path}: {exc}"
         ) from exc
     headers = document.get("headers")
     rows = document.get("rows")
-    if not isinstance(headers, list) or not isinstance(rows, list) or not rows:
+    if not isinstance(headers, list) or any(not isinstance(name, str) for name in headers) or len(set(headers)) != len(headers) or not isinstance(rows, list) or not rows:
         raise IndividualPublicationError(f"prediction artifact has no rows: {path}")
     if any(not isinstance(row, list) or len(row) != len(headers) for row in rows):
         raise IndividualPublicationError(
@@ -266,7 +278,7 @@ def _load_prediction(path: Path) -> dict:
             raise IndividualPublicationError(
                 f"prediction artifact has non-numeric probabilities for {athlete_id}"
             ) from exc
-        if any(value < 0 or value > 100 for value in values):
+        if any(not math.isfinite(value) or value < 0 or value > 100 for value in values):
             raise IndividualPublicationError(
                 f"prediction artifact has out-of-range probabilities for {athlete_id}"
             )
@@ -277,29 +289,61 @@ def _load_prediction(path: Path) -> dict:
     return document
 
 
-def _gender_artifacts(data_root: Path, gender: str) -> tuple[Path, ...]:
+def _gender_artifacts(data_root: Path, gender: str, snapshots=None) -> tuple[Path, ...]:
     paths = tuple(sorted(data_root.glob(f"{gender}_position_probabilities*.json")))
     if not paths:
         raise IndividualPublicationError(
             f"no {gender} individual prediction artifacts were generated"
         )
     for path in paths:
-        _load_prediction(path)
+        if path.is_symlink() or not path.is_file():
+            raise IndividualPublicationError("prediction output must be a regular file")
+        data = path.read_bytes()
+        document = _load_prediction(path, data)
+        if snapshots is not None: snapshots[path] = (data, document)
     return paths
 
 
-def render_post(
-    logical_date: date, events: tuple[IndividualEvent, ...], data_root: Path
-) -> str:
+def render_post(logical_date: date, events: tuple[IndividualEvent, ...], data_root: Path, *, field_report: Path) -> str:
+    proof = _verify_field(field_report, logical_date)
+    return _render_verified(logical_date, events, data_root, proof)[0]
+
+
+def _render_verified(logical_date, events, data_root, proof):
     if not events:
-        raise IndividualPublicationError(
-            "cannot render an individual prediction post without events"
-        )
+        raise IndividualPublicationError("cannot render a post without usable events")
+    declared_types = tuple(sorted({IndividualEvent("men" if e["sex"]=="M" else "ladies",
+                            e["schedule"]["Distance"],e["schedule"]["Technique"]) for e in proof["active_events"]}))
+    if events != declared_types:
+        raise IndividualPublicationError("publication event types differ from the usable official field")
     date_key = logical_date.strftime("%Y%m%d")
-    expected_genders = sorted({event.gender for event in events})
-    artifacts = {
-        gender: _gender_artifacts(data_root, gender) for gender in expected_genders
-    }
+    expected_genders = sorted(proof["candidate_ids"])
+    snapshots = {}
+    artifacts = {gender: _gender_artifacts(data_root, gender, snapshots) for gender in expected_genders}
+    if set(data_root.glob("*_position_probabilities*.json")) != set(snapshots):
+        raise IndividualPublicationError("unexpected or stale prediction output outside the usable field")
+    for gender, paths in artifacts.items():
+        selected = [e for e in proof["active_events"] if ("men" if e["sex"]=="M" else "ladies")==gender]
+        expected_sheets = {e["model_sheet"] for e in selected}
+        if len(paths) != len(selected):
+            raise IndividualPublicationError("prediction event output count differs from usable source")
+        observed_sheets = set()
+        for path in paths:
+            document = snapshots[path][1]
+            sheet = document.get("sheet_name")
+            if sheet in observed_sheets: raise IndividualPublicationError("duplicate prediction event sheet")
+            observed_sheets.add(sheet)
+            index = document["headers"].index("ID")
+            ids = {str(row[index]).removesuffix(".0") for row in document["rows"]}
+            if ids != proof["candidate_ids"][gender]:
+                raise IndividualPublicationError("prediction IDs differ from the resolved usable candidate pool")
+            for row in document["rows"]:
+                aid = str(row[index]).removesuffix(".0")
+                for label in ("Skier", "Nation"):
+                    if str(row[document["headers"].index(label)] or "") != proof["candidate_identities"][gender][aid][label]:
+                        raise IndividualPublicationError("prediction identity labels differ from the accepted candidate")
+        if observed_sheets != expected_sheets:
+            raise IndividualPublicationError("prediction sheets differ from exact source event order")
     lines = [
         "---",
         f'title: "Cross-Country Race Picks for {logical_date.strftime("%m/%d/%Y")}"',
@@ -313,10 +357,18 @@ def render_post(
         "## Cross-Country",
         "",
     ]
+    omitted = [row for event in proof["report"]["events"] for row in event["omitted_identities"]]
+    if omitted:
+        official = sum(e["official_rows"] for e in proof["report"]["events"])
+        modeled = sum(e["modeled_rows"] for e in proof["report"]["events"])
+        names = "; ".join(html.escape(row["fis_name"]) for row in omitted)
+        lines += [f"**Incomplete official field: {modeled} of {official} entrant rows modeled.** "
+                  "Probabilities are conditional on the usable accepted pool. Omitted athletes have unknown predictions; "
+                  "omission does not mean OUT or zero probability.", "", f"Identity omissions: {names}.", ""]
     for gender in expected_genders:
         lines.extend([f"### {'Men' if gender == 'men' else 'Ladies'}", ""])
         for index, path in enumerate(artifacts[gender], start=1):
-            document = _load_prediction(path)
+            document = snapshots[path][1]
             label = str(document.get("sheet_name") or f"Race {index}")
             if len(artifacts[gender]) > 1:
                 lines.extend([f"#### {label}", ""])
@@ -330,7 +382,7 @@ def render_post(
                     "",
                 ]
             )
-    return "\n".join(lines)
+    return "\n".join(lines), snapshots
 
 
 def write_post(output: Path, rendered: str) -> None:
@@ -341,6 +393,35 @@ def write_post(output: Path, rendered: str) -> None:
         handle.write(rendered)
         temporary = Path(handle.name)
     temporary.replace(output)
+
+
+def prepare_field_scope(*, field_report: Path, schedule: Path, data_root: Path,
+                        logical_date: date, evidence_root: Path, run_id: str) -> Path:
+    proof = _verify_field(field_report, logical_date, model_data_root=data_root, model_schedule=schedule)
+    from pipelines.model_run_evidence import begin, read_plan
+    original = read_plan(evidence_root, run_id)
+    all_events = [{"event_id": "fis:CC:"+e["race_id"]+":final", "source_event_id": e["race_id"]}
+                  for e in proof["report"]["events"]]
+    if original["planned_events"] != all_events:
+        raise IndividualPublicationError("original intent plan differs from official field events")
+    active = {e["race_id"] for e in proof["active_events"]}
+    omitted = [e["race_id"] for e in proof["report"]["events"] if e["race_id"] not in active]
+    selected = evidence_root
+    if omitted:
+        selected = evidence_root / "usable-pool"
+        if selected.exists(): raise IndividualPublicationError("usable model plan already exists")
+        begin(selected, schedule, logical_date.isoformat(), run_id)
+    receipt = {"schema_version": "nordicnumbers.xc-daily-model-field-scope/v1", "run_id": run_id,
+               "field_report_sha256": proof["report_sha256"], "official_event_ids": [e["source_event_id"] for e in all_events],
+               "usable_event_ids": [e["race_id"] for e in proof["active_events"]], "omitted_event_ids": omitted,
+               "original_plan_sha256": _history_sha256(evidence_root / "plan-receipt.json"),
+               "model_plan_sha256": _history_sha256(selected / "plan-receipt.json"),
+               "model_evidence_root": str(selected.resolve()), "original_intent_plan_preserved": True,
+               "phase": "pre_model_scope", "model_execution_performed_by_scope_step": False}
+    target = evidence_root / "field-scope.json"
+    if target.exists(): raise IndividualPublicationError("field scope already sealed")
+    write_post(target, json.dumps(receipt, indent=2, sort_keys=True)+"\n")
+    return selected
 
 
 def _logical_date(value: str) -> date:
@@ -361,14 +442,22 @@ def _write_github_output(values: dict[str, str]) -> None:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for name in ("detect", "prepare", "build"):
+    for name in ("detect", "prepare", "build", "field-scope"):
         command = subparsers.add_parser(name)
         command.add_argument("--schedule", required=True, type=Path)
         command.add_argument("--logical-date", required=True, type=_logical_date)
-        if name == "prepare":
+        if name in {"prepare", "field-scope"}:
             command.add_argument("--data-root", required=True, type=Path)
+        if name in {"build", "field-scope"}:
+            command.add_argument("--field-report", required=True, type=Path)
+        if name == "field-scope":
+            command.add_argument("--evidence-root", required=True, type=Path)
+            command.add_argument("--run-id", required=True)
+            command.add_argument("--github-env", type=Path)
         if name == "build":
             command.add_argument("--data-root", required=True, type=Path)
+            command.add_argument("--public-data-root", required=True, type=Path)
+            command.add_argument("--model-data-root", required=True, type=Path)
             command.add_argument("--output", required=True, type=Path)
     return parser.parse_args()
 
@@ -390,8 +479,27 @@ def main() -> int:
     if args.command == "prepare":
         prepare_runtime(args.schedule, args.logical_date, args.data_root)
         return 0
-    rendered = render_post(args.logical_date, events, args.data_root)
+    if args.command == "field-scope":
+        selected = prepare_field_scope(field_report=args.field_report, schedule=args.schedule, data_root=args.data_root,
+                                       logical_date=args.logical_date, evidence_root=args.evidence_root, run_id=args.run_id)
+        if args.github_env:
+            with args.github_env.open("a") as handle: handle.write("NORDIC_MODEL_EVIDENCE_ROOT="+str(selected.resolve())+"\n")
+        return 0
+    proof = _verify_field(args.field_report, args.logical_date, model_data_root=args.model_data_root, model_schedule=args.schedule)
+    rendered, snapshots = _render_verified(args.logical_date, events, args.data_root, proof)
+    # Copy exactly the consumed and validated JSON snapshots, never a second open.
+    candidates = {path.name: value[0] for path, value in snapshots.items()}
+    if not candidates: raise IndividualPublicationError("no usable individual prediction output")
+    args.public_data_root.mkdir(parents=True, exist_ok=True)
+    for name, data in candidates.items(): write_post(args.public_data_root / name, data.decode("utf-8"))
+    for gender in ("men", "ladies"):
+        for stale in args.public_data_root.glob(f"{gender}_position_probabilities*.json"):
+            if stale.name not in candidates: stale.unlink()
     write_post(args.output, rendered)
+    receipt = {"schema_version": "nordicnumbers.xc-daily-field-publication/v1", "field_report_sha256": proof["report_sha256"],
+               "source_bindings": proof["source_bindings"], "events": proof["report"]["events"],
+               "outputs": [{"file": name, "sha256": hashlib.sha256(data).hexdigest()} for name,data in sorted(candidates.items())]}
+    write_post(args.field_report.parent / "publication-report.json", json.dumps(receipt, indent=2, sort_keys=True)+"\n")
     return 0
 
 
