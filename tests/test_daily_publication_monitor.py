@@ -55,6 +55,29 @@ class MonitorTests(unittest.TestCase):
         s['post']=m.inspect_post(text.replace('## Alpine','## Wrong'),DAY,REQUIRED)
         self.assertEqual(m.assess(s,NOW)['status'],'failed')
         self.assertFalse(m.inspect_post(text.replace('20261205','20261204'),DAY,REQUIRED)['valid'])
+    def test_per_sport_source_and_actual_fetch_assessment_reject_missing_alpine(self):
+        text=post()
+        for sport in ('cross-country','nordic-combined','biathlon'):
+            token='{{< '+sport+'/datatable "'+sport+'/drafts/race-picks/20261205/fixture" >}}'
+            text=text.replace(token,token+'\n'+token)
+        source=m.inspect_post(text,DAY,REQUIRED)
+        self.assertTrue(source['valid']);self.assertEqual(source['tables'],8)
+        html='<h1>Race Picks for 12/05/2026</h1>'+''.join('<h2>'+m.LABELS[x]+'</h2><h3>Event</h3>'+'<table></table>'*source['sport_tables'][x] for x in REQUIRED)
+        s=snapshot();s['post']=source
+        with patch.object(m,'urlopen',return_value=Response(html.encode())):
+            s['public']=m.fetch_public(Response.url,DAY,REQUIRED,8,source['sport_tables'])
+        self.assertEqual(m.assess(s,NOW)['status'],'published')
+        alpine='{{< alpine/datatable "alpine/drafts/race-picks/20261205/fixture" >}}'
+        # The original review mutation leaves the heading and seven other tables.
+        for mutated in (text.replace(alpine,''),text.replace(alpine,alpine.replace('alpine/datatable','cross-country/datatable'))):
+            s['post']=m.inspect_post(mutated,DAY,REQUIRED)
+            r=m.assess(s,NOW);self.assertEqual(r['status'],'failed');self.assertTrue(r['alert_due']);self.assertFalse(r['published_verified'])
+        s['post']=source
+        bad_html='<h1>Race Picks for 12/05/2026</h1>'+''.join('<h2>'+m.LABELS[x]+'</h2><h3>Event</h3>'+'<table></table>'*(0 if x=='alpine' else source['sport_tables'][x]+(1 if x=='cross-country' else 0)) for x in REQUIRED)
+        with patch.object(m,'urlopen',return_value=Response(bad_html.encode())):
+            s['public']=m.fetch_public(Response.url,DAY,REQUIRED,8,source['sport_tables'])
+        r=m.assess(s,NOW);self.assertEqual(r['status'],'deployment_unverified');self.assertTrue(r['alert_due']);self.assertFalse(r['published_verified'])
+
     def test_existing_schedule_and_collect_bind_expected_sports_not_run_success(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);ski=root/'ski';blog=root/'blog';blog.mkdir()

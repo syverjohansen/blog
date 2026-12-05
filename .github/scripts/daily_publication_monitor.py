@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from datetime import UTC, date, datetime, timedelta
 import hashlib
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
@@ -25,17 +26,53 @@ def inspect_post(text: str, day: date, required: dict) -> dict:
     pieces = text.split("---", 2)
     headings = set(re.findall(r"^## (.+)$", text, re.M))
     refs = re.findall(r'{{<\s+[\w-]+/datatable\s+"([^"]+)"\s*>}}', text)
-    valid = (len(pieces) == 3 and not pieces[0].strip()
+    counts = {sport: 0 for sport in required}
+    sections = re.split(r"^## (.+)$", text, flags=re.M)
+    for heading, section in zip(sections[1::2], sections[2::2]):
+        for sport in required:
+            if heading == LABELS[sport]:
+                sport_refs = re.findall(r'{{<\s+([\w-]+)/datatable\s+"([^"]+)"\s*>}}', section)
+                counts[sport] += sum(tag == sport and ref.startswith(sport + "/")
+                                     and f'/race-picks/{day:%Y%m%d}/' in ref
+                                     for tag, ref in sport_refs)
+    valid = (all(counts.values()) and len(pieces) == 3 and not pieces[0].strip()
              and 'draft: false' in pieces[1]
              and f'Race Picks for {day:%m/%d/%Y}' in pieces[1]
              and {LABELS[s] for s in required} <= headings
              and len(refs) >= len(required)
              and all(f'/race-picks/{day:%Y%m%d}/' in ref for ref in refs))
-    return {"exists": True, "valid": valid, "tables": len(refs),
+    return {"exists": True, "valid": valid, "tables": len(refs), "sport_tables": counts,
             "sha256": hashlib.sha256(text.encode()).hexdigest()}
 
 
-def fetch_public(url: str, day: date, required: dict, expected_tables: int) -> dict:
+def public_sport_tables(body: str, required: dict) -> dict:
+    class Sections(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.counts = {sport: 0 for sport in required}
+            self.active = None
+            self.heading = None
+        def handle_starttag(self, tag, attrs):
+            if tag.lower() == "h2":
+                self.active = None
+                self.heading = []
+            elif tag.lower() == "table" and self.active is not None:
+                self.counts[self.active] += 1
+        def handle_data(self, data):
+            if self.heading is not None:
+                self.heading.append(data)
+        def handle_endtag(self, tag):
+            if tag.lower() == "h2" and self.heading is not None:
+                label = " ".join("".join(self.heading).split())
+                self.active = next((s for s in required if LABELS[s] == label), None)
+                self.heading = None
+    parser = Sections()
+    parser.feed(body)
+    parser.close()
+    return parser.counts
+
+
+def fetch_public(url: str, day: date, required: dict, expected_tables: int, expected_sport_tables: dict | None = None) -> dict:
     try:
         request = Request(url, headers={"User-Agent": "Mozilla/5.0 (NordicNumbers publication monitor)"})
         with urlopen(request, timeout=20) as response:
@@ -45,7 +82,9 @@ def fetch_public(url: str, day: date, required: dict, expected_tables: int) -> d
             if len(raw) > MAX_HTML_BYTES:
                 return {"state": "unknown", "reason": "response_size_limit"}
             body = raw.decode("utf-8")
-            valid = response.status == 200 and public_ready(body, day, required) and len(re.findall(r'<table(?:\s|>)', body)) >= expected_tables
+            counts = public_sport_tables(body, required)
+            minimums = expected_sport_tables or {sport: 1 for sport in required}
+            valid = all(counts[sport] >= minimums[sport] for sport in required) and response.status == 200 and public_ready(body, day, required) and len(re.findall(r'<table(?:\s|>)', body)) >= expected_tables
             return {"state": "verified" if valid else "invalid", "http_status": response.status,
                     "reason": None if valid else "date_sport_or_table_mismatch"}
     except HTTPError as exc:
@@ -105,7 +144,7 @@ def collect(repo: str, ski_root: Path, blog_root: Path, day: date, now: datetime
     snapshot["public"] = {"state": "not_checked"}
     if snapshot["required"] and snapshot["post"]["valid"]:
         snapshot["public"] = fetch_public(f"https://www.daehl-e.com/post/race-picks/{day:%Y%m%d}/", day,
-                                           snapshot["required"], snapshot["post"]["tables"])
+                                           snapshot["required"], snapshot["post"]["tables"], snapshot["post"]["sport_tables"])
     if not snapshot["required"]:
         return snapshot
     workflows = {"combined-race-picks.yml"}
