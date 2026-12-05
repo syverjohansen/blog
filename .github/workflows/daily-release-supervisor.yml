@@ -80,3 +80,78 @@ jobs:
           path: ${{ runner.temp }}/release/
           if-no-files-found: warn
           retention-days: 90
+
+
+  observe-publication:
+    name: Verify expected daily page independently
+    needs: supervise
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - name: Check out fixed publication observer
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/daily_publication_monitor.py
+            /.github/scripts/release_supervisor.py
+
+      - name: Check out latest published page and fragments
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: publication-state
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /race-picks/fragments/
+            /content/post/race-picks/
+
+      - name: Check out expected daily sport schedules
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: syverjohansen/ski
+          ref: main
+          path: external/ski
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /elo/python/alpine/polars/excel365/races.csv
+            /elo/python/ski/polars/excel365/races.csv
+            /elo/python/biathlon/polars/excel365/races.csv
+            /elo/python/skijump/polars/excel365/races.csv
+            /elo/python/nordic-combined/polars/excel365/races.csv
+
+      - name: Observe expected page and maintain issue alert without reruns
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_DATE: ${{ inputs.logical_date || '' }}
+          ALERT: ${{ github.event_name == 'schedule' || inputs.apply }}
+        run: |
+          release_date="${REQUESTED_DATE:-$(date -u +%F)}"
+          options=()
+          if [[ "$ALERT" == "true" ]]; then options+=(--alert); fi
+          export PUBLICATION_SHA="$(git -C publication-state rev-parse HEAD 2>/dev/null || echo unavailable)"
+          export SKI_SHA="$(git -C external/ski rev-parse HEAD 2>/dev/null || echo unavailable)"
+          python3 .github/scripts/daily_publication_monitor.py \
+            --date "$release_date" --ski-root external/ski --blog-root publication-state \
+            --report "$RUNNER_TEMP/daily-publication/report.json" "${options[@]}"
+
+      - name: Retain independent publication observation even after failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-publication-observation-${{ github.run_id }}
+          path: ${{ runner.temp }}/daily-publication/
+          if-no-files-found: warn
+          retention-days: 90
