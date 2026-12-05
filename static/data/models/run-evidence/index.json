@@ -43,6 +43,49 @@
         "status": "not_recorded",
         "reason": "No independent retention receipt. Generated time and Git dates do not prove pre-race availability."
       }
+    },
+    {
+      "run_id": "github-actions:syverjohansen-blog:47536136064:1",
+      "model_id": "xc-individual",
+      "model_version": "xc-individual:8f01fe7b2b90377365adf46ef5d9279e3d4087b7:code-sha256:118442b0a0c38d402d66cdf5ab12b28772412e9432bd2b3e393b96a34f8439cd",
+      "forecast_snapshot_id": "ec3ff19c21dd70111425e81c64238c34d1ef0a71e6447f96b2d6a0031e238266",
+      "source_mode": "commit_verified_runtime",
+      "status": "unverified_producer_export",
+      "generated_at": {
+        "value": "2026-12-05T15:30:32.369080+00:00",
+        "status": "producer_clock"
+      },
+      "manifest_sha256": "932261300b11e1a6f370aee161d1d433525788e7486f552cbb04336b34194e89",
+      "event_ids": [
+        "fis:CC:52094:final",
+        "fis:CC:52095:final"
+      ],
+      "captured_event_ids": [
+        "fis:CC:52094:final",
+        "fis:CC:52095:final"
+      ],
+      "coverage_status": "complete",
+      "attempt_ledger": [
+        {
+          "event_id": "fis:CC:52094:final",
+          "source_event_id": "52094",
+          "run_id": "github-actions:syverjohansen-blog:47536136064:1",
+          "status": "captured"
+        },
+        {
+          "event_id": "fis:CC:52095:final",
+          "source_event_id": "52095",
+          "run_id": "github-actions:syverjohansen-blog:47536136064:1",
+          "status": "captured"
+        }
+      ],
+      "planned_events_sha256": "129002c40f5489bb37c2445b2809780a99d0d552a2415c5a3106253be4873c78",
+      "url": "/data/models/run-evidence/github-actions:syverjohansen-blog:47536136064:1/model-run-evidence.json",
+      "independent_retention": {
+        "value": null,
+        "status": "not_recorded",
+        "reason": "No independent retention receipt. Generated time and Git dates do not prove pre-race availability."
+      }
     }
   ]
 }

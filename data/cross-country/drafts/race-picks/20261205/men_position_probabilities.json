@@ -1,0 +1,865 @@
+{
+  "sheet_name": "Men Race 1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Nation",
+    "Win",
+    "Podium",
+    "Final",
+    "Semifinal",
+    "Quarterfinal"
+  ],
+  "rows": [
+    [
+      "Johannes Høsflot Klæbo",
+      5164,
+      "Norway",
+      33.6,
+      69.1,
+      87.8,
+      97.4,
+      99.9
+    ],
+    [
+      "Lars Heggen",
+      19104,
+      "Norway",
+      18.1,
+      48.2,
+      71.7,
+      89.8,
+      99.2
+    ],
+    [
+      "Lucas Chanavat",
+      3582,
+      "France",
+      7.1,
+      23.9,
+      42.5,
+      66.1,
+      92.7
+    ],
+    [
+      "Even Northug",
+      3590,
+      "Norway",
+      6.0,
+      16.7,
+      31.9,
+      56.7,
+      88.1
+    ],
+    [
+      "Oskar Opstad Vike",
+      19279,
+      "Norway",
+      5.6,
+      19.0,
+      35.7,
+      60.7,
+      91.3
+    ],
+    [
+      "Harald Østberg Amundsen",
+      5449,
+      "Norway",
+      3.9,
+      16.4,
+      39.4,
+      72.0,
+      98.3
+    ],
+    [
+      "Valerio Grond",
+      12164,
+      "Switzerland",
+      3.9,
+      16.2,
+      32.5,
+      58.7,
+      90.2
+    ],
+    [
+      "Janik Riebli",
+      7725,
+      "Switzerland",
+      3.6,
+      12.6,
+      24.9,
+      45.4,
+      81.1
+    ],
+    [
+      "Benjamin Moser",
+      5989,
+      "Austria",
+      3.3,
+      9.4,
+      19.4,
+      43.3,
+      82.2
+    ],
+    [
+      "Erik Valnes",
+      5923,
+      "Norway",
+      3.1,
+      13.7,
+      36.3,
+      69.0,
+      97.2
+    ],
+    [
+      "Edvin Anger",
+      14039,
+      "Sweden",
+      2.1,
+      10.9,
+      30.3,
+      64.1,
+      96.5
+    ],
+    [
+      "Jules Chappaz",
+      12181,
+      "France",
+      2.0,
+      6.0,
+      16.1,
+      35.0,
+      77.3
+    ],
+    [
+      "Ansgar Evensen",
+      8246,
+      "Norway",
+      1.3,
+      5.1,
+      11.8,
+      30.0,
+      68.0
+    ],
+    [
+      "Lauri Vuorinen",
+      2874,
+      "Finland",
+      1.1,
+      4.3,
+      10.4,
+      23.1,
+      59.9
+    ],
+    [
+      "Jiri Tuz",
+      17348,
+      "Czechia",
+      0.8,
+      3.3,
+      8.4,
+      21.9,
+      63.3
+    ],
+    [
+      "George Ersson",
+      12790,
+      "Sweden",
+      0.6,
+      2.6,
+      9.1,
+      26.5,
+      70.7
+    ],
+    [
+      "Anton Grahn",
+      18667,
+      "Sweden",
+      0.5,
+      2.9,
+      7.9,
+      18.8,
+      56.6
+    ],
+    [
+      "Gus Schumacher",
+      9172,
+      "USA",
+      0.4,
+      1.7,
+      9.9,
+      30.0,
+      80.8
+    ],
+    [
+      "Filip Skari",
+      19114,
+      "Norway",
+      0.4,
+      1.4,
+      4.9,
+      13.9,
+      52.7
+    ],
+    [
+      "Emil Liekari",
+      12440,
+      "Finland",
+      0.4,
+      2.0,
+      6.3,
+      18.6,
+      53.3
+    ],
+    [
+      "Roman Alder",
+      19983,
+      "Switzerland",
+      0.3,
+      1.5,
+      5.0,
+      18.5,
+      67.1
+    ],
+    [
+      "Jaume Pueyo",
+      12682,
+      "Spain",
+      0.3,
+      1.2,
+      4.4,
+      18.2,
+      68.1
+    ],
+    [
+      "Martino Carollo",
+      19980,
+      "Italy",
+      0.3,
+      2.4,
+      7.6,
+      20.4,
+      61.8
+    ],
+    [
+      "James Clinton Schoonmaker",
+      9201,
+      "USA",
+      0.3,
+      1.2,
+      4.5,
+      15.8,
+      53.1
+    ],
+    [
+      "Even Solem Michelsen",
+      8605,
+      "Norway",
+      0.3,
+      0.7,
+      4.9,
+      13.6,
+      50.7
+    ],
+    [
+      "Joni Mäki",
+      3586,
+      "Finland",
+      0.2,
+      0.7,
+      2.8,
+      17.5,
+      68.1
+    ],
+    [
+      "Niilo Moilanen",
+      12446,
+      "Finland",
+      0.2,
+      1.1,
+      2.1,
+      8.3,
+      39.1
+    ],
+    [
+      "Jan Stölben",
+      14033,
+      "Germany",
+      0.1,
+      0.6,
+      3.0,
+      15.5,
+      65.1
+    ],
+    [
+      "Erik Johansson",
+      20542,
+      "Sweden",
+      0.1,
+      1.4,
+      5.3,
+      16.5,
+      58.9
+    ],
+    [
+      "Noe Näff",
+      19984,
+      "Switzerland",
+      0.1,
+      0.7,
+      4.4,
+      15.8,
+      60.1
+    ],
+    [
+      "Jack Young",
+      14687,
+      "USA",
+      0.0,
+      2.0,
+      8.8,
+      31.8,
+      84.8
+    ],
+    [
+      "Davide Graz",
+      12165,
+      "Italy",
+      0.0,
+      0.3,
+      1.8,
+      11.9,
+      59.1
+    ],
+    [
+      "Emil Danielsson",
+      12801,
+      "Sweden",
+      0.0,
+      0.0,
+      1.3,
+      6.9,
+      50.3
+    ],
+    [
+      "James Clugnet",
+      3615,
+      "Great Britain",
+      0.0,
+      0.0,
+      0.7,
+      6.0,
+      40.0
+    ],
+    [
+      "Simone Mocellini",
+      12168,
+      "Italy",
+      0.0,
+      0.2,
+      0.4,
+      4.5,
+      36.7
+    ],
+    [
+      "Michael Hellweger",
+      5979,
+      "Italy",
+      0.0,
+      0.1,
+      0.5,
+      3.8,
+      37.2
+    ],
+    [
+      "Remi Bourdin",
+      17445,
+      "France",
+      0.0,
+      0.3,
+      1.7,
+      7.7,
+      37.4
+    ],
+    [
+      "Lukas Mrkonjic",
+      9689,
+      "Austria",
+      0.0,
+      0.0,
+      0.4,
+      2.4,
+      30.1
+    ],
+    [
+      "Sasha Masson",
+      14060,
+      "Canada",
+      0.0,
+      0.0,
+      0.8,
+      3.8,
+      27.7
+    ],
+    [
+      "Giovanni Ticco",
+      12675,
+      "Italy",
+      0.0,
+      0.1,
+      0.2,
+      2.0,
+      24.9
+    ],
+    [
+      "Michal Novak",
+      3655,
+      "Czechia",
+      0.0,
+      0.1,
+      0.6,
+      3.1,
+      25.5
+    ],
+    [
+      "Zachary Jayne",
+      18790,
+      "USA",
+      0.0,
+      0.0,
+      0.1,
+      1.6,
+      19.7
+    ],
+    [
+      "Jekabs Skolnieks",
+      19618,
+      "Latvia",
+      0.0,
+      0.0,
+      0.1,
+      1.1,
+      20.2
+    ],
+    [
+      "Kevin Bolger",
+      9159,
+      "USA",
+      0.0,
+      0.0,
+      0.1,
+      1.1,
+      20.9
+    ],
+    [
+      "Elias Keck",
+      14056,
+      "Germany",
+      0.0,
+      0.0,
+      0.2,
+      1.1,
+      17.9
+    ],
+    [
+      "Finn Redman",
+      18749,
+      "CAN",
+      0.0,
+      0.0,
+      0.2,
+      1.8,
+      20.7
+    ],
+    [
+      "Oskar Algotsson",
+      19653,
+      "Sweden",
+      0.0,
+      0.0,
+      0.1,
+      0.7,
+      20.0
+    ],
+    [
+      "Karsten Andre Vestad",
+      12337,
+      "NOR",
+      0.0,
+      0.0,
+      0.0,
+      0.6,
+      13.4
+    ],
+    [
+      "Matyas Bauer",
+      18927,
+      "Czechia",
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      12.8
+    ],
+    [
+      "Ike Melnits",
+      15495,
+      "Finland",
+      0.0,
+      0.0,
+      0.1,
+      0.4,
+      11.4
+    ],
+    [
+      "Andrew Young",
+      1642,
+      "Great Britain",
+      0.0,
+      0.0,
+      0.3,
+      0.9,
+      16.1
+    ],
+    [
+      "Zak Ketterson",
+      5988,
+      "USA",
+      0.0,
+      0.0,
+      0.0,
+      0.3,
+      11.3
+    ],
+    [
+      "Jakob Elias Moch",
+      19936,
+      "Germany",
+      0.0,
+      0.0,
+      0.1,
+      0.6,
+      10.4
+    ],
+    [
+      "Matteo Correia",
+      14046,
+      "France",
+      0.0,
+      0.0,
+      0.0,
+      0.6,
+      8.5
+    ],
+    [
+      "Amirgali Muratbekov",
+      17590,
+      "Kazakhstan",
+      0.0,
+      0.0,
+      0.0,
+      0.3,
+      10.1
+    ],
+    [
+      "Isai Näff",
+      18916,
+      "Switzerland",
+      0.0,
+      0.0,
+      0.0,
+      0.2,
+      8.5
+    ],
+    [
+      "MORI Rio",
+      3300906,
+      "JPN",
+      0.0,
+      0.0,
+      0.0,
+      0.2,
+      8.3
+    ],
+    [
+      "Pierre Grall-Johnson",
+      13894,
+      "Canada",
+      0.0,
+      0.0,
+      0.1,
+      0.3,
+      6.9
+    ],
+    [
+      "Simone Dapra",
+      6019,
+      "Italy",
+      0.0,
+      0.0,
+      0.0,
+      0.4,
+      6.8
+    ],
+    [
+      "Albert Unn",
+      12668,
+      "Estonia",
+      0.0,
+      0.0,
+      0.0,
+      0.4,
+      6.3
+    ],
+    [
+      "Victor Lovera",
+      17106,
+      "France",
+      0.0,
+      0.0,
+      0.0,
+      0.1,
+      5.8
+    ],
+    [
+      "Theo Schely",
+      12166,
+      "France",
+      0.0,
+      0.0,
+      0.0,
+      0.1,
+      6.2
+    ],
+    [
+      "Juuso Haarala",
+      5645,
+      "Finland",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      5.1
+    ],
+    [
+      "Sergey Volkov",
+      10554,
+      "AIN",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      5.3
+    ],
+    [
+      "Nartay Turlybekuly",
+      17589,
+      "KAZ",
+      0.0,
+      0.0,
+      0.0,
+      0.2,
+      6.7
+    ],
+    [
+      "Max Hollmann",
+      18737,
+      "Canada",
+      0.0,
+      0.0,
+      0.1,
+      0.1,
+      5.7
+    ],
+    [
+      "Raimo Vigants",
+      4153,
+      "Latvia",
+      0.0,
+      0.0,
+      0.0,
+      0.1,
+      4.1
+    ],
+    [
+      "Karl Sebastian Dremljuga",
+      12667,
+      "Estonia",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      5.8
+    ],
+    [
+      "Fedele De Campo",
+      9897,
+      "Australia",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      4.3
+    ],
+    [
+      "Dominik Bury",
+      3623,
+      "Poland",
+      0.0,
+      0.0,
+      0.0,
+      0.1,
+      5.5
+    ],
+    [
+      "Lauris Kaparkalejs",
+      14054,
+      "Latvia",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      4.8
+    ],
+    [
+      "Manex Silva",
+      12689,
+      "Brazil",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      4.7
+    ],
+    [
+      "Yernar Nursbekov",
+      13114,
+      "Kazakhstan",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      3.7
+    ],
+    [
+      "Piotr Jarecki",
+      15530,
+      "Poland",
+      0.0,
+      0.0,
+      0.0,
+      0.1,
+      3.9
+    ],
+    [
+      "Lars Young Vik",
+      12386,
+      "Australia",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      4.2
+    ],
+    [
+      "Graham Ritchie",
+      9217,
+      "Canada",
+      0.0,
+      0.0,
+      0.0,
+      0.2,
+      3.7
+    ],
+    [
+      "Martin Himma",
+      8092,
+      "Estonia",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      3.5
+    ],
+    [
+      "Kamil Bury",
+      5182,
+      "Poland",
+      0.0,
+      0.0,
+      0.1,
+      0.1,
+      3.3
+    ],
+    [
+      "Haruki Yamashita",
+      6555,
+      "Japan",
+      0.0,
+      0.0,
+      0.0,
+      0.1,
+      2.9
+    ],
+    [
+      "Thomas Hjalmar Westgård",
+      5553,
+      "Ireland",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      2.5
+    ],
+    [
+      "Henri Roos",
+      5317,
+      "Estonia",
+      0.0,
+      0.0,
+      0.0,
+      0.1,
+      2.8
+    ],
+    [
+      "Olzhas Klimin",
+      3603,
+      "Kazakhstan",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      3.0
+    ],
+    [
+      "Seve De Campo",
+      8036,
+      "Australia",
+      0.0,
+      0.0,
+      0.0,
+      0.1,
+      2.6
+    ],
+    [
+      "Franco Dal Farra",
+      8039,
+      "Argentina",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      2.2
+    ],
+    [
+      "Adam Konya",
+      2259,
+      "Hungary",
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      2.4
+    ]
+  ]
+}
