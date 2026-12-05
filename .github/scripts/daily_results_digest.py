@@ -315,10 +315,56 @@ def render(sport, as_of, status, run_url, reviews, reports, issues):
     return "\n".join(lines) + "\n"
 
 
-def validate_expected_identity_evidence(paths, *, required_normalization=False):
+def validate_alpine_notification_sidecar(report, path):
+    fields = ("sex", "fis_competitor_id", "fis_code", "fis_name", "fis_nation",
+              "reason", "race_id", "source_url", "source_sha256")
+    expected = []
+    events = report.get("events")
+    if not isinstance(events, list) or not events:
+        raise ValueError("missing Alpine identity events")
+    for event in events:
+        for row in event["omitted_identities"]:
+            expected.append(dict(row, race_id=event["race_id"],
+                                 source_url=event["source_url"], source_sha256=event["source_sha256"]))
+    def fact(row):
+        candidates = row["candidate_identities"]
+        if isinstance(candidates, str):
+            candidates = json.loads(candidates)
+        if not isinstance(candidates, list):
+            raise ValueError("invalid Alpine review candidates")
+        if any(key not in row for key in fields):
+            raise ValueError("incomplete Alpine notification identity")
+        return json.dumps({**{key: str(row[key]) for key in fields},
+                           "candidate_identities": candidates}, sort_keys=True)
+    def unique_event_keys(rows):
+        keys = [(r["sex"], str(r["fis_competitor_id"]), str(r["race_id"])) for r in rows]
+        if len(set(keys)) != len(keys):
+            raise ValueError("duplicate Alpine event omission")
+    sidecar = path.parent / "unresolved_identities.csv"
+    with sidecar.open(newline="", encoding="utf-8-sig") as handle:
+        reader = csv.DictReader(handle)
+        if not set((*fields, "candidate_identities")) <= set(reader.fieldnames or []):
+            raise ValueError("Alpine notification sidecar schema missing")
+        observed = list(reader)
+    unique_event_keys(expected)
+    unique_event_keys(observed)
+    if sorted(map(fact, expected)) != sorted(map(fact, observed)):
+        raise ValueError("Alpine notification sidecar differs from omissions")
+
+
+def validate_expected_identity_evidence(paths, *, required_normalization=False, required_alpine=False):
     """Reconcile unique unresolved people while retaining distinct event omissions."""
+    if required_alpine and not paths:
+        raise ValueError("expected Alpine identity evidence was not declared")
     for path in paths:
         report = json.loads(path.read_text(encoding="utf-8"))
+        if required_alpine and report.get("schema_version") != "nordicnumbers.alpine-prediction-identity/v1":
+            raise ValueError("expected Alpine identity evidence schema missing")
+        if report.get("schema_version") == "nordicnumbers.alpine-prediction-identity/v1":
+            if required_normalization:
+                raise ValueError("expected NC normalization evidence schema missing")
+            validate_alpine_notification_sidecar(report, path)
+            continue
         if report.get("schema_version") not in {
             "nordicnumbers.nordic-combined-startlist-normalization/v1",
             "nordicnumbers.nordic-combined-startlist-normalization/v2",
@@ -401,7 +447,8 @@ def main():
         if any(not path.is_file() for path in args.expected_evidence):
             raise ValueError("expected identity evidence was not produced")
         validate_expected_identity_evidence(args.expected_evidence, required_normalization=(
-            args.sport == "nordic-combined" and args.phase == "predictions"))
+            args.sport == "nordic-combined" and args.phase == "predictions"),
+            required_alpine=(args.sport == "alpine" and args.phase == "predictions"))
         reviews, reports, matched = collect(args.root)
         accepted, reviewed = accepted_provisionals(args.history_root, args.aliases)
         matched |= reviewed

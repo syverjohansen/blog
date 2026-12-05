@@ -7,7 +7,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from alpine_identity_fixture import write_fixture
+try:
+    from .alpine_identity_fixture import write_fixture
+except ImportError:  # unittest discovery also loads tests as top-level modules.
+    from alpine_identity_fixture import write_fixture
 from pipelines.alpine_shadow_runner import ShadowRunnerError, run_shadow
 
 

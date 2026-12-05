@@ -115,6 +115,14 @@ def write_fixture(root, logical_date="2026-11-21"):
     )
     csvfile(
         reports / "unresolved_identities.csv",
-        [dict(omission, candidate_identities="[]")],
+        [
+            dict(
+                omission,
+                candidate_identities="[]",
+                race_id="999",
+                source_url=context["Startlist"],
+                source_sha256=event["source_sha256"],
+            )
+        ],
     )
     return path

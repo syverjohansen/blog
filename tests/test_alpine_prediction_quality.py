@@ -6,7 +6,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from alpine_identity_fixture import write_fixture
+try:
+    from .alpine_identity_fixture import write_fixture
+    from . import test_alpine_publication_candidate as publication_fixture
+except ImportError:  # unittest discovery also loads top-level modules.
+    from alpine_identity_fixture import write_fixture
+    import test_alpine_publication_candidate as publication_fixture
 from pipelines.alpine_prediction_quality import (
     validate_identity_report,
     IdentityQualityError,
@@ -14,7 +19,6 @@ from pipelines.alpine_prediction_quality import (
 from pipelines.alpine_publication_markdown import publication_markdown
 from pipelines.alpine_publication_candidate import prepare_candidate
 from pipelines.test_pipeline import PipelineCheckError
-import test_alpine_publication_candidate as publication_fixture
 
 
 class IdentityQualityTests(unittest.TestCase):
@@ -43,6 +47,7 @@ class IdentityQualityTests(unittest.TestCase):
             "csv-native",
             "context",
             "collision",
+            "queue",
         ):
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as t:
                 root = Path(t)
@@ -70,6 +75,9 @@ class IdentityQualityTests(unittest.TestCase):
                     p.write_text(p.read_text().replace("101", "999"))
                 elif mutation == "context":
                     event["schedule_context"]["City"] = "Other"
+                elif mutation == "queue":
+                    queue = root / "reports/unresolved_identities.csv"
+                    queue.write_text(queue.read_text().splitlines()[0] + "\n")
                 elif mutation == "collision":
                     event["source_participants"][1]["canonical_id"] = "1"
                 if mutation != "missing-report":
@@ -167,7 +175,9 @@ class IdentityQualityTests(unittest.TestCase):
             with patch.object(sys, "path", [str(Path(".github/scripts").resolve()), *sys.path]):
                 spec.loader.exec_module(module)
             with patch.object(sys, "argv", ["digest", "--sport", "alpine", "--as-of", "2026-11-21",
-                                            "--status", "failure", "--root", str(root / "acquisition"),
+                                            "--status", "failure", "--phase", "predictions",
+                                            "--expected-evidence", str(root / "acquisition/reports/prediction-identity-report.json"),
+                                            "--root", str(root / "acquisition"),
                                             "--output", str(root / "digest"), "--sync-issues", "--send"]), \
                  patch.dict("os.environ", {"GITHUB_REPOSITORY": "fixture/repo", "GITHUB_RUN_ID": "1",
                                            "FANTASYXC_EMAIL_ADDRESS": "fixture@example.invalid",
@@ -187,4 +197,6 @@ class IdentityQualityTests(unittest.TestCase):
         )[1].split("- name: Enforce")[0]
         self.assertIn("if: always()", block)
         self.assertIn("--sync-issues --send", block)
+        self.assertIn("--phase predictions", block)
+        self.assertIn("/acquisition/reports/prediction-identity-report.json", block)
         self.assertIn("--prediction-identity-report", text)

@@ -39,6 +39,19 @@ def _rows(path):
         raise IdentityQualityError(f"missing identity input: {path}") from exc
 
 
+def exact_alpine_discipline(value, *, source_label=False):
+    text = str(value).casefold()
+    names = {"slalom": "SL", "giantslalom": "GS", "superg": "SG", "downhill": "DH",
+             "sl": "SL", "gs": "GS", "sg": "SG", "dh": "DH"}
+    if not source_label:
+        return names.get(re.sub(r"[^a-z]", "", text))
+    if re.search(r"\b(?:parallel|combined|combination|cross)\b", text):
+        return None
+    matches = re.findall(r"\b(?:giant[\s-]*slalom|super[\s-]*g|downhill|slalom)\b", text)
+    codes = {names[re.sub(r"[^a-z]", "", match)] for match in matches}
+    return next(iter(codes)) if len(codes) == 1 else None
+
+
 def validate_identity_report(path: Path, logical_date: str) -> dict:
     """Validate records, source bytes, schedule, and CSV membership, not just counts."""
     report = _json(path)
@@ -123,14 +136,16 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
             "source selected event mismatch",
         )
         label = selected[0].get_text(" ", strip=True)
-        letters = lambda s: re.sub("[^a-z]", "", s.casefold())
+        expected_discipline = exact_alpine_discipline(context["Distance"])
+        source_discipline = exact_alpine_discipline(label, source_label=True)
         _require(
             expected_date.strftime("%d.%m.%Y") in label
             and any(
                 s in label
                 for s in (("Men's",) if sex == "M" else ("Women's", "Ladies'"))
             )
-            and letters(context["Distance"]) in letters(label),
+            and expected_discipline is not None
+            and expected_discipline == source_discipline,
             "source event context mismatch",
         )
         body = soup.select_one("#events-info-results")
@@ -288,6 +303,49 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
         report["status"]
         == ("warning" if any(e["unknown_omissions"] for e in warnings) else "passed"),
         "identity status mismatch",
+    )
+    # The independently consumed notification queue must preserve every omission,
+    # including repeated athletes in distinct event contexts.
+    queue_fields = (
+        "sex",
+        "fis_competitor_id",
+        "fis_code",
+        "fis_name",
+        "fis_nation",
+        "reason",
+        "race_id",
+        "source_url",
+        "source_sha256",
+    )
+    expected_queue = []
+    for event in events:
+        for row in event["omitted_identities"]:
+            expected_queue.append(
+                {
+                    **row,
+                    "race_id": event["race_id"],
+                    "source_url": event["source_url"],
+                    "source_sha256": event["source_sha256"],
+                }
+            )
+
+    def queue_fact(row):
+        candidates = row["candidate_identities"]
+        if isinstance(candidates, str):
+            try:
+                candidates = json.loads(candidates)
+            except ValueError as exc:
+                raise IdentityQualityError(
+                    "corrupt identity review candidates"
+                ) from exc
+        _require(isinstance(candidates, list), "invalid identity review candidates")
+        return tuple(row.get(key, "") for key in queue_fields) + (tuple(candidates),)
+
+    actual_queue = _rows(path.parent / "unresolved_identities.csv")
+    _require(
+        sorted(queue_fact(r) for r in actual_queue)
+        == sorted(queue_fact(r) for r in expected_queue),
+        "identity notification queue does not match event omissions",
     )
     return {
         "status": report["status"],

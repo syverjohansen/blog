@@ -256,6 +256,8 @@ jobs:
           FANTASYXC_SMTP_PASSWORD: ${{ secrets.FANTASYXC_EMAIL_APP_PASSWORD }}
         run: |
           python3 .github/scripts/daily_results_digest.py \
+            --phase predictions \
+            --expected-evidence "${OUTPUT_ROOT:-$RUNNER_TEMP/alpine-production-shadow}/runs/${RUN_ID:-unknown}/acquisition/reports/prediction-identity-report.json" \
             --sport alpine --as-of "${LOGICAL_DATE:-unknown}" --status "$RESULT_STATUS" \
             --root "${OUTPUT_ROOT:-$RUNNER_TEMP/alpine-production-shadow}/runs/${RUN_ID:-unknown}/acquisition" \
             --output "$RUNNER_TEMP/alpine-production-shadow/identity-review" \
