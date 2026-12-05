@@ -43,6 +43,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      issues: write
     outputs:
       has_work: ${{ steps.plan.outputs.has_work }}
       logical_date: ${{ steps.parameters.outputs.logical_date }}
@@ -55,6 +56,8 @@ jobs:
           fetch-depth: 1
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /.github/scripts/daily_results_digest.py
+            /.github/scripts/fantasyxc_roster_digest.py
             /pipelines/__init__.py
             /pipelines/requirements-integration.txt
             /pipelines/requirements-snapshot.txt
@@ -223,7 +226,7 @@ jobs:
             --aliases "$STARTLIST_ALIAS_FILE" \
             --logical-date "$LOGICAL_DATE" \
             --output-dir "$STARTLIST_NORMALIZATION_ROOT" \
-            --fail-on-unresolved
+            --fail-on-unusable
 
       - name: Set up R
         if: steps.normalize_startlists.outcome == 'success'
@@ -319,6 +322,22 @@ jobs:
           path = Path(os.environ["REPORT_PATH"])
           path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           PY
+
+      - name: Notify identity reviews independently of model success
+        id: identity_notification
+        if: always() && steps.plan.outputs.has_work == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT_STATUS: ${{ job.status }}
+          FANTASYXC_EMAIL_ADDRESS: ${{ vars.FANTASYXC_NOTIFICATION_EMAIL || 'syverjohansen@gmail.com' }}
+          FANTASYXC_SMTP_PASSWORD: ${{ secrets.FANTASYXC_EMAIL_APP_PASSWORD }}
+        run: |
+          python3 .github/scripts/daily_results_digest.py \
+            --sport nordic-combined --phase predictions --as-of "$LOGICAL_DATE" \
+            --status "$RESULT_STATUS" --root "$SHADOW_ROOT" \
+            --expected-evidence "$STARTLIST_NORMALIZATION_REPORT" \
+            --output "$SHADOW_ROOT/identity-notification" --sync-issues --send
 
       - name: Upload complete shadow evidence
         if: always()

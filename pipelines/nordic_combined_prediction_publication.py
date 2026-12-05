@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html
 import json
 import os
 import tempfile
@@ -18,6 +19,8 @@ from pipelines.nordic_combined_prediction_shadow import (
     INDIVIDUAL_COLUMNS,
     NORMALIZATION_SCHEMA,
     TEAM_COLUMNS,
+    normalization_coverage,
+    PredictionShadowError,
 )
 from pipelines.nordic_combined_prediction_shadow import (
     SCHEMA_VERSION as SHADOW_SCHEMA,
@@ -153,7 +156,7 @@ def _output_name(workbook: Path, sheet_name: str, sheet_count: int) -> str:
     return f"{workbook.stem}_{safe_sheet}.json"
 
 
-def _render_post(logical_date: date, artifacts: list[dict[str, Any]]) -> bytes:
+def _render_post(logical_date: date, artifacts: list[dict[str, Any]], normalization=None) -> bytes:
     date_key = logical_date.strftime("%Y%m%d")
     lines = [
         "---",
@@ -168,6 +171,16 @@ def _render_post(logical_date: date, artifacts: list[dict[str, Any]]) -> bytes:
         "## Nordic Combined",
         "",
     ]
+    if normalization and normalization.get("omissions"):
+        official = normalization["entrant_rows"]
+        modeled = normalization["usable_rows"]
+        names = "; ".join(html.escape(str(r["fis_name"])) for r in normalization["omissions"])
+        lines.extend([
+            f"**Incomplete official field: {modeled} of {official} entrant rows modeled.** "
+            "Probabilities are conditional on this usable pool. Omitted athletes have unknown "
+            "predictions; omission does not mean OUT or zero probability.", "",
+            f"Identity/team omissions: {names}.", "",
+        ])
     grouped = {
         category: [item for item in artifacts if item["category"] == category]
         for category in CATEGORY_CONTRACTS
@@ -224,7 +237,6 @@ def prepare_publication(
     if (
         normalization.get("schema_version") != NORMALIZATION_SCHEMA
         or normalization.get("logical_date") != logical_date.isoformat()
-        or normalization.get("status") != "ready"
         or normalization.get("prediction_eligible") is not True
         or normalization.get("accepted_startlists_modified") is not False
         or declared_normalization.get("sha256") != _sha256(normalization_report_path)
@@ -232,6 +244,14 @@ def prepare_publication(
         raise NordicCombinedPublicationError(
             "normalization evidence does not match the shadow"
         )
+
+    try:
+        coverage = normalization_coverage(normalization)
+    except PredictionShadowError as error:
+        raise NordicCombinedPublicationError(str(error)) from error
+    if coverage and (shadow.get("field_coverage") != coverage
+                     or shadow.get("identity_omissions") != normalization.get("omissions")):
+        raise NordicCombinedPublicationError("shadow field uncertainty evidence differs")
 
     run_root = shadow_report_path.resolve().parents[1]
     plan = _load_json(run_root / str(shadow.get("plan", "")), "execution plan")
@@ -297,14 +317,14 @@ def prepare_publication(
         / date_key
         / "nordic-combined.md"
     )
-    planned_files.append((post_path, _render_post(logical_date, artifacts)))
+    planned_files.append((post_path, _render_post(logical_date, artifacts, normalization)))
     if retain_existing and all(target.is_file() for target, _ in planned_files):
         # Preserve the first validated forecast, including after the race has run.
         # Validate the complete existing publication before calling it retained.
         expected_paths = {repository_root / item["file"] for item in artifacts}
         if set(target_data_root.glob("*.json")) != expected_paths:
             raise NordicCombinedPublicationError("existing publication file set does not match the complete candidate")
-        if post_path.read_bytes() != _render_post(logical_date, artifacts):
+        if post_path.read_bytes() != _render_post(logical_date, artifacts, normalization):
             raise NordicCombinedPublicationError("existing publication fragment does not match its data references")
         retained = []
         for item in artifacts:
@@ -351,8 +371,10 @@ def prepare_publication(
             "workbook_hashes": "passed",
             "sheet_parity": "passed",
             "json_semantics": "passed",
-            "official_startlists": "passed",
+            "official_startlists": "partial_with_omissions" if normalization.get("omissions") else "passed",
         },
+        "field_coverage": coverage,
+        "identity_omissions": normalization.get("omissions", []),
         "artifacts": artifacts,
         "files": states,
         "publication": {"status": "ready"},

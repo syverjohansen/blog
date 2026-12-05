@@ -6,6 +6,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -17,7 +18,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from pipelines.nordic_combined_prediction_contract import CATEGORY_CONTRACTS, build_plan
+from pipelines.nordic_combined_prediction_contract import CATEGORY_CONTRACTS, build_plan, _json_outputs
 
 
 SCHEMA_VERSION = "nordicnumbers.nordic-combined-prediction-shadow/v1"
@@ -207,6 +208,66 @@ def _csv_row_count(path: Path) -> int:
         return sum(1 for row in reader if any(value.strip() for value in row))
 
 
+def normalization_coverage(report: dict[str, object]) -> list[dict[str, object]]:
+    """Validate the official denominator separately from the usable model pool."""
+    if report.get("status") not in {"ready", "ready_with_warnings"}:
+        raise PredictionShadowError("normalization has no usable prediction pool")
+    coverage = report.get("coverage")
+    if coverage is None:
+        # Retain compatibility with complete, previously emitted v1 reports only.
+        if report.get("status") != "ready" or report.get("unresolved_identities", 0) != 0:
+            raise PredictionShadowError("partial field lacks coverage evidence")
+        return []
+    if not isinstance(coverage, list) or not coverage:
+        raise PredictionShadowError("official field coverage is empty")
+    seen = set()
+    for event in coverage:
+        if not isinstance(event, dict) or event.get("category") not in CATEGORY_CONTRACTS:
+            raise PredictionShadowError("invalid field coverage event")
+        key = (event.get("sex"), event.get("event_kind"), event.get("race"))
+        if key in seen:
+            raise PredictionShadowError("duplicate field coverage event")
+        seen.add(key)
+        counts = [event.get(k) for k in ("official_rows", "modeled_rows", "omitted_rows")]
+        if any(type(n) is not int or n < 0 for n in counts):
+            raise PredictionShadowError("invalid field coverage counts")
+        official, modeled, omitted = counts
+        ratio = event.get("coverage_ratio")
+        if (not official or official != modeled + omitted
+                or type(ratio) not in (int, float) or not math.isfinite(ratio)
+                or not math.isclose(ratio, modeled / official, abs_tol=1e-12)):
+            raise PredictionShadowError("field coverage denominator mismatch")
+    official = sum(e["official_rows"] for e in coverage)
+    modeled = sum(e["modeled_rows"] for e in coverage)
+    omitted = sum(e["omitted_rows"] for e in coverage)
+    for name, expected in (("entrant_rows", official), ("usable_rows", modeled)):
+        if type(report.get(name)) is not int or report[name] != expected:
+            raise PredictionShadowError("field coverage totals mismatch")
+    omissions = report.get("omissions")
+    if not isinstance(omissions, list) or len(omissions) != omitted or not modeled:
+        raise PredictionShadowError("field omission evidence mismatch")
+    for row in omissions:
+        if (not isinstance(row, dict)
+                or row.get("type") not in {"unresolved_identity", "incomplete_team"}
+                or row.get("prediction_status") != "unknown"
+                or row.get("omitted_from_prediction") is not True
+                or not row.get("fis_competitor_id") or not row.get("fis_name")):
+            raise PredictionShadowError("invalid typed identity omission")
+    if (report["status"] == "ready_with_warnings") != bool(omitted):
+        raise PredictionShadowError("field warning status mismatch")
+    return coverage
+
+
+def usable_category_counts(report, scheduled):
+    coverage = normalization_coverage(report)
+    if not coverage:
+        return scheduled.copy()
+    if {k: sum(e["category"] == k for e in coverage) for k in scheduled} != scheduled:
+        raise PredictionShadowError("official field events differ from schedule")
+    return {k: sum(e["category"] == k and e["modeled_rows"] > 0 for e in coverage)
+            for k in scheduled}
+
+
 def validate_normalized_startlists(
     *,
     report_path: Path,
@@ -224,15 +285,16 @@ def validate_normalized_startlists(
     expected_header = {
         "schema_version": NORMALIZATION_SCHEMA,
         "logical_date": logical_date.isoformat(),
-        "status": "ready",
         "prediction_eligible": True,
         "accepted_startlists_modified": False,
     }
     observed_header = {key: report.get(key) for key in expected_header}
-    if observed_header != expected_header:
+    if (observed_header != expected_header or report.get("prediction_eligible") is not True
+            or report.get("accepted_startlists_modified") is not False):
         raise PredictionShadowError(
             f"startlist normalization is not prediction eligible: {observed_header}"
         )
+    normalization_coverage(report)
     active_categories = {
         category for category, count in category_counts.items() if count
     }
@@ -280,6 +342,12 @@ def validate_normalized_startlists(
             count=category_counts[category],
             logical_date=logical_date,
         )
+        coverage = report.get("coverage", [])
+        if category in {"men", "ladies"} and coverage:
+            events = sorted((e for e in coverage if e["category"] == category and e["modeled_rows"]),
+                            key=lambda e: int(e["race"]))
+            if [e["modeled_rows"] for e in events] != [len(ids) for ids in identities[category]]:
+                raise PredictionShadowError("candidate pool differs from official coverage evidence")
         records.append(
             {
                 "category": category,
@@ -557,6 +625,23 @@ def run_shadow(
             assert startlist_root is not None and startlist_report is not None
             startlist_root = startlist_root.expanduser().resolve()
             startlist_report = startlist_report.expanduser().resolve()
+            normalization = json.loads(startlist_report.read_text(encoding="utf-8"))
+            effective = usable_category_counts(normalization, plan["categories"])
+            if effective != plan["categories"]:
+                plan["official_categories"] = plan["categories"].copy()
+                plan["categories"] = effective
+                active_categories = {k for k, count in effective.items() if count}
+                plan["required_ski_inputs"] = sorted({
+                    "elo/python/nordic-combined/polars/excel365/races.csv",
+                    *(path for k in active_categories for path in CATEGORY_CONTRACTS[k]["inputs"]),
+                })
+                plan["model"]["workbooks"] = [CATEGORY_CONTRACTS[k]["workbook"] for k in sorted(active_categories)]
+                plan["conversion"]["json_outputs"] = [
+                    name for k in effective if effective[k] for name in _json_outputs(k, effective[k])
+                ]
+                write_json_atomic(plan_path, plan)
+            report["field_coverage"] = normalization_coverage(normalization)
+            report["identity_omissions"] = normalization.get("omissions", [])
             generated_inputs, expected_by_category = validate_normalized_startlists(
                 report_path=startlist_report,
                 candidate_root=startlist_root,
@@ -574,6 +659,26 @@ def run_shadow(
             active_categories=active_categories,
             history_root=history_root,
         )
+        if generated_startlists and "official_categories" in plan:
+            # Filter only the isolated schedule copy. The official acquisition,
+            # denominator and accepted source schedule remain unchanged.
+            usable_events = {(e["sex"], int(e["race"])) for e in report["field_coverage"]
+                             if e["modeled_rows"] > 0}
+            schedule_copy = individual_root / "races.csv"
+            with schedule_copy.open(newline="", encoding="utf-8-sig") as handle:
+                reader = csv.DictReader(handle)
+                fields = reader.fieldnames
+                scheduled_rows = list(reader)
+            with schedule_copy.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=fields)
+                writer.writeheader()
+                writer.writerows(row for row in scheduled_rows
+                                 if parse_source_date(row["Date"]) != target_date
+                                 or (row["Sex"], int(row["Race"])) in usable_events)
+            for record in inputs:
+                if record.get("role", "").endswith("/races.csv"):
+                    record["materialized_sha256"] = sha256(schedule_copy)
+                    record["derivation"] = "usable_events_only_official_coverage_retained"
         if generated_startlists:
             generated_by_category = {
                 str(record["category"]): record for record in generated_inputs

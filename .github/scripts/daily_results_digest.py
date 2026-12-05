@@ -24,8 +24,13 @@ NEW_METHODS = {
 }
 
 
+def source_key(row):
+    return (row.get("fis_code") or row.get("IBUId")
+            or ("fis-competitor:" + row["fis_competitor_id"] if row.get("fis_competitor_id") else ""))
+
+
 def review_key(sport, row):
-    source_id = row.get("fis_code") or row.get("IBUId") or row.get("fis_competitor_id")
+    source_id = source_key(row)
     if not source_id or row.get("sex") not in {"M", "L", "Mixed"}:
         raise ValueError(f"identity evidence lacks a stable sex/source ID: {row}")
     return f"{sport}/{row['sex']}/{source_id}"
@@ -48,7 +53,7 @@ def collect(roots):
                 }
             )
             for row in report.get("review_required", []):
-                key = (row.get("sex"), row.get("fis_code") or row.get("IBUId"))
+                key = (row.get("sex"), source_key(row))
                 reviews[key] = row
         for path in sorted(
             [*root.rglob("identity_map.csv"), *root.rglob("unresolved_identities.csv")]
@@ -63,10 +68,10 @@ def collect(roots):
                     if path.name == "unresolved_identities.csv":
                         row["status"] = "unresolved"
                     method = row.get("identity_match_method") or row.get("method", "")
-                    key = (row.get("sex"), row.get("fis_code") or row.get("IBUId"))
+                    key = (row.get("sex"), source_key(row))
                     if row.get("status") == "unresolved" or method in NEW_METHODS:
                         reviews.setdefault(
-                            key, dict(row, reason=method or "unresolved")
+                            key, dict(row, reason=row.get("reason") or method or "unresolved")
                         )
                     elif method == "reviewed_alias":
                         matched.add(key)
@@ -234,7 +239,15 @@ def sync_issues(repo, sport, reviews, matched, run_url):
     for row in reviews:
         key = review_key(sport, row)
         if key in indexed:
-            continue  # A reviewed/closed debut stays reviewed on no-change runs.
+            # A closed debut stays reviewed; a fresh unresolved blocker does not.
+            existing = indexed[key]
+            if row.get("status") == "unresolved":
+                body = (existing.get("body") or "").split("\n<!-- identity-last-seen -->", 1)[0]
+                body += f"\n<!-- identity-last-seen -->\nUnresolved again: {run_url}\nReason: {row.get('reason', 'unresolved')}"
+                api(f"repos/{repo}/issues/{existing['number']}", method="PATCH",
+                    payload={"state": "open", "body": body})
+                existing.update(state="open", body=body)
+            continue
         name = row.get("fis_name") or row.get("official_name") or "Unknown athlete"
         body = "\n".join(
             [
@@ -312,36 +325,63 @@ def main():
     parser.add_argument("--aliases", type=Path)
     parser.add_argument("--ibu-aliases", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--phase", choices=("results", "predictions"), default="results")
+    parser.add_argument("--expected-evidence", action="append", type=Path, default=[])
     parser.add_argument("--send", action="store_true")
     parser.add_argument("--sync-issues", action="store_true")
     args = parser.parse_args()
     repo = os.environ["GITHUB_REPOSITORY"]
     run_url = f"https://github.com/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
-    reviews, reports, matched = collect(args.root)
-    accepted, reviewed = accepted_provisionals(args.history_root, args.aliases)
-    matched |= reviewed
-    matched = exclude_automatic_aliases(matched, args.ibu_aliases)
-    by_key = {review_key(args.sport, row): row for row in accepted + reviews}
-    reviews = [
-        row
-        for key, row in sorted(by_key.items())
-        if (row.get("sex"), row.get("fis_code")) not in reviewed
-    ]
-    issues, queue_error = [], None
-    if args.sync_issues:
+    args.output.mkdir(parents=True, exist_ok=True)
+    delivery = {"schema_version": "nordicnumbers.identity-notification/v1", "run_url": run_url,
+                "phase": args.phase, "collection": "pending", "queue": "not_requested",
+                "delivery": "not_requested", "complete": False}
+
+    def record():
+        target = args.output / "notification-status.json"
+        temporary = target.with_suffix(".tmp")
+        temporary.write_text(json.dumps(delivery, indent=2) + "\n")
+        temporary.replace(target)
+
+    record()  # A cancelled/failed notifier leaves a visible pending receipt.
+    errors = []
+    reviews, reports, matched = [], [], set()
+    try:
+        if any(not path.is_file() for path in args.expected_evidence):
+            raise ValueError("expected identity evidence was not produced")
+        reviews, reports, matched = collect(args.root)
+        accepted, reviewed = accepted_provisionals(args.history_root, args.aliases)
+        matched |= reviewed
+        matched = exclude_automatic_aliases(matched, args.ibu_aliases)
+        by_key = {review_key(args.sport, row): row for row in accepted + reviews}
+        reviews = [row for key, row in sorted(by_key.items())
+                   if (row.get("sex"), source_key(row)) not in reviewed]
+        delivery["collection"] = "complete"
+        delivery["unresolved_or_review_rows"] = len(reviews)
+    except (OSError, ValueError, KeyError, csv.Error) as error:
+        delivery["collection"] = "failed"
+        errors.append(f"Identity collection failed: {type(error).__name__}")
+        reports.append({"path": "identity collector", "status": errors[-1]})
+    record()
+    issues = []
+    if args.sync_issues and delivery["collection"] == "complete":
+        delivery["queue"] = "pending"
+        record()
         try:
             issues = sync_issues(repo, args.sport, reviews, matched, run_url)
-        except (subprocess.CalledProcessError, ValueError, KeyError) as error:
-            queue_error = (
-                f"Persistent identity queue update failed: {type(error).__name__}"
-            )
-            reports.append(
-                {"path": "GitHub identity review queue", "status": queue_error}
-            )
+            delivery["queue"] = "complete"
+        except (subprocess.CalledProcessError, ValueError, KeyError, OSError) as error:
+            delivery["queue"] = "failed"
+            errors.append(f"Persistent identity queue update failed: {type(error).__name__}")
+            reports.append({"path": "GitHub identity review queue", "status": errors[-1]})
+        record()
     text = render(
         args.sport, args.as_of, args.status, run_url, reviews, reports, issues
     )
-    args.output.mkdir(parents=True, exist_ok=True)
+    if args.phase == "predictions":
+        text = text.replace("daily results:", "prediction identity review:", 1)
+    if delivery["collection"] != "complete":
+        text = "IDENTITY EVIDENCE INCOMPLETE: counts are not a clean-field assertion.\n" + text
     (args.output / "digest.txt").write_text(text)
     (args.output / "identity-review.json").write_text(
         json.dumps(
@@ -354,17 +394,28 @@ def main():
     ) as handle:
         handle.write(text)
     if args.send:
-        address = os.environ["FANTASYXC_EMAIL_ADDRESS"]
-        send_digest(
-            sender=address,
-            recipient=address,
-            password=os.environ["FANTASYXC_SMTP_PASSWORD"],
-            subject=f"Nordic Numbers {args.sport} results {args.as_of}: {args.status}; {len(issues)} identity reviews",
-            text_body=text,
-            html_body="<pre>" + html.escape(text) + "</pre>",
-        )
-    if queue_error:
-        raise RuntimeError(queue_error)
+        delivery["delivery"] = "pending"
+        record()
+        try:
+            address = os.environ["FANTASYXC_EMAIL_ADDRESS"]
+            send_digest(
+                sender=address, recipient=address,
+                password=os.environ["FANTASYXC_SMTP_PASSWORD"],
+                subject=f"Nordic Numbers {args.sport} {args.phase} {args.as_of}: {args.status}; {len(reviews)} observed identity reviews",
+                text_body=text, html_body="<pre>" + html.escape(text) + "</pre>",
+            )
+            delivery["delivery"] = "sent"
+        except Exception as error:
+            # Never log credentials or the SMTP exception body.
+            delivery["delivery"] = "failed"
+            errors.append(f"Identity notification delivery failed: {type(error).__name__}")
+    delivery["complete"] = not errors
+    delivery["errors"] = errors
+    record()
+    if errors:
+        for error in errors:
+            print(f"::error::{error}; see notification-status.json")
+        raise RuntimeError("; ".join(errors))
 
 
 if __name__ == "__main__":
