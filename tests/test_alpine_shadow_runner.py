@@ -7,6 +7,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+try:
+    from .alpine_identity_fixture import write_fixture
+except ImportError:  # unittest discovery also loads tests as top-level modules.
+    from alpine_identity_fixture import write_fixture
 from pipelines.alpine_shadow_runner import ShadowRunnerError, run_shadow
 
 
@@ -65,6 +69,8 @@ class AlpineShadowRunnerTests(unittest.TestCase):
                 if command[1].endswith("startlist-scrape-races.py"):
                     acquisition = Path(command[command.index("--output-dir") + 1])
                     acquisition.mkdir(parents=True)
+                    self.assertIn("--omit-unresolved-identities", command)
+                    write_fixture(acquisition, "2026-11-28")
                     handle.write("acquisition passed\n")
                     return subprocess.CompletedProcess(command, 0)
 
@@ -122,6 +128,26 @@ class AlpineShadowRunnerTests(unittest.TestCase):
                 (output / "runs/test-run/workspace/candidate.json").is_file()
             )
             self.assertEqual(2, len(manifest["evidence"]["logs"]))
+
+    def test_success_exit_without_valid_identity_source_blocks_before_model(self):
+        with tempfile.TemporaryDirectory() as text:
+            root = Path(text)
+            blog, ski = self.build_repositories(root)
+            commands = []
+            def command_runner(command, **kwargs):
+                commands.append(command)
+                self.assertTrue(command[1].endswith("startlist-scrape-races.py"))
+                Path(command[command.index("--output-dir") + 1]).mkdir(parents=True)
+                return subprocess.CompletedProcess(command, 0)
+            with patch("pipelines.alpine_shadow_runner.git_state", side_effect=self.git_state):
+                with self.assertRaisesRegex(ShadowRunnerError, "identity evidence failed"):
+                    run_shadow(blog_root=blog, ski_root=ski, output_root=root / "out",
+                               logical_date="2026-11-28", expected_season=2027,
+                               n_simulations=1, run_id="missing-proof", allow_network=False,
+                               command_runner=command_runner)
+            self.assertEqual(1, len(commands))
+            manifest = json.loads((root / "out/runs/missing-proof/manifests/alpine-run-manifest-final.json").read_text())
+            self.assertEqual("failed", manifest["status"])
 
     def test_acquisition_failure_retains_log_and_disabled_manifest(self) -> None:
         with tempfile.TemporaryDirectory(prefix="alpine-shadow-failure-") as text:

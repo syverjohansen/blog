@@ -17,6 +17,8 @@ from typing import Any
 from pipelines.alpine_smoke_evidence import write_json_atomic
 from pipelines.test_pipeline import PipelineCheckError, git_state, parse_iso_date
 
+from pipelines.alpine_prediction_quality import validate_identity_report, IdentityQualityError
+
 from pipelines.alpine_hosted_inputs import resolve_hosted, InputError
 
 RUN_SCHEMA_VERSION = "nordicnumbers.alpine-production-shadow/v1"
@@ -214,6 +216,7 @@ def run_shadow(
         str(identity_aliases),
         "--output-dir",
         str(acquisition_root),
+        "--omit-unresolved-identities",
     ]
     if allow_network:
         acquisition_command.append("--allow-network")
@@ -243,6 +246,21 @@ def run_shadow(
             ),
         )
         raise ShadowRunnerError(f"Alpine input acquisition failed: {acquisition_log}")
+    try:
+        identity_quality = validate_identity_report(
+            acquisition_root / "reports/prediction-identity-report.json", logical_date
+        )
+    except (IdentityQualityError, KeyError, TypeError, ValueError) as exc:
+        task_outcomes.extend([
+            {"task_id": tasks[1], "status": "failed"},
+            {"task_id": tasks[2], "status": "skipped"},
+        ])
+        write_json_atomic(manifest_path, failure_manifest(
+            run_id=run_id, logical_date=logical_date, code=code,
+            task_outcomes=task_outcomes, logs=log_references,
+            error=f"Alpine prediction identity evidence failed: {exc}",
+        ))
+        raise ShadowRunnerError(f"Alpine prediction identity evidence failed: {exc}") from exc
     task_outcomes.append({"task_id": tasks[1], "status": "passed"})
 
     pipeline_command = [
@@ -312,6 +330,7 @@ def run_shadow(
             ),
         )
         raise ShadowRunnerError(f"shadow manifest failed safety checks: {manifest_path}")
+    manifest.setdefault("quality_results", {})["prediction_identity"] = identity_quality
     manifest["input_deployment"] = deployment
     manifest["schema_version"] = RUN_SCHEMA_VERSION
     manifest["pipeline_id"] = "alpine_production_shadow"

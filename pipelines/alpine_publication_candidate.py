@@ -10,6 +10,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+from pipelines.alpine_prediction_quality import validate_identity_report
 from pipelines.alpine_publication_markdown import publication_markdown
 from pipelines.alpine_smoke_evidence import write_json_atomic
 from pipelines.test_pipeline import PipelineCheckError, validate_prediction_semantics
@@ -127,6 +128,7 @@ def prepare_candidate(
     repository_root: Path,
     report_path: Path,
     evaluation_date: date | None = None,
+    prediction_identity_report_path: Path | None = None,
 ) -> dict[str, Any]:
     manifest = load_json(manifest_path)
     logical_date, genders = require_passed_shadow(manifest)
@@ -151,6 +153,15 @@ def prepare_candidate(
         raise PipelineCheckError("startlist evidence does not prove result isolation")
     require_safe_actual_results(actual_results, races)
 
+    identity_quality = None
+    if prediction_identity_report_path is not None:
+        identity_quality = validate_identity_report(prediction_identity_report_path, logical_date.isoformat())
+        if (prediction_identity_report_path.resolve() != (replay_report_path.parent / "prediction-identity-report.json").resolve()
+                or manifest.get("quality_results", {}).get("prediction_identity") != identity_quality):
+            raise PipelineCheckError("publication identity evidence does not match consumed run")
+    elif replay.get("prediction_identity_policy") or manifest.get("quality_results", {}).get("prediction_identity"):
+        raise PipelineCheckError("publication identity report is required for this run")
+
     date_key = logical_date.strftime("%Y%m%d")
     source_root = site_data_root / "alpine/drafts/race-picks" / date_key
     target_root = repository_root / "data/alpine/drafts/race-picks" / date_key
@@ -173,6 +184,14 @@ def prepare_candidate(
             raise PipelineCheckError(
                 f"generated output does not match manifest: {filename}"
             )
+        if identity_quality:
+            document = load_json(source)
+            id_index = document["headers"].index("ID")
+            expected = {cid for e in identity_quality["events"]
+                        if e["sex"] == ("M" if gender == "men" else "L") for cid in e["modeled_ids"]}
+            actual = {str(row[id_index]).removesuffix(".0") for row in document["rows"]}
+            if actual != expected or len(document["rows"]) != len(expected):
+                raise PipelineCheckError("forecast output does not match identified prediction pool")
         planned.append((target_root / filename, source.read_bytes(), semantic))
 
     content_path = (
@@ -184,7 +203,7 @@ def prepare_candidate(
     planned.append(
         (
             content_path,
-            publication_markdown(logical_date, genders),
+            publication_markdown(logical_date, genders, identity_quality),
             {"rows": None, "sha256": None},
         )
     )
@@ -227,6 +246,7 @@ def prepare_candidate(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prediction-identity-report", type=Path)
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--replay-report", required=True, type=Path)
     parser.add_argument("--actual-results", required=True, type=Path)
@@ -247,6 +267,7 @@ def main() -> int:
             repository_root=args.repository_root,
             report_path=args.report,
             evaluation_date=None,
+            prediction_identity_report_path=args.prediction_identity_report,
         )
     except (PipelineCheckError, KeyError, ValueError) as exc:
         print(str(exc), file=os.sys.stderr)

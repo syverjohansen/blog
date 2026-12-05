@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 
-def publication_markdown(logical_date: date, genders: list[str]) -> bytes:
+def publication_markdown(logical_date: date, genders: list[str], identity_quality: dict | None = None) -> bytes:
     labels = {"men": "Men", "ladies": "Ladies"}
     date_key = logical_date.strftime("%Y%m%d")
     lines = [
@@ -23,6 +23,14 @@ def publication_markdown(logical_date: date, genders: list[str]) -> bytes:
         "",
         "## Alpine",
     ]
+    if identity_quality:
+        for event in identity_quality["events"]:
+            label = "Men" if event["sex"] == "M" else "Ladies"
+            lines.extend(["", f"{label} · {event['discipline']} (FIS {event['race_id']}): "
+                          f"{event['modeled_athletes']} of {event['official_athletes']} official-source athletes modeled; "
+                          f"{event['unknown_omissions']} omitted with unresolved identities. "
+                          "Probabilities are conditional on the identified pool. Omitted athletes have unknown probabilities; "
+                          "they are not marked out or assigned zero."])
     for gender in genders:
         lines.extend(
             [

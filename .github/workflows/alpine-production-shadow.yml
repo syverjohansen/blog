@@ -36,6 +36,9 @@ concurrency:
 
 jobs:
   shadow:
+    permissions:
+      contents: read
+      issues: write
     runs-on: ubuntu-latest
     env:
       # Separate activation is required after the validated bundle is available.
@@ -55,6 +58,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/alpine-production-shadow.yml
+            /.github/scripts/daily_results_digest.py
+            /.github/scripts/fantasyxc_roster_digest.py
             /pipelines/
             /content/post/alpine/drafts/race-picks-simulation.R
             /content/post/shared/
@@ -241,6 +246,23 @@ jobs:
             --skip-no-race \
             2>&1 | tee "$OUTPUT_ROOT/runner.log"
 
+      - name: Retain identity review queue and notify independently
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT_STATUS: ${{ steps.run_shadow.outcome || job.status }}
+          FANTASYXC_EMAIL_ADDRESS: ${{ vars.FANTASYXC_NOTIFICATION_EMAIL || 'syverjohansen@gmail.com' }}
+          FANTASYXC_SMTP_PASSWORD: ${{ secrets.FANTASYXC_EMAIL_APP_PASSWORD }}
+        run: |
+          python3 .github/scripts/daily_results_digest.py \
+            --phase predictions \
+            --expected-evidence "${OUTPUT_ROOT:-$RUNNER_TEMP/alpine-production-shadow}/runs/${RUN_ID:-unknown}/acquisition/reports/prediction-identity-report.json" \
+            --sport alpine --as-of "${LOGICAL_DATE:-unknown}" --status "$RESULT_STATUS" \
+            --root "${OUTPUT_ROOT:-$RUNNER_TEMP/alpine-production-shadow}/runs/${RUN_ID:-unknown}/acquisition" \
+            --output "$RUNNER_TEMP/alpine-production-shadow/identity-review" \
+            --sync-issues --send
+
       - name: Enforce retained shadow result
         if: always()
         env:
@@ -275,6 +297,7 @@ jobs:
             ${{ runner.temp }}/alpine-production-shadow/runner.log
             ${{ runner.temp }}/alpine-production-shadow/input-deployment.json
             ${{ runner.temp }}/alpine-production-shadow/runs/
+            ${{ runner.temp }}/alpine-production-shadow/identity-review/
           if-no-files-found: warn
           retention-days: 30
 
@@ -316,6 +339,7 @@ jobs:
           python3 -m pipelines.alpine_publication_candidate \
             --manifest "$run_root/manifests/alpine-run-manifest-final.json" \
             --replay-report "$run_root/acquisition/reports/replay.json" \
+            --prediction-identity-report "$run_root/acquisition/reports/prediction-identity-report.json" \
             --actual-results "$run_root/acquisition/reports/actual-results.json" \
             --site-data-root "$run_root/workspace/site-data" \
             --repository-root "$GITHUB_WORKSPACE" \
