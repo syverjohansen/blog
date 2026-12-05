@@ -117,5 +117,63 @@ class DailyResultsDigestTests(unittest.TestCase):
             self.assertIn(("M", "3270010"), reviewed)
 
 
+
+
+class IdentityNotificationFailureTests(unittest.TestCase):
+    @patch("daily_results_digest.api")
+    def test_recurring_closed_unresolved_reopens_once(self, api):
+        old = {"number": 9, "state": "closed", "html_url": "issue", "title": "old",
+               "body": "<!-- athlete-identity:nordic-combined/L/101356 -->"}
+        api.side_effect = [[[{"name": "athlete-identity"}]], [[old]], {}]
+        issues = sync_issues("owner/repo", "nordic-combined", [{"sex": "L", "fis_code": "101356",
+                             "status": "unresolved", "reason": "missing"}], set(), "new-run")
+        self.assertEqual(issues[0]["state"], "open")
+        self.assertIn("new-run", api.call_args.kwargs["payload"]["body"])
+
+    def test_native_only_rows_do_not_collapse(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "unresolved_identities.csv").write_text(
+                "event_sex,fis_competitor_id,fis_name\nL,1,One\nL,2,Two\n")
+            self.assertEqual(len(collect([root])[0]), 2)
+
+    def run_main(self, root, *, missing=False, broken=False):
+        import daily_results_digest as digest
+        import os
+        from unittest.mock import patch
+        report = root / "report.json"
+        report.write_text("{" if broken else '{"status":"ready_with_warnings"}')
+        (root / "unresolved_identities.csv").write_text(
+            "event_sex,fis_code,fis_name,reason\nL,101356,Unresolved,missing\n")
+        out = root / "notification"
+        argv = ["digest", "--sport", "nordic-combined", "--phase", "predictions", "--as-of", "2026-12-05",
+                "--status", "failure", "--root", str(root), "--output", str(out), "--sync-issues", "--send",
+                "--expected-evidence", str(root / "absent.json" if missing else report)]
+        env = {"GITHUB_REPOSITORY": "owner/repo", "GITHUB_RUN_ID": "123", "FANTASYXC_EMAIL_ADDRESS": "fake",
+               "FANTASYXC_SMTP_PASSWORD": "not-a-secret"}
+        with patch("sys.argv", argv), patch.dict(os.environ, env), patch.object(digest, "sync_issues", return_value=[]) as queue, patch.object(digest, "send_digest", side_effect=RuntimeError("fake delivery failure")) as send:
+            with self.assertRaises(RuntimeError): digest.main()
+        status = json.loads((out / "notification-status.json").read_text())
+        self.assertEqual(status["delivery"], "failed")
+        self.assertFalse(status["complete"])
+        self.assertEqual(send.call_count, 1)
+        return status, queue.call_count, (out / "digest.txt").read_text()
+
+    def test_upstream_failure_still_attempts_notification_and_records_delivery_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            status, queues, text = self.run_main(Path(directory))
+            self.assertEqual(status["collection"], "complete")
+            self.assertEqual(queues, 1)
+            self.assertIn("Unresolved", text)
+
+    def test_missing_and_malformed_evidence_are_explicit_not_zero_match_success(self):
+        for case in ("missing", "malformed"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                status, queues, text = self.run_main(Path(directory), missing=case=="missing", broken=case=="malformed")
+                self.assertEqual(status["collection"], "failed")
+                self.assertEqual(queues, 0)
+                self.assertIn("EVIDENCE INCOMPLETE", text)
+
+
 if __name__ == "__main__":
     unittest.main()
