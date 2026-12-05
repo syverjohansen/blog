@@ -54,6 +54,7 @@ jobs:
           fetch-depth: 1
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /pipelines/cross_country_individual_publication.py
             /pipelines/cross_country_weekend_consumer.py
             /pipelines/cross_country_participation_gate.py
             /pipelines/cross_country_native_reply.py
@@ -117,6 +118,9 @@ jobs:
             /elo/python/ski/polars/cross_country_world_cup_quotas_2027.json
             /elo/python/ski/polars/schedule_contract.py
             /elo/python/ski/polars/excel365/weekends.csv
+            /elo/python/ski/polars/excel365/men_chrono.csv
+            /elo/python/ski/polars/excel365/ladies_chrono.csv
+            /elo/python/ski/polars/excel365/elevation.csv
             /elo/python/ski/polars/excel365/men_chrono_elevation.csv
             /elo/python/ski/polars/excel365/ladies_chrono_elevation.csv
             /elo/python/ski/polars/excel365/all_men_scrape.csv
@@ -199,6 +203,20 @@ jobs:
           )
           PY
 
+      - name: Prepare strict-prior runtime histories from accepted primary
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import date
+          from pathlib import Path
+          from pipelines.cross_country_individual_publication import prepare_elevation_histories
+          prepare_elevation_histories(
+              Path("external/ski/elo/python/ski/polars/excel365"),
+              date.fromisoformat(os.environ["LOGICAL_DATE"]),
+              Path(os.environ["SHADOW_ROOT"]) / "history-preparation.json",
+          )
+          PY
+
       - name: Restore optional prediction ledger (not roster authority)
         if: inputs.participation_only != true
         uses: actions/cache/restore@v4
@@ -272,6 +290,17 @@ jobs:
         id: bundle
         run: |
           python3 - <<'PY'
+          import os
+          from datetime import date
+          from pathlib import Path
+          from pipelines.cross_country_individual_publication import verify_elevation_histories
+          verify_elevation_histories(
+              Path("external/ski/elo/python/ski/polars/excel365"),
+              Path(os.environ["SHADOW_ROOT"]) / "history-preparation.json",
+              date.fromisoformat(os.environ["LOGICAL_DATE"]),
+          )
+          PY
+          python3 - <<'PY'
           import json
           import os
           from pathlib import Path
@@ -321,6 +350,17 @@ jobs:
       - name: Materialize validated model runtime
         if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         run: |
+          python3 - <<'PY'
+          import os
+          from datetime import date
+          from pathlib import Path
+          from pipelines.cross_country_individual_publication import verify_elevation_histories
+          verify_elevation_histories(
+              Path("external/ski/elo/python/ski/polars/excel365"),
+              Path(os.environ["SHADOW_ROOT"]) / "history-preparation.json",
+              date.fromisoformat(os.environ["LOGICAL_DATE"]),
+          )
+          PY
           ledger="$GITHUB_WORKSPACE/.fantasyxc-handoff/fis-prediction-ledger.csv"
           args=(
             --bundle-dir "$BUNDLE_ROOT"
@@ -396,7 +436,19 @@ jobs:
           NORDIC_LOGICAL_DATE: ${{ env.LOGICAL_DATE }}
           NORDIC_N_SIMULATIONS: ${{ env.N_SIMULATIONS }}
           NORDIC_RANDOM_SEED: ${{ env.RANDOM_SEED }}
-        run: Rscript content/post/cross-country/drafts/weekly-picks-simulation.R
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import date
+          from pathlib import Path
+          from pipelines.cross_country_individual_publication import verify_elevation_histories
+          verify_elevation_histories(
+              Path("external/ski/elo/python/ski/polars/excel365"),
+              Path(os.environ["SHADOW_ROOT"]) / "history-preparation.json",
+              date.fromisoformat(os.environ["LOGICAL_DATE"]),
+          )
+          PY
+          Rscript content/post/cross-country/drafts/weekly-picks-simulation.R
 
       - name: Validate shadow workbook and manifest
         if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true

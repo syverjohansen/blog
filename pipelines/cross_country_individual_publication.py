@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import os
 import shutil
@@ -99,8 +100,11 @@ def _atomic_csv(path: Path, fieldnames: list[str], rows: list[dict[str, str]]) -
 
 
 def _materialize_elevation_history(
-    history: Path, elevations_path: Path, output: Path
-) -> None:
+    history: Path, elevations_path: Path, output: Path, *, cutoff: date | None = None
+) -> dict:
+    retained = excluded = 0
+    latest: date | None = None
+    temporary: Path | None = None
     try:
         with elevations_path.open(newline="", encoding="utf-8-sig") as handle:
             elevations = {
@@ -123,19 +127,90 @@ def _materialize_elevation_history(
                 dir=output.parent,
                 delete=False,
             ) as handle:
+                temporary = Path(handle.name)
                 writer = csv.DictWriter(handle, fieldnames=fieldnames)
                 writer.writeheader()
                 for row in reader:
+                    if cutoff is not None:
+                        value = row.get("Date", "")
+                        try:
+                            row_date = date.fromisoformat(value[:10])
+                            if len(value) > 10:
+                                if value[10] not in {"T", " "}:
+                                    raise ValueError("unsupported date separator")
+                                datetime.fromisoformat(value)
+                            if len(value) < 10:
+                                raise ValueError("incomplete history date")
+                        except (TypeError, ValueError) as exc:
+                            raise IndividualPublicationError(
+                                f"invalid history Date in {history.name}: {value!r}"
+                            ) from exc
+                        if row_date >= cutoff:
+                            excluded += 1
+                            continue
+                        latest = max(latest, row_date) if latest else row_date
+                    retained += 1
                     row["Elevation"] = elevations.get(
                         row.get("City", "").strip().casefold(), "0"
                     )
                     writer.writerow(row)
                 temporary = Path(handle.name)
-    except OSError as exc:
+                if cutoff is not None and not retained:
+                    raise IndividualPublicationError("no history rows before cutoff")
+    except (OSError, IndividualPublicationError) as exc:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
         raise IndividualPublicationError(
             f"cannot materialize elevation history: {exc}"
         ) from exc
     temporary.replace(output)
+    return {"retained_rows": retained, "excluded_target_or_future_rows": excluded,
+            "latest_date": latest.isoformat() if latest else None}
+
+
+def _history_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def prepare_elevation_histories(data_root: Path, cutoff: date, receipt_path: Path) -> dict:
+    """Prepare a strict-prior runtime prefix; do not rewrite primary or schedule files."""
+    if type(cutoff) is not date:
+        raise IndividualPublicationError("history cutoff must be a date")
+    receipt_path.unlink(missing_ok=True)
+    elevations = data_root / "elevation.csv"
+    document = {"schema_id": "nordicnumbers.xc-runtime-history-prefix/v1",
+                "cutoff_exclusive": cutoff.isoformat(),
+                "elevation_sha256": _history_sha256(elevations), "histories": {}}
+    for gender in ("men", "ladies"):
+        source = data_root / f"{gender}_chrono.csv"
+        output = data_root / f"{gender}_chrono_elevation.csv"
+        source_hash = _history_sha256(source)
+        stats = _materialize_elevation_history(source, elevations, output, cutoff=cutoff)
+        if _history_sha256(source) != source_hash:
+            raise IndividualPublicationError("primary history changed during preparation")
+        document["histories"][gender] = {
+            "primary_sha256": source_hash, "runtime_sha256": _history_sha256(output), **stats}
+    if _history_sha256(elevations) != document["elevation_sha256"]:
+        raise IndividualPublicationError("elevation map changed during preparation")
+    receipt_path.parent.mkdir(parents=True, exist_ok=True)
+    receipt_path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    return document
+
+
+def verify_elevation_histories(data_root: Path, receipt_path: Path, cutoff: date) -> None:
+    """Bind each downstream consumer to the prepared files and explicit cutoff."""
+    receipt = json.loads(receipt_path.read_text())
+    if receipt.get("schema_id") != "nordicnumbers.xc-runtime-history-prefix/v1" or \
+            receipt.get("cutoff_exclusive") != cutoff.isoformat():
+        raise IndividualPublicationError("history preparation cutoff mismatch")
+    for gender in ("men", "ladies"):
+        actual = _history_sha256(data_root / f"{gender}_chrono_elevation.csv")
+        if actual != receipt["histories"][gender]["runtime_sha256"]:
+            raise IndividualPublicationError("prepared runtime history changed")
 
 
 def prepare_runtime(schedule: Path, logical_date: date, data_root: Path) -> None:
