@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       logical_date:
-        description: Optional weekend group date (YYYY-MM-DD)
+        description: Optional weekend group or scheduled race date (YYYY-MM-DD)
         required: false
         type: string
       as_of:
@@ -16,6 +16,11 @@ on:
         required: true
         default: main
         type: string
+      send_email:
+        description: Send changed roster notification (disable for manual source-only recovery)
+        required: true
+        default: true
+        type: boolean
       continue_prediction_chain:
         description: Dispatch individual predictions after evidence is saved
         required: true
@@ -126,9 +131,16 @@ jobs:
                   race_date = datetime.strptime(row["Race_Date"], "%m/%d/%Y").date()
                   groups[group_date].append(race_date)
           if requested is not None:
-              if requested not in groups:
-                  raise SystemExit(f"No normal individual weekend for {requested}")
-              logical_date = requested
+              # A daily supervisor supplies Saturday/Sunday's race date, while
+              # Date is the weekend's first day. Match exact schedule evidence;
+              # never guess an adjacent weekend or choose an ambiguous group.
+              matching = {
+                  group_date for group_date, race_dates in groups.items()
+                  if group_date == requested or requested in race_dates
+              }
+              if len(matching) != 1:
+                  raise SystemExit(f"No unique normal individual weekend for {requested}")
+              logical_date = matching.pop()
           else:
               eligible = [
                   group_date
@@ -252,7 +264,7 @@ jobs:
           echo "sha256=$digest" >> "$GITHUB_OUTPUT"
 
       - name: Restore sent-digest marker
-        if: steps.parameters.outputs.has_work == 'true'
+        if: inputs.send_email != false && steps.parameters.outputs.has_work == 'true'
         id: sent_digest
         uses: actions/cache/restore@v4
         with:
@@ -262,6 +274,7 @@ jobs:
       - name: Email changed roster digest
         id: roster_email
         if: >-
+          inputs.send_email != false &&
           steps.parameters.outputs.has_work == 'true' &&
           steps.sent_digest.outputs.cache-hit != 'true'
         continue-on-error: true
@@ -281,6 +294,7 @@ jobs:
 
       - name: Save sent-digest marker
         if: >-
+          inputs.send_email != false &&
           steps.parameters.outputs.has_work == 'true' &&
           steps.sent_digest.outputs.cache-hit != 'true' &&
           steps.roster_email.outcome == 'success'
@@ -313,6 +327,7 @@ jobs:
           AS_OF: ${{ steps.parameters.outputs.as_of }}
           LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
           LEDGER_STATUS: ${{ steps.prediction_ledger.outcome }}
+          SEND_EMAIL: ${{ inputs.send_email }}
         run: |
           python3 - <<'PY'
           import json
@@ -350,7 +365,7 @@ jobs:
                   "- Private prediction Elo ledger: "
                   f"**{os.environ.get('LEDGER_STATUS', 'unknown')}**\n"
               )
-              handle.write("- Email: sent only when the roster digest changes\n")
+              handle.write("- Email: " + ("sent only when the roster digest changes" if os.environ.get("SEND_EMAIL") == "true" else "disabled for this run") + "\n")
               handle.write("- Publication: **disabled**\n")
           PY
       - name: Retain roster evidence and review checklist
