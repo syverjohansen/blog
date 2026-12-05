@@ -5,6 +5,17 @@ from unittest.mock import patch
 from pipelines import historical_xc_benchmark as h
 
 class HistoricalBenchmarkTests(unittest.TestCase):
+ def setUp(self):
+  source=h.ROOT/'tests/fixtures/xc-historical-source-9cf562.R'
+  self.assertEqual(h.digest(source),'9cf56275455dda9d411c03505e635de03de1493b8674aae4b0a8a82575582221')
+  binding=patch.object(h,'SOURCE',source);binding.start();self.addCleanup(binding.stop)
+ def test_historical_registration_is_not_retagged_as_current_source(self):
+  with tempfile.TemporaryDirectory()as temp:
+   root=Path(temp);m,raw,elev=self.fixture(root)
+   self.assertEqual(m['source_sha256'],h.digest(h.SOURCE))
+   current=h.ROOT/'content/post/cross-country/drafts/race-picks-simulation.R'
+   self.assertNotEqual(h.digest(current),m['source_sha256'])
+   with patch.object(h,'SOURCE',current),self.assertRaisesRegex(ValueError,'Pinned source/data mismatch'):h.prepare(m,raw,elev,root/'out')
  def test_strict_same_date_lag_and_current_target_exclusion(self):
   rows=[{'ID':'one','Date':d,'Distance':'10','Technique':'F','points':p,'_source_line':i}for i,(d,p)in enumerate([('2025-01-01',10),('2025-01-02',20),('2025-01-02',999),('2025-01-03',30)])]
   lags=h.strict_lag(rows,.01);self.assertEqual(lags[0],0);self.assertEqual(lags[1],10);self.assertEqual(lags[2],10);self.assertAlmostEqual(lags[3],(10*math.exp(-.02)+(20+999)*math.exp(-.01))/(math.exp(-.02)+2*math.exp(-.01)))
