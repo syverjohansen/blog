@@ -116,7 +116,11 @@ def verify_field(report_path, logical_date, *, model_data_root=None, model_sched
             if event.get("model_sheet")!=expected_sheet: raise DailyFieldEvidenceError("usable event sheet differs")
             active.append(event)
             pool=pools.setdefault(gender,{})
-            for row in modeled: pool.setdefault(row["canonical_id"],row)
+            for row in modeled:
+                prior = pool.get(row["canonical_id"])
+                if prior is not None and any(prior[k] != row[k] for k in ("canonical_name", "canonical_nation")):
+                    raise DailyFieldEvidenceError("canonical metadata differs across official events")
+                pool.setdefault(row["canonical_id"], row)
         elif event.get("model_sheet") is not None: raise DailyFieldEvidenceError("empty event invents a model sheet")
         source_bindings.extend([event["source"],event["mapping"]])
     sidecar=consume(report.get("review_sidecar"),"unresolved_identities.csv")
@@ -148,5 +152,5 @@ def verify_field(report_path, logical_date, *, model_data_root=None, model_sched
             raise DailyFieldEvidenceError("actual candidate bytes differ")
     source_bindings += [report["official_schedule"],report["review_sidecar"],report["model_schedule"],*report["candidates"].values()]
     return {"report":report,"report_sha256":hashlib.sha256(report_bytes).hexdigest(),
-            "candidate_identities":{gender:{aid:{"Skier":row["canonical_name"],"Nation":row["canonical_nation"]} for aid,row in pool.items()} for gender,pool in pools.items()},"active_events":active,"candidate_ids":{k:set(v) for k,v in pools.items()},
+            "candidate_identities":{gender:{aid:{"Skier":row["canonical_name"],"Nation":row["canonical_nation"]} for aid,row in pool.items()} for gender,pool in pools.items()},"active_events":active,"event_candidate_ids":{e["model_sheet"]:event_ids[e["index"]] for e in active},"candidate_ids":{k:set(v) for k,v in pools.items()},
             "source_bindings":source_bindings,"model_schedule_bytes":model_bytes}

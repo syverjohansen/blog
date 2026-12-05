@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import json
 import math
 import html
@@ -335,8 +336,8 @@ def _render_verified(logical_date, events, data_root, proof):
             observed_sheets.add(sheet)
             index = document["headers"].index("ID")
             ids = {str(row[index]).removesuffix(".0") for row in document["rows"]}
-            if ids != proof["candidate_ids"][gender]:
-                raise IndividualPublicationError("prediction IDs differ from the resolved usable candidate pool")
+            if ids != proof["event_candidate_ids"].get(sheet):
+                raise IndividualPublicationError("prediction IDs differ from the exact event candidate pool")
             for row in document["rows"]:
                 aid = str(row[index]).removesuffix(".0")
                 for label in ("Skier", "Nation"):
@@ -402,7 +403,19 @@ def prepare_field_scope(*, field_report: Path, schedule: Path, data_root: Path,
     original = read_plan(evidence_root, run_id)
     all_events = [{"event_id": "fis:CC:"+e["race_id"]+":final", "source_event_id": e["race_id"]}
                   for e in proof["report"]["events"]]
-    if original["planned_events"] != all_events:
+    # The original intent can also contain other dates/team rows. Bind the full
+    # consumed snapshot, then compare every selected event field, not IDs alone.
+    initial = (evidence_root / "initial-schedule.csv").read_bytes()
+    if hashlib.sha256(initial).hexdigest() != original["schedule_sha256"]:
+        raise IndividualPublicationError("original intent schedule snapshot changed")
+    initial_rows = list(csv.DictReader(io.StringIO(initial.decode("utf-8-sig"), newline="")))
+    selected_rows = [row for row in initial_rows
+                     if _parse_schedule_date(row.get("Date", "")) == logical_date
+                     and row.get("Sex", "").strip() in GENDERS
+                     and row.get("Distance", "").strip() not in TEAM_DISTANCES]
+    if (original["planned_events"] != all_events
+            or original["logical_date"] != logical_date.isoformat()
+            or selected_rows != [event["schedule"] for event in proof["report"]["events"]]):
         raise IndividualPublicationError("original intent plan differs from official field events")
     active = {e["race_id"] for e in proof["active_events"]}
     omitted = [e["race_id"] for e in proof["report"]["events"] if e["race_id"] not in active]

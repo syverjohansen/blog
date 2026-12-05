@@ -38,8 +38,10 @@ class CrossCountryIndividualWorkflowTests(unittest.TestCase):
                 "NORDIC_PREDICTION_OUTPUT_ROOT":str(runner/"cross-country-individual-predictions"),
                 "NORDIC_LOG_ROOT":str(runner/"cross-country-individual-logs"),
                 "NORDIC_DAILY_FIELD_ROOT":str(runner/"cross-country-daily-field"),
+                "NORDIC_DAILY_STRICT_FIELD":"true",
             })
             for name,path in exported.items():
+                if name=="NORDIC_DAILY_STRICT_FIELD":continue
                 if name=="NORDIC_DAILY_FIELD_ROOT":self.assertFalse(Path(path).exists())
                 else:self.assertTrue(Path(path).is_dir())
             ledger=json.loads((Path(exported["NORDIC_MODEL_EVIDENCE_ROOT"])/"attempt-ledger.json").read_text())

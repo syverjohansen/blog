@@ -1,3 +1,15 @@
+nn_daily_event_field <- function(startlist, event_number, strict = identical(Sys.getenv("NORDIC_DAILY_STRICT_FIELD"), "true")) {
+  if (!strict) return(startlist)
+  if (length(event_number) != 1L || is.na(event_number) || event_number < 1L || event_number != as.integer(event_number)) stop("Invalid daily event number")
+  key <- paste0("Race", event_number, "_Prob")
+  if (!key %in% names(startlist)) stop("Missing daily event membership")
+  membership <- suppressWarnings(as.numeric(as.character(startlist[[key]])))
+  if (length(membership) != nrow(startlist) || anyNA(membership) || any(!is.finite(membership)) || any(!membership %in% c(0, 1))) stop("Invalid daily event membership")
+  selected <- startlist[membership == 1, , drop = FALSE]
+  if (!nrow(selected)) stop("No resolved official athletes for daily event")
+  selected
+}
+
 # Cross-Country Race Day Predictions: Unified Simulation-Based Approach
 #
 # This is a unified script that handles ALL race types for daily World Cup predictions:
@@ -2144,6 +2156,9 @@ if(PROCESS_INDIVIDUAL) {
       log_warn(paste("No athletes in FIS startlist for", gender))
       next
     }
+
+    daily_event_number <- sum(individual_races$Sex[seq_len(i)] == race$Sex)
+    startlist <- nn_daily_event_field(startlist, daily_event_number)
 
     if (NN_EVIDENCE_ENABLED) nn_evidence_safe(nn_evidence_begin_event(
       race, gender, race_type_key, race_params, startlist))

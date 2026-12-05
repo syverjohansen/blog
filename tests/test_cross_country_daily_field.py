@@ -104,3 +104,62 @@ class XCDailyFieldTests(unittest.TestCase):
         self.assertIn("--sync-issues --send",hook);self.assertIn("--expected-evidence",hook)
         self.assertIn("--field-report",source);self.assertIn("--model-data-root",source)
         self.assertIn('evidence_root="$NORDIC_MODEL_EVIDENCE_ROOT"',source)
+
+    def test_disjoint_events_require_exact_event_outputs_not_gender_union(self):
+        import csv,io
+        report=field_fixture(self.root/'two',DAY,unknown=False)
+        d=json.loads(report.read_text());first=d['events'][0];second=copy.deepcopy(first)
+        second.update(index=2,race_id='2',model_sheet='Men Race 2')
+        second['schedule'].update(Race='2',Startlist=second['schedule']['Startlist'].replace('raceid=1','raceid=2'))
+        def retain(name,data):
+            path=report.parent/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data)
+            return dict(file=name,bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+        def table(rows,fields):
+            out=io.StringIO(newline='');w=csv.DictWriter(out,fieldnames=fields);w.writeheader();w.writerows(rows);return out.getvalue().encode()
+        second['source']=retain('sources/2-2.html',(report.parent/first['source']['file']).read_bytes().replace(b'competitorid=1',b'competitorid=3').replace(b'10001',b'10003').replace(b'Example Skier',b'Another Skier'))
+        second['mapping']=retain('mappings/2-2.csv',(report.parent/first['mapping']['file']).read_bytes().replace(b'1,10001,Example Skier',b'3,10003,Another Skier').replace(b',123,Example Skier,',b',456,Another Skier,'))
+        d['events']=[first,second]
+        races=table([first['schedule'],second['schedule']],list(first['schedule']))
+        d['official_schedule']=retain('official-schedule.csv',races);d['model_schedule']=retain('model-schedule.csv',races)
+        d['candidates']['men']=retain('candidates/startlist_races_men.csv',table([
+            dict(ID='123',Skier='Example Skier',Nation='Norway',In_FIS_List='True',Race1_Prob=1,Race2_Prob=0),
+            dict(ID='456',Skier='Another Skier',Nation='Norway',In_FIS_List='True',Race1_Prob=0,Race2_Prob=1)],['ID','Skier','Nation','In_FIS_List','Race1_Prob','Race2_Prob']))
+        report.write_text(json.dumps(d));proof=verify_field(report,DAY)
+        self.assertEqual(proof['event_candidate_ids'],{'Men Race 1':{'123'},'Men Race 2':{'456'}})
+        out=self.root/'two-json';out.mkdir()
+        for i,(name,aid) in enumerate((('Example Skier',123),('Another Skier',456)),1):
+            (out/f'men_position_probabilities_{i}.json').write_text(json.dumps(dict(sheet_name=f'Men Race {i}',headers=['Skier','ID','Nation','Win','Podium'],rows=[[name,aid,'Norway',50,100]])))
+        render_post(DAY,self.events,out,field_report=report)
+        path=out/'men_position_probabilities_1.json';body=json.loads(path.read_text());body['rows'].append(['Another Skier',456,'Norway',50,100]);path.write_text(json.dumps(body))
+        with self.assertRaisesRegex(IndividualPublicationError,'exact event candidate pool'):render_post(DAY,self.events,out,field_report=report)
+
+    def test_same_ID_race_metadata_change_cannot_replace_original_intent(self):
+        evidence=self.root/'original-evidence';begin(evidence,self.report.parent/'official-schedule.csv',DAY.isoformat(),'fixture')
+        before={p.name:p.read_bytes() for p in evidence.iterdir()}
+        d=json.loads(self.report.read_text());d['events'][0]['schedule']['Distance']='10'
+        for spec in (d['official_schedule'],d['model_schedule']):
+            path=self.report.parent/spec['file'];data=path.read_bytes().replace(b',Sprint,',b',10,');path.write_bytes(data);spec.update(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+        self.report.write_text(json.dumps(d))
+        with self.assertRaisesRegex(IndividualPublicationError,'original intent plan differs'):
+            prepare_field_scope(field_report=self.report,schedule=self.report.parent/'model-schedule.csv',data_root=self.report.parent/'candidates',logical_date=DAY,evidence_root=evidence,run_id='fixture')
+        self.assertFalse((evidence/'usable-pool').exists());self.assertTrue(all((evidence/k).read_bytes()==v for k,v in before.items()))
+
+    def test_actual_R_declaration_filters_event_members_before_evidence(self):
+        import shutil
+        executable=shutil.which('Rscript')
+        if executable is None:self.skipTest('Rscript unavailable; separate owned base-R receipt required')
+        source=Path(__file__).resolve().parents[1]/'content/post/cross-country/drafts/race-picks-simulation.R'
+        control=self.root/'actual-declaration.R'
+        control.write_text('''args<-commandArgs(TRUE); expr<-parse(args[[1]]); stopifnot(identical(expr[[1]][[2]],as.name("nn_daily_event_field")));eval(expr[[1]])
+Sys.setenv(NORDIC_DAILY_STRICT_FIELD="true")
+pool<-data.frame(ID=c(1,2),Race1_Prob=c(1,0),Race2_Prob=c(0,1))
+sex<-c("L","M","L","M")
+for(i in seq_along(sex)){n<-sum(sex[seq_len(i)]==sex[[i]]);stopifnot(identical(nn_daily_event_field(pool,n)$ID,as.numeric(n)))}
+for(v in c(.5,NA,Inf,2)){bad<-pool;bad$Race1_Prob[[1]]<-v;stopifnot(inherits(try(nn_daily_event_field(bad,1),silent=TRUE),"try-error"))}
+bad<-pool;bad$Race1_Prob<-0;stopifnot(inherits(try(nn_daily_event_field(bad,1),silent=TRUE),"try-error"))
+Sys.unsetenv("NORDIC_DAILY_STRICT_FIELD");stopifnot(identical(nn_daily_event_field(pool,999),pool))
+''')
+        result=subprocess.run([executable,'--vanilla',str(control),str(source)],capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        text=source.read_text();at=text.index('startlist <- nn_daily_event_field(startlist, daily_event_number)')
+        self.assertGreater(text.index('nn_evidence_begin_event(',at),at)

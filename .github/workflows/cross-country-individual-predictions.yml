@@ -50,6 +50,7 @@ jobs:
               "NORDIC_PREDICTION_OUTPUT_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-individual-predictions"),
               "NORDIC_LOG_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-individual-logs"),
               "NORDIC_DAILY_FIELD_ROOT":str(Path(os.environ["RUNNER_TEMP"])/"cross-country-daily-field"),
+              "NORDIC_DAILY_STRICT_FIELD":"true",
           }
           os.environ.update(paths)
           with open(os.environ['GITHUB_ENV'],'a') as out:
