@@ -8,6 +8,11 @@ on:
         required: true
         default: main
         type: string
+      continue_prediction_chain:
+        description: Continue team/weekend chain (disable for daily-only recovery)
+        required: true
+        default: true
+        type: boolean
 
 permissions:
   actions: write
@@ -460,6 +465,7 @@ jobs:
             -f logical_date="$LOGICAL_DATE"
 
       - name: Continue with team predictions
+        if: inputs.continue_prediction_chain != false
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
