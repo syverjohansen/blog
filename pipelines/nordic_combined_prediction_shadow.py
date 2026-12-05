@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import json
 import math
 import os
@@ -22,7 +23,9 @@ from pipelines.nordic_combined_prediction_contract import CATEGORY_CONTRACTS, bu
 
 
 SCHEMA_VERSION = "nordicnumbers.nordic-combined-prediction-shadow/v1"
-NORMALIZATION_SCHEMA = "nordicnumbers.nordic-combined-startlist-normalization/v1"
+from pipelines.nordic_combined_startlist_evidence import (
+    SCHEMA as NORMALIZATION_SCHEMA, SAVED_FILES, FieldEvidenceError, load_sources, verify_sources, bind_plan,
+)
 SAFE_RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 INDIVIDUAL_COLUMNS = (
     "Skier",
@@ -137,10 +140,11 @@ def _canonical_id(value: object) -> str:
 
 
 def read_startlist_contract(
-    path: Path, *, category: str, count: int, logical_date: date
+    path: Path, *, category: str, count: int, logical_date: date, consumed_bytes: bytes | None = None
 ) -> list[set[str]]:
     """Return the exact expected workbook identities for each planned sheet."""
-    with path.open(newline="", encoding="utf-8-sig") as handle:
+    with (io.StringIO(consumed_bytes.decode("utf-8-sig"), newline="") if consumed_bytes is not None
+          else path.open(newline="", encoding="utf-8-sig")) as handle:
         reader = csv.DictReader(handle)
         fields = set(reader.fieldnames or ())
         required = {"Nation"} if _is_team(category) else {"ID", "Skier", "Nation"}
@@ -201,8 +205,9 @@ def read_startlist_contract(
     return expected
 
 
-def _csv_row_count(path: Path) -> int:
-    with path.open(newline="", encoding="utf-8-sig") as handle:
+def _csv_row_count(path: Path, consumed_bytes: bytes | None = None) -> int:
+    with (io.StringIO(consumed_bytes.decode("utf-8-sig"), newline="") if consumed_bytes is not None
+          else path.open(newline="", encoding="utf-8-sig")) as handle:
         reader = csv.reader(handle)
         next(reader, None)
         return sum(1 for row in reader if any(value.strip() for value in row))
@@ -213,11 +218,6 @@ def normalization_coverage(report: dict[str, object]) -> list[dict[str, object]]
     if report.get("status") not in {"ready", "ready_with_warnings"}:
         raise PredictionShadowError("normalization has no usable prediction pool")
     coverage = report.get("coverage")
-    if coverage is None:
-        # Retain compatibility with complete, previously emitted v1 reports only.
-        if report.get("status") != "ready" or report.get("unresolved_identities", 0) != 0:
-            raise PredictionShadowError("partial field lacks coverage evidence")
-        return []
     if not isinstance(coverage, list) or not coverage:
         raise PredictionShadowError("official field coverage is empty")
     seen = set()
@@ -274,6 +274,8 @@ def validate_normalized_startlists(
     candidate_root: Path,
     logical_date: date,
     category_counts: dict[str, int],
+    verified_sources: dict[str, bytes] | None = None,
+    execution_plan: dict | None = None,
 ) -> tuple[list[dict[str, object]], dict[str, list[set[str]]]]:
     """Verify normalized official candidates before exposing them to the model."""
     try:
@@ -295,6 +297,16 @@ def validate_normalized_startlists(
             f"startlist normalization is not prediction eligible: {observed_header}"
         )
     normalization_coverage(report)
+    try:
+        snapshots = load_sources(report, root=report_path.parent)
+        source_proof = verify_sources(report, snapshots)
+        source_identities = source_proof["identities"]
+        if execution_plan is not None:
+            bind_plan(source_proof, execution_plan)
+    except (FieldEvidenceError, OSError, ValueError, KeyError) as error:
+        raise PredictionShadowError(f"normalization source evidence failed: {error}") from error
+    if verified_sources is not None:
+        verified_sources.update(snapshots)
     active_categories = {
         category for category, count in category_counts.items() if count
     }
@@ -325,12 +337,13 @@ def validate_normalized_startlists(
             raise PredictionShadowError(
                 f"normalized startlist is missing or empty: {candidate}"
             )
-        observed_sha = sha256(candidate)
+        candidate_bytes = candidate.read_bytes()
+        observed_sha = hashlib.sha256(candidate_bytes).hexdigest()
         if metadata.get("sha256") != observed_sha:
             raise PredictionShadowError(
                 f"normalized startlist checksum mismatch for {category}"
             )
-        rows = _csv_row_count(candidate)
+        rows = _csv_row_count(candidate, candidate_bytes)
         if metadata.get("rows") != rows:
             raise PredictionShadowError(
                 f"normalized startlist row count mismatch for {category}: "
@@ -340,8 +353,22 @@ def validate_normalized_startlists(
             candidate,
             category=category,
             count=category_counts[category],
-            logical_date=logical_date,
+            logical_date=logical_date, consumed_bytes=candidate_bytes,
         )
+        if identities[category] != source_identities[category]:
+            raise PredictionShadowError("candidate identities differ from source-derived usable pool")
+        if category not in {"men", "ladies"}:
+            for row in csv.DictReader(io.StringIO(candidate_bytes.decode("utf-8-sig"), newline="")):
+                members = source_proof["team_members"][category][row["Nation"]]
+                positions = {int(k.split("_")[1]) for k in row if k.startswith("Member_") and k.endswith("_ID")}
+                if positions != set(range(1, len(members) + 1)):
+                    raise PredictionShadowError("candidate team member set differs from acquired source")
+                for position, member in enumerate(members, 1):
+                    prefix = f"Member_{position}"
+                    if (row.get(prefix + "_ID") != member["canonical_athlete_id"]
+                            or row.get(prefix + "_FisCode") != member["fis_code"]
+                            or (category.startswith("mixed") and row.get(prefix + "_Sex") != member["canonical_sex"])):
+                        raise PredictionShadowError("candidate team membership differs from mapped source")
         coverage = report.get("coverage", [])
         if category in {"men", "ladies"} and coverage:
             events = sorted((e for e in coverage if e["category"] == category and e["modeled_rows"]),
@@ -642,7 +669,9 @@ def run_shadow(
                 write_json_atomic(plan_path, plan)
             report["field_coverage"] = normalization_coverage(normalization)
             report["identity_omissions"] = normalization.get("omissions", [])
+            consumed_sources = {}
             generated_inputs, expected_by_category = validate_normalized_startlists(
+                verified_sources=consumed_sources, execution_plan=plan,
                 report_path=startlist_report,
                 candidate_root=startlist_root,
                 logical_date=target_date,
@@ -651,6 +680,15 @@ def run_shadow(
                     for category, count in plan["categories"].items()
                 },
             )
+            report["startlist_source_evidence"] = []
+            for role, data in sorted(consumed_sources.items()):
+                path = run_root / SAVED_FILES[role]
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+                report["startlist_source_evidence"].append({
+                    "role": role, "file": SAVED_FILES[role], "bytes": len(data),
+                    "sha256": hashlib.sha256(data).hexdigest(),
+                })
         individual_root, team_root, inputs = materialize_inputs(
             run_root=run_root,
             ski_root=ski_root,

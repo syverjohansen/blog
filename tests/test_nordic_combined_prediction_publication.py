@@ -110,13 +110,39 @@ def build_evidence(root: Path, *, logical_date: str = "2026-11-25") -> dict[str,
     plan_path = reports_root / "plan.json"
     plan_path.write_text(json.dumps(plan), encoding="utf-8")
     normalization = {
-        "schema_version": "nordicnumbers.nordic-combined-startlist-normalization/v1",
+        "schema_version": "nordicnumbers.nordic-combined-startlist-normalization/v2",
         "logical_date": logical_date,
         "status": "ready",
         "prediction_eligible": True,
         "accepted_startlists_modified": False,
     }
+    from nc_source_evidence_fixtures import official_row, attach_sources, save_sources
+    from pipelines.nordic_combined_prediction_contract import CATEGORY_CONTRACTS
+    pairs, normalized_outputs = [], {}
+    native_counter, source_race = 1000, 0
+    for filename, sheets in workbook_specs.items():
+        category = next(k for k, v in CATEGORY_CONTRACTS.items() if v["workbook"] == filename)
+        for _, _, document_rows in sheets:
+            source_race += 1
+            for row in document_rows:
+                if category in {"men", "ladies"}:
+                    native_counter += 1
+                    pairs.append(official_row(category, source_race, native_counter, row[1], name=row[0], nation=row[2]))
+                else:
+                    count = 2 if category.endswith("team_sprint") else 4
+                    for leg in range(1, count + 1):
+                        native_counter += 1
+                        pairs.append(official_row(category, source_race, native_counter, native_counter,
+                                                  nation=row[0], team_name=row[0], leg=leg))
+        normalized_outputs[category] = {"file": "candidates/unused.csv", "rows": len(sheets[0][2])}
+    normalization["outputs"] = normalized_outputs
+    attach_sources(normalization_path.parent, normalization, pairs)
     normalization_path.write_text(json.dumps(normalization), encoding="utf-8")
+    saved_source_bindings = save_sources(normalization, normalization_path.parent, run_root)
+    from pipelines.nordic_combined_startlist_evidence import load_sources, verify_sources
+    proof = verify_sources(normalization, load_sources(normalization, root=normalization_path.parent))
+    plan["events"] = proof["events"]
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
     shadow = {
         "schema_version": SHADOW_SCHEMA,
         "pipeline_id": "nordic_combined_prediction_shadow",
@@ -126,6 +152,9 @@ def build_evidence(root: Path, *, logical_date: str = "2026-11-25") -> dict[str,
         "code": {"blog_commit": "a" * 40, "ski_commit": "b" * 40},
         "publication": {"status": "disabled", "reason": "shadow only"},
         "plan": "reports/plan.json",
+        "startlist_source_evidence": saved_source_bindings,
+        "field_coverage": normalization["coverage"],
+        "identity_omissions": normalization["omissions"],
         "startlist_source": "normalized_official_fis",
         "startlist_normalization_report": {
             "file": str(normalization_path),

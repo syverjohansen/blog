@@ -315,6 +315,57 @@ def render(sport, as_of, status, run_url, reviews, reports, issues):
     return "\n".join(lines) + "\n"
 
 
+def validate_expected_identity_evidence(paths, *, required_normalization=False):
+    """Reconcile unique unresolved people while retaining distinct event omissions."""
+    for path in paths:
+        report = json.loads(path.read_text(encoding="utf-8"))
+        if report.get("schema_version") not in {
+            "nordicnumbers.nordic-combined-startlist-normalization/v1",
+            "nordicnumbers.nordic-combined-startlist-normalization/v2",
+        }:
+            if required_normalization:
+                raise ValueError("expected NC normalization evidence schema is missing")
+            continue
+        count = report.get("unresolved_identities")
+        if type(count) is not int or count < 0:
+            raise ValueError("invalid declared unresolved identity count")
+        omissions = report.get("omissions", [])
+        if not isinstance(omissions, list) or any(not isinstance(r, dict) for r in omissions):
+            raise ValueError("invalid identity omissions")
+        declared = [r for r in omissions if r.get("type") == "unresolved_identity"]
+        facts, events, native_facts = set(), set(), {}
+        for row in declared:
+            fact = (row.get("sex"), row.get("fis_competitor_id"), row.get("fis_code"), row.get("fis_name"))
+            key = (fact[0], row.get("event_kind"), row.get("race"), fact[1])
+            if (fact[0] not in {"M", "L", "Mixed"} or not fact[1] or not fact[3]
+                    or key in events or not row.get("event_kind") or not row.get("race")):
+                raise ValueError("invalid or duplicate unresolved event omission")
+            events.add(key)
+            if fact[:2] in native_facts and native_facts[fact[:2]] != fact:
+                raise ValueError("conflicting unresolved native identity facts")
+            native_facts[fact[:2]] = fact
+            facts.add(fact)
+        if (declared or report.get("schema_version", "").endswith("/v2")) and len(facts) != count:
+            raise ValueError("unresolved omission count mismatch")
+        sidecar = path.parent / "unresolved_identities.csv"
+        if count or sidecar.exists() or report.get("schema_version", "").endswith("/v2"):
+            with sidecar.open(newline="", encoding="utf-8-sig") as handle:
+                reader = csv.DictReader(handle)
+                if (report.get("schema_version", "").endswith("/v2")
+                        and not {"event_sex", "fis_competitor_id", "fis_code", "fis_name", "reason"} <= set(reader.fieldnames or [])):
+                    raise ValueError("unresolved sidecar schema is missing")
+                rows = list(reader)
+            qualified = [(r.get("sex") or r.get("canonical_sex") or r.get("event_sex"), source_key(r)) for r in rows]
+            observed = {(r.get("sex") or r.get("canonical_sex") or r.get("event_sex"),
+                         r.get("fis_competitor_id"), r.get("fis_code"), r.get("fis_name")) for r in rows}
+            if len(rows) != count or len(set(qualified)) != count:
+                raise ValueError("unresolved sidecar count mismatch")
+            if any(sex not in {"M", "L", "Mixed"} or not key for sex, key in qualified):
+                raise ValueError("unresolved sidecar lacks qualified identities")
+            if declared and observed != facts:
+                raise ValueError("unresolved sidecar identities differ from omissions")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sport", required=True)
@@ -349,6 +400,8 @@ def main():
     try:
         if any(not path.is_file() for path in args.expected_evidence):
             raise ValueError("expected identity evidence was not produced")
+        validate_expected_identity_evidence(args.expected_evidence, required_normalization=(
+            args.sport == "nordic-combined" and args.phase == "predictions"))
         reviews, reports, matched = collect(args.root)
         accepted, reviewed = accepted_provisionals(args.history_root, args.aliases)
         matched |= reviewed

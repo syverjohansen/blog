@@ -22,7 +22,7 @@ DAY = date(2026, 12, 5)
 
 def partial_report():
     return {
-        "schema_version": "nordicnumbers.nordic-combined-startlist-normalization/v1",
+        "schema_version": "nordicnumbers.nordic-combined-startlist-normalization/v2",
         "logical_date": DAY.isoformat(), "status": "ready_with_warnings",
         "prediction_eligible": True, "accepted_startlists_modified": False,
         "entrant_rows": 81, "mapped_rows": 80, "usable_rows": 80, "unresolved_identities": 1,
@@ -53,6 +53,10 @@ class NordicCombinedPartialPredictionTests(unittest.TestCase):
         report = partial_report()
         report["outputs"] = {"men": {"file": "candidates/" + candidate.name, "rows": 80,
                                       "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest()}}
+        from nc_source_evidence_fixtures import official_row, attach_sources, save_sources
+        pairs = [official_row("men", 1, i, i, name=f"Athlete {i}") for i in range(1, 81)]
+        pairs.append(official_row("men", 1, 999, None, name="UNKNOWN Athlete"))
+        attach_sources(root / "normalized", report, pairs)
         norm = root / "normalized/report.json"
         norm.write_text(json.dumps(report))
         counts = {k: int(k == "men") for k in CATEGORY_CONTRACTS}
@@ -75,8 +79,10 @@ class NordicCombinedPartialPredictionTests(unittest.TestCase):
         book.save(workbook)
         verified = validate_workbook(workbook, category="men", count=1, expected_identities=identities["men"])
         (reports / "plan.json").write_text(json.dumps({"status": "ready_for_shadow_implementation",
-                                                       "logical_date": DAY.isoformat(), "categories": counts}))
-        shadow = {"schema_version": "nordicnumbers.nordic-combined-prediction-shadow/v1",
+                                                       "logical_date": DAY.isoformat(), "categories": counts, "events": [{"category": "men", "sex": "M",
+                "race_type": "Individual", "city": "Predazzo", "country": "Italy", "distance": "10",
+                "race": 1, "startlist": "https://www.fis-ski.com/DB/general/results.html?sectorcode=NK&raceid=1"}]}))
+        shadow = {"startlist_source_evidence": save_sources(report, norm.parent, run), "schema_version": "nordicnumbers.nordic-combined-prediction-shadow/v1",
                   "logical_date": DAY.isoformat(), "status": "passed", "run_id": "fake-model",
                   "publication": {"status": "disabled"}, "startlist_source": "normalized_official_fis",
                   "startlist_normalization_report": {"sha256": hashlib.sha256(norm.read_bytes()).hexdigest()},
@@ -132,15 +138,15 @@ class NordicCombinedPartialPredictionTests(unittest.TestCase):
         candidates, norm = build_normalized_startlists(tmp_path, ski)
         document = json.loads(norm.read_text())
         document["outputs"].pop("ladies")
-        document.update(status="ready_with_warnings", entrant_rows=16, mapped_rows=14, usable_rows=14, unresolved_identities=2)
-        document["coverage"] = []
-        for i, (category, sex, _) in enumerate(CATEGORIES, 1):
-            modeled = 0 if category == "ladies" else 2
-            document["coverage"].append({"category": category, "sex": sex, "event_kind": "individual" if category in {"men", "ladies"} else "team",
-                                         "race": str(i), "official_rows": 2, "modeled_rows": modeled,
-                                         "omitted_rows": 2 - modeled, "coverage_ratio": modeled / 2})
-        document["omissions"] = [{"type": "unresolved_identity", "fis_competitor_id": str(i), "fis_name": f"Unknown {i}",
-                                   "prediction_status": "unknown", "omitted_from_prediction": True} for i in (90, 91)]
+        from nc_source_evidence_fixtures import attach_sources
+        with (norm.parent / document["source_evidence"]["acquired"]["file"]).open() as handle:
+            official = list(csv.DictReader(handle))
+        with (norm.parent / document["source_evidence"]["mapped"]["file"]).open() as handle:
+            mapped = list(csv.DictReader(handle))
+        def key(row): return row["sex"], row["event_kind"], row["race"], row["fis_competitor_id"]
+        by_key = {key(row): row for row in mapped}
+        pairs = [(row, None if row["sex"] == "L" and row["event_kind"] == "individual" else by_key[key(row)]) for row in official]
+        attach_sources(norm.parent, document, pairs)
         norm.write_text(json.dumps(document))
         accepted_schedule = ski / "elo/python/nordic-combined/polars/excel365/races.csv"
         before = accepted_schedule.read_bytes()

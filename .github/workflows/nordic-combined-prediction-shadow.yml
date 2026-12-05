@@ -64,6 +64,7 @@ jobs:
             /pipelines/nordic_combined_prediction_contract.py
             /pipelines/nordic_combined_shadow_retry.py
             /pipelines/nordic_combined_prediction_shadow.py
+            /pipelines/nordic_combined_startlist_evidence.py
             /pipelines/skijump_prediction_history.py
             /pipelines/nordic_combined_prediction_publication.py
             /content/post/nordic-combined/drafts/race-picks-simulation.R

@@ -15,6 +15,7 @@ from typing import Any
 from openpyxl import load_workbook
 
 from pipelines.nordic_combined_prediction_contract import CATEGORY_CONTRACTS
+from pipelines.nordic_combined_startlist_evidence import FieldEvidenceError, load_sources, verify_sources, bind_plan
 from pipelines.nordic_combined_prediction_shadow import (
     INDIVIDUAL_COLUMNS,
     NORMALIZATION_SCHEMA,
@@ -245,9 +246,15 @@ def prepare_publication(
             "normalization evidence does not match the shadow"
         )
 
+    run_root = shadow_report_path.resolve().parents[1]
     try:
+        if "startlist_source_evidence" not in shadow:
+            raise FieldEvidenceError("shadow omitted its consumed source bindings")
+        consumed = load_sources(normalization, root=run_root, bindings=shadow["startlist_source_evidence"])
+        source_proof = verify_sources(normalization, consumed)
+        source_identities = source_proof["identities"]
         coverage = normalization_coverage(normalization)
-    except PredictionShadowError as error:
+    except (PredictionShadowError, FieldEvidenceError, OSError, ValueError, KeyError) as error:
         raise NordicCombinedPublicationError(str(error)) from error
     if coverage and (shadow.get("field_coverage") != coverage
                      or shadow.get("identity_omissions") != normalization.get("omissions")):
@@ -260,6 +267,10 @@ def prepare_publication(
         or plan.get("logical_date") != logical_date.isoformat()
     ):
         raise NordicCombinedPublicationError("execution plan is not publication eligible")
+    try:
+        bind_plan(source_proof, plan)
+    except FieldEvidenceError as error:
+        raise NordicCombinedPublicationError(str(error)) from error
     active_categories = {
         category
         for category, count in plan.get("categories", {}).items()
@@ -287,8 +298,16 @@ def prepare_publication(
             raise NordicCombinedPublicationError(f"workbook hash mismatch: {filename}")
         documents = _workbook_documents(workbook)
         declared_sheets = declared.get("sheets")
+        if len(documents) != len(source_identities[category]):
+            raise NordicCombinedPublicationError("workbook event count differs from acquired source")
         observed_sheets = {}
-        for document in documents:
+        for document, source_ids in zip(documents, source_identities[category]):
+            id_field = "ID" if category in {"men", "ladies"} else "Nation"
+            index = document["headers"].index(id_field)
+            ids = [str(int(r[index])) if isinstance(r[index], float) and r[index].is_integer()
+                   else str(r[index]) for r in document["rows"]]
+            if len(ids) != len(set(ids)) or set(ids) != source_ids:
+                raise NordicCombinedPublicationError("workbook identities differ from acquired/mapped source")
             observed_sheets[document["sheet_name"]] = {
                 "rows": len(document["rows"]),
                 "win_total": _validate_document(document, category),
@@ -338,6 +357,8 @@ def prepare_publication(
             "schema_version": PUBLICATION_SCHEMA, "status": "retained",
             "logical_date": logical_date.isoformat(), "candidate_source_run_id": shadow.get("run_id"),
             "candidate_artifacts": artifacts, "retained_artifacts": retained,
+            "startlist_source_evidence": shadow["startlist_source_evidence"],
+            "field_coverage": coverage, "identity_omissions": normalization.get("omissions", []),
             "files": [{"file": str(target.relative_to(repository_root)), "status": "retained"} for target, _ in planned_files],
             "publication": {"status": "retained", "reason": "complete_validated_publication_already_exists"},
         }
@@ -373,6 +394,7 @@ def prepare_publication(
             "json_semantics": "passed",
             "official_startlists": "partial_with_omissions" if normalization.get("omissions") else "passed",
         },
+        "startlist_source_evidence": shadow["startlist_source_evidence"],
         "field_coverage": coverage,
         "identity_omissions": normalization.get("omissions", []),
         "artifacts": artifacts,

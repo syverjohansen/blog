@@ -142,9 +142,13 @@ class IdentityNotificationFailureTests(unittest.TestCase):
         import os
         from unittest.mock import patch
         report = root / "report.json"
-        report.write_text("{" if broken else '{"status":"ready_with_warnings"}')
+        report.write_text("{" if broken else json.dumps({
+            "schema_version": "nordicnumbers.nordic-combined-startlist-normalization/v2",
+            "status": "ready_with_warnings", "unresolved_identities": 1,
+            "omissions": [{"type": "unresolved_identity", "sex": "L", "event_kind": "individual", "race": "1",
+                           "fis_competitor_id": "230226", "fis_code": "101356", "fis_name": "Unresolved"}]}))
         (root / "unresolved_identities.csv").write_text(
-            "event_sex,fis_code,fis_name,reason\nL,101356,Unresolved,missing\n")
+            "event_sex,fis_competitor_id,fis_code,fis_name,reason\nL,230226,101356,Unresolved,missing\n")
         out = root / "notification"
         argv = ["digest", "--sport", "nordic-combined", "--phase", "predictions", "--as-of", "2026-12-05",
                 "--status", "failure", "--root", str(root), "--output", str(out), "--sync-issues", "--send",
@@ -173,6 +177,49 @@ class IdentityNotificationFailureTests(unittest.TestCase):
                 self.assertEqual(status["collection"], "failed")
                 self.assertEqual(queues, 0)
                 self.assertIn("EVIDENCE INCOMPLETE", text)
+
+
+
+
+class ExpectedIdentityEvidenceMainTests(unittest.TestCase):
+    def test_main_reconciles_sidecar_and_event_identity_facts(self):
+        import daily_results_digest as digest
+        import os
+        cases = ("valid", "missing_csv", "changed_native", "changed_name", "duplicates", "bool_count", "unknown_schema", "two_events", "duplicate_event", "zero_missing_csv", "zero_bad_header", "native_only")
+        for case in cases:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory); report = root / "report.json"; out = root / "notification"
+                omission = dict(type="unresolved_identity", sex="L", event_kind="individual", race="1",
+                                fis_competitor_id="230226", fis_code="101356", fis_name="Unresolved")
+                document = dict(schema_version="nordicnumbers.nordic-combined-startlist-normalization/v2",
+                                unresolved_identities=1, omissions=[omission])
+                if case == "native_only": omission["fis_code"] = ""
+                if case.startswith("zero_"): document.update(unresolved_identities=0, omissions=[])
+                if case == "bool_count": document["unresolved_identities"] = True
+                if case == "unknown_schema": document.pop("schema_version")
+                if case in {"two_events", "duplicate_event"}:
+                    document["omissions"].append(dict(omission, race="2" if case=="two_events" else "1"))
+                report.write_text(json.dumps(document))
+                native = "999" if case=="changed_native" else "230226"
+                name = "Changed" if case=="changed_name" else "Unresolved"
+                if case not in {"missing_csv", "zero_missing_csv"}:
+                    code = "" if case == "native_only" else "101356"
+                    rows = f"L,{native},{code},{name},missing\n"
+                    if case == "duplicates": rows *= 2
+                    (root / "unresolved_identities.csv").write_text("garbage\n" if case=="zero_bad_header" else "event_sex,fis_competitor_id,fis_code,fis_name,reason\n"+rows)
+                argv = ["digest", "--sport", "nordic-combined", "--phase", "predictions", "--as-of", "2026-12-05",
+                        "--status", "failure", "--root", str(root), "--expected-evidence", str(report), "--output", str(out), "--sync-issues", "--send"]
+                env = {"GITHUB_REPOSITORY": "owner/repo", "GITHUB_RUN_ID": "123", "FANTASYXC_EMAIL_ADDRESS": "fake", "FANTASYXC_SMTP_PASSWORD": "fake"}
+                positive = case in {"valid", "two_events", "native_only"}
+                with patch("sys.argv", argv), patch.dict(os.environ, env), patch.object(digest, "sync_issues", return_value=[]) as queue, patch.object(digest, "send_digest") as send:
+                    if positive: digest.main()
+                    else:
+                        with self.assertRaises(RuntimeError): digest.main()
+                receipt = json.loads((out / "notification-status.json").read_text())
+                self.assertEqual(receipt["collection"], "complete" if positive else "failed")
+                self.assertEqual(receipt["complete"], positive)
+                self.assertEqual(queue.call_count, int(positive))
+                self.assertEqual(send.call_count, 1)
 
 
 if __name__ == "__main__":
