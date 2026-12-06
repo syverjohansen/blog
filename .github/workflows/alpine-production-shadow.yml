@@ -3,6 +3,10 @@ name: Alpine Production Shadow
 on:
   workflow_dispatch:
     inputs:
+      upstream_identity_warning_run_id:
+        description: Optional results-update run whose identity quarantine kept accepted histories unchanged
+        required: false
+        type: string
       logical_date:
         description: Optional race date (YYYY-MM-DD); defaults to today in UTC
         required: false
@@ -45,6 +49,7 @@ jobs:
       NORDIC_ALPINE_FEATURE_MODE: legacy-classified
     timeout-minutes: 30
     outputs:
+      ski_sha: ${{ steps.ski.outputs.sha }}
       logical_date: ${{ steps.prepare.outputs.logical_date }}
       run_id: ${{ steps.prepare.outputs.run_id }}
       has_race: ${{ steps.prepare.outputs.has_race }}
@@ -331,6 +336,8 @@ jobs:
       - name: Materialize validated publication candidate
         id: candidate
         env:
+          UPSTREAM_IDENTITY_WARNING_RUN_ID: ${{ inputs.upstream_identity_warning_run_id || '' }}
+          SKI_SHA: ${{ needs.shadow.outputs.ski_sha }}
           LOGICAL_DATE: ${{ needs.shadow.outputs.logical_date }}
           RUN_ID: ${{ needs.shadow.outputs.run_id }}
         run: |
@@ -346,6 +353,11 @@ jobs:
             --report "$report"
 
           date_key="${LOGICAL_DATE//-/}"
+          if [[ -n "$UPSTREAM_IDENTITY_WARNING_RUN_ID" ]]; then
+            python3 -m pipelines.results_identity_continuation annotate \
+              --sport alpine --fragment "race-picks/fragments/${LOGICAL_DATE//-/}/alpine.md" \
+              --run-id "$UPSTREAM_IDENTITY_WARNING_RUN_ID" --ski-commit "$SKI_SHA"
+          fi
           if [[ -z "$(git status --porcelain -- \
             "data/alpine/drafts/race-picks/$date_key" \
             "race-picks/fragments/$date_key/alpine.md")" ]]; then

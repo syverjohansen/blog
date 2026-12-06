@@ -69,6 +69,31 @@ jobs:
           echo "as_of=$as_of" >> "$GITHUB_OUTPUT"
           echo "results_root=$RUNNER_TEMP/nordic-combined-results-update" >> "$GITHUB_OUTPUT"
 
+      - name: Check out batch recovery runner
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: control
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pipelines/nordic_combined_results_batch.py
+            /pipelines/results_identity_continuation.py
+          persist-credentials: false
+
+      - name: Snapshot pristine accepted forecast inputs before any update
+        id: accepted_forecast
+        continue-on-error: true
+        env:
+          SKI_SHA: ${{ steps.ski.outputs.sha }}
+          AS_OF: ${{ steps.parameters.outputs.as_of }}
+          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
+        run: |
+          python3 control/pipelines/results_identity_continuation.py snapshot \
+            --sport nordic-combined --ski-root external/ski --ski-commit "$SKI_SHA" \
+            --logical-date "$(date -u +%F)" --as-of "$AS_OF" \
+            --output "$RESULTS_ROOT/forecast-accepted-snapshot.json"
+          echo "sha256=$(sha256sum "$RESULTS_ROOT/forecast-accepted-snapshot.json" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+
       - name: Audit completed results
         id: gap
         working-directory: external/ski/elo/python/nordic-combined/polars
@@ -102,6 +127,7 @@ jobs:
           cat "$RESULTS_ROOT/gap-report.json" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Acquire missing FIS results
+        id: acquire_results
         if: steps.gap.outputs.count != '0'
         working-directory: external/ski/elo/python/nordic-combined/polars
         env:
@@ -122,17 +148,8 @@ jobs:
           --allow-network
           --fail-on-unresolved
 
-      - name: Check out batch recovery runner
-        if: steps.gap.outputs.count != '0'
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          path: control
-          sparse-checkout-cone-mode: false
-          sparse-checkout: /pipelines/nordic_combined_results_batch.py
-          persist-credentials: false
-
       - name: Replay and apply supported events chronologically
+        id: results_batch
         if: steps.gap.outputs.count != '0'
         run: |
           uv run --isolated --python 3.12 --with requests --with beautifulsoup4 \
@@ -174,6 +191,32 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --ref main \
             -f ski_ref=main
+
+      - name: Classify identity-only result quarantine for accepted-history forecast
+        id: identity_continuation
+        if: always() && steps.results_batch.outcome == 'failure' && steps.accepted_forecast.outcome == 'success' && steps.acquire_results.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKI_SHA: ${{ steps.ski.outputs.sha }}
+          SNAPSHOT_SHA: ${{ steps.accepted_forecast.outputs.sha256 }}
+          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
+        run: |
+          python3 control/pipelines/results_identity_continuation.py decide \
+            --sport nordic-combined --snapshot-path "$RESULTS_ROOT/forecast-accepted-snapshot.json" \
+            --snapshot-sha256 "$SNAPSHOT_SHA" --expected-ski-commit "$SKI_SHA" \
+            --results-root "$RESULTS_ROOT" --failed-stage results_batch --check-dispatch \
+            --output "$RESULTS_ROOT/forecast-continuation.json" --github-output "$GITHUB_OUTPUT"
+
+      - name: Continue forecast only from verified accepted identity-quarantine source
+        if: always() && steps.identity_continuation.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKI_SHA: ${{ steps.ski.outputs.sha }}
+        run: |
+          gh workflow run nordic-combined-prediction-shadow.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f logical_date="$(date -u +%F)" -f n_simulations=250 -f random_seed=20260210 \
+            -f ski_ref="$SKI_SHA" -f publish_predictions=true \
+            -f upstream_identity_warning_run_id="$GITHUB_RUN_ID"
 
       - name: Upload results evidence
         if: always()
