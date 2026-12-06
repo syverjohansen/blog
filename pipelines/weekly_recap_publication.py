@@ -7,6 +7,7 @@ import base64
 import csv
 import hashlib
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -29,6 +30,9 @@ SPORT_LABELS = {
 }
 GENDERS = ("men", "ladies")
 ARTIFACT_TYPES = ("elo_change", "standings_predictions", "magic_numbers")
+# Raw CSV spellings consumed by alpine_feature_state.R before R's make.names.
+ALPINE_RATINGS = tuple(stream + suffix for suffix in ("Elo", "Pelo")
+                       for stream in ("", "Downhill_", "Super G_", "Giant Slalom_", "Slalom_", "Combined_", "Tech_", "Speed_"))
 
 
 class WeeklyRecapError(RuntimeError):
@@ -206,6 +210,31 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
                 for row in reader:
                     if None in row or not row.get("ID"):
                         raise WeeklyRecapError("invalid accepted history row")
+                    if coverage and sport == "alpine" and coverage["receipts"][sport]["status"] == "partial":
+                        # Mirror alpine_classified_history's minimum result contract.
+                        if not {"Event", "Place"} <= set(fields) or not row.get("Event"):
+                            raise WeeklyRecapError("classified accepted history schema missing")
+                        if not set(ALPINE_RATINGS) <= set(fields):
+                            raise WeeklyRecapError("Alpine recap rating columns missing")
+                        if row["Event"] != "Offseason":
+                            try:
+                                place = float(row["Place"])
+                                valid_place = place >= 1 and place.is_integer()
+                            except (ValueError, TypeError):
+                                valid_place = False
+                            if not valid_place or ("result_status" in fields and row["result_status"] != "FINISHED"):
+                                raise WeeklyRecapError("nonclassified accepted result in partial recap")
+                            # Weekly Elo change directly consumes Elo; the recap
+                            # feature builder consumes Pelo and discipline lags.
+                            # Preserve legacy blank discipline values for the
+                            # existing R imputation; never synthesize a rating.
+                            try:
+                                valid_rating = all(math.isfinite(float(row[key])) for key in ("Elo", "Pelo"))
+                                valid_rating = valid_rating and all(not row[key].strip() or math.isfinite(float(row[key])) for key in ALPINE_RATINGS)
+                            except (ValueError, TypeError, AttributeError):
+                                valid_rating = False
+                            if not valid_rating:
+                                raise WeeklyRecapError("invalid usable Alpine recap rating")
                     if _history_date(row["Date"]) < logical_date:
                         rows.append(row)
             if not fields or not rows:

@@ -1,6 +1,8 @@
 """Recap path with actual proof authentication and stubbed model outputs; no services/models."""
 import base64
 import copy
+import csv
+import re
 import hashlib
 import io
 import json
@@ -28,10 +30,21 @@ class RecapQuarantineTests(unittest.TestCase):
   self.ski=self.root/'ski';self.flat=self.ski/'alpine/polars/excel365';self.flat.mkdir(parents=True)
   self.coverage=self.root/'artifacts/results-receipts.json';self.inputs=self.root/'artifacts/input-report.json';self.prepared=self.root/'prepared'
   self.flat.joinpath('races.csv').write_text('Date,Sex\n12/04/2026,M\n12/06/2026,M\n')
-  for gender in ('men','ladies'):self.flat.joinpath(gender+'_chrono.csv').write_text('Date,Event,ID\n2026-11-26,World Cup,1\n2026-12-04,World Cup,1\n')
+  for gender in ('men','ladies'):self.write_history(gender)
   self.build_proof()
+ def write_history(self,gender,dates=('2026-11-26','2026-12-04')):
+  fields=['Date','Event','ID','Place','result_status','Season','Race','Skier','Nation','City','Country','Distance','Sex',*recap.ALPINE_RATINGS]
+  with (self.flat/(gender+'_chrono.csv')).open('w',newline='') as handle:
+   writer=csv.DictWriter(handle,fields);writer.writeheader()
+   for i,day in enumerate(dates):
+    row=dict(Date=day,Event='World Cup',ID='1',Place='1',result_status='FINISHED',Season='2027',Race=str(i+1),Skier='Fixture Athlete',Nation='Norway',City='Levi',Country='Finland',Distance='Slalom',Sex='M' if gender=='men' else 'L')
+    row.update({key:'1400' for key in recap.ALPINE_RATINGS});row['Elo']=str(1400+i*10);writer.writerow(row)
  def build_proof(self):
-  histories={g:{'sha256':digest((self.flat/(g+'_chrono.csv')).read_bytes()),'rows':2,'latest_date':'2026-12-04'} for g in ('men','ladies')}
+  histories={}
+  for g in ('men','ladies'):
+   path=self.flat/(g+'_chrono.csv')
+   with path.open() as handle:rows=list(csv.DictReader(handle))
+   histories[g]={'sha256':digest(path.read_bytes()),'rows':len(rows),'latest_date':max(r['Date'][:10] for r in rows)}
   self.saved={'schema_id':'nordicnumbers.accepted-forecast-fallback/v1','status':'validated_pretarget','sport':'alpine','logical_date':'2026-12-06','as_of':'2026-12-06','ski_commit':'b'*40,'origin_run_id':'777','origin_attempt':'1','histories':histories,'today_event_count':1,'schedule_sha256':digest((self.flat/'races.csv').read_bytes())}
   snap=packed(self.saved)
   decision={'schema_id':'nordicnumbers.identity-quarantine-continuation/v1','eligible':True,'reason':'identity_quarantined_use_pinned_accepted_history','sport':'alpine','logical_date':'2026-12-06','ski_ref':'b'*40,'histories':histories,'accepted_snapshot_sha256':snap['sha256'],'identity_report_sha256':'d'*64,'unresolved_count':1}
@@ -95,7 +108,7 @@ class RecapQuarantineTests(unittest.TestCase):
    with self.assertRaisesRegex(recap.WeeklyRecapError,'differs from consumed source'):self.prepare()
    p.write_bytes(before)
  def test_empty_week_cannot_be_published_as_partial(self):
-  for g in ('men','ladies'):self.flat.joinpath(g+'_chrono.csv').write_text('Date,Event,ID\n2026-11-26,World Cup,1\n')
+  for g in ('men','ladies'):self.write_history(g,('2026-11-26',))
   self.build_proof();self.invoke()
   with self.assertRaisesRegex(recap.WeeklyRecapError,'no usable accepted'):self.prepare()
  def test_corrupt_or_empty_generation_and_coverage_mutation_still_block(self):
@@ -109,8 +122,40 @@ class RecapQuarantineTests(unittest.TestCase):
   (case.prepared/'results-receipts.json').write_text('{"coverage":"changed"}')
   case.assert_rejected('material inputs changed')
  def test_corrupt_accepted_date_is_not_hidden_by_cutoff_filter(self):
-  (self.flat/'men_chrono.csv').write_text('Date,Event,ID\n2026-12-04corrupt,World Cup,1\n')
+  self.write_history('men',('2026-12-04corrupt',))
   self.build_proof();self.invoke()
   with self.assertRaisesRegex(recap.WeeklyRecapError,'invalid accepted history date'):self.prepare()
+
+ def test_classified_and_rating_fields_are_required_in_actual_preparation(self):
+  cases=[('dated-ID-only',None,None),('missing-event','Event',None),('blank-event','Event',''),
+         ('missing-place','Place',None),('blank-place','Place',''),('NaN-place','Place','NaN'),
+         ('infinite-place','Place','inf'),('fractional-place','Place','1.5'),('DNF-place','Place','DNF'),
+         ('DNF-status','result_status','DNF'),('missing-rating','Elo',None),('blank-rating','Pelo',''),
+         ('NaN-rating','Elo','NaN'),('infinite-rating','Pelo','inf'),('missing-discipline','Slalom_Pelo',None),
+         ('corrupt-discipline','Slalom_Pelo','bad')]
+  for label,key,value in cases:
+   with self.subTest(label=label):
+    self.write_history('men');path=self.flat/'men_chrono.csv'
+    with path.open() as handle:reader=csv.DictReader(handle);fields=list(reader.fieldnames);rows=list(reader)
+    if key is None:fields=['Date','ID'];rows=[{k:r[k] for k in fields} for r in rows]
+    elif value is None:
+     fields.remove(key)
+     for row in rows:row.pop(key)
+    else:
+     for row in rows:row[key]=value
+    with path.open('w',newline='') as handle:writer=csv.DictWriter(handle,fields);writer.writeheader();writer.writerows(rows)
+    self.build_proof();self.invoke()
+    with self.assertRaises(recap.WeeklyRecapError):self.prepare()
+ def test_fixture_matches_actual_R_streams_and_preserves_blank_discipline_policy(self):
+  source=(ROOT/'content/post/shared/alpine_feature_state.R').read_text()
+  block=re.search(r'alpine_streams <- c\((.*?)\)',source,re.S).group(1)
+  streams=re.findall(r'"([^"]+)"',block);expected=set(streams+[x.removesuffix('Elo')+'Pelo' for x in streams])
+  self.assertEqual(expected,set(recap.ALPINE_RATINGS))
+  path=self.flat/'men_chrono.csv'
+  with path.open() as handle:reader=csv.DictReader(handle);fields=reader.fieldnames;rows=list(reader)
+  for row in rows:row['Downhill_Pelo']=''
+  with path.open('w',newline='') as handle:writer=csv.DictWriter(handle,fields);writer.writeheader();writer.writerows(rows)
+  self.build_proof();self.invoke();self.prepare()
+  with (self.prepared/'alpine/men_chrono.csv').open() as handle:self.assertTrue(all(r['Downhill_Pelo']=='' for r in csv.DictReader(handle)))
 
 if __name__=='__main__':unittest.main()
