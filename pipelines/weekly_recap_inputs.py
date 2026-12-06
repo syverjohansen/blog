@@ -21,7 +21,7 @@ MODEL_FILES = tuple(f"content/post/{s}/drafts/race-recap2.R" for s in SUPPORTED_
     "pipelines/resources/alpine_reconciliation/semantic-obligations.json",
     "pipelines/resources/alpine_reconciliation/authority-control-inventory.json",
     "static/python/excel_to_hugo_multiple_sheets.py", "pipelines/weekly_recap_publication.py",
-    "pipelines/weekly_recap_recovery.py", "pipelines/weekly_recap_inputs.py",
+    "pipelines/weekly_recap_recovery.py", "pipelines/weekly_recap_inputs.py", "pipelines/results_identity_continuation.py",
 )
 GENERATION_NAMES = {
     "Set up supported Python runtime", "Install Python recap dependencies", "Install R recap dependencies",
@@ -100,7 +100,9 @@ def bindings(*, blog_root, ski_root, prepared_root, logical_date, sports):
                 files[key] = {"status": "present", "sha256": digest(p)} if p.exists() else {"status": "absent", "sha256": None}
         relative = f"{SUPPORTED_SPORTS[sport]}/polars/standings_scrape.py"
         ski_code[relative] = digest(ski_root / relative)
+    coverage = prepared_root / "results-receipts.json"
     return {"logical_date": str(logical_date), "sports": sorted(sports), "data": files,
+            "results_coverage": {"sha256": digest(coverage)} if coverage.exists() else {"status": "absent"},
             "blog_code": {p: digest(blog_root / p) for p in MODEL_FILES}, "ski_code": ski_code,
             "settings": {"alpine_feature_mode": os.environ.get("NORDIC_ALPINE_FEATURE_MODE", "legacy-classified"), "alpine_bundle_sha256": os.environ.get("NORDIC_ALPINE_BUNDLE_SHA256"), "logical_date_override": str(logical_date), "generation_plan": generation_plan((blog_root / ".github/workflows/weekly-recap.yml").read_text())},
             "runtime": runtime_environment()}

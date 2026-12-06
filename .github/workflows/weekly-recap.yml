@@ -122,17 +122,6 @@ jobs:
             --ski-root "$NORDIC_SKI_ROOT" \
             --logical-date "${{ steps.parameters.outputs.logical_date }}"
 
-      - name: Verify completed results before recap calculation
-        if: steps.detect.outputs.should_run == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 "$RUNNER_TEMP/weekly_recap_publication.py" verify-results \
-            --repo "$GITHUB_REPOSITORY" \
-            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
-            --sports "${{ steps.detect.outputs.sports }}" \
-            --report "$RUNNER_TEMP/weekly-recap-json/results-receipts.json"
-
       - name: Explain no-op day
         if: steps.detect.outputs.should_run != 'true'
         run: echo "No supported sport had races in the previous Monday-Sunday window."
@@ -157,6 +146,18 @@ jobs:
       - name: Install Python recap dependencies
         if: steps.detect.outputs.should_run == 'true'
         run: uv pip install --system beautifulsoup4 numpy openpyxl pandas requests PyYAML==6.0.3
+
+      - name: Verify completed results before recap calculation
+        if: steps.detect.outputs.should_run == 'true'
+        working-directory: blog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m pipelines.weekly_recap_publication verify-results \
+            --repo "$GITHUB_REPOSITORY" \
+            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
+            --sports "${{ steps.detect.outputs.sports }}" \
+            --report "$RUNNER_TEMP/weekly-recap-json/results-receipts.json"
 
       - uses: r-lib/actions/setup-r@v2
         if: steps.detect.outputs.should_run == 'true'
@@ -187,7 +188,8 @@ jobs:
             --logical-date "${{ steps.parameters.outputs.logical_date }}" \
             --sports "${{ steps.detect.outputs.sports }}" \
             --report "$RUNNER_TEMP/weekly-recap-json/input-report.json" \
-            --output-root "$NORDIC_RECAP_INPUT_ROOT"
+            --output-root "$NORDIC_RECAP_INPUT_ROOT" \
+            --results-report "$NORDIC_RECAP_JSON_ROOT/results-receipts.json"
 
       - name: Prepare elevation-enriched recap histories
         if: >-
@@ -373,7 +375,9 @@ jobs:
             --logical-date "${{ steps.parameters.outputs.logical_date }}" \
             --sports "${{ steps.coverage.outputs.sports }}" \
             --data-root "$NORDIC_RECAP_JSON_ROOT" \
-            --output "content/post/weekly-recap/${{ steps.parameters.outputs.date_key }}.md"
+            --output "content/post/weekly-recap/${{ steps.parameters.outputs.date_key }}.md" \
+            --results-report "$NORDIC_RECAP_JSON_ROOT/results-receipts.json" \
+            --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json"
 
           IFS=',' read -ra sports <<< "${{ steps.coverage.outputs.sports }}"
           for sport in "${sports[@]}"; do
