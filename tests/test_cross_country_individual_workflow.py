@@ -129,6 +129,23 @@ class CrossCountryIndividualWorkflowTests(unittest.TestCase):
         self.assertNotIn("git add .", self.source)
         self.assertNotIn("--force", self.source)
 
+    def test_runtime_source_is_immutable_invoked_workflow_commit(self):
+        # Execute the actual source resolver shell with only a local gh stand-in.
+        start = self.source.index('          ski_sha=$(gh api')
+        code = textwrap.dedent(self.source[start:self.source.index('      - name:', start)])
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);gh=root/'gh';calls=root/'calls';output=root/'output'
+            gh.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\ncase "$*" in *syverjohansen/ski/commits/*) printf "%s\\n" "'+'b'*40+'";; *) exit 97;; esac\n')
+            gh.chmod(0o700)
+            environment=dict(os.environ,PATH=str(root)+os.pathsep+os.environ['PATH'],GITHUB_SHA='a'*40,SKI_REF='fixture-ref',GITHUB_OUTPUT=str(output),CALLS=str(calls))
+            result=subprocess.run(['bash','-e','-c',code],env=environment,cwd=root,capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(dict(line.split('=',1) for line in output.read_text().splitlines()),{'ski_sha':'b'*40,'blog_sha':'a'*40})
+            self.assertNotIn('syverjohansen/blog',calls.read_text())
+        self.assertIn('ref: ${{ steps.source.outputs.blog_sha }}',self.source)
+        self.assertIn('cross_country_individual_publication.py?ref=${{ steps.source.outputs.blog_sha }}',self.source)
+        self.assertIn('BLOG_REVISION: ${{ steps.source.outputs.blog_sha }}',self.source)
+
     def test_cross_repository_sources_are_exact_and_evidence_is_retained(self) -> None:
         self.assertIn("repos/syverjohansen/ski/commits/$SKI_REF", self.source)
         self.assertIn("ref: ${{ steps.source.outputs.ski_sha }}", self.source)
