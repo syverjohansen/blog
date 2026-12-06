@@ -478,6 +478,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Never absorb pre-staged runtime/source edits into the artifact commit.
+          git diff --cached --quiet || { echo "Unexpected pre-staged changes" >&2; exit 1; }
           git add \
             "data/cross-country/drafts/race-picks/$DATE_KEY" \
             "race-picks/fragments/$DATE_KEY/cross-country-individual.md" \
@@ -486,9 +488,25 @@ jobs:
             echo "Validated individual prediction artifacts are already current."
             exit 0
           fi
+          python3 - <<'PYPUBLISH'
+          import os,re,subprocess
+          key=os.environ["DATE_KEY"]
+          if not re.fullmatch(r"[0-9]{8}",key):raise SystemExit("Invalid publication date key")
+          paths=subprocess.check_output(["git","diff","--cached","--name-only","-z"]).decode().split("\0")
+          prefixes=("data/cross-country/drafts/race-picks/"+key+"/", "static/data/models/run-evidence/")
+          post="race-picks/fragments/"+key+"/cross-country-individual.md"
+          if any(path and path!=post and not path.startswith(prefixes) for path in paths):
+              raise SystemExit("Publication commit includes a non-artifact path")
+          PYPUBLISH
           git commit -m "Publish cross-country individual predictions for $DATE_KEY" \
             -m "Ski source: $SKI_SHA"
-          git pull --rebase origin main
+          artifact_commit=$(git rev-parse HEAD)
+          # Preserve the exact produced delta before leaving the runtime checkout.
+          git format-patch -1 --stdout "$artifact_commit" > "$NORDIC_MODEL_EVIDENCE_ROOT/publication-output.patch"
+          git fetch --no-tags origin main
+          git checkout --detach FETCH_HEAD
+          # Apply only the validated artifact delta; never rebase feature history.
+          git cherry-pick "$artifact_commit"
           git push origin HEAD:main
 
       - name: Refresh combined Race Picks
