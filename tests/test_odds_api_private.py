@@ -2,6 +2,7 @@
 import copy
 import gzip
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,9 @@ import stat
 import tempfile
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
+
+from jsonschema import Draft202012Validator, FormatChecker
 
 from pipelines import odds_api_private as api
 
@@ -85,6 +89,9 @@ class FakeConnection:
 
 class PrivateOddsTests(unittest.TestCase):
     def setUp(self):
+        network_guard = patch("socket.socket", side_effect=AssertionError("fixture network forbidden"))
+        network_guard.start()
+        self.addCleanup(network_guard.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name).resolve() / "owner-private"
@@ -203,11 +210,14 @@ class PrivateOddsTests(unittest.TestCase):
         n = json.loads((self.root / out["capture_id"] / "snapshot.json").read_text())["normalized"]
         self.assertEqual(n["events"][0]["provider_bookmaker_count"], 0)
         self.assertEqual(n["event_mapping_status"], "unmatched")
-        c, _, _, _ = self.client(["SyntheticBook"])
+        # Official selected-bookmakers response is a broad object, not an array.
+        c, _, _, _ = self.client({"bookmakers": ["SyntheticBook"]})
         out = api.capture(c, self.root, "selected-bookmakers")
         n = json.loads((self.root / out["capture_id"] / "snapshot.json").read_text())["normalized"]
-        self.assertEqual(n["provider_selected_bookmakers"], ["SyntheticBook"])
+        self.assertEqual(n["provider_selected_bookmakers"], {"bookmakers": ["SyntheticBook"]})
         self.assertFalse(n["used_for_prices"])
+        with self.assertRaises(api.CaptureError):
+            api.normalize("selected-bookmakers", ["SyntheticBook"])
 
     def test_other_tie_markets_not_silently_merged(self):
         payload = odds(); payload["bookmakers"]["SyntheticBook"][0]["name"] = "Top 10 (Incl. Ties)"
@@ -273,7 +283,7 @@ class PrivateOddsTests(unittest.TestCase):
     def test_private_store_rejects_git_worldread_symlink_and_site_paths(self):
         git = self.root / "checkout"; git.mkdir(parents=True); (git / ".git").mkdir()
         public = self.root / "public"
-        wide = self.root / "wide"; wide.mkdir(mode=0o755)
+        wide = self.root / "wide"; wide.mkdir(mode=0o755); os.chmod(wide, 0o755)
         target = self.root / "target"; target.mkdir(mode=0o700)
         link = self.root / "link"; link.symlink_to(target, target_is_directory=True)
         for path in [git / "nested", public / "odds", wide, link / "nested"]:
@@ -307,6 +317,183 @@ class PrivateOddsTests(unittest.TestCase):
         self.assertEqual(snapshot["attribution"]["text"], "Market prices: Odds-API.io")
         self.assertEqual(snapshot["attribution"]["url"], "https://odds-api.io/outrights/winter-sports")
         self.assertIsNone(snapshot["attribution"]["rel"])
+
+    def test_full_draft202012_schema_all_actions_and_format_checker(self):
+        schema = json.loads(Path(api.__file__).with_suffix(".schema.json").read_text())
+        Draft202012Validator.check_schema(schema)
+        validator = Draft202012Validator(schema, format_checker=FormatChecker())
+        payload_results = {k: v for k, v in results().items() if k not in {"sport", "date"}}
+        for action, payload, kwargs in [
+                ("list", [event()], {"sport": "cross-country"}),
+                ("selected-bookmakers", {"bookmakers": ["SyntheticBook"]}, {}),
+                ("odds", odds(), {"outright_id": "1701", "bookmakers": ["SyntheticBook"]}),
+                ("results", payload_results, {"outright_id": "1701"})]:
+            client, _, _, _ = self.client(payload)
+            root = self.root / action
+            out = api.capture(client, root, action, **kwargs)
+            snapshot = json.loads((root / out["capture_id"] / "snapshot.json").read_text())
+            validator.validate(snapshot)
+            bad = copy.deepcopy(snapshot); bad["private_only"] = False
+            self.assertTrue(list(validator.iter_errors(bad)))
+            bad = copy.deepcopy(snapshot); bad["transport"]["received_at"] = "not-a-timestamp"
+            self.assertTrue(list(validator.iter_errors(bad)))
+
+    def test_reviewer_writable_ancestor_swap_rejected_before_io(self):
+        shared = self.root / "shared"; shared.mkdir(parents=True)
+        for mode in [0o777, 0o770]:
+            os.chmod(shared, mode)
+            client, conn, _, _ = self.client(odds())
+            with self.subTest(mode=oct(mode)), self.assertRaises(api.CaptureError):
+                api.capture(client, shared / "store", "odds", outright_id="1701", bookmakers=["SyntheticBook"])
+            self.assertEqual(conn.requests, [])
+            self.assertFalse((shared / "store").exists())
+
+    def test_sticky_owned_shared_parent_allowed_and_unknown_owner_rejected(self):
+        shared = self.root / "sticky"; shared.mkdir(parents=True); os.chmod(shared, 0o1777)
+        client, _, _, _ = self.client(odds())
+        out = api.capture(client, shared / "store", "odds", outright_id="1701", bookmakers=["SyntheticBook"])
+        self.assertEqual(out["status"], "captured_private")
+        fd = os.open(shared, os.O_RDONLY | os.O_DIRECTORY)
+        self.addCleanup(os.close, fd)
+        observed = os.fstat(fd)
+        fake = SimpleNamespace(st_mode=observed.st_mode, st_uid=os.getuid() + 10001,
+                               st_dev=observed.st_dev, st_ino=observed.st_ino)
+        with patch.object(api.os, "fstat", return_value=fake), self.assertRaises(api.CaptureError):
+            api._check_directory(fd, "sticky")
+
+    def test_trusted_parent_path_swap_cannot_redirect_price_persistence(self):
+        client, conn, _, _ = self.client(odds())
+        destination = self.root.parent / "fake-git"; destination.mkdir(mode=0o700)
+        (destination / ".git").mkdir()
+        transport = client.get
+        def replace_after_attempt(endpoint, params):
+            self.root.rename(destination / "relocated")
+            self.root.symlink_to(destination / "relocated", target_is_directory=True)
+            return transport(endpoint, params)
+        with patch.object(client, "get", side_effect=replace_after_attempt):
+            with self.assertRaises(api.CaptureError) as caught:
+                api.capture(client, self.root, "odds", outright_id="1701", bookmakers=["SyntheticBook"])
+        self.assertFalse(caught.exception.failure_durable)
+        self.assertEqual(len(conn.requests), 1)
+        self.assertFalse(list(destination.rglob("response.json")))
+        self.assertFalse(list(destination.rglob("snapshot.json")))
+        self.assertEqual(len(list(destination.rglob("attempt.json"))), 1)
+
+    def test_real_directory_replacement_inode_is_rejected(self):
+        client, _, _, _ = self.client(odds())
+        moved = self.root.parent / "moved"
+        transport = client.get
+        def replace_after_attempt(endpoint, params):
+            self.root.rename(moved); self.root.mkdir(mode=0o700)
+            return transport(endpoint, params)
+        with patch.object(client, "get", side_effect=replace_after_attempt):
+            with self.assertRaises(api.CaptureError) as caught:
+                api.capture(client, self.root, "odds", outright_id="1701", bookmakers=["SyntheticBook"])
+        self.assertFalse(caught.exception.failure_durable)
+        self.assertFalse(list(moved.rglob("response.json")))
+        self.assertFalse(list(self.root.rglob("*.json")))
+
+    def test_git_marker_added_after_attempt_blocks_response_write(self):
+        client, _, _, _ = self.client(odds()); transport = client.get
+        def add_git_marker(endpoint, params):
+            (self.root / ".git").mkdir()
+            return transport(endpoint, params)
+        with patch.object(client, "get", side_effect=add_git_marker):
+            with self.assertRaises(api.CaptureError) as caught:
+                api.capture(client, self.root, "odds", outright_id="1701", bookmakers=["SyntheticBook"])
+        self.assertFalse(caught.exception.failure_durable)
+        self.assertFalse(list(self.root.rglob("response.json")))
+        self.assertFalse(list(self.root.rglob("snapshot.json")))
+
+    def test_file_opens_are_fd_relative_and_final_component_nofollow(self):
+        original = os.open; calls = []
+        def record(name, flags, *args, **kwargs):
+            calls.append((str(name), flags, kwargs.get("dir_fd")))
+            return original(name, flags, *args, **kwargs)
+        with patch.object(api.os, "open", side_effect=record):
+            self.captured()
+        files = [c for c in calls if c[0].endswith(".json")]
+        self.assertEqual(len(files), 4)
+        self.assertTrue(all(fd is not None and flags & os.O_NOFOLLOW for _, flags, fd in files))
+        self.assertTrue(all(name == "/" or ("/" not in name and fd is not None)
+                            for name, _, fd in calls))
+
+    def test_reviewer_composed_json_percent_echo_never_persisted(self):
+        encoded = "".join("%%%02X" % ord(ch) for ch in KEY)
+        composed = encoded.replace("%", r"\u0025")
+        cases = [('{' + '"echo":"' + composed + '"}').encode(),
+                 ('{"outer":[{"inner":"' + composed + '"}]}').encode(),
+                 ('{"' + composed + '":"dictionary-key"}').encode(),
+                 api.canonical({"double": encoded.replace("%", "%25")})]
+        for raw in cases:
+            client, conn, _, _ = self.client({}, raw=raw)
+            root = self.root / hashlib.sha256(raw).hexdigest()
+            with self.assertRaises(api.CaptureError) as caught:
+                api.capture(client, root, "selected-bookmakers")
+            self.assertTrue(caught.exception.failure_durable)
+            self.assertEqual(len(conn.requests), 1)
+            self.assertFalse(list(root.rglob("response.json")))
+            for f in root.rglob("*.json"):
+                self.assertNotIn(KEY, f.read_text())
+
+    def test_transient_response_error_has_static_durable_failure_outcome(self):
+        client, conn, _, _ = self.client(odds())
+        original = api.write_private
+        def transient(directory, name, raw):
+            if name == "response.json":
+                raise OSError("synthetic-path/" + KEY)
+            return original(directory, name, raw)
+        with patch.object(api, "write_private", side_effect=transient):
+            with self.assertRaises(api.CaptureError) as caught:
+                api.capture(client, self.root, "odds", outright_id="1701", bookmakers=["SyntheticBook"])
+        self.assertTrue(caught.exception.failure_durable)
+        self.assertEqual(len(conn.requests), 1)
+        outcome = json.loads(next(self.root.rglob("outcome.json")).read_text())
+        self.assertEqual(outcome["category"], "storage")
+        self.assertTrue(outcome["attempt_durable"])
+        self.assertTrue(outcome["request_started"])
+        self.assertEqual(outcome["response_retention"], "possible_partial")
+        self.assertNotIn(KEY, json.dumps(outcome))
+        self.assertNotIn("synthetic-path", json.dumps(outcome))
+
+    def test_snapshot_storage_error_reports_completed_raw_retention(self):
+        client, _, _, _ = self.client(odds()); original = api.write_private
+        def transient(directory, name, raw):
+            if name == "snapshot.json":
+                raise OSError("fake-only")
+            return original(directory, name, raw)
+        with patch.object(api, "write_private", side_effect=transient):
+            with self.assertRaises(api.CaptureError) as caught:
+                api.capture(client, self.root, "odds", outright_id="1701", bookmakers=["SyntheticBook"])
+        self.assertTrue(caught.exception.failure_durable)
+        outcome = json.loads(next(self.root.rglob("outcome.json")).read_text())
+        self.assertEqual(outcome["response_retention"], "complete")
+        self.assertEqual(outcome["snapshot_retention"], "possible_partial")
+
+    def test_failure_outcome_storage_error_explicitly_undurable(self):
+        client, conn, _, _ = self.client(odds()); original = api.write_private
+        def broken(directory, name, raw):
+            if name in {"response.json", "outcome.json"}:
+                raise OSError("fake-only")
+            return original(directory, name, raw)
+        with patch.object(api, "write_private", side_effect=broken):
+            with self.assertRaises(api.CaptureError) as caught:
+                api.capture(client, self.root, "odds", outright_id="1701", bookmakers=["SyntheticBook"])
+        self.assertFalse(caught.exception.failure_durable)
+        self.assertIn("undurable", str(caught.exception))
+        self.assertEqual(len(conn.requests), 1)
+        self.assertFalse(list(self.root.rglob("outcome.json")))
+
+    def test_cli_distinguishes_durable_and_undurable_without_error_text(self):
+        for durable in [True, False]:
+            stderr = io.StringIO()
+            with patch("sys.argv", ["private-capture", "list", "--sport", "biathlon"]), \
+                    patch.object(api.Client, "from_env", return_value=object()), \
+                    patch.object(api, "capture", side_effect=api.CaptureError(KEY, failure_durable=durable)), \
+                    patch("sys.stderr", stderr):
+                self.assertEqual(api.main(), 2)
+            self.assertNotIn(KEY, stderr.getvalue())
+            self.assertEqual("undurable" in stderr.getvalue(), not durable)
 
 
 def uuid_for(payload):

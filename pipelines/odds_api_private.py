@@ -32,6 +32,9 @@ ATTRIBUTION = {"text": "Market prices: Odds-API.io",
 
 class CaptureError(ValueError):
     """Safe diagnostic: never contains response bodies, URLs or credentials."""
+    def __init__(self, message, *, failure_durable=None):
+        super().__init__(message)
+        self.failure_durable = failure_durable
 
 
 def utc_now():
@@ -100,11 +103,28 @@ class Client:
         return cls(os.environ.get("ODDS_API_KEY"))
 
     def reject_secret(self, raw, parsed=None):
-        text = raw.decode("utf-8", errors="replace")
-        # Includes percent-encoded URLs and JSON unicode escapes after decoding.
-        if self.__key in unquote(text) or (parsed is not None and
-                                         self.__key in canonical(parsed).decode()):
-            raise CaptureError("response contains credential material; not retained")
+        def inspect(text):
+            # JSON decoding must precede this check too: \\u0025 can hide %XX.
+            # Fail closed on excessive reversible nesting rather than persist it.
+            for _ in range(16):
+                if self.__key in text:
+                    raise CaptureError("response contains credential material; not retained")
+                decoded = unquote(text)
+                if decoded == text:
+                    return
+                text = decoded
+            raise CaptureError("excessively encoded response material; not retained")
+        inspect(raw.decode("utf-8", errors="replace"))
+        stack = [parsed]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, str):
+                inspect(node)
+            elif isinstance(node, dict):
+                stack.extend(node.keys())
+                stack.extend(node.values())
+            elif isinstance(node, list):
+                stack.extend(node)
 
     def get(self, endpoint, params):
         allowed = {"/outrights", "/outrights/odds", "/outrights/results",
@@ -160,33 +180,116 @@ class Client:
                     pass
 
 
-def private_root(path):
-    """Require an owner-only non-symlink directory outside every Git/site tree."""
-    root = Path(os.path.abspath(Path(path).expanduser()))
-    for part in [root, *root.parents]:
-        if part.is_symlink():
-            raise CaptureError("private store cannot traverse symlinks")
-        if (part / ".git").exists() or part.name in {"static", "public", "content"}:
-            raise CaptureError("private store must be outside Git and site output trees")
-    root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    s = root.stat()
-    if not stat.S_ISDIR(s.st_mode) or s.st_uid != os.getuid() or stat.S_IMODE(s.st_mode) != 0o700:
+def _check_directory(fd, name, *, private_leaf=False):
+    node = os.fstat(fd)
+    if not stat.S_ISDIR(node.st_mode) or node.st_uid not in {0, os.getuid()}:
+        raise CaptureError("private store has an untrusted ancestor owner")
+    # Sticky, root/owner-owned shared directories protect the next owned child
+    # from unrelated writers. Non-sticky group/world-write ancestors do not.
+    if node.st_mode & (stat.S_IWGRP | stat.S_IWOTH) and not node.st_mode & stat.S_ISVTX:
+        raise CaptureError("private store has an untrusted writable ancestor")
+    if private_leaf and (node.st_uid != os.getuid() or stat.S_IMODE(node.st_mode) != 0o700):
         raise CaptureError("private root must be owner-owned mode 0700")
-    return root
+    try:
+        os.stat(".git", dir_fd=fd, follow_symlinks=False)
+    except FileNotFoundError:
+        pass
+    else:
+        raise CaptureError("private store must be outside Git and site output trees")
+    if name in {"static", "public", "content"}:
+        raise CaptureError("private store must be outside Git and site output trees")
+    return node.st_dev, node.st_ino
+
+
+def _open_directory_chain(path, *, create=False):
+    """Walk from / using checked directory FDs; never resolve ancestor symlinks."""
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.open("/", flags)
+    chain = []
+    try:
+        chain.append(_check_directory(fd, "/"))
+        parts = path.parts[1:]
+        for index, part in enumerate(parts):
+            if create:
+                try:
+                    os.mkdir(part, mode=0o700, dir_fd=fd)
+                except FileExistsError:
+                    pass
+            child = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+            chain.append(_check_directory(fd, part, private_leaf=index == len(parts) - 1))
+        if not parts:
+            _check_directory(fd, "/", private_leaf=True)
+        return fd, chain
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+class PrivateDirectory:
+    """Pinned directory inode plus checked absolute-chain identity, not a pathname IO handle."""
+    def __init__(self, path, fd, chain):
+        self.path, self.fd, self.chain = path, fd, chain
+
+    @classmethod
+    def open(cls, path, *, create=False):
+        path = Path(os.path.abspath(Path(path).expanduser()))
+        fd, chain = _open_directory_chain(path, create=create)
+        return cls(path, fd, chain)
+
+    def validate(self):
+        fd, chain = _open_directory_chain(self.path)
+        try:
+            if chain != self.chain or _check_directory(self.fd, self.path.name, private_leaf=True) != chain[-1]:
+                raise CaptureError("private store path identity changed")
+        finally:
+            os.close(fd)
+
+    def child(self, name):
+        self.validate()
+        os.mkdir(name, mode=0o700, dir_fd=self.fd)
+        fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=self.fd)
+        try:
+            identity = _check_directory(fd, name, private_leaf=True)
+            child = PrivateDirectory(self.path / name, fd, [*self.chain, identity])
+            child.validate()
+            return child
+        except BaseException:
+            os.close(fd)
+            raise
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        os.close(self.fd)
+
+
+def private_root(path):
+    """Compatibility validator; capture keeps its own open anchored directory."""
+    try:
+        with PrivateDirectory.open(path, create=True) as directory:
+            return directory.path
+    except OSError:
+        raise CaptureError("private directory unavailable or unsafe") from None
 
 
 def write_private(directory, name, raw):
     # All names are internal constants, all directories are exclusive UUID roots.
-    dfd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-                     0o600, dir_fd=dfd)
-        with os.fdopen(fd, "wb") as out:
-            out.write(raw)
-            out.flush()
-            os.fsync(out.fileno())
-    finally:
-        os.close(dfd)
+    if not isinstance(directory, PrivateDirectory):
+        with PrivateDirectory.open(directory) as anchored:
+            return write_private(anchored, name, raw)
+    if Path(name).name != name or name in {".", ".."}:
+        raise CaptureError("invalid internal private filename")
+    directory.validate()
+    fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                 0o600, dir_fd=directory.fd)
+    with os.fdopen(fd, "wb") as out:
+        out.write(raw)
+        out.flush()
+        os.fsync(out.fileno())
+    directory.validate()
 
 
 def event_metadata(event, *, results_response=False):
@@ -246,6 +349,8 @@ def binding_for(event, bindings):
 
 def normalize(action, payload, bindings=None):
     if action == "selected-bookmakers":
+        if not isinstance(payload, dict):
+            raise CaptureError("selected bookmakers response must be an object")
         return {"provider_selected_bookmakers": payload, "used_for_prices": False}
     if action == "list":
         if not isinstance(payload, list):
@@ -340,19 +445,31 @@ def normalize(action, payload, bindings=None):
 
 def capture(client, root, action, *, bindings=None, **kwargs):
     endpoint, params = request_spec(action, **kwargs)
-    root = private_root(root)
-    capture_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex
-    directory = root / capture_id
-    directory.mkdir(mode=0o700)
     request = {"endpoint": endpoint, "params": params, "method": "GET"}
-    # Reject accidental credentials in operator-supplied IDs/books before disk or IO.
     client.reject_secret(canonical({"request": request, "bindings": bindings}))
-    write_private(directory, "attempt.json", canonical({"schema": SCHEMA,
-        "capture_id": capture_id, "created_at": utc_now(), "request": request,
-        "request_limit": 1, "retry": False, "status": "planned"}))
+    capture_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex
+    with PrivateDirectory.open(root, create=True) as parent:
+        with parent.child(capture_id) as directory:
+            return _capture_in_directory(client, directory, capture_id, action,
+                                         request, bindings)
+
+
+def _capture_in_directory(client, directory, capture_id, action, request, bindings):
+    endpoint, params = request["endpoint"], request["params"]
+    attempt_durable = False
+    request_started = False
+    response_retention = "none"
+    snapshot_retention = "none"
     try:
+        write_private(directory, "attempt.json", canonical({"schema": SCHEMA,
+            "capture_id": capture_id, "created_at": utc_now(), "request": request,
+            "request_limit": 1, "retry": False, "status": "planned"}))
+        attempt_durable = True
+        request_started = True
         raw, payload, transport = client.get(endpoint, params)
+        response_retention = "possible_partial"
         write_private(directory, "response.json", raw)
+        response_retention = "complete"
         try:
             normalized = normalize(action, payload, bindings)
             if action in {"odds", "results"} and normalized["event"]["provider_outright_id"] != params["id"]:
@@ -375,15 +492,28 @@ def capture(client, root, action, *, bindings=None, **kwargs):
             "independent_retention": None, "comparison_ready": False,
             "attribution": ATTRIBUTION}
         client.reject_secret(canonical(snapshot))
+        snapshot_retention = "possible_partial"
         write_private(directory, "snapshot.json", canonical(snapshot))
+        snapshot_retention = "complete"
         write_private(directory, "outcome.json", canonical({"status": "captured_private",
             "snapshot_sha256": hashlib.sha256(canonical(snapshot)).hexdigest(), "completed_at": utc_now()}))
         return {"capture_id": capture_id, "status": "captured_private",
                 "raw_response_sha256": snapshot["raw_response_sha256"], "comparison_ready": False}
-    except CaptureError as exc:
-        write_private(directory, "outcome.json", canonical({"status": "failed_no_retry",
-            "reason": str(exc), "completed_at": utc_now()}))
-        raise
+    except (CaptureError, OSError) as exc:
+        # Never echo OS exceptions, paths, provider text or injected messages.
+        # One best-effort outcome write; never repeat the provider request.
+        outcome = {"status": "failed_no_retry", "reason": "capture_failed_no_retry",
+                   "category": "storage" if isinstance(exc, OSError) else "contract_or_transport",
+                   "attempt_durable": attempt_durable, "request_started": request_started,
+                   "response_retention": response_retention,
+                   "snapshot_retention": snapshot_retention, "completed_at": utc_now()}
+        try:
+            write_private(directory, "outcome.json", canonical(outcome))
+        except (CaptureError, OSError):
+            raise CaptureError("capture failed; failure outcome is undurable; no retry",
+                               failure_durable=False) from None
+        raise CaptureError("capture failed; owner-only failure outcome recorded; no retry",
+                           failure_durable=True) from None
 
 
 def main():
@@ -403,8 +533,17 @@ def main():
                          bookmakers=args.bookmakers, status=args.status)
         print(json.dumps(result))  # Strict metadata allowlist; no raw prices/labels/key.
         return 0
-    except (CaptureError, OSError, ValueError):
-        print("Odds-API private capture failed; inspect owner-only outcome receipt. No retry.", file=sys.stderr)
+    except CaptureError as exc:
+        if exc.failure_durable is True:
+            message = "Capture failed; owner-only failure outcome recorded. No retry."
+        elif exc.failure_durable is False:
+            message = "Capture failed; failure outcome could not be persisted (undurable). No retry."
+        else:
+            message = "Capture preflight failed before a durable outcome. No retry."
+        print(message, file=sys.stderr)
+        return 2
+    except (OSError, ValueError):
+        print("Capture failed before a durable outcome. No retry.", file=sys.stderr)
         return 2
 
 

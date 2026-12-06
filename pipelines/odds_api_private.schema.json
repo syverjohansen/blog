@@ -166,7 +166,9 @@
             "used_for_prices"
           ],
           "properties": {
-            "provider_selected_bookmakers": {},
+            "provider_selected_bookmakers": {
+              "type": "object"
+            },
             "used_for_prices": {
               "const": false
             }
