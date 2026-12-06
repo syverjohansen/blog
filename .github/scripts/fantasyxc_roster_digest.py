@@ -277,11 +277,20 @@ def main() -> int:
                     text_body=text_body, html_body=html_body)
     except (smtplib.SMTPException, OSError, ValueError) as exc:
         status.update(status="failed", retry_eligible=True, error_type=type(exc).__name__)
-        retain_status()
+        try:
+            retain_status()
+        except OSError:
+            # Never let receipt IO re-raise the SMTP exception as chained context.
+            print("::warning::Roster email failure receipt could not be retained; delivery remains unconfirmed.")
         print("::warning::Roster email submission was not confirmed; notification remains retryable.")
         return 1
     status.update(status="sent", delivery="smtp_submission_confirmed", retry_eligible=False)
-    retain_status()
+    try:
+        retain_status()
+    except OSError:
+        # SMTP already accepted the message. Preserve successful marker eligibility
+        # rather than turning receipt IO into a duplicate-send retry.
+        print("::warning::Roster email was submitted; final receipt is incomplete.")
     return 0
 
 

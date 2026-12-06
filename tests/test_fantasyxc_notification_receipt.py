@@ -45,9 +45,18 @@ class SMTP:
  def __enter__(self):return self
  def __exit__(self,*a):return False
  def login(self,*a):
-  if os.environ['SMTP_FIXTURE_MODE']=='failure':raise smtplib.SMTPAuthenticationError(535,b'fictional refusal')
+  if os.environ['SMTP_FIXTURE_MODE'] in ('failure','failed_receipt_write'):
+   if os.environ['SMTP_FIXTURE_MODE']=='failed_receipt_write':
+    import tempfile
+    def denied(**kw):raise OSError('SECRET-RECEIPT-PATH')
+    tempfile.NamedTemporaryFile=denied
+   raise smtplib.SMTPAuthenticationError(535,b'SECRET-SERVER-BODY')
  def send_message(self,message):
   with open(os.environ['SMTP_FIXTURE_LOG'],'a') as out:out.write('submitted\\n')
+  if os.environ['SMTP_FIXTURE_MODE']=='sent_receipt_write':
+   import tempfile
+   def denied(**kw):raise OSError('SECRET-RECEIPT-PATH')
+   tempfile.NamedTemporaryFile=denied
   return {}
 smtplib.SMTP_SSL=SMTP
 sys.argv=sys.argv[1:]
@@ -81,6 +90,24 @@ runpy.run_path(sys.argv[0],run_name='__main__')
   self.assertFalse(condition(self.email,valid=valid));self.assertFalse(condition(self.chain,valid=valid));self.assertFalse((self.root/'submissions').exists())
  def test_explicit_no_email_keeps_notifications_and_cache_disabled(self):
   self.assertFalse(condition(self.email,email=False));self.assertFalse(condition(self.cache,email=False));self.assertTrue(condition(self.chain,email=False))
+ def test_compound_smtp_and_failure_receipt_errors_never_print_exception_context(self):
+  result=self.execute_email('failed_receipt_write');self.assertNotEqual(0,result.returncode)
+  output=result.stdout+result.stderr
+  for value in ('SECRET-SERVER-BODY','SECRET-RECEIPT-PATH','fixture-secret-not-retained','Traceback',str(self.root)):
+   self.assertNotIn(value,output)
+  pending=json.loads((self.evidence/'roster-email-status.json').read_text())
+  self.assertEqual('pending',pending['status']);self.assertEqual('not_confirmed',pending['delivery']);self.assertFalse(pending['retry_eligible'])
+  self.assertIn('failure receipt could not be retained',output);self.assertFalse((self.root/'fantasyxc-email-state/sent.json').exists())
+  self.assertFalse(condition(self.cache,outcome='failure'));self.assertFalse((self.root/'submissions').exists())
+ def test_confirmed_submission_receipt_error_does_not_enable_duplicate_retry(self):
+  result=self.execute_email('sent_receipt_write');self.assertEqual(0,result.returncode,result.stderr)
+  output=result.stdout+result.stderr
+  for value in ('SECRET-RECEIPT-PATH','fixture-secret-not-retained','Traceback',str(self.root)):self.assertNotIn(value,output)
+  pending=json.loads((self.evidence/'roster-email-status.json').read_text())
+  self.assertEqual('pending',pending['status']);self.assertFalse(pending['retry_eligible'])
+  self.assertIn('email was submitted; final receipt is incomplete',output)
+  self.assertTrue((self.root/'fantasyxc-email-state/sent.json').is_file());self.assertTrue(condition(self.cache,outcome='success'))
+  self.assertFalse(condition(self.email,hit=True));self.assertEqual(['submitted'],(self.root/'submissions').read_text().splitlines())
  def test_artifact_retains_status_and_metadata_reports_actual_failure(self):
   result=self.execute_email('failure');self.assertNotEqual(0,result.returncode)
   step=self.steps['Record immutable run metadata'];block=step['run'].split("<<'PY'\n",1)[1].rsplit('\nPY',1)[0]
