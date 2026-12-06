@@ -141,7 +141,11 @@ class NordicNumbersNightlyWorkflowTests(unittest.TestCase):
 
         self.assertIn("-f publish_predictions=true", alpine_site)
         self.assertIn("Publish validated prediction post", alpine_prediction)
-        self.assertIn("git push origin HEAD:main", cross_individual)
+        self.assertIn("pipelines.artifact_publication_retry", cross_individual)
+        self.assertIn('--receipt-sha256 "$NORDIC_PUBLICATION_RECEIPT_SHA256"', cross_individual)
+        helper=(ROOT/'pipelines/artifact_publication_retry.py').read_text()
+        self.assertIn("head+':refs/heads/main'",helper)
+        self.assertNotIn("--force",helper)
         self.assertIn("Publish validated weekend predictions", cross_weekend)
         self.assertIn("gh workflow run biathlon-predictions.yml", biathlon_site)
         self.assertIn("Publish validated Biathlon predictions", biathlon_prediction)

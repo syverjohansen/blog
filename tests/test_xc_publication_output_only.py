@@ -1,6 +1,8 @@
 """Execute the actual publish block only against tiny owned local Git repositories."""
-import os,subprocess,tempfile,textwrap,unittest
+import json,os,subprocess,tempfile,textwrap,unittest
 from pathlib import Path
+try: from .artifact_retry_fixture import receipt
+except ImportError: from artifact_retry_fixture import receipt
 ROOT=Path(__file__).resolve().parents[1]
 WORKFLOW=ROOT/'.github/workflows/cross-country-individual-predictions.yml'
 
@@ -23,14 +25,18 @@ class OutputOnlyPublicationTests(unittest.TestCase):
             # Main advances independently AFTER the runtime checkout was selected.
             git(seed,'switch','main');(seed/'concurrent-main.txt').write_text('preserve current main\n');git(seed,'add','.');git(seed,'commit','-m','concurrent main');advanced=git(seed,'rev-parse','HEAD').stdout.strip();git(seed,'push','origin','main')
             outputs={
-                'data/cross-country/drafts/race-picks/20261206/men_position_probabilities.json':'fixture probabilities',
+                'data/cross-country/drafts/race-picks/20261206/men_position_probabilities.json':'{"fixture":true}',
                 'race-picks/fragments/20261206/cross-country-individual.md':'fixture generated fragment',
-                'static/data/models/run-evidence/fixture.json':'fixture source receipt'}
+                'static/data/models/run-evidence/fixture/model-run-evidence.json':'{}',
+                'static/data/models/run-evidence/fixture/model_run_evidence.schema.json':'{}',
+                'static/data/models/run-evidence/index.json':'{"schema_id":"nordicnumbers.model-run-evidence-index/v1","entries":[{"run_id":"fixture"}]}'}
             for name,data in outputs.items():p=worker/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(data)
+            proof,proof_sha=receipt(worker,[*outputs,'data/cross-country/drafts/race-picks/20261206/ladies_position_probabilities.json'],'fixture')
+            for name in outputs:outputs[name]=(worker/name).read_text()
             if prestage:
                 p=worker/prestage;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('forbidden staged change');git(worker,'add','--',prestage)
             source=WORKFLOW.read_text();step=source.split('      - name: Publish validated individual predictions',1)[1].split('      - name:',1)[0];code=textwrap.dedent(step.split('        run: |\n',1)[1])
-            executed=subprocess.run(['bash','-e','-o','pipefail','-c',code],cwd=worker,env=dict(env,DATE_KEY='20261206',SKI_SHA='b'*40,NORDIC_MODEL_EVIDENCE_ROOT=str(evidence)),capture_output=True,text=True)
+            executed=subprocess.run(['bash','-e','-o','pipefail','-c',code],cwd=worker,env=dict(env,DATE_KEY='20261206',SKI_SHA='b'*40,NORDIC_MODEL_EVIDENCE_ROOT=str(evidence),MODEL_EVIDENCE_RUN_ID='fixture',NORDIC_PUBLICATION_RECEIPT=str(proof),NORDIC_PUBLICATION_RECEIPT_SHA256=proof_sha,PYTHONPATH=str(ROOT)),capture_output=True,text=True)
             final=git(root,'--git-dir='+str(origin),'rev-parse','refs/heads/main').stdout.strip()
             if prestage:
                 self.assertNotEqual(executed.returncode,0);self.assertIn('Unexpected pre-staged changes',executed.stderr);self.assertEqual(final,advanced);self.assertFalse((evidence/'publication-output.patch').exists());return
@@ -40,7 +46,10 @@ class OutputOnlyPublicationTests(unittest.TestCase):
             self.assertNotEqual(git(root,'--git-dir='+str(origin),'cat-file','-e',final+':unmerged-source.py',check=False).returncode,0)
             self.assertEqual(git(root,'--git-dir='+str(origin),'show',final+':main-source.py').stdout,'accepted main source\n')
             self.assertEqual(git(root,'--git-dir='+str(origin),'show',final+':concurrent-main.txt').stdout,'preserve current main\n')
-            for name,data in outputs.items():self.assertEqual(git(root,'--git-dir='+str(origin),'show',final+':'+name).stdout,data)
+            for name,data in outputs.items():
+                actual=git(root,'--git-dir='+str(origin),'show',final+':'+name).stdout
+                if name.endswith('/index.json'):self.assertEqual(json.loads(actual),json.loads(data))
+                else:self.assertEqual(actual,data)
             changed=set(git(root,'--git-dir='+str(origin),'diff','--name-only',advanced,final).stdout.splitlines());self.assertEqual(changed,set(outputs))
             patch=(evidence/'publication-output.patch').read_text();self.assertIn('fixture generated fragment',patch);self.assertNotIn('unmerged-source.py',patch)
     def test_depth1_detached_runtime_publishes_only_output_delta(self):self.run_case(shallow=True)

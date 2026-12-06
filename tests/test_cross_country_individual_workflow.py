@@ -117,10 +117,14 @@ class CrossCountryIndividualWorkflowTests(unittest.TestCase):
 
     def test_validation_and_narrow_publication_precede_combined_dispatch(self) -> None:
         build = self.source.index("cross_country_individual_publication build")
-        publication = self.source.index("git push origin HEAD:main")
+        publication = self.source.index("python3 -m pipelines.artifact_publication_retry")
         dispatch = self.source.index("gh workflow run combined-race-picks.yml")
         self.assertLess(build, publication)
         self.assertLess(publication, dispatch)
+        self.assertIn(
+            '--receipt "$NORDIC_PUBLICATION_RECEIPT" --receipt-sha256 "$NORDIC_PUBLICATION_RECEIPT_SHA256"',
+            self.source[publication:dispatch],
+        )
         self.assertIn('"data/cross-country/drafts/race-picks/$DATE_KEY"', self.source)
         self.assertIn(
             '"race-picks/fragments/$DATE_KEY/cross-country-individual.md"',
