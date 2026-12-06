@@ -15,6 +15,35 @@ class AlpineProductionWorkflowTests(unittest.TestCase):
             "\npermissions:", 1
         )[0]
 
+    def test_fresh_publication_job_installs_its_own_HTML_validation_dependency(self):
+        publish=self.source.split("  publish_prediction_post:",1)[1]
+        install='python3 -m pip install --disable-pip-version-check beautifulsoup4'
+        self.assertIn(install,publish)
+        self.assertLess(publish.index(install),publish.index('-m pipelines.alpine_publication_candidate'))
+        self.assertEqual(publish.count(install),1)
+
+    def test_actual_publication_CLI_imports_with_declared_dependency(self):
+        import subprocess,sys
+        code='import sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);import pipelines.alpine_publication_candidate as c;assert Path(c.__file__).resolve()==Path(sys.argv[1])/"pipelines/alpine_publication_candidate.py";sys.argv=["publication","--help"];c.main()'
+        result=subprocess.run([sys.executable,'-I','-B','-c',code,str(ROOT)],capture_output=True,text=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('--prediction-identity-report',result.stdout)
+
+    def test_actual_fresh_publication_import_fails_when_bs4_is_absent(self):
+        import subprocess,sys,textwrap
+        code=textwrap.dedent("""
+            import sys
+            sys.path.insert(0,sys.argv[1])
+            class MissingDependency:
+                def find_spec(self,fullname,path=None,target=None):
+                    if fullname=='bs4':raise ModuleNotFoundError("No module named 'bs4'")
+            sys.meta_path.insert(0,MissingDependency())
+            import pipelines.alpine_publication_candidate
+        """)
+        result=subprocess.run([sys.executable,'-I','-B','-c',code,str(ROOT)],capture_output=True,text=True)
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn("No module named 'bs4'",result.stderr)
+
     def test_workflow_is_dispatched_by_the_daily_orchestrator_or_manually(self) -> None:
         self.assertNotIn("schedule:", self.trigger)
         self.assertIn("workflow_dispatch:", self.trigger)
