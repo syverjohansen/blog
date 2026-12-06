@@ -6,7 +6,7 @@ import json
 from datetime import date
 
 
-def write_fixture(root, logical_date="2026-11-21"):
+def write_fixture(root, logical_date="2026-11-21", *, known_count=4, official_count=5, policy="omit-unresolved-v1"):
     reports = root / "reports"
     reports.mkdir(parents=True, exist_ok=True)
     context = dict(
@@ -27,9 +27,9 @@ def write_fixture(root, logical_date="2026-11-21"):
             FisCode=str(1000 + i),
             Name=f"Athlete {i}",
             Nation="NOR",
-            canonical_id=str(i) if i <= 4 else None,
+            canonical_id=str(i) if i <= known_count else None,
         )
-        for i in range(1, 6)
+        for i in range(1, official_count + 1)
     ]
     html = f'<select id="raceid"><option selected value="999">{date.fromisoformat(logical_date).strftime("%d.%m.%Y")} Ladies\' Slalom</option></select><section><div id="events-info-results">'
     for p in participants:
@@ -38,15 +38,10 @@ def write_fixture(root, logical_date="2026-11-21"):
     source = reports / "sources/L-999.html"
     source.parent.mkdir(exist_ok=True)
     source.write_bytes(raw)
-    omission = dict(
-        sex="L",
-        fis_competitor_id="105",
-        fis_code="1005",
-        fis_name="Athlete 5",
-        fis_nation="NOR",
-        reason="missing",
-        candidate_identities=[],
-    )
+    omissions = [dict(
+        sex="L", fis_competitor_id=p["FISCompetitorID"], fis_code=p["FisCode"],
+        fis_name=p["Name"], fis_nation=p["Nation"], reason="missing", candidate_identities=[],
+    ) for p in participants if p["canonical_id"] is None]
     event = dict(
         sex="L",
         race_id="999",
@@ -57,19 +52,19 @@ def write_fixture(root, logical_date="2026-11-21"):
         source_sha256=hashlib.sha256(raw).hexdigest(),
         source_bytes=len(raw),
         source_participants=participants,
-        modeled_ids=["1", "2", "3", "4"],
-        athletes=5,
-        modeled_athletes=4,
-        omitted_athletes=1,
-        omitted_identities=[omission],
-        history_matches=4,
-        history_match_rate=0.8,
+        modeled_ids=sorted(str(i) for i in range(1, known_count + 1)),
+        athletes=official_count,
+        modeled_athletes=known_count,
+        omitted_athletes=official_count-known_count,
+        omitted_identities=omissions,
+        history_matches=known_count,
+        history_match_rate=known_count/official_count,
     )
     report = dict(
         schema_version="nordicnumbers.alpine-prediction-identity/v1",
         logical_date=logical_date,
         status="warning",
-        policy="omit-unresolved-v1",
+        policy=policy,
         prediction_eligible=True,
         accepted_histories_modified=False,
         events=[event],
@@ -93,9 +88,9 @@ def write_fixture(root, logical_date="2026-11-21"):
     (reports / "replay.json").write_text(json.dumps(replay))
     (reports / "actual-results.json").write_text("[]")
 
-    def csvfile(path, rows):
+    def csvfile(path, rows, fields=None):
         with path.open("w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0]))
+            w = csv.DictWriter(f, fieldnames=fields or list(rows[0]))
             w.writeheader()
             w.writerows(rows)
 
@@ -110,8 +105,9 @@ def write_fixture(root, logical_date="2026-11-21"):
                 HistoryMatched="True",
                 Race1_Prob=1,
             )
-            for p in participants[:4]
+            for p in participants[:known_count]
         ],
+        ["ID", "FISCompetitorID", "FisCode", "HistoryMatched", "Race1_Prob"],
     )
     csvfile(
         reports / "unresolved_identities.csv",
@@ -122,7 +118,8 @@ def write_fixture(root, logical_date="2026-11-21"):
                 race_id="999",
                 source_url=context["Startlist"],
                 source_sha256=event["source_sha256"],
-            )
+            ) for omission in omissions
         ],
+        ["sex", "fis_competitor_id", "fis_code", "fis_name", "fis_nation", "reason", "candidate_identities", "race_id", "source_url", "source_sha256"],
     )
     return path

@@ -22,6 +22,43 @@ from pipelines.test_pipeline import PipelineCheckError
 
 
 class IdentityQualityTests(unittest.TestCase):
+    def test_v2_below_eighty_percent_keeps_original_field_and_prepares_publication(self):
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t);evidence=publication_fixture.AlpinePublicationCandidateTests().build_evidence(root)
+            path=write_fixture(evidence['replay'].parent.parent,known_count=60,official_count=100,policy='omit-unresolved-v2')
+            quality=validate_identity_report(path,'2026-11-21')
+            event=quality['events'][0]
+            self.assertEqual((event['official_athletes'],event['modeled_athletes'],event['unknown_omissions']),(100,60,40))
+            self.assertIsNone(quality['minimum_history_match_rate'])
+            self.assertEqual(quality['probability_scope'],'conditional_on_identified_pool')
+            manifest=json.loads(evidence['manifest'].read_text());manifest['quality_results']['prediction_identity']=quality
+            output=evidence['site_data']/'alpine/drafts/race-picks/20261121/ladies_position_probabilities.json'
+            document=json.loads(output.read_text());document['rows']=[[f'Athlete {i}',str(i),'NOR','L',100,10,20,30,40,50] for i in range(1,61)]
+            output.write_text(json.dumps(document));manifest['outputs'][0].update(rows=60,sha256=hashlib.sha256(output.read_bytes()).hexdigest());evidence['manifest'].write_text(json.dumps(manifest))
+            prepare_candidate(manifest_path=evidence['manifest'],replay_report_path=evidence['replay'],actual_results_path=evidence['actual'],site_data_root=evidence['site_data'],repository_root=root/'repository',report_path=root/'prepared.json',evaluation_date=__import__('datetime').date(2026,11,17),prediction_identity_report_path=path)
+            rendered=(root/'repository/race-picks/fragments/20261121/alpine.md').read_text()
+            self.assertIn('60 of 100 official-source athletes',rendered);self.assertIn('conditional on the identified pool',rendered);self.assertIn('unknown probabilities',rendered)
+
+    def test_v2_empty_or_corrupt_source_counts_and_queue_still_block(self):
+        for mode in ('empty','source','missing-source','counts','queue'):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as t:
+                root=Path(t);path=write_fixture(root,known_count=0 if mode=='empty' else 60,official_count=100,policy='omit-unresolved-v2')
+                if mode=='source':(root/'reports/sources/L-999.html').write_text('corrupt')
+                if mode=='missing-source':(root/'reports/sources/L-999.html').unlink()
+                if mode=='queue':(root/'reports/unresolved_identities.csv').write_text('sex\n')
+                if mode=='counts':
+                    report=json.loads(path.read_text());report['events'][0]['athletes']=60;path.write_text(json.dumps(report))
+                    replay=json.loads((root/'reports/replay.json').read_text());replay['prediction_identity_report_sha256']=hashlib.sha256(path.read_bytes()).hexdigest();(root/'reports/replay.json').write_text(json.dumps(replay))
+                with self.assertRaises(IdentityQualityError):validate_identity_report(path,'2026-11-21')
+
+    def test_saved_v1_metadata_and_coverage_contract_not_retagged(self):
+        with tempfile.TemporaryDirectory() as t:
+            path=write_fixture(Path(t));quality=validate_identity_report(path,'2026-11-21')
+            self.assertEqual(quality['minimum_history_match_rate'],0.8)
+        with tempfile.TemporaryDirectory() as t:
+            path=write_fixture(Path(t),known_count=60,official_count=100)
+            with self.assertRaisesRegex(IdentityQualityError,'legacy v1 coverage'):validate_identity_report(path,'2026-11-21')
+
     def test_partial_pool_explicit_and_no_out_zero(self):
         with tempfile.TemporaryDirectory() as t:
             path = write_fixture(Path(t))
