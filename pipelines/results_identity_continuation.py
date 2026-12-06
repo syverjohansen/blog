@@ -193,17 +193,23 @@ def _api_json(repository, suffix):
 
 def _pages(repository, endpoint, key):
     """Exhaust pagination, including all statuses; a capped/unknown listing is not absence."""
+    total = None
+    consumed = 0
     for page in range(1, MAX_PAGES + 1):
         data = _api_json(repository, f'{endpoint}{"&" if "?" in endpoint else "?"}per_page=100&page={page}')
         rows = data.get(key)
-        if (not isinstance(rows, list) or len(rows) > 100 or type(data.get('total_count')) is not int
-                or data['total_count'] < len(rows) + (page - 1) * 100):
+        advertised = data.get('total_count')
+        if (not isinstance(rows, list) or type(advertised) is not int or advertised < 0
+                or (total is not None and advertised != total)):
             raise ValueError('incomplete GitHub listing')
-        yield from rows
-        if page * 100 >= data['total_count']:
-            return
-        if len(rows) != 100:
+        total = advertised
+        expected = min(100, total - consumed)
+        if expected < 0 or len(rows) != expected:
             raise ValueError('truncated GitHub listing')
+        consumed += len(rows)
+        yield from rows
+        if consumed == total:
+            return
     raise ValueError('GitHub listing scope exceeds bounded pagination')
 
 
@@ -415,7 +421,7 @@ def annotate(fragment, sport, run_id, ski_commit, *, attempt, logical_date, repo
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='command', required=True)
-    for name in ('snapshot', 'decide', 'annotate', 'record-scope', 'seal-quarantine'):
+    for name in ('snapshot', 'decide', 'annotate', 'record-scope', 'seal-quarantine', 'verify-quarantine'):
         s = sub.add_parser(name);s.add_argument('--sport', choices=HISTORY_DIR, required=True)
         if name != 'annotate':s.add_argument('--output', type=Path, required=True)
         if name == 'snapshot':
@@ -432,10 +438,24 @@ def main():
             s.add_argument('--snapshot-path', type=Path, required=True);s.add_argument('--decision-path', type=Path, required=True)
         else:
             s.add_argument('--attempt', required=True);s.add_argument('--logical-date', required=True);s.add_argument('--repository', required=True)
-            s.add_argument('--fragment', type=Path, required=True);s.add_argument('--run-id', required=True);s.add_argument('--ski-commit', required=True)
+            if name == 'annotate':s.add_argument('--fragment', type=Path, required=True)
+            s.add_argument('--run-id', required=True);s.add_argument('--ski-commit', required=True)
     a = vars(p.parse_args());command=a.pop('command')
     if command == 'annotate':annotate(**a);return
     output=a.pop('output')
+    if command == 'verify-quarantine':
+        try:
+            proof = verify_quarantine(**a)
+            report = {'schema_id': 'nordicnumbers.uploaded-quarantine-verification/v1',
+                      'status': 'verified', 'sport': a['sport'], 'run_id': a['run_id'],
+                      'attempt': a['attempt'], 'logical_date': a['logical_date'], 'ski_commit': a['ski_commit'],
+                      'proof_sha256': digest(json.dumps(proof, sort_keys=True).encode())}
+        except Exception as exc:
+            report = {'status': 'blocked', 'error': type(exc).__name__ + ': ' + str(exc)}
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(report, indent=2)+'\n')
+        if report['status'] != 'verified':raise SystemExit(2)
+        return
     if command in {'record-scope', 'seal-quarantine'}:
         report = record_scope(**a) if command == 'record-scope' else seal_quarantine(**a)
         output.parent.mkdir(parents=True, exist_ok=True);output.write_text(json.dumps(report, indent=2)+'\n');return

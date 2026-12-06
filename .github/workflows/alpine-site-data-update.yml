@@ -476,8 +476,22 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Verify uploaded identity continuation proof before dispatch
+        id: continuation_verified
+        if: always() && steps.continuation_proof.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKI_SHA: ${{ steps.ski.outputs.sha }}
+          LOGICAL_DATE: ${{ steps.identity_continuation.outputs.logical_date }}
+          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
+        run: |
+          python3 -m pipelines.results_identity_continuation verify-quarantine \
+            --sport alpine --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
+            --logical-date "$LOGICAL_DATE" --ski-commit "$SKI_SHA" --repository "$GITHUB_REPOSITORY" \
+            --output "$RESULTS_ROOT/forecast-proof-verification.json"
+
       - name: Continue forecast only from verified accepted identity-quarantine source
-        if: always() && steps.identity_continuation.outputs.eligible == 'true' && steps.continuation_proof.outcome == 'success' && (github.event_name == 'schedule' || inputs.run_predictions == true)
+        if: always() && steps.identity_continuation.outputs.eligible == 'true' && steps.continuation_proof.outcome == 'success' && steps.continuation_verified.outcome == 'success' && (github.event_name == 'schedule' || inputs.run_predictions == true)
         env:
           GH_TOKEN: ${{ github.token }}
           SKI_SHA: ${{ steps.ski.outputs.sha }}

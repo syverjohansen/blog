@@ -163,3 +163,41 @@ class EvidenceBoundaries(unittest.TestCase):
             self.assertIn('scope_unknown',m.dispatch_readiness(REPO,'alpine','2026-12-06')[1])
         with patch.object(m,'_api_json',return_value={'total_count':101,'workflow_runs':[]}):
             self.assertIn('scope_unknown',m.dispatch_readiness(REPO,'alpine','2026-12-06')[1])
+
+
+class UploadedDispatchTests(unittest.TestCase):
+    def test_terminal_pagination_requires_exact_stable_counts(self):
+        cases=[([{'total_count':0,'workflow_runs':[]}],True),
+               ([{'total_count':1,'workflow_runs':[]}],False),
+               ([{'total_count':2,'workflow_runs':[{}]}],False),
+               ([{'total_count':101,'workflow_runs':[{}]*100},{'total_count':101,'workflow_runs':[]}],False),
+               ([{'total_count':101,'workflow_runs':[{}]*100},{'total_count':102,'workflow_runs':[{},{}]}],False),
+               ([{'total_count':101,'workflow_runs':[{}]*100},{'total_count':101,'workflow_runs':[{}]}],True)]
+        for responses, valid in cases:
+            with self.subTest(valid=valid,responses=len(responses)),patch.object(m,'_api_json',side_effect=responses):
+                if valid:list(m._pages(REPO,'runs','workflow_runs'))
+                else:
+                    with self.assertRaises(ValueError):list(m._pages(REPO,'runs','workflow_runs'))
+
+    def test_failed_actual_verify_operation_blocks_dispatch_wiring(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output=Path(temp)/'verification.json'
+            for valid in (True,False):
+                with patch.object(sys,'argv',['continuation','verify-quarantine','--sport','alpine','--run-id','777','--attempt','1',
+                        '--logical-date','2026-12-06','--ski-commit','b'*40,'--repository',REPO,'--output',str(output)]), \
+                     patch.object(m,'verify_quarantine',return_value={'fixture':'verified'},side_effect=None if valid else ValueError('artifact digest mismatch')) as verify:
+                    if valid:m.main()
+                    else:
+                        with self.assertRaises(SystemExit):m.main()
+                    verify.assert_called_once_with(sport='alpine',run_id='777',attempt='1',logical_date='2026-12-06',ski_commit='b'*40,repository=REPO)
+                self.assertEqual('verified' if valid else 'blocked',json.loads(output.read_text())['status'])
+        for sport in ('alpine','nordic-combined'):
+            source=(ROOT/'.github/workflows'/m.UPDATE_WORKFLOWS[sport]).read_text()
+            before=source.index('Verify uploaded identity continuation proof before dispatch')
+            after=source.index('Continue forecast only from verified accepted identity-quarantine source')
+            self.assertLess(before,after)
+            dispatch=source[after:].split('      - name:',1)[0]
+            required="steps.continuation_verified.outcome == 'success'"
+            self.assertIn(required,dispatch)
+            for outcome in ('failure','skipped','cancelled'):
+                self.assertFalse(outcome=='success', 'failed verification must not satisfy dispatch condition')

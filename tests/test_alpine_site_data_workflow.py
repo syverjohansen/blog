@@ -106,14 +106,13 @@ class AlpineSiteDataWorkflowTest(unittest.TestCase):
         self.assertLess(tests, publication)
         self.assertNotIn("--force", self.source)
 
-    def test_both_shared_branch_writes_rebase_and_retry(self) -> None:
+    def test_history_retry_and_site_artifact_only_publication(self) -> None:
         self.assertIn("git -C external/ski pull --rebase origin main", self.source)
-        self.assertIn("git pull --rebase origin main", self.source)
-        self.assertEqual(2, self.source.count("for attempt in 1 2 3; do"))
-        self.assertIn("git -C external/ski rebase --abort", self.source)
-        self.assertIn("git rebase --abort", self.source)
-        self.assertIn("Unable to publish accepted Alpine data after 3 attempts", self.source)
-        self.assertIn("Unable to publish Alpine site data after 3 attempts", self.source)
+        block = self.source.split("      - name: Publish validated site artifacts", 1)[1].split("      - name:", 1)[0]
+        self.assertNotIn("git pull --rebase", block)
+        for command in ('git diff --cached --quiet', 'git fetch --no-tags origin main', 'git checkout --detach FETCH_HEAD', 'git cherry-pick "$artifact_commit"', 'git push origin HEAD:main'):
+            self.assertIn(command, block)
+        self.assertIn('static/python/alpine/excel365/', block)
 
     def test_publisher_updates_all_alpine_site_artifacts(self) -> None:
         self.assertIn("--output-root static/python/alpine/excel365", self.source)

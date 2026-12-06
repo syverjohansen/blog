@@ -79,6 +79,7 @@ jobs:
             /pipelines/nordic_combined_results_batch.py
             /pipelines/results_identity_continuation.py
             /.github/workflows/nordic-combined-results-update.yml
+            /.github/workflows/nordic-combined-prediction-shadow.yml
           persist-credentials: false
 
       - name: Snapshot pristine accepted forecast inputs before any update
@@ -229,8 +230,22 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Verify uploaded identity continuation proof before dispatch
+        id: continuation_verified
+        if: always() && steps.continuation_proof.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKI_SHA: ${{ steps.ski.outputs.sha }}
+          LOGICAL_DATE: ${{ steps.identity_continuation.outputs.logical_date }}
+          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
+        run: |
+          python3 control/pipelines/results_identity_continuation.py verify-quarantine \
+            --sport nordic-combined --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
+            --logical-date "$LOGICAL_DATE" --ski-commit "$SKI_SHA" --repository "$GITHUB_REPOSITORY" \
+            --output "$RESULTS_ROOT/forecast-proof-verification.json"
+
       - name: Continue forecast only from verified accepted identity-quarantine source
-        if: always() && steps.identity_continuation.outputs.eligible == 'true' && steps.continuation_proof.outcome == 'success'
+        if: always() && steps.identity_continuation.outputs.eligible == 'true' && steps.continuation_proof.outcome == 'success' && steps.continuation_verified.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           SKI_SHA: ${{ steps.ski.outputs.sha }}
