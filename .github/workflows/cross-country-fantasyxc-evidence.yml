@@ -72,6 +72,11 @@ jobs:
             /elo/python/ski/polars/cross_country_fantasyxc_feed.py
             /elo/python/ski/polars/cross_country_fantasyxc_resolve.py
             /elo/python/ski/polars/cross_country_fantasyxc_review.py
+            /elo/python/ski/polars/cross_country_fantasyxc_reply_context.py
+            /elo/python/ski/polars/cross_country_source_identity_curation.py
+            /elo/python/ski/polars/cross_country_source_identity_decisions.json
+            /elo/python/ski/polars/cross_country_source_identity_proposals.json
+            /elo/python/ski/polars/cross_country_matli_contextual_proposal.json
             /elo/python/ski/polars/cross_country_fis_prediction_acquire.py
             /elo/python/ski/polars/cross_country_fis_prediction_identity.py
             /elo/python/ski/polars/cross_country_fis_prediction_replay.py
