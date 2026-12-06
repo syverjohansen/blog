@@ -87,7 +87,7 @@ jobs:
           SKI_REF: ${{ inputs.ski_ref || 'main' }}
         run: |
           ski_sha=$(gh api "repos/syverjohansen/ski/commits/$SKI_REF" --jq .sha)
-          blog_sha=$(gh api "repos/syverjohansen/blog/commits/main" --jq .sha)
+          blog_sha="$GITHUB_SHA"
           if ! [[ "$ski_sha" =~ ^[0-9a-f]{40}$ && "$blog_sha" =~ ^[0-9a-f]{40}$ ]]; then
             echo "Unable to resolve exact source revisions" >&2
             exit 1
