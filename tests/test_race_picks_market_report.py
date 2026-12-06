@@ -12,7 +12,7 @@ from pipelines import race_picks_market_report as m
 def fixture():
     key='FIS:CC:synthetic-1'
     rows=lambda values:[{'athlete_key':f'synthetic:{i}', 'probability':p} for i,p in enumerate(values)]
-    event={'event_key':key,'sport':'cross-country','sex':'L','date':'2026-12-01','target':'win','stage':'race_final',
+    event={'event_key':key,'sport':'cross-country','sex':'L','date':'2026-12-01','target':'win','stage':'race_final','entity_kind':'athlete',
            'binding':{'status':'verified','receipt_sha256':'a'*64},
            'timing':{'start_at':'2026-12-01T12:00:00Z','start_verified':True,'cutoff_at':'2026-12-01T10:00:00Z'},
            'model':{'event_key':key,'status':'original_archive','availability':'verified_pre_race','availability_authority':'retained_snapshot','original_revision':'f'*40,'generation_at':None,'published_at':'2026-12-01T09:00:00Z','snapshot_sha256':'b'*64,'probability_unit':'probability_0_1','field_count':2,'rows':rows([.8,.2])},
@@ -62,7 +62,7 @@ class MarketReportTests(unittest.TestCase):
                 self.assertEqual('development',m.evaluate(d)['cohorts'][0]['track'])
 
     def test_top_n_missing_market_identity_and_settlement_are_unavailable(self):
-        for change in ('top3','top10','identity','dead_heat','incomplete','missing','unknown_outcome','null_outcome','two_winners','qualification','wrong_book'):
+        for change in ('top3','top10','identity','dead_heat','incomplete','missing','unknown_outcome','null_outcome','two_winners','qualification','wrong_book','team'):
             with self.subTest(change=change):
                 d=fixture();e=d['events'][0]
                 if change in ('top3','top10'):e['target']=change
@@ -73,6 +73,7 @@ class MarketReportTests(unittest.TestCase):
                 elif change=='null_outcome':e['outcome']['rows'][1]['hit']=None;e['outcome']['rows'][1]['status']='unknown'
                 elif change=='two_winners':e['outcome']['rows'][1]['hit']=1
                 elif change=='qualification':e['stage']='qualification'
+                elif change=='team':e['entity_kind']='team'
                 elif change=='wrong_book':e['market']['bookmaker']='another-book'
                 else:e['market']['status']='missing'
                 r=m.evaluate(d);self.assertEqual([],r['cohorts']);self.assertEqual('unavailable',r['event_diagnostics'][0]['track'])

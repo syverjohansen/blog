@@ -63,7 +63,8 @@ def probabilities(rows):
 
 
 def inspect_event(event):
-    keys(event, 'event_key sport sex date target stage binding timing model market outcome')
+    keys(event, 'event_key sport sex date target stage entity_kind binding timing model market outcome')
+    require(event['entity_kind'] in ('athlete', 'team', 'unknown'), 'Invalid forecast entity kind')
     require(event['stage'] in ('race_final', 'qualification', 'unknown'), 'Invalid event stage')
     require(event['sport'] in SPORTS and event['sex'] in ('M', 'L') and event['target'] in TARGETS, 'Unsupported event scope')
     require(isinstance(event['event_key'], str) and ':' in event['event_key'], 'Namespaced native event key required')
@@ -116,6 +117,7 @@ def inspect_event(event):
         require(row['status'] != 'unknown' or row['hit'] is None, 'Unknown status cannot provide a scored outcome')
         truth[key] = row['hit']
     reasons = []
+    if event['entity_kind'] != 'athlete': reasons.append('individual_athlete_market_only')
     if event['stage'] != 'race_final': reasons.append('not_verified_race_final')
     if binding['status'] != 'verified': reasons.append('identity_or_event_binding_' + binding['status'])
     if event['target'] != 'win': reasons.append('top_n_market_not_established')

@@ -22,6 +22,7 @@ Each event:
 | Field | Contract |
 | --- | --- |
 | `event_key` | Namespaced official native event ID; never schedule ordinal or sport/date-only join. |
+| `entity_kind` | athlete/team/unknown; only individual-athlete markets are supported. Original biathlon relay files are separate, not coerced into athlete rows. |
 | `stage` | race_final/qualification/unknown; only the verified final is scoreable. Qualification attendance does not make a final winner. |
 | `sport`, `sex`, `date`, `target` | `cross-country`/`biathlon`, M/L, ISO date, `win`/`top3`/`top10`. One event-target per input, so one cannot overweight a race. |
 | `binding` | `{status,receipt_sha256}`; verified/unknown/conflict. Reviewed receipt must cover provider event, market, participants, canonical forecast IDs and official result IDs. No name-only or fuzzy pairing in this engine. |
