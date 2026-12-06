@@ -74,6 +74,83 @@ class CollectorTests(unittest.TestCase):
         self.assertTrue(all("bookmakers=SyntheticBook%2CSecondBook" in p for p in paths[3:]))
         self.assertTrue(all(r["comparison_ready"] is False for r in self.run_data(out)["captures"]))
 
+    def test_global_discovery_duplicates_reject_before_price_even_when_filtered(self):
+        for changes in ({"status": "live"}, {"count": 0},
+                        {"date": "2026-12-20T10:00:00Z"}):
+            with self.subTest(changes=changes):
+                client, calls, _ = self.client([
+                    {"bookmakers": ["SyntheticBook"], "count": 1},
+                    [race()], [race(sport="biathlon", **changes)]])
+                with self.assertRaises(api.CaptureError):
+                    collector.collect(client, self.root, config(), now=NOW)
+                self.assertEqual(len(calls), 3)
+
+    def test_offset_dates_select_earliest_instant_not_lexical_spelling(self):
+        later = race(1801, date="2026-12-12T09:00:00-05:00")
+        earlier = race(1802, date="2026-12-12T10:00:00Z")
+        client, calls, _ = self.client([
+            {"bookmakers": ["SyntheticBook"], "count": 1},
+            [earlier, later], [], prices(earlier)])
+        out = collector.collect(client, self.root, config(max_request_attempts=4), now=NOW)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(self.run_data(out)["captures"][0]["event"]["provider_outright_id"], "1802")
+
+    def test_catchable_abort_records_conservative_terminal_without_retry(self):
+        for abort, code in ((KeyboardInterrupt(), 130), (SystemExit(7), 7),
+                            (SystemExit(KEY), 1), (SystemExit(None), 0)):
+            with self.subTest(code=code):
+                calls = []
+                class AbortConnection(FakeConnection):
+                    def getresponse(self):
+                        raise abort
+                def factory(*args, **kwargs):
+                    conn = (FakeConnection(FakeResponse({"bookmakers": ["SyntheticBook"], "count": 1}))
+                            if not calls else AbortConnection(FakeResponse({})))
+                    calls.append(conn)
+                    return conn
+                with self.assertRaises(collector.CollectorInterrupted) as caught:
+                    collector.collect(api.Client(KEY, connection_factory=factory), self.root, config(), now=NOW)
+                self.assertEqual(caught.exception.exit_code, code)
+                self.assertTrue(caught.exception.failure_durable)
+                self.assertEqual(len(calls), 2)
+        for path in self.root.glob("collector-*/outcome.json"):
+            terminal = json.loads(path.read_text())
+            self.assertEqual(terminal["status"], "interrupted_no_retry")
+            self.assertEqual(terminal["request_attempts_charged"], 2)
+            self.assertEqual(terminal["completed_step_receipts"], 1)
+            self.assertEqual(terminal["active_step"], "step-0002")
+            self.assertEqual(terminal["active_child_request_retention"], "unknown_may_have_requested_or_retained")
+            self.assertFalse(terminal["uncatchable_termination_covered"])
+            self.assertEqual(len(list(path.parent.rglob("snapshot.json"))), 1)
+            self.assertEqual(len(list(path.parent.rglob("attempt.json"))), 2)
+        for path in self.root.rglob("*.json"):
+            self.assertNotIn(KEY, path.read_text())
+
+    def test_abort_terminal_storage_failure_preserves_exit_and_marks_undurable(self):
+        client, _, _ = self.client([])
+        original = api.write_private
+        def fail(directory, filename, raw):
+            if filename in {"failure.json", "outcome.json"}:
+                raise OSError(KEY)
+            return original(directory, filename, raw)
+        with patch.object(api, "capture", side_effect=KeyboardInterrupt()), \
+                patch.object(api, "write_private", side_effect=fail):
+            with self.assertRaises(collector.CollectorInterrupted) as caught:
+                collector.collect(client, self.root, config(), now=NOW)
+        self.assertEqual(caught.exception.exit_code, 130)
+        self.assertFalse(caught.exception.failure_durable)
+        self.assertNotIn(KEY, str(caught.exception))
+
+    def test_cli_sanitized_abort_exit_semantics(self):
+        for code in (130, 7, 0):
+            with patch("sys.argv", ["collector", "--store-root", str(self.root), "--execute"]), \
+                    patch.object(api.Client, "from_env", return_value=object()), \
+                    patch.object(collector, "collect", side_effect=collector.CollectorInterrupted(code, failure_durable=True)), \
+                    patch("sys.stderr", io.StringIO()) as output:
+                self.assertEqual(collector.main(), code)
+                self.assertIn("interrupted", output.getvalue())
+                self.assertNotIn(KEY, output.getvalue())
+
     def test_zero_priced_live_past_outside_and_explicit_uncollected(self):
         rows = [race(count=0), race(1702, status="live"), race(1703, date="2026-12-05T10:00:00Z"),
                 race(1704, date="2026-12-20T10:00:00Z")]

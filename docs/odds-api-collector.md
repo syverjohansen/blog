@@ -58,3 +58,5 @@ uv run --offline --no-project --with jsonschema==4.25.1 \
 ```
 
 Fixtures forbid sockets and use invented books/participants. They verify fresh discovery ordering, full selected-book vectors, deterministic finite budgets, source/route contradictions, explicit-only mappings, empty responses/market gaps, immutable private plans/outcomes, failure stopping, adapter byte preservation and no secret read without explicit execution. The existing generic PR test discovery includes them; no production/model job is part of testing.
+
+Catchable manual `KeyboardInterrupt`/`SystemExit` stops without retry and attempts sanitized terminal receipts with charged slots, completed step receipts and conservative active-child request/retention unknown. CLI preserves exit130 for Ctrl-C and numeric SystemExit codes; nonnumeric exit payloads become1 without logging their content. Receipt-write failure is reported as undurable. This does not cover SIGKILL, power loss or a second interruption during failure recording. Discovery IDs are checked across both complete lists before filtering; dates are ordered by parsed UTC instant.

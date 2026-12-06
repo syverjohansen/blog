@@ -20,6 +20,14 @@ MATCH_SCHEMA = "daehl-e.odds-explicit-matches/v1"
 PROFILE = Path(__file__).parent / "resources/odds_api/next-week-20261207.json"
 
 
+class CollectorInterrupted(api.CaptureError):
+    """Sanitized manual abort, retaining process exit semantics and durability."""
+
+    def __init__(self, exit_code, *, failure_durable):
+        super().__init__("collector interrupted; no retry", failure_durable=failure_durable)
+        self.exit_code = exit_code
+
+
 def digest(value):
     return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
 
@@ -123,6 +131,8 @@ def collect(client, store_root, config, *, match_plan=None, now=None):
         raise api.CaptureError("collector window has already closed")
     run_id = "collector-" + clock.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex
     charged = 0
+    active_step = None
+    completed_steps = 0
     with api.PrivateDirectory.open(store_root, create=True) as parent:
         with parent.child(run_id) as directory:
             try:
@@ -136,11 +146,12 @@ def collect(client, store_root, config, *, match_plan=None, now=None):
                     "request_budget": config["max_request_attempts"], "retry": False}))
 
                 def read(action, **kwargs):
-                    nonlocal charged
+                    nonlocal charged, active_step, completed_steps
                     if charged >= config["max_request_attempts"]:
                         raise api.CaptureError("collector request budget exhausted")
                     charged += 1  # Conservative: failed preflight still consumes a slot.
                     step = "step-%04d" % charged
+                    active_step = step
                     api.write_private(directory, step + "-plan.json", api.canonical({
                         "action": action, "arguments": kwargs, "request_slot": charged,
                         "created_at": api.utc_now(), "retry": False}))
@@ -150,6 +161,8 @@ def collect(client, store_root, config, *, match_plan=None, now=None):
                     api.write_private(directory, step + "-outcome.json", api.canonical({
                         "status": "captured_private", "capture_id": result["capture_id"],
                         "capture_parent": step, "received_at": snapshot["transport"]["received_at"]}))
+                    completed_steps += 1
+                    active_step = None
                     return snapshot
 
                 selected = read("selected-bookmakers")["normalized"]["provider_selected_bookmakers"]
@@ -158,9 +171,14 @@ def collect(client, store_root, config, *, match_plan=None, now=None):
                     raise api.CaptureError("selected bookmaker contract needs operator inspection")
                 api.request_spec("odds", outright_id="1", bookmakers=books)
                 events, held = [], []
+                discovered_ids = set()
                 for sport in ("cross-country", "biathlon"):
                     listing = read("list", sport=sport, status="pending,live")["normalized"]["events"]
                     for event in listing:
+                        event_id = event["provider_outright_id"]
+                        if event_id in discovered_ids:
+                            raise api.CaptureError("duplicate discovered provider event ID")
+                        discovered_ids.add(event_id)
                         date = api.instant(event["date"])
                         if not start <= date < end:
                             continue
@@ -173,7 +191,7 @@ def collect(client, store_root, config, *, match_plan=None, now=None):
                             events.append(event)
                 if len({e["provider_outright_id"] for e in events}) != len(events):
                     raise api.CaptureError("duplicate selected provider event ID")
-                events.sort(key=lambda e: (e["date"], e["sport"], e["provider_outright_id"]))
+                events.sort(key=lambda e: (api.instant(e["date"]), e["sport"], e["provider_outright_id"]))
                 captures = []
                 for event in events:
                     price_clock = datetime.now(timezone.utc) if now is None else now
@@ -207,6 +225,26 @@ def collect(client, store_root, config, *, match_plan=None, now=None):
                     "captures": captures, "held": held, "completed_at": api.utc_now(),
                     "raw_tables_public": False, "model_probabilities_loaded": False}))
                 return summary
+            except (KeyboardInterrupt, SystemExit) as exc:
+                # Child may have sent a request or retained bytes before aborting.
+                # Never infer child success or request absence from missing outcome.
+                exit_code = (130 if isinstance(exc, KeyboardInterrupt) else
+                             exc.code if type(exc.code) is int else 0 if exc.code is None else 1)
+                terminal = {
+                    "status": "interrupted_no_retry", "reason": "manual_collector_interrupted",
+                    "request_attempts_charged": charged, "completed_step_receipts": completed_steps,
+                    "active_step": active_step,
+                    "active_child_request_retention": "unknown_may_have_requested_or_retained" if active_step else "no_active_child",
+                    "exit_code": exit_code, "completed_at": api.utc_now(), "retry": False,
+                    "uncatchable_termination_covered": False}
+                durable = False
+                for filename in ("failure.json", "outcome.json"):
+                    try:
+                        api.write_private(directory, filename, api.canonical(terminal))
+                        durable = True
+                    except (api.CaptureError, OSError):
+                        pass
+                raise CollectorInterrupted(exit_code, failure_durable=durable) from None
             except (api.CaptureError, OSError, ValueError, KeyError, TypeError):
                 try:
                     api.write_private(directory, "failure.json", api.canonical({
@@ -234,6 +272,10 @@ def main():
         summary = collect(api.Client.from_env(), args.store_root, config, match_plan=matches)
         print(json.dumps(summary))  # Counts/IDs of the collector run only, never quotes.
         return 0
+    except CollectorInterrupted as exc:
+        durability = "private terminal receipt recorded" if exc.failure_durable else "terminal receipt undurable"
+        print("Private collector interrupted; " + durability + "; no retry.", file=sys.stderr)
+        return exc.exit_code
     except (api.CaptureError, OSError, ValueError, KeyError, TypeError) as exc:
         message = "Private collector failed; failure outcome undurable." if isinstance(exc, api.CaptureError) and exc.failure_durable is False else "Private collector failed; inspect private run receipts where available."
         print(message + " No retry.", file=sys.stderr)
