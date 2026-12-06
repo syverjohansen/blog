@@ -503,11 +503,9 @@ jobs:
           artifact_commit=$(git rev-parse HEAD)
           # Preserve the exact produced delta before leaving the runtime checkout.
           git format-patch -1 --stdout "$artifact_commit" > "$NORDIC_MODEL_EVIDENCE_ROOT/publication-output.patch"
-          git fetch --no-tags origin main
-          git checkout --detach FETCH_HEAD
-          # Apply only the validated artifact delta; never rebase feature history.
-          git cherry-pick "$artifact_commit"
-          git push origin HEAD:main
+          python3 -m pipelines.artifact_publication_retry \
+            --artifact "$artifact_commit" --date-key "$DATE_KEY" --run-id "$MODEL_EVIDENCE_RUN_ID" \
+            --report "$NORDIC_MODEL_EVIDENCE_ROOT/publication-retry.json"
 
       - name: Refresh combined Race Picks
         if: steps.detect.outputs.has_individual_event == 'true'
