@@ -3,6 +3,10 @@ name: Alpine Production Shadow
 on:
   workflow_dispatch:
     inputs:
+      upstream_identity_warning_attempt:
+        description: Exact attempt of the source-bound identity-quarantine proof
+        required: false
+        type: string
       upstream_identity_warning_run_id:
         description: Optional results-update run whose identity quarantine kept accepted histories unchanged
         required: false
@@ -183,6 +187,23 @@ jobs:
           print(f"logical_date={logical_date} has_race={has_race}")
           PY
 
+      - name: Retain exact forecast invocation scope
+        env:
+          FORECAST_INPUTS_JSON: ${{ toJSON(inputs) }}
+          SKI_SHA: ${{ steps.ski.outputs.sha }}
+        run: |
+          python3 -m pipelines.results_identity_continuation record-scope \
+            --sport alpine --logical-date "$LOGICAL_DATE" --ski-commit "$SKI_SHA" \
+            --output "$RUNNER_TEMP/forecast-scope/forecast-scope.json"
+
+      - name: Upload forecast invocation scope
+        uses: actions/upload-artifact@v4
+        with:
+          name: forecast-scope-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/forecast-scope/forecast-scope.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -333,9 +354,14 @@ jobs:
           name: ${{ needs.shadow.outputs.artifact_name }}
           path: ${{ runner.temp }}/shadow-artifact
 
+      - name: Install publication validation dependency
+        run: python3 -m pip install --disable-pip-version-check beautifulsoup4
+
       - name: Materialize validated publication candidate
         id: candidate
         env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_IDENTITY_WARNING_ATTEMPT: ${{ inputs.upstream_identity_warning_attempt || '' }}
           UPSTREAM_IDENTITY_WARNING_RUN_ID: ${{ inputs.upstream_identity_warning_run_id || '' }}
           SKI_SHA: ${{ needs.shadow.outputs.ski_sha }}
           LOGICAL_DATE: ${{ needs.shadow.outputs.logical_date }}
@@ -356,7 +382,8 @@ jobs:
           if [[ -n "$UPSTREAM_IDENTITY_WARNING_RUN_ID" ]]; then
             python3 -m pipelines.results_identity_continuation annotate \
               --sport alpine --fragment "race-picks/fragments/${LOGICAL_DATE//-/}/alpine.md" \
-              --run-id "$UPSTREAM_IDENTITY_WARNING_RUN_ID" --ski-commit "$SKI_SHA"
+              --run-id "$UPSTREAM_IDENTITY_WARNING_RUN_ID" --attempt "$UPSTREAM_IDENTITY_WARNING_ATTEMPT" \
+              --logical-date "$LOGICAL_DATE" --repository "$GITHUB_REPOSITORY" --ski-commit "$SKI_SHA"
           fi
           if [[ -z "$(git status --porcelain -- \
             "data/alpine/drafts/race-picks/$date_key" \

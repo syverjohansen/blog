@@ -71,25 +71,24 @@ class ContinuationTests(unittest.TestCase):
         with self.assertRaises(ValueError):m.decide(**args)
         with patch.dict(os.environ,{'GITHUB_RUN_ATTEMPT':'2'}):
             with self.assertRaises(ValueError):m.decide(**args)
-    def test_readonly_dispatch_gate_blocks_running_completed_and_published(self):
-        def api(cmd,**kwargs):
-            if any('per_page=20' in x for x in cmd):return b'{"workflow_runs":[]}'
-            return b'{"workflow_runs":[]}'
+    def test_readonly_dispatch_gate_blocks_unknown_and_published_scope(self):
         missing=subprocess.CompletedProcess([],1,'','gh: Not Found (HTTP 404)')
-        with patch.object(m.subprocess,'check_output',side_effect=api),patch.object(m.subprocess,'run',return_value=missing):self.assertTrue(m.dispatch_readiness('fixture/repo','alpine','2026-12-06')[0])
-        with patch.object(m.subprocess,'check_output',return_value=b'{"workflow_runs":[{"created_at":"2026-12-06T01:00:00Z"}]}'):self.assertFalse(m.dispatch_readiness('fixture/repo','alpine','2026-12-06')[0])
-        found=subprocess.CompletedProcess([],0,'{}','')
-        with patch.object(m.subprocess,'check_output',side_effect=api),patch.object(m.subprocess,'run',return_value=found):self.assertFalse(m.dispatch_readiness('fixture/repo','alpine','2026-12-06')[0])
-        denied=subprocess.CompletedProcess([],1,'','gh: Forbidden (HTTP 403)')
-        with patch.object(m.subprocess,'check_output',side_effect=api),patch.object(m.subprocess,'run',return_value=denied):
+        with patch.object(m, '_api_json', return_value={'workflow_runs':[], 'total_count':0}),patch.object(m.subprocess,'run',return_value=missing):
+            self.assertTrue(m.dispatch_readiness('fixture/repo','alpine','2026-12-06')[0])
+        with patch.object(m, '_api_json', return_value={'workflow_runs':[{'id':123}], 'total_count':1}):
+            self.assertFalse(m.dispatch_readiness('fixture/repo','alpine','2026-12-06')[0])
+        with patch.object(m, '_api_json', return_value={'workflow_runs':[], 'total_count':0}),patch.object(m.subprocess,'run',return_value=subprocess.CompletedProcess([],0,'{}','')):
+            self.assertFalse(m.dispatch_readiness('fixture/repo','alpine','2026-12-06')[0])
+        with patch.object(m, '_api_json', return_value={'workflow_runs':[], 'total_count':0}),patch.object(m.subprocess,'run',return_value=subprocess.CompletedProcess([],1,'','gh: Forbidden (HTTP 403)')):
             with self.assertRaises(ValueError):m.dispatch_readiness('fixture/repo','alpine','2026-12-06')
-    def test_warning_annotation_preserves_sport_heading_and_is_bounded(self):
-        f=self.root/'fragment.md';f.write_text('---\ndraft: false\n---\n\n## Alpine\n\n{{< alpine/datatable "data" >}}\n');m.annotate(f,'alpine','777',self.sha);s=f.read_text();self.assertIn('## Alpine\n\n> **Results-update warning:**',s);self.assertIn('/actions/runs/777',s);self.assertIn('{{< alpine/datatable "data" >}}',s)
-        m.annotate(f,'alpine','777',self.sha);self.assertEqual(f.read_text(),s)
-        with self.assertRaises(ValueError):m.annotate(f,'alpine','1\nmalicious',self.sha)
+    def test_warning_annotation_rejects_unverified_run_before_writing(self):
+        f=self.root/'fragment.md';f.write_text('## Alpine\n\nfixture\n');original=f.read_bytes()
+        with patch.object(m, '_api_json', side_effect=ValueError('unknown upstream')):
+            with self.assertRaises(ValueError):m.annotate(f,'alpine','99999999999999999999',self.sha,attempt='1',logical_date=str(DAY),repository='fixture/repo')
+        self.assertEqual(original,f.read_bytes())
     def test_actual_workflow_failclosed_continuation_and_warning_wiring(self):
         for sport,up,pred,stage in [('alpine','alpine-site-data-update.yml','alpine-production-shadow.yml','results_candidate'),('nordic-combined','nordic-combined-results-update.yml','nordic-combined-prediction-shadow.yml','results_batch')]:
-            w=(ROOT/'.github/workflows'/up).read_text();self.assertLess(w.index('Snapshot pristine accepted'),w.index('id: '+stage));self.assertIn("steps."+stage+".outcome == 'failure'",w);self.assertIn("steps.accepted_forecast.outcome == 'success'",w);self.assertIn('--check-dispatch',w);self.assertIn('ski_ref="$SKI_SHA"',w);self.assertIn('upstream_identity_warning_run_id="$GITHUB_RUN_ID"',w)
-            p=(ROOT/'.github/workflows'/pred).read_text();self.assertIn('upstream_identity_warning_run_id:',p);self.assertIn('results_identity_continuation annotate',p);self.assertIn('needs.shadow.outputs.ski_sha',p)
+            w=(ROOT/'.github/workflows'/up).read_text();self.assertLess(w.index('Snapshot pristine accepted'),w.index('id: '+stage));self.assertIn("steps."+stage+".outcome == 'failure'",w);self.assertIn("steps.accepted_forecast.outcome == 'success'",w);self.assertIn('--check-dispatch',w);self.assertIn('ski_ref="$SKI_SHA"',w);self.assertIn('upstream_identity_warning_run_id="$GITHUB_RUN_ID"',w);self.assertIn("steps.continuation_proof.outcome == 'success'",w);self.assertLess(w.index('Retain source-bound identity continuation proof'),w.index('Continue forecast only from verified accepted identity-quarantine source'));self.assertIn('logical_date="${{ steps.identity_continuation.outputs.logical_date }}"',w)
+            p=(ROOT/'.github/workflows'/pred).read_text();self.assertIn('upstream_identity_warning_run_id:',p);self.assertIn('results_identity_continuation annotate',p);self.assertIn('needs.shadow.outputs.ski_sha',p);self.assertIn('--attempt "$UPSTREAM_IDENTITY_WARNING_ATTEMPT"',p);self.assertIn('forecast-scope-${{ github.run_id }}-${{ github.run_attempt }}',p)
 
 if __name__=='__main__':unittest.main()

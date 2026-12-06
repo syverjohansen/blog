@@ -78,6 +78,7 @@ jobs:
           sparse-checkout: |
             /pipelines/nordic_combined_results_batch.py
             /pipelines/results_identity_continuation.py
+            /.github/workflows/nordic-combined-results-update.yml
           persist-credentials: false
 
       - name: Snapshot pristine accepted forecast inputs before any update
@@ -207,16 +208,38 @@ jobs:
             --results-root "$RESULTS_ROOT" --failed-stage results_batch --check-dispatch \
             --output "$RESULTS_ROOT/forecast-continuation.json" --github-output "$GITHUB_OUTPUT"
 
-      - name: Continue forecast only from verified accepted identity-quarantine source
+      - name: Retain source-bound identity continuation proof
+        id: continuation_seal
         if: always() && steps.identity_continuation.outputs.eligible == 'true'
+        env:
+          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
+        run: |
+          python3 control/pipelines/results_identity_continuation.py seal-quarantine \
+            --sport nordic-combined --snapshot-path "$RESULTS_ROOT/forecast-accepted-snapshot.json" \
+            --decision-path "$RESULTS_ROOT/forecast-continuation.json" \
+            --output "$RUNNER_TEMP/identity-continuation-proof/continuation-proof.json"
+
+      - name: Upload identity continuation proof before dispatch
+        id: continuation_proof
+        if: always() && steps.identity_continuation.outputs.eligible == 'true' && steps.continuation_seal.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: identity-quarantine-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/identity-continuation-proof/continuation-proof.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Continue forecast only from verified accepted identity-quarantine source
+        if: always() && steps.identity_continuation.outputs.eligible == 'true' && steps.continuation_proof.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           SKI_SHA: ${{ steps.ski.outputs.sha }}
         run: |
           gh workflow run nordic-combined-prediction-shadow.yml --repo "$GITHUB_REPOSITORY" --ref main \
-            -f logical_date="$(date -u +%F)" -f n_simulations=250 -f random_seed=20260210 \
+            -f logical_date="${{ steps.identity_continuation.outputs.logical_date }}" -f n_simulations=250 -f random_seed=20260210 \
             -f ski_ref="$SKI_SHA" -f publish_predictions=true \
-            -f upstream_identity_warning_run_id="$GITHUB_RUN_ID"
+            -f upstream_identity_warning_run_id="$GITHUB_RUN_ID" \
+            -f upstream_identity_warning_attempt="$GITHUB_RUN_ATTEMPT"
 
       - name: Upload results evidence
         if: always()

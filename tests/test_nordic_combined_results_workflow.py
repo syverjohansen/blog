@@ -42,7 +42,13 @@ class NordicCombinedResultsWorkflowTests(unittest.TestCase):
 
     def test_no_gap_run_succeeds_and_mutation_is_conditional(self) -> None:
         marker = "if: steps.gap.outputs.count != '0'"
-        self.assertGreaterEqual(self.text.count(marker), 4)
+        for name in ("Acquire missing FIS results", "Replay and apply supported events chronologically",
+                     "Validate and publish accepted Nordic-combined results"):
+            block = self.text.split("      - name: " + name, 1)[1].split("      - name:", 1)[0]
+            self.assertIn(marker, block, name)
+        # A no-gap site refresh is allowed; it is not a canonical history mutation.
+        projection = self.text.split("      - name: Continue with Nordic Combined site publication", 1)[1].split("      - name:", 1)[0]
+        self.assertNotIn("if: always()", projection)
         self.assertNotIn("--fail-on-gaps", self.text)
 
     def test_only_atomic_histories_and_receipt_are_staged(self) -> None:

@@ -404,26 +404,26 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --cached --quiet || { echo "Unexpected pre-staged changes" >&2; exit 1; }
           git add static/python/alpine/excel365
-          if ! git diff --cached --quiet; then
-            git commit -m "Publish Alpine site data for season $SEASON"
-            published=false
-            for attempt in 1 2 3; do
-              if git pull --rebase origin main && git push origin HEAD:main; then
-                published=true
-                break
-              fi
-              git rebase --abort 2>/dev/null || true
-              sleep $((attempt * 5))
-            done
-            if [[ "$published" != "true" ]]; then
-              echo "Unable to publish Alpine site data after 3 attempts" >&2
-              exit 1
-            fi
-            echo "Published season $SEASON from ski commit $SKI_SHA." >> "$GITHUB_STEP_SUMMARY"
-          else
+          if git diff --cached --quiet; then
             echo "Accepted ski data produced no site changes." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          python3 - <<'PYPUBLISH'
+          import subprocess
+          paths = subprocess.check_output(["git", "diff", "--cached", "--name-only", "-z"]).decode().split("\0")
+          if any(path and not path.startswith("static/python/alpine/excel365/") for path in paths):
+              raise SystemExit("Publication commit includes a non-artifact path")
+          PYPUBLISH
+          git commit -m "Publish Alpine site data for season $SEASON" -m "Ski source: $SKI_SHA"
+          artifact_commit=$(git rev-parse HEAD)
+          git format-patch -1 --stdout "$artifact_commit" > "$RUNNER_TEMP/alpine-site-publication-output.patch"
+          git fetch --no-tags origin main
+          git checkout --detach FETCH_HEAD
+          git cherry-pick "$artifact_commit"
+          git push origin HEAD:main
+          echo "Published season $SEASON from ski commit $SKI_SHA." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Trigger today's prediction workflow
         if: github.event_name == 'schedule' || inputs.run_predictions == true
@@ -455,16 +455,38 @@ jobs:
             --results-root "$RESULTS_ROOT" --failed-stage results_candidate --check-dispatch \
             --output "$RESULTS_ROOT/forecast-continuation.json" --github-output "$GITHUB_OUTPUT"
 
+      - name: Retain source-bound identity continuation proof
+        id: continuation_seal
+        if: always() && steps.identity_continuation.outputs.eligible == 'true'
+        env:
+          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
+        run: |
+          python3 -m pipelines.results_identity_continuation seal-quarantine \
+            --sport alpine --snapshot-path "$RESULTS_ROOT/forecast-accepted-snapshot.json" \
+            --decision-path "$RESULTS_ROOT/forecast-continuation.json" \
+            --output "$RUNNER_TEMP/identity-continuation-proof/continuation-proof.json"
+
+      - name: Upload identity continuation proof before dispatch
+        id: continuation_proof
+        if: always() && steps.identity_continuation.outputs.eligible == 'true' && steps.continuation_seal.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: identity-quarantine-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/identity-continuation-proof/continuation-proof.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Continue forecast only from verified accepted identity-quarantine source
-        if: always() && steps.identity_continuation.outputs.eligible == 'true' && (github.event_name == 'schedule' || inputs.run_predictions == true)
+        if: always() && steps.identity_continuation.outputs.eligible == 'true' && steps.continuation_proof.outcome == 'success' && (github.event_name == 'schedule' || inputs.run_predictions == true)
         env:
           GH_TOKEN: ${{ github.token }}
           SKI_SHA: ${{ steps.ski.outputs.sha }}
         run: |
           gh workflow run alpine-production-shadow.yml --ref main \
-            -f logical_date="$(date -u +%F)" -f expected_season="${{ steps.schedule_season.outputs.season }}" \
+            -f logical_date="${{ steps.identity_continuation.outputs.logical_date }}" -f expected_season="${{ steps.schedule_season.outputs.season }}" \
             -f n_simulations=10000 -f ski_ref="$SKI_SHA" -f publish_predictions=true \
-            -f upstream_identity_warning_run_id="$GITHUB_RUN_ID"
+            -f upstream_identity_warning_run_id="$GITHUB_RUN_ID" \
+            -f upstream_identity_warning_attempt="$GITHUB_RUN_ATTEMPT"
 
       - name: Upload result-update evidence
         if: always()
@@ -477,7 +499,10 @@ jobs:
             ${{ steps.parameters.outputs.schedule_root }}/reports/promotion.json
             ${{ steps.parameters.outputs.schedule_root }}/candidate/races.csv
             ${{ steps.parameters.outputs.schedule_root }}/candidate/weekends.csv
+            ${{ runner.temp }}/alpine-site-publication-output.patch
             ${{ steps.parameters.outputs.results_root }}/report.json
+            ${{ steps.parameters.outputs.results_root }}/forecast-accepted-snapshot.json
+            ${{ steps.parameters.outputs.results_root }}/forecast-continuation.json
             ${{ steps.parameters.outputs.results_root }}/gap-report.json
             ${{ steps.parameters.outputs.results_root }}/acquisition/report.json
             ${{ steps.parameters.outputs.results_root }}/acquisition/results.csv
