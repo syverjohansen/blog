@@ -1,0 +1,22 @@
+{
+  "kind": "minimal_physical_identity_projection_not_original_HTML",
+  "artifact_id": "15965724471",
+  "run_id": "47598965734",
+  "raw_member": "cross-country-daily-field/sources/1-52099.html",
+  "raw_bytes": 389636,
+  "raw_sha256": "b9f824f39756676b9eb785dd6134684905612686c80da2c2566946140f7a01a8",
+  "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=52099",
+  "field_context": "single start list / #events-info-results / .tbody; all82 a.table-row elements retained",
+  "rows": 82,
+  "unique_native_ids": 82,
+  "link_namespace": "all82 lower-case cc; singleton CC namespace, not duplicates",
+  "projection_sha256": "4347ff2b4750534dbee86e4efbf468ea3b70aa628ce3a47e911e0e645ce61d62",
+  "projection_fields": [
+    "href",
+    "athlete-name",
+    "country__name-short",
+    "FIS_code",
+    "source_order"
+  ],
+  "excluded": "constructor/equipment/birth-year/layout/other page links; not identity decision/alias authority"
+}
