@@ -21,6 +21,19 @@ class CrossCountryFantasyXCWorkflowTests(unittest.TestCase):
                         self.source,
                     )
 
+    def test_fixed_source_curation_and_reply_import_closure(self) -> None:
+        sparse = self.source.split("sparse-checkout: |", 1)[1].split("\n      - name:", 1)[0]
+        for name in (
+            "cross_country_fantasyxc_reply_context.py",
+            "cross_country_source_identity_curation.py",
+            "cross_country_source_identity_decisions.json",
+            "cross_country_source_identity_proposals.json",
+            "cross_country_matli_contextual_proposal.json",
+        ):
+            with self.subTest(name=name):
+                self.assertIn("/elo/python/ski/polars/" + name + "\n", sparse)
+        self.assertNotIn("/elo/python/ski/polars/\n", sparse)
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.source = WORKFLOW.read_text(encoding="utf-8")
