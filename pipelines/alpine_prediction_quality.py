@@ -158,7 +158,8 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
             key = q.get("competitorid", [""])[0]
             _require(
                 u.netloc == "www.fis-ski.com"
-                and q.get("sectorcode") == ["AL"]
+                and q.get("sectorcode") in (["AL"], ["Al"], ["aL"], ["al"])
+                and len(q.get("competitorid", [])) == 1
                 and key.isdigit()
                 and key not in native,
                 "source native identity duplicate/invalid",
