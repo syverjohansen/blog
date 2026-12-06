@@ -154,7 +154,7 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
         native = {}
         for link in section.select('a.table-row[href*="athlete-biography.html"]'):
             u = urlparse(link["href"])
-            q = parse_qs(u.query)
+            q = parse_qs(u.query, keep_blank_values=True)
             key = q.get("competitorid", [""])[0]
             _require(
                 u.netloc == "www.fis-ski.com"

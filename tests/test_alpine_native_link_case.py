@@ -43,6 +43,22 @@ class NativeLinkCaseTests(unittest.TestCase):
                 source.write_text(text); self.rebind_source(path, source)
                 with self.assertRaises(IdentityQualityError): validate_identity_report(path, '2026-11-21')
 
+    def test_actual_consumer_preserves_blank_query_multiplicity(self):
+        for suffix, valid in [('', True), ('&amp;sectorcode=', False), ('&amp;sectorcode', False),
+                              ('&amp;competitorid=', False), ('&amp;competitorid', False)]:
+            with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as t:
+                root = Path(t); path = write_fixture(root)
+                source = root / 'reports/sources/L-999.html'
+                text = source.read_text().replace('sectorcode=AL&amp;', 'sectorcode=al&amp;')
+                text = text.replace('competitorid=101"', f'competitorid=101{suffix}"')
+                source.write_text(text); self.rebind_source(path, source)
+                if valid:
+                    quality = validate_identity_report(path, '2026-11-21')
+                    self.assertEqual(4, quality['events'][0]['modeled_athletes'])
+                else:
+                    with self.assertRaisesRegex(IdentityQualityError, 'native identity duplicate/invalid'):
+                        validate_identity_report(path, '2026-11-21')
+
     @staticmethod
     def rebind_source(path, source):
         """Keep trusted receipt hashes coherent so tests exercise the native-link guard."""
