@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -33,6 +34,13 @@ ARTIFACT_TYPES = ("elo_change", "standings_predictions", "magic_numbers")
 # Raw CSV spellings consumed by alpine_feature_state.R before R's make.names.
 ALPINE_RATINGS = tuple(stream + suffix for suffix in ("Elo", "Pelo")
                        for stream in ("", "Downhill_", "Super G_", "Giant Slalom_", "Slalom_", "Combined_", "Tech_", "Speed_"))
+
+
+def _classified_numeric(value):
+    text = str(value).strip()
+    if not re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?", text):
+        raise ValueError("invalid classified numeric value")
+    return float(text)
 
 
 class WeeklyRecapError(RuntimeError):
@@ -218,7 +226,7 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
                             raise WeeklyRecapError("Alpine recap rating columns missing")
                         if row["Event"] != "Offseason":
                             try:
-                                place = float(row["Place"])
+                                place = _classified_numeric(row["Place"])
                                 valid_place = place >= 1 and place.is_integer()
                             except (ValueError, TypeError):
                                 valid_place = False
@@ -229,8 +237,8 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
                             # Preserve legacy blank discipline values for the
                             # existing R imputation; never synthesize a rating.
                             try:
-                                valid_rating = all(math.isfinite(float(row[key])) for key in ("Elo", "Pelo"))
-                                valid_rating = valid_rating and all(not row[key].strip() or math.isfinite(float(row[key])) for key in ALPINE_RATINGS)
+                                valid_rating = all(math.isfinite(_classified_numeric(row[key])) for key in ("Elo", "Pelo"))
+                                valid_rating = valid_rating and all(not row[key].strip() or math.isfinite(_classified_numeric(row[key])) for key in ALPINE_RATINGS)
                             except (ValueError, TypeError, AttributeError):
                                 valid_rating = False
                             if not valid_rating:

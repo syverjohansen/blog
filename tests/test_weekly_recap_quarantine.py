@@ -158,4 +158,27 @@ class RecapQuarantineTests(unittest.TestCase):
   self.build_proof();self.invoke();self.prepare()
   with (self.prepared/'alpine/men_chrono.csv').open() as handle:self.assertTrue(all(r['Downhill_Pelo']=='' for r in csv.DictReader(handle)))
 
+ def set_weekly_numeric(self,values):
+  for gender in ('men','ladies'):
+   self.write_history(gender);path=self.flat/(gender+'_chrono.csv')
+   with path.open() as handle:reader=csv.DictReader(handle);fields=reader.fieldnames;rows=list(reader)
+   for row in rows:
+    if row['Date']=='2026-12-04':row.update(values)
+   with path.open('w',newline='') as handle:writer=csv.DictWriter(handle,fields);writer.writeheader();writer.writerows(rows)
+  self.build_proof();self.invoke()
+ def test_numeric_underscores_reject_in_actual_authenticated_preparation(self):
+  for key,value in [('Place','1_0'),('Elo','1_400'),('Pelo','1_400'),('Slalom_Pelo','1_400')]:
+   with self.subTest(field=key):
+    self.set_weekly_numeric({key:value})
+    with self.assertRaisesRegex(recap.WeeklyRecapError,'nonclassified|invalid usable'):self.prepare()
+ def test_decimal_and_scientific_values_remain_unchanged_in_actual_preparation(self):
+  for values in [{'Place':'1.0','Elo':'+1400.0','Pelo':'1400.','Slalom_Pelo':'1400.0'},
+                 {'Place':'1e0','Elo':'1.4e3','Pelo':'+1.4E+03','Slalom_Pelo':'.14e4'}]:
+   with self.subTest(values=values):
+    self.set_weekly_numeric(values);self.prepare()
+    for gender in ('men','ladies'):
+     with (self.prepared/'alpine'/(gender+'_chrono.csv')).open() as handle:row=next(r for r in csv.DictReader(handle) if r['Date']=='2026-12-04')
+     self.assertEqual(values,{key:row[key] for key in values})
+    self.assertEqual(2,json.loads(self.inputs.read_text())['weekly_coverage']['alpine']['accepted_rows'])
+
 if __name__=='__main__':unittest.main()
