@@ -513,6 +513,12 @@ def main() -> int:
                "source_bindings": proof["source_bindings"], "events": proof["report"]["events"],
                "outputs": [{"file": name, "sha256": hashlib.sha256(data).hexdigest()} for name,data in sorted(candidates.items())]}
     write_post(args.field_report.parent / "publication-report.json", json.dumps(receipt, indent=2, sort_keys=True)+"\n")
+    if os.environ.get('NORDIC_PUBLICATION_RECEIPT'):
+        from pipelines.artifact_publication_retry import seal
+        target = Path(os.environ['NORDIC_PUBLICATION_RECEIPT'])
+        sha = seal(Path.cwd(), args.logical_date.strftime('%Y%m%d'), os.environ['MODEL_EVIDENCE_RUN_ID'], os.environ['SKI_SHA'], target, os.environ['BLOG_SHA'], receipt, rendered)
+        with Path(os.environ['GITHUB_ENV']).open('a') as handle:
+            handle.write('NORDIC_PUBLICATION_RECEIPT_SHA256='+sha+'\n')
     return 0
 
 

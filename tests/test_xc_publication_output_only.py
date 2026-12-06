@@ -1,6 +1,8 @@
 """Execute the actual publish block only against tiny owned local Git repositories."""
 import json,os,subprocess,tempfile,textwrap,unittest
 from pathlib import Path
+try: from .artifact_retry_fixture import receipt
+except ImportError: from artifact_retry_fixture import receipt
 ROOT=Path(__file__).resolve().parents[1]
 WORKFLOW=ROOT/'.github/workflows/cross-country-individual-predictions.yml'
 
@@ -29,10 +31,12 @@ class OutputOnlyPublicationTests(unittest.TestCase):
                 'static/data/models/run-evidence/fixture/model_run_evidence.schema.json':'{}',
                 'static/data/models/run-evidence/index.json':'{"schema_id":"nordicnumbers.model-run-evidence-index/v1","entries":[{"run_id":"fixture"}]}'}
             for name,data in outputs.items():p=worker/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(data)
+            proof,proof_sha=receipt(worker,[*outputs,'data/cross-country/drafts/race-picks/20261206/ladies_position_probabilities.json'],'fixture')
+            for name in outputs:outputs[name]=(worker/name).read_text()
             if prestage:
                 p=worker/prestage;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('forbidden staged change');git(worker,'add','--',prestage)
             source=WORKFLOW.read_text();step=source.split('      - name: Publish validated individual predictions',1)[1].split('      - name:',1)[0];code=textwrap.dedent(step.split('        run: |\n',1)[1])
-            executed=subprocess.run(['bash','-e','-o','pipefail','-c',code],cwd=worker,env=dict(env,DATE_KEY='20261206',SKI_SHA='b'*40,NORDIC_MODEL_EVIDENCE_ROOT=str(evidence),MODEL_EVIDENCE_RUN_ID='fixture',PYTHONPATH=str(ROOT)),capture_output=True,text=True)
+            executed=subprocess.run(['bash','-e','-o','pipefail','-c',code],cwd=worker,env=dict(env,DATE_KEY='20261206',SKI_SHA='b'*40,NORDIC_MODEL_EVIDENCE_ROOT=str(evidence),MODEL_EVIDENCE_RUN_ID='fixture',NORDIC_PUBLICATION_RECEIPT=str(proof),NORDIC_PUBLICATION_RECEIPT_SHA256=proof_sha,PYTHONPATH=str(ROOT)),capture_output=True,text=True)
             final=git(root,'--git-dir='+str(origin),'rev-parse','refs/heads/main').stdout.strip()
             if prestage:
                 self.assertNotEqual(executed.returncode,0);self.assertIn('Unexpected pre-staged changes',executed.stderr);self.assertEqual(final,advanced);self.assertFalse((evidence/'publication-output.patch').exists());return
