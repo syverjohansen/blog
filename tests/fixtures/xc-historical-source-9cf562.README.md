@@ -1,0 +1,3 @@
+Registered historical source fixture — not current production code.
+
+Exact R bytes SHA2569cf56275455dda9d411c03505e635de03de1493b8674aae4b0a8a82575582221 from Blog c6c8e5de977aa4a20500408b926b0b9d2246d18f, same bytes independently pinned by existing historical registrations. Used only by synthetic historical tests so old manifests/receipts retain their source vintage. No historical execution/fit acceptance or new source adoption. Current daily R field filter is tested separately; active synthetic model_lab experiment pins its own current source revision. Tests never source the script's top-level entrypoint.

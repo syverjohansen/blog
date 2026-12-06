@@ -352,12 +352,57 @@ def validate_alpine_notification_sidecar(report, path):
         raise ValueError("Alpine notification sidecar differs from omissions")
 
 
-def validate_expected_identity_evidence(paths, *, required_normalization=False, required_alpine=False):
+def validate_xc_daily_notification_sidecar(report, path):
+    fields = ("sex", "fis_competitor_id", "fis_code", "fis_name", "fis_nation", "reason", "race_id", "source_url", "source_sha256")
+    expected = []
+    events = report.get("events")
+    if not isinstance(events, list) or not events:
+        raise ValueError("missing XC daily field evidence")
+    for event in events:
+        for row in event["omitted_identities"]:
+            if (row.get("prediction_status") != "unknown" or row.get("omitted_from_prediction") is not True
+                    or row.get("sex") != event["sex"] or row.get("race_id") != event["race_id"]
+                    or row.get("source_url") != event["schedule"]["Startlist"]
+                    or row.get("source_sha256") != event["source"]["sha256"]):
+                raise ValueError("XC notification omission source differs")
+            expected.append(row)
+    def fact(row):
+        candidates = row["candidate_identities"]
+        if isinstance(candidates, str): candidates = json.loads(candidates)
+        if not isinstance(candidates, list) or any(key not in row for key in fields):
+            raise ValueError("invalid XC notification identity")
+        if row["sex"] not in {"M", "L"} or not row["fis_competitor_id"] or not row["fis_name"]:
+            raise ValueError("unqualified XC identity review")
+        return json.dumps({**{key:str(row[key]) for key in fields},"candidate_identities":candidates},sort_keys=True)
+    sidecar = path.parent / "unresolved_identities.csv"
+    with sidecar.open(newline="",encoding="utf-8-sig") as handle:
+        reader=csv.DictReader(handle)
+        if not set((*fields,"candidate_identities")) <= set(reader.fieldnames or []):
+            raise ValueError("XC notification sidecar schema missing")
+        observed=list(reader)
+    for rows in (expected, observed):
+        keys=[(r["sex"],r["fis_competitor_id"],r["race_id"]) for r in rows]
+        if len(set(keys))!=len(keys): raise ValueError("duplicate XC event omission")
+    if (type(report.get("review_rows")) is not int or report["review_rows"]!=len(expected)
+            or sorted(map(fact,expected))!=sorted(map(fact,observed))):
+        raise ValueError("XC notification sidecar differs from event omissions")
+
+
+def validate_expected_identity_evidence(paths, *, required_normalization=False, required_alpine=False, required_xc_daily=False):
     """Reconcile unique unresolved people while retaining distinct event omissions."""
+    if required_xc_daily and not paths:
+        raise ValueError("expected XC daily identity evidence was not declared")
     if required_alpine and not paths:
         raise ValueError("expected Alpine identity evidence was not declared")
     for path in paths:
         report = json.loads(path.read_text(encoding="utf-8"))
+        if required_xc_daily and report.get("schema_version") != "nordicnumbers.cross-country-daily-field/v1":
+            raise ValueError("expected XC daily field evidence schema missing")
+        if report.get("schema_version") == "nordicnumbers.cross-country-daily-field/v1":
+            if required_normalization or required_alpine:
+                raise ValueError("unexpected XC evidence for another sport")
+            validate_xc_daily_notification_sidecar(report, path)
+            continue
         if required_alpine and report.get("schema_version") != "nordicnumbers.alpine-prediction-identity/v1":
             raise ValueError("expected Alpine identity evidence schema missing")
         if report.get("schema_version") == "nordicnumbers.alpine-prediction-identity/v1":
@@ -448,7 +493,8 @@ def main():
             raise ValueError("expected identity evidence was not produced")
         validate_expected_identity_evidence(args.expected_evidence, required_normalization=(
             args.sport == "nordic-combined" and args.phase == "predictions"),
-            required_alpine=(args.sport == "alpine" and args.phase == "predictions"))
+            required_alpine=(args.sport == "alpine" and args.phase == "predictions"),
+            required_xc_daily=(args.sport == "cross-country" and args.phase == "predictions"))
         reviews, reports, matched = collect(args.root)
         accepted, reviewed = accepted_provisionals(args.history_root, args.aliases)
         matched |= reviewed

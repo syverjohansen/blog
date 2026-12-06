@@ -53,6 +53,9 @@ class FakeDriver:
 
 class BatchFixture(unittest.TestCase):
     def setUp(self):
+        source=h.ROOT/'tests/fixtures/xc-historical-source-9cf562.R'
+        self.assertEqual(h.digest(source),'9cf56275455dda9d411c03505e635de03de1493b8674aae4b0a8a82575582221')
+        binding=patch.object(h,'SOURCE',source);binding.start();self.addCleanup(binding.stop)
         self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)
         self.p=b.read(b.PROPOSAL)
         for e in self.p['events']:e['expected_observed_entries']=8

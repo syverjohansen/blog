@@ -6,6 +6,9 @@ from pipelines import historical_xc_benchmark as h
 
 class StudyPlanTests(unittest.TestCase):
  def setUp(self):
+  source=h.ROOT/'tests/fixtures/xc-historical-source-9cf562.R'
+  self.assertEqual(h.digest(source),'9cf56275455dda9d411c03505e635de03de1493b8674aae4b0a8a82575582221')
+  binding=patch.object(h,'SOURCE',source);binding.start();self.addCleanup(binding.stop)
   self.proposal=json.loads((h.ROOT/'internal/historical_benchmark/study-proposal.json').read_text())
   self.points=[{'ID':'synthetic-a','Date':f'2020-01-{i+1:02}','Distance':'10','Technique':'F','MS':'0','points':float(100-i*4),'_source_line':i}for i in range(10)]
   events=[]
