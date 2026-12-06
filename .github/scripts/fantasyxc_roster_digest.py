@@ -9,10 +9,12 @@ import hashlib
 import html
 import json
 import os
+import re
 import smtplib
 import ssl
+import tempfile
 from collections import defaultdict
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
@@ -226,6 +228,7 @@ def main() -> int:
     send.add_argument("--sender", required=True)
     send.add_argument("--recipient", required=True)
     send.add_argument("--password-env", default="FANTASYXC_SMTP_PASSWORD")
+    send.add_argument("--status-output", type=Path)
     args = parser.parse_args()
 
     if args.command == "render":
@@ -245,14 +248,40 @@ def main() -> int:
         return 0
 
     metadata = json.loads(args.metadata.read_text(encoding="utf-8"))
-    send_digest(
-        sender=args.sender,
-        recipient=args.recipient,
-        password=os.environ.get(args.password_env, ""),
-        subject=metadata["subject"],
-        text_body=args.text.read_text(encoding="utf-8"),
-        html_body=args.html.read_text(encoding="utf-8"),
-    )
+    # Invalid payloads fail before attempting SMTP. Never put credentials or the
+    # SMTP exception body (which can contain server details) into retained status.
+    if not re.fullmatch(r"[0-9a-f]{64}", metadata.get("digest_sha256", "")):
+        raise ValueError("missing/invalid notification digest")
+    subject = metadata["subject"]
+    text_body = args.text.read_text(encoding="utf-8")
+    html_body = args.html.read_text(encoding="utf-8")
+    status = {"schema_version": "nordicnumbers.fantasyxc-roster-notification/v1",
+              "logical_date": metadata["logical_date"], "digest_sha256": metadata["digest_sha256"],
+              "run_id": os.environ.get("GITHUB_RUN_ID"), "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+              "attempted_at": datetime.now(UTC).isoformat(), "status": "pending",
+              "delivery": "not_confirmed", "retry_eligible": False,
+              "text_sha256": hashlib.sha256(text_body.encode()).hexdigest(),
+              "html_sha256": hashlib.sha256(html_body.encode()).hexdigest()}
+
+    def retain_status():
+        if args.status_output:
+            args.status_output.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=args.status_output.parent, delete=False) as out:
+                json.dump(status, out, indent=2);out.write("\n");temporary = Path(out.name)
+            temporary.replace(args.status_output)
+
+    retain_status()
+    try:
+        send_digest(sender=args.sender, recipient=args.recipient,
+                    password=os.environ.get(args.password_env, ""), subject=subject,
+                    text_body=text_body, html_body=html_body)
+    except (smtplib.SMTPException, OSError, ValueError) as exc:
+        status.update(status="failed", retry_eligible=True, error_type=type(exc).__name__)
+        retain_status()
+        print("::warning::Roster email submission was not confirmed; notification remains retryable.")
+        return 1
+    status.update(status="sent", delivery="smtp_submission_confirmed", retry_eligible=False)
+    retain_status()
     return 0
 
 

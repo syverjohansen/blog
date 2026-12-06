@@ -291,6 +291,7 @@ jobs:
             --metadata "$EVIDENCE_ROOT/roster-email-metadata.json" \
             --text "$EVIDENCE_ROOT/roster-email.txt" \
             --html "$EVIDENCE_ROOT/roster-email.html" \
+            --status-output "$EVIDENCE_ROOT/roster-email-status.json" \
             --sender "$FANTASYXC_EMAIL_ADDRESS" \
             --recipient "$FANTASYXC_EMAIL_ADDRESS"
           mkdir -p "$RUNNER_TEMP/fantasyxc-email-state"
@@ -333,6 +334,8 @@ jobs:
           LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
           LEDGER_STATUS: ${{ steps.prediction_ledger.outcome }}
           SEND_EMAIL: ${{ inputs.send_email }}
+          SMTP_OUTCOME: ${{ steps.roster_email.outcome || 'skipped' }}
+          SMTP_CACHE_HIT: ${{ steps.sent_digest.outputs.cache-hit || 'false' }}
         run: |
           python3 - <<'PY'
           import json
@@ -340,6 +343,12 @@ jobs:
           from pathlib import Path
 
           root = Path(os.environ["EVIDENCE_ROOT"])
+          email_status = ("disabled" if os.environ.get("SEND_EMAIL") == "false" else
+                          "unchanged" if os.environ.get("SMTP_CACHE_HIT") == "true" else
+                          os.environ.get("SMTP_OUTCOME", "not_attempted"))
+          status_path = root / "roster-email-status.json"
+          if status_path.is_file():
+              email_status = json.loads(status_path.read_text())["status"]
           document = {
               "schema_version": "nordicnumbers.cross-country-fantasyxc-hosted-evidence/v1",
               "logical_date": os.environ["LOGICAL_DATE"],
@@ -348,6 +357,8 @@ jobs:
               "ski_commit": os.environ["SKI_SHA"],
               "github_run_id": os.environ["GITHUB_RUN_ID"],
               "publication": {"status": "disabled"},
+              "roster_notification": {"status": email_status,
+                                      "receipt": status_path.name if status_path.is_file() else None},
           }
           (root / "run-metadata.json").write_text(
               json.dumps(document, indent=2, sort_keys=True) + "\n",
@@ -370,7 +381,7 @@ jobs:
                   "- Private prediction Elo ledger: "
                   f"**{os.environ.get('LEDGER_STATUS', 'unknown')}**\n"
               )
-              handle.write("- Email: " + ("sent only when the roster digest changes" if os.environ.get("SEND_EMAIL") == "true" else "disabled for this run") + "\n")
+              handle.write(f"- Email: **{email_status}**" + (" (disabled for this run)" if email_status == "disabled" else " (SMTP submission status; not inbox delivery)") + "\n")
               handle.write("- Publication: **disabled**\n")
           PY
       - name: Retain roster evidence and review checklist
