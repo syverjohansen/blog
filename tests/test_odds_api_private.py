@@ -436,6 +436,41 @@ class PrivateOddsTests(unittest.TestCase):
             for f in root.rglob("*.json"):
                 self.assertNotIn(KEY, f.read_text())
 
+    def test_duplicate_json_fields_reject_before_any_response_persistence(self):
+        encoded = "".join("%%%02X" % ord(ch) for ch in KEY).replace("%", r"\u0025")
+        # Exact review case first; include both positions, nesting and harmless duplicates.
+        cases = [
+            ('{"echo":"' + encoded + '","echo":"safe"}').encode(),
+            ('{"echo":"safe","echo":"' + encoded + '"}').encode(),
+            ('{"outer":[{"echo":"' + encoded + '","echo":"safe"}]}').encode(),
+            b'{"echo":"first","echo":"second"}',
+            b'{"outer":{"n":1,"n":2}}',
+            b'{"echo":"first","\\u0065cho":"second"}',
+        ]
+        for raw in cases:
+            c, conn, _, _ = self.client({}, raw=raw)
+            root = self.root / hashlib.sha256(raw).hexdigest()
+            with self.subTest(raw_hash=root.name), self.assertRaises(api.CaptureError) as caught:
+                api.capture(c, root, "selected-bookmakers")
+            self.assertTrue(caught.exception.failure_durable)
+            self.assertEqual(len(conn.requests), 1)
+            self.assertFalse(list(root.rglob("response.json")))
+            self.assertFalse(list(root.rglob("snapshot.json")))
+            outcome = json.loads(next(root.rglob("outcome.json")).read_text())
+            self.assertEqual(outcome["response_retention"], "none")
+            self.assertNotIn(encoded, json.dumps(outcome))
+            self.assertNotIn(KEY, json.dumps(outcome))
+
+    def test_duplicate_field_client_rejects_and_distinct_valid_objects_pass(self):
+        c, _, _, _ = self.client({}, raw=b'{"bookmakers":[],"bookmakers":[]}')
+        with self.assertRaisesRegex(api.CaptureError, "duplicate provider JSON field"):
+            c.get("/bookmakers/selected", {})
+        raw = b'{"bookmakers":[{"name":"SyntheticBook"}],"limit":2}'
+        c, _, _, _ = self.client({}, raw=raw)
+        returned, parsed, _ = c.get("/bookmakers/selected", {})
+        self.assertEqual(returned, raw)
+        self.assertEqual(parsed["limit"], 2)
+
     def test_transient_response_error_has_static_durable_failure_outcome(self):
         client, conn, _, _ = self.client(odds())
         original = api.write_private

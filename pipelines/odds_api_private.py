@@ -155,7 +155,14 @@ class Client:
             if len(raw) > MAX_BYTES:
                 raise CaptureError("decompressed response exceeds size bound")
             self.reject_secret(raw)
-            parsed = json.loads(raw, parse_constant=lambda _: (_ for _ in ()).throw(
+            def unique_object(pairs):
+                value = {}
+                for key, item in pairs:
+                    if key in value:
+                        raise CaptureError("duplicate provider JSON field; body not retained")
+                    value[key] = item
+                return value
+            parsed = json.loads(raw, object_pairs_hook=unique_object, parse_constant=lambda _: (_ for _ in ()).throw(
                 CaptureError("nonfinite provider JSON")))
             self.reject_secret(raw, parsed)
             if isinstance(parsed, dict) and "error" in parsed:
