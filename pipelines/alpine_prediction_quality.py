@@ -154,11 +154,12 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
         native = {}
         for link in section.select('a.table-row[href*="athlete-biography.html"]'):
             u = urlparse(link["href"])
-            q = parse_qs(u.query)
+            q = parse_qs(u.query, keep_blank_values=True)
             key = q.get("competitorid", [""])[0]
             _require(
                 u.netloc == "www.fis-ski.com"
-                and q.get("sectorcode") == ["AL"]
+                and q.get("sectorcode") in (["AL"], ["Al"], ["aL"], ["al"])
+                and len(q.get("competitorid", [])) == 1
                 and key.isdigit()
                 and key not in native,
                 "source native identity duplicate/invalid",
