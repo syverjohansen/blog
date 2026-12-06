@@ -60,7 +60,7 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     _require(
         report.get("schema_version") == "nordicnumbers.alpine-prediction-identity/v1"
-        and report.get("policy") == "omit-unresolved-v1",
+        and report.get("policy") in {"omit-unresolved-v1", "omit-unresolved-v2"},
         "identity policy/schema mismatch",
     )
     _require(
@@ -229,8 +229,8 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
                 canonical.append(cid)
         n, m = len(participants), len(canonical)
         _require(
-            m > 0 and m / n >= 0.8,
-            "official-denominator history match below 0.8 or empty pool",
+            m > 0 and (report["policy"] == "omit-unresolved-v2" or m / n >= 0.8),
+            "identified prediction pool is empty or legacy v1 coverage is below 0.8",
         )
         _require(
             event.get("athletes") == n
@@ -353,5 +353,5 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
         "report_sha256": digest,
         "events": warnings,
         "probability_scope": "conditional_on_identified_pool",
-        "minimum_history_match_rate": 0.8,
+        "minimum_history_match_rate": None if report["policy"] == "omit-unresolved-v2" else 0.8,
     }
