@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import hashlib
 import json
@@ -49,6 +50,18 @@ def _parse_schedule_date(value: str) -> date:
     raise WeeklyRecapError(f"unsupported schedule date: {value!r}")
 
 
+def _history_date(value):
+    try:
+        parsed = date.fromisoformat(value[:10])
+        if len(value) != 10:
+            if value[10] not in {"T", " "}:
+                raise ValueError("invalid suffix")
+            datetime.fromisoformat(value)
+        return parsed
+    except (TypeError, ValueError, IndexError) as exc:
+        raise WeeklyRecapError("invalid accepted history date") from exc
+
+
 def _has_recent_race(schedule: Path, logical_date: date) -> bool:
     start = logical_date - timedelta(days=7)
     end = logical_date - timedelta(days=1)
@@ -89,30 +102,85 @@ def verify_results_receipts(repo: str, logical_date: date, sports: tuple[str, ..
     receipts = {}
     for sport in sports:
         workflow, prefix = RESULTS_RECEIPTS[sport]
-        for run in get(f"actions/workflows/{workflow}/runs?per_page=10")["workflow_runs"]:
-            artifacts = get(f"actions/runs/{run['id']}/artifacts?per_page=100")["artifacts"]
-            if any(a["name"].startswith(f"{prefix}-{cutoff}-") for a in artifacts):
+        # Examine the newest matching attempt, never an older successful attempt
+        # behind a newer failure for the same cutoff.
+        for page in range(1, 11):
+            runs = get(f"actions/workflows/{workflow}/runs?per_page=100&page={page}")["workflow_runs"]
+            for run in runs:
+                artifacts = get(f"actions/runs/{run['id']}/artifacts?per_page=100")["artifacts"]
+                if not any(a["name"] == f"{prefix}-{cutoff}-{run['id']}" for a in artifacts):
+                    continue
                 receipts[sport] = {"status": run["conclusion"], "run_url": run["html_url"]}
+                if run["conclusion"] == "failure" and sport == "alpine":
+                    try:
+                        receipts[sport] = _quarantined_results(repo, sport, run, logical_date)
+                    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as exc:
+                        receipts[sport]["quarantine_error"] = str(exc)
+                break
+            if sport in receipts or len(runs) < 100:
                 break
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(json.dumps({"cutoff": cutoff, "receipts": receipts}, indent=2)+"\n")
-    missing = [sport for sport in sports if receipts.get(sport, {}).get("status") != "success"]
+    report.write_text(json.dumps({"schema_id": "nordicnumbers.weekly-recap-results/v1",
+                                 "logical_date": str(logical_date), "cutoff": cutoff,
+                                 "receipts": receipts}, indent=2)+"\n")
+    missing = [sport for sport in sports if receipts.get(sport, {}).get("status") not in {"success", "partial"}]
     if missing:
         raise WeeklyRecapError(f"completed results receipts missing or failed through {cutoff}: {missing}; see {report}")
 
 
-def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[str, ...], report: Path, output_root: Path) -> None:
+def _quarantined_results(repo, sport, run, logical_date):
+    """Reuse the merged controller's authenticated identity-only proof, not its failure label."""
+    from pipelines import results_identity_continuation as identity
+    attempt = str(run["run_attempt"])
+    proof = identity._artifact_json(repo, run, f"identity-quarantine-{run['id']}-{attempt}", "continuation-proof.json")
+    saved = json.loads(base64.b64decode(proof["snapshot"]["base64"], validate=True))
+    cutoff = logical_date - timedelta(days=1)
+    if saved.get("as_of") != str(cutoff) or saved.get("logical_date") not in {str(cutoff), str(logical_date)}:
+        raise ValueError("quarantine does not cover this recap cutoff/week")
+    verified = identity.verify_quarantine(repo, sport, str(run["id"]), attempt,
+                                          saved["logical_date"], saved["ski_commit"])
+    if verified != proof:
+        raise ValueError("quarantine evidence changed during verification")
+    decision = json.loads(base64.b64decode(proof["decision"]["base64"], validate=True))
+    return {"status": "partial", "run_url": run["html_url"],
+            "run_id": str(run["id"]), "attempt": attempt,
+            "accepted_histories": saved["histories"],
+            "accepted_schedule_sha256": saved["schedule_sha256"],
+            "unresolved_identity_rows": decision["unresolved_count"],
+            "proof_sha256": hashlib.sha256(json.dumps(proof, sort_keys=True).encode()).hexdigest()}
+
+
+def _coverage(path, logical_date, sports):
+    value = json.loads(path.read_text())
+    if (value.get("schema_id") != "nordicnumbers.weekly-recap-results/v1"
+            or value.get("logical_date") != str(logical_date)
+            or value.get("cutoff") != str(logical_date - timedelta(days=1))
+            or set(value.get("receipts", {})) != set(sports)
+            or any(r.get("status") not in {"success", "partial"} for r in value["receipts"].values())):
+        raise WeeklyRecapError("invalid recap results coverage")
+    return value
+
+
+def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[str, ...], report: Path, output_root: Path,
+                            results_report: Path | None = None) -> None:
     """Use accepted results, excluding Monday and later rows, in an isolated checkout."""
     if output_root.resolve() == ski_root.resolve() or ski_root.resolve() in output_root.resolve().parents:
         raise WeeklyRecapError("prepared histories must be outside the source checkout")
     evidence = []
     prepared = {}
+    coverage = _coverage(results_report, logical_date, sports) if results_report else None
+    weekly = {}
     for sport in sports:
         if sport not in SUPPORTED_SPORTS:
             raise WeeklyRecapError(f"unsupported recap sport: {sport}")
         root = ski_root / SUPPORTED_SPORTS[sport] / "polars"
         destination = output_root / sport
         destination.mkdir(parents=True, exist_ok=True)
+        weekly[sport] = {"accepted_rows": 0, "accepted_through": {}}
+        if coverage and coverage["receipts"][sport]["status"] == "partial":
+            schedule = root / "excel365/races.csv"
+            if hashlib.sha256(schedule.read_bytes()).hexdigest() != coverage["receipts"][sport]["accepted_schedule_sha256"]:
+                raise WeeklyRecapError("quarantine accepted schedule differs from consumed source")
         for name in ("races.csv", "elevation.csv", "fis_identity_aliases.csv"):
             if (root / "excel365" / name).is_file():
                 shutil.copy2(root / "excel365" / name, destination / name)
@@ -125,10 +193,21 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
             source = root / ("relay/excel365" if sport == "skijump" else "excel365") / f"{gender}_chrono.csv"
             target = destination / f"{gender}_chrono.csv"
             original = source.read_bytes()
+            if coverage and coverage["receipts"][sport]["status"] == "partial":
+                declared = coverage["receipts"][sport]["accepted_histories"][gender]
+                if hashlib.sha256(original).hexdigest() != declared["sha256"]:
+                    raise WeeklyRecapError("quarantine accepted history differs from consumed source")
             with source.open(newline="", encoding="utf-8-sig") as handle:
                 reader = csv.DictReader(handle)
                 fields = reader.fieldnames
-                rows = [row for row in reader if date.fromisoformat(row["Date"][:10]) < logical_date]
+                if not fields or len(set(fields)) != len(fields) or not {"Date", "ID"} <= set(fields):
+                    raise WeeklyRecapError("invalid accepted history schema")
+                rows = []
+                for row in reader:
+                    if None in row or not row.get("ID"):
+                        raise WeeklyRecapError("invalid accepted history row")
+                    if _history_date(row["Date"]) < logical_date:
+                        rows.append(row)
             if not fields or not rows:
                 raise WeeklyRecapError(f"empty accepted recap history: {source}")
             with tempfile.NamedTemporaryFile(mode="w", newline="", encoding="utf-8", dir=target.parent, delete=False) as handle:
@@ -136,11 +215,18 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
                 temporary = Path(handle.name)
             temporary.replace(target)
             real_dates = [row["Date"][:10] for row in rows if row.get("Event") != "Offseason"]
+            weekly[sport]["accepted_rows"] += sum(str(logical_date - timedelta(days=7)) <= d < str(logical_date) for d in real_dates)
+            weekly[sport]["accepted_through"][gender] = max(real_dates, default=None)
             evidence.append({"sport": sport, "gender": gender, "source": str(source),
                              "source_sha256": hashlib.sha256(original).hexdigest(), "rows": len(rows),
                              "latest_result_date": max(real_dates, default=None), "cutoff": str(logical_date - timedelta(days=1))})
+        if coverage and not weekly[sport]["accepted_rows"]:
+            raise WeeklyRecapError("no usable accepted results in the recap week")
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(json.dumps({"logical_date": str(logical_date), "histories": evidence, "prepared_metadata": prepared}, indent=2)+"\n")
+    report.write_text(json.dumps({"logical_date": str(logical_date), "histories": evidence, "prepared_metadata": prepared,
+                                 "results_coverage": coverage, "weekly_coverage": weekly}, indent=2)+"\n")
+    if results_report:
+        shutil.copyfile(results_report, output_root / "results-receipts.json")
 
 
 def prepare_elevation_history(data_root: Path) -> None:
@@ -278,7 +364,8 @@ def _preview_front_matter(
     return lines
 
 
-def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path) -> str:
+def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path,
+                results_report: Path | None = None, input_report: Path | None = None) -> str:
     if logical_date.weekday() != 0:
         raise WeeklyRecapError("weekly recap date must be a Monday")
     if not sports:
@@ -288,6 +375,11 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path) ->
         raise WeeklyRecapError(f"unsupported recap sports: {sorted(unknown)}")
     for sport in sports:
         validate_sport_artifacts(data_root, sport)
+    coverage = _coverage(results_report, logical_date, sports) if results_report else None
+    inputs = json.loads(input_report.read_text()) if input_report else None
+    if coverage and (not inputs or inputs.get("results_coverage") != coverage or inputs.get("logical_date") != str(logical_date)):
+        raise WeeklyRecapError("recap coverage does not match consumed input receipt")
+    partial = coverage and any(r["status"] == "partial" for r in coverage["receipts"].values())
 
     start = logical_date - timedelta(days=7)
     end = logical_date - timedelta(days=1)
@@ -303,6 +395,10 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path) ->
         "---",
         "",
     ]
+    if partial:
+        lines = [line.replace("The biggest men's and women's Elo gains across Nordic Numbers this week.",
+                              "Weekly Elo changes and projections from accepted results; some results remain quarantined.") for line in lines]
+        lines += ["**Partial recap — accepted results only.** Missing quarantined results are not counted and are not treated as zero results.", ""]
     headings = {
         "elo_change": "Elo Change",
         "standings_predictions": "Standings Predictions",
@@ -310,6 +406,15 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path) ->
     }
     for sport in sports:
         lines.extend([f"## {SPORT_LABELS[sport]}", ""])
+        if coverage and coverage["receipts"][sport]["status"] == "partial":
+            weekly = inputs["weekly_coverage"][sport]
+            if not weekly["accepted_rows"]:
+                raise WeeklyRecapError("no usable accepted results in the recap week")
+            through = "; ".join(f"{gender}: {weekly['accepted_through'][gender] or 'none'}" for gender in GENDERS)
+            lines += [f"Results coverage for {start}–{end} is incomplete. This section uses accepted results only "
+                      f"(last accepted result dates: {through}; cutoff: {end}). Latest standings and projections may be incomplete. "
+                      "Quarantined results remain unknown and are not counted as zero. "
+                      f"[Results update and retained identity evidence]({coverage['receipts'][sport]['run_url']}).", ""]
         for gender in GENDERS:
             lines.extend([f"### {'Men' if gender == 'men' else 'Ladies'}", ""])
             for artifact_type in ARTIFACT_TYPES:
@@ -366,6 +471,7 @@ def parse_args() -> argparse.Namespace:
     histories.add_argument("--sports", required=True)
     histories.add_argument("--report", required=True, type=Path)
     histories.add_argument("--output-root", required=True, type=Path)
+    histories.add_argument("--results-report", required=True, type=Path)
     prepare = subparsers.add_parser("prepare-elevation")
     prepare.add_argument("--data-root", required=True, type=Path)
     build = subparsers.add_parser("build")
@@ -373,6 +479,8 @@ def parse_args() -> argparse.Namespace:
     build.add_argument("--sports", required=True)
     build.add_argument("--data-root", required=True, type=Path)
     build.add_argument("--output", required=True, type=Path)
+    build.add_argument("--results-report", required=True, type=Path)
+    build.add_argument("--input-report", required=True, type=Path)
     return parser.parse_args()
 
 
@@ -392,13 +500,13 @@ def main() -> int:
         verify_results_receipts(args.repo, args.logical_date, tuple(args.sports.split(",")), args.report)
         return 0
     if args.command == "prepare-histories":
-        prepare_recap_histories(args.ski_root, args.logical_date, tuple(args.sports.split(",")), args.report, args.output_root)
+        prepare_recap_histories(args.ski_root, args.logical_date, tuple(args.sports.split(",")), args.report, args.output_root, args.results_report)
         return 0
     if args.command == "prepare-elevation":
         prepare_elevation_history(args.data_root)
         return 0
     sports = tuple(sport for sport in args.sports.split(",") if sport)
-    rendered = render_post(args.logical_date, sports, args.data_root)
+    rendered = render_post(args.logical_date, sports, args.data_root, args.results_report, args.input_report)
     write_post(args.output, rendered)
     return 0
 
