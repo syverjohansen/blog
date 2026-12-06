@@ -1,0 +1,8 @@
+{
+  "schema": "daehl-e.odds-private-window/v1",
+  "window_start_utc": "2026-12-07T00:00:00Z",
+  "window_end_utc": "2026-12-14T00:00:00Z",
+  "max_request_attempts": 13,
+  "max_priced_races": 10,
+  "adapter_sha256": "dc4e5f23c53df0f10eb9e1256b958df204c05e3476daf4717f95b30e35ba8b2b"
+}
