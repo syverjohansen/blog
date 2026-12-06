@@ -328,6 +328,9 @@ jobs:
           name: ${{ needs.shadow.outputs.artifact_name }}
           path: ${{ runner.temp }}/shadow-artifact
 
+      - name: Install publication validation dependency
+        run: python3 -m pip install --disable-pip-version-check beautifulsoup4
+
       - name: Materialize validated publication candidate
         id: candidate
         env:
