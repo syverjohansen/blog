@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from pipelines.weekly_recap_publication import (
-    GENDERS, SUPPORTED_SPORTS, WeeklyRecapError, validate_sport_artifacts,
+    GENDERS, SUPPORTED_SPORTS, WeeklyRecapError, validate_sport_artifacts, model_sports,
 )
 from pipelines import weekly_recap_inputs as material
 
@@ -49,6 +49,23 @@ def history_signature(report: dict, day: date, sports: tuple[str, ...]) -> dict:
     return signature
 
 
+def recovery_scope(report: dict, sports: tuple[str, ...]):
+    """History provenance covers full intent; model payloads cover usable sports."""
+    if "intended_sports" not in report:
+        return sports, None  # Preserve the original full-scope receipt contract.
+    intended = report["intended_sports"]
+    if (not isinstance(intended, list) or not intended
+            or any(not isinstance(s, str) or s not in SUPPORTED_SPORTS for s in intended)
+            or len(set(intended)) != len(intended)):
+        raise WeeklyRecapError("invalid intended recovery history scope")
+    intended = tuple(intended)
+    if model_sports(report, intended) != sports:
+        raise WeeklyRecapError("recovery modeled output scope differs")
+    scope = {key: report.get(key) for key in
+             ("intended_sports", "model_sports", "weekly_coverage", "results_coverage")}
+    return intended, scope
+
+
 def recover(*, repo: str, run_id: str, logical_date: date, sports: tuple[str, ...],
             data_root: Path, input_report: Path, prepared_root: Path, ski_root: Path, blog_root: Path = ROOT) -> dict:
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo) or not re.fullmatch(r"[1-9][0-9]*", run_id):
@@ -73,7 +90,15 @@ def recover(*, repo: str, run_id: str, logical_date: date, sports: tuple[str, ..
     if not re.fullmatch(r"[0-9a-f]{40}", head):
         raise WeeklyRecapError("invalid recovery source revision")
     expected_report = json.loads(input_report.read_text())
-    expected = history_signature(expected_report, logical_date, sports)
+    intended, expected_scope = recovery_scope(expected_report, sports)
+    expected = history_signature(expected_report, logical_date, intended)
+    if expected_scope is not None:
+        try:
+            prepared_scope = json.loads((prepared_root / "recap-scope.json").read_text())
+        except (OSError, ValueError) as exc:
+            raise WeeklyRecapError("prepared recovery scope is unavailable") from exc
+        if prepared_scope != expected_scope:
+            raise WeeklyRecapError("prepared recovery scope differs")
     expected_material = material.read_bindings(expected_report)
     fresh = material.bindings(blog_root=blog_root, ski_root=ski_root, prepared_root=prepared_root,
                               logical_date=logical_date, sports=sports)
@@ -89,7 +114,10 @@ def recover(*, repo: str, run_id: str, logical_date: date, sports: tuple[str, ..
             raise WeeklyRecapError("recovery input receipt is missing or ambiguous")
         source = candidates[0]
         source_report = json.loads((source / "input-report.json").read_text())
-        observed = history_signature(source_report, logical_date, sports)
+        source_intended, source_scope = recovery_scope(source_report, sports)
+        if source_intended != intended or source_scope != expected_scope:
+            raise WeeklyRecapError("original intended recovery scope or unavailable evidence differs")
+        observed = history_signature(source_report, logical_date, intended)
         if observed != expected:
             raise WeeklyRecapError("accepted histories changed; fresh model generation is required")
         source_material = material.read_bindings(source_report)

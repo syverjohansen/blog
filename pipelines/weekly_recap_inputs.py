@@ -21,7 +21,7 @@ MODEL_FILES = tuple(f"content/post/{s}/drafts/race-recap2.R" for s in SUPPORTED_
     "pipelines/resources/alpine_reconciliation/semantic-obligations.json",
     "pipelines/resources/alpine_reconciliation/authority-control-inventory.json",
     "static/python/excel_to_hugo_multiple_sheets.py", "pipelines/weekly_recap_publication.py",
-    "pipelines/weekly_recap_recovery.py", "pipelines/weekly_recap_inputs.py", "pipelines/results_identity_continuation.py",
+    "pipelines/weekly_recap_recovery.py", "pipelines/weekly_recap_inputs.py", "pipelines/results_identity_continuation.py", "pipelines/recap_migration_deferral.py", "pipelines/resources/recap-migration-source.json",
 )
 GENERATION_NAMES = {
     "Set up supported Python runtime", "Install Python recap dependencies", "Install R recap dependencies",
@@ -100,6 +100,8 @@ def bindings(*, blog_root, ski_root, prepared_root, logical_date, sports):
                 files[key] = {"status": "present", "sha256": digest(p)} if p.exists() else {"status": "absent", "sha256": None}
         relative = f"{SUPPORTED_SPORTS[sport]}/polars/standings_scrape.py"
         ski_code[relative] = digest(ski_root / relative)
+    scope = prepared_root / "recap-scope.json"
+    files["recap-scope"] = {"sha256": digest(scope)} if scope.exists() else {"status": "absent"}
     coverage = prepared_root / "results-receipts.json"
     return {"logical_date": str(logical_date), "sports": sorted(sports), "data": files,
             "results_coverage": {"sha256": digest(coverage)} if coverage.exists() else {"status": "absent"},
