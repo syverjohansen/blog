@@ -94,12 +94,22 @@ class PublicationTests(unittest.TestCase):
                     self.errors.append(result.stderr.decode())
                 return result
             self.errors=[]
+            def diagnostic():
+                # Only synthetic local repositories are exercised here. Preserve escaped
+                # backend bytes while removing temporary absolute path prefixes.
+                transcripts=[e.replace(str(tmp),'<fixture-root>')[:8192] for e in self.errors[-3:]]
+                version=subprocess.check_output(['git','--version'],text=True).strip()
+                return 'Synthetic publication '+mode+'; '+version+'; push_count='+str(len(calls))+'; stderr='+json.dumps(transcripts,ensure_ascii=True)
             bad=mode in ('conflict','unchanged','absent','policy','rewind','bound','tamper','proof','receipt','transport')
             with patch.object(m,'git',side_effect=wrapped):
                 if bad:
                     with self.assertRaises((ValueError,RuntimeError)):m.publish(root,receipt,digest,role,source,'2026-12-06','123:1')
                 else:
-                    result=m.publish(root,receipt,digest,role,source,'2026-12-06','123:1');self.assertEqual(2,result['attempts'])
+                    try:
+                        result=m.publish(root,receipt,digest,role,source,'2026-12-06','123:1')
+                    except (ValueError,RuntimeError) as error:
+                        self.fail(str(error)+'; '+diagnostic())
+                    self.assertEqual(2,result['attempts'],diagnostic())
                     self.assertEqual('accepted',git(remote,'show','main:source.py'))
                     self.assertFalse(git(remote,'ls-tree','main','--','staged.py'))
                     self.assertEqual('1',git(remote,'show','main:concurrent.txt'))
@@ -107,7 +117,7 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(index,(root/'.git/index').read_bytes());self.assertEqual(head,git(root,'rev-parse','HEAD'))
             if mode in ('policy','rewind','transport','conflict','unchanged','absent'):self.assertEqual(1,len(calls))
             if mode in ('tamper','proof','receipt'):self.assertEqual(0,len(calls))
-            if mode=='bound':self.assertEqual(3,len(calls))
+            if mode=='bound':self.assertEqual(3,len(calls),diagnostic())
             if mode in ('cas','rewind','bound'):self.assertTrue(any('cannot lock ref' in e for e in self.errors))
             return self.errors
 
@@ -194,3 +204,16 @@ class PublicationTests(unittest.TestCase):
             path=root/'output.csv';raw=b'fixture\r\n';path.write_bytes(raw)
             oid=m.blob_oid(root,path)
             self.assertEqual(raw,subprocess.check_output(['git','-C',str(root),'cat-file','blob',oid]))
+
+    def test_unexpected_cas_rejection_diagnostic_is_bounded_and_synthetic(self):
+        with patch.object(m,'rejection',side_effect=RuntimeError('forced classifier rejection')):
+            with self.assertRaises(AssertionError) as raised:
+                self.case('cas')
+        message=str(raised.exception)
+        self.assertIn('forced classifier rejection',message)
+        self.assertIn('stderr=',message)
+        self.assertIn('git version',message)
+        self.assertIn('<fixture-root>',message)
+        self.assertNotIn('/var/folders/',message)
+        self.assertNotIn('/tmp/tmp',message)
+        self.assertLess(len(message),25000)

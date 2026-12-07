@@ -180,10 +180,14 @@ class SiteArtifactManifestTest(unittest.TestCase):
         generation = workflow.index("python3 -m pipelines.biathlon_site_data")
         tests = workflow.index("unittest discover", generation)
         render = workflow.index("python3 -m pipelines.sport_site_smoke", tests)
-        publication = workflow.index('git add -- "$artifact_root"', render)
+        publication = workflow.index("python3 -m pipelines.biathlon_publication_retry publish", render)
         self.assertLess(generation, tests)
         self.assertLess(tests, render)
         self.assertLess(render, publication)
+        publication_block = workflow[publication:].split("      - name:", 1)[0]
+        self.assertIn("--role blog-site --root .", publication_block)
+        self.assertIn('site-publication-seal.json', publication_block)
+        self.assertIn('--receipt-sha256 "$BIO_SITE_PUBLICATION_SHA256"', publication_block)
 
     def test_every_live_layout_reference_has_exactly_one_artifact_family(self) -> None:
         families = self.manifest["families"]
