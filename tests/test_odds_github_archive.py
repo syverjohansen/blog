@@ -87,6 +87,46 @@ class GithubArchiveTests(unittest.TestCase):
         self.member.unlink()
         with self.assertRaises(ValueError): m.inventory(self.private)
 
+    def test_expiry_checked_for_every_transport_request(self):
+        before = datetime(2027, 3, 31, 23, 59, 59, tzinfo=timezone.utc)
+        for clock in (before, m.EXPIRY):
+            with self.subTest(clock=clock), mock.patch.object(m, 'datetime') as dt, \
+                    mock.patch.object(m.http.client.HTTPSConnection, 'request') as request:
+                dt.now.return_value = clock
+                connection = m.EntitlementConnection('fixture.invalid')
+                if clock < m.EXPIRY:
+                    connection.request('GET', '/fixture')
+                    request.assert_called_once()
+                else:
+                    with self.assertRaises(ValueError): connection.request('GET', '/fixture')
+                    request.assert_not_called()
+
+    def test_actual_collector_stops_discovery_after_midnight_and_retains_failure(self):
+        from pipelines import odds_api_private as api
+        before = datetime(2027, 3, 31, 23, 59, 59, tzinfo=timezone.utc)
+        config = m.profile(Path(api.__file__), before)
+        path = self.root / 'profile.json'
+        path.write_text(json.dumps(config))
+        response = mock.Mock(status=200)
+        response.read.return_value = b'{"bookmakers":["FixtureBook"],"count":1}'
+        response.getheader.side_effect = lambda key, default=None: default
+        store = (self.root / 'collector').resolve()
+        with mock.patch.object(m, 'datetime') as dt, \
+                mock.patch.dict(os.environ, {'ODDS_API_KEY': 'invented-fixture-only-key'}), \
+                mock.patch.object(m.http.client.HTTPSConnection, 'request') as request, \
+                mock.patch.object(m.http.client.HTTPSConnection, 'getresponse', return_value=response), \
+                mock.patch('socket.socket', side_effect=AssertionError('No network in test')):
+            dt.now.return_value = before
+            def first_request(*args, **kwargs): dt.now.return_value = m.EXPIRY
+            request.side_effect = first_request
+            with self.assertRaises(api.CaptureError): m.collect_private(path, store)
+        self.assertEqual(1, request.call_count)
+        outcomes = list(store.glob('*/failure.json'))
+        self.assertEqual(1, len(outcomes))
+        outcome = json.loads(outcomes[0].read_text())
+        self.assertEqual('failed_no_retry', outcome['status'])
+        self.assertEqual(2, outcome['request_attempts_charged'])
+
     def test_actual_workflow_private_gate_secret_scope_ciphertext_and_failure_retention(self):
         path = Path(__file__).resolve().parents[1] / 'deployment/odds-github/collect-odds.yml.in'
         text = path.read_text()
@@ -98,6 +138,9 @@ class GithubArchiveTests(unittest.TestCase):
         steps = job['steps']
         secret_steps = [s['name'] for s in steps if 'ODDS_API_KEY' in s.get('env', {})]
         self.assertEqual(['Capture current winter markets'], secret_steps)
+        capture = next(s for s in steps if s.get('id') == 'collect')
+        self.assertIn('-m pipelines.odds_github_archive collect', capture['run'])
+        self.assertIn('--execute', capture['run'])
         seal = next(s for s in steps if s.get('id') == 'seal')
         self.assertIn("steps.collect.outcome == 'failure'", seal['if'])
         upload = next(s for s in steps if s.get('uses', '').startswith('actions/upload-artifact@'))

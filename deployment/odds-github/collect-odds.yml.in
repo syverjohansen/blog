@@ -68,7 +68,7 @@ jobs:
           set -euo pipefail
           umask 077
           test -n "$ODDS_API_KEY"
-          python3 -B -m pipelines.odds_api_collector \
+          python3 -B -m pipelines.odds_github_archive collect \
             --profile "$RUNNER_TEMP/odds-profile.json" \
             --store-root "$RUNNER_TEMP/odds-private" --execute
       - name: Encrypt successful or failed capture evidence

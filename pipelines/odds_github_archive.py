@@ -2,6 +2,7 @@
 import argparse
 from datetime import datetime, timedelta, timezone
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,31 @@ EXPIRY = datetime(2027, 4, 1, tzinfo=timezone.utc)
 MAX_INPUT = 512 * 1024 * 1024
 MAX_ENCRYPTED = 256 * 1024 * 1024
 CHUNK = 24 * 1024 * 1024
+
+
+class EntitlementConnection(http.client.HTTPSConnection):
+    """Check the live clock at each HTTP request, including discovery requests."""
+    def request(self, *args, **kwargs):
+        if datetime.now(timezone.utc) >= EXPIRY:
+            raise ValueError('Winter access window has ended')
+        return super().request(*args, **kwargs)
+
+
+def collect_private(profile_path, root):
+    from pipelines import odds_api_collector as collector
+    from pipelines import odds_api_private as api
+    if datetime.now(timezone.utc) >= EXPIRY:
+        raise ValueError('Winter access window has ended')
+    config = json.loads(profile_path.read_text())
+    collector.validate_config(config)
+    client = api.Client(os.environ.get('ODDS_API_KEY'), connection_factory=EntitlementConnection)
+    try:
+        summary = collector.collect(client, root, config)
+    except collector.CollectorInterrupted as exc:
+        print('Private collector interrupted; no retry.')
+        return exc.exit_code
+    print(json.dumps(summary))
+    return 0
 
 
 def profile(adapter, now=None):
@@ -115,6 +141,10 @@ def main():
     p.add_argument('--root', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--recipient-file', type=Path, required=True)
+    p = commands.add_parser('collect')
+    p.add_argument('--profile', type=Path, required=True)
+    p.add_argument('--store-root', type=Path, required=True)
+    p.add_argument('--execute', action='store_true')
     args = parser.parse_args()
     try:
         if args.action == 'profile':
@@ -122,10 +152,14 @@ def main():
             fd = os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(fd, 'w') as output:
                 json.dump(value, output)
-        else:
+        elif args.action == 'seal':
             seal(args.root, args.output, args.recipient_file.read_text().strip())
+        else:
+            if not args.execute:
+                raise ValueError('Collection requires explicit execution')
+            return collect_private(args.profile, args.store_root)
     except (OSError, ValueError, subprocess.SubprocessError):
-        raise SystemExit('Private archive preparation failed; no plaintext upload permitted.') from None
+        raise SystemExit('Private odds operation failed; no retry or plaintext upload permitted.') from None
 
 
 if __name__ == '__main__':
