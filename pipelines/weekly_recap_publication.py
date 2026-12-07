@@ -128,6 +128,11 @@ def verify_results_receipts(repo: str, logical_date: date, sports: tuple[str, ..
                         receipts[sport] = _quarantined_results(repo, sport, run, logical_date)
                     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as exc:
                         receipts[sport]["quarantine_error"] = str(exc)
+                        try:
+                            from pipelines.recap_migration_deferral import verify_migration_deferral
+                            receipts[sport] = verify_migration_deferral(repo, run, logical_date)
+                        except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as migration_exc:
+                            receipts[sport]["migration_error"] = str(migration_exc)
                 break
             if sport in receipts or len(runs) < 100:
                 break
@@ -173,6 +178,30 @@ def _coverage(path, logical_date, sports):
     return value
 
 
+def model_sports(inputs, intended):
+    """Derive an explicit model scope; only authenticated migration may lack a week."""
+    if not inputs or inputs.get("intended_sports", list(intended)) != list(intended):
+        raise WeeklyRecapError("recap intended coverage differs")
+    weekly = inputs.get("weekly_coverage", {})
+    modeled = []
+    for sport in intended:
+        item = weekly.get(sport, {})
+        if item.get("status", "available") == "unavailable":
+            receipt = inputs["results_coverage"]["receipts"][sport]
+            if (sport != "alpine" or receipt.get("status") != "partial"
+                    or receipt.get("partial_reason") != "migration_deferred"
+                    or item.get("accepted_rows") != 0
+                    or item.get("reason") != "migration_deferred_no_usable_week_results"):
+                raise WeeklyRecapError("unsupported unavailable recap sport")
+        elif item.get("status", "available") == "available" and item.get("accepted_rows", 0) > 0:
+            modeled.append(sport)
+        else:
+            raise WeeklyRecapError("no usable accepted results in the recap week")
+    if not modeled or inputs.get("model_sports", modeled) != modeled:
+        raise WeeklyRecapError("invalid or empty recap model scope")
+    return tuple(modeled)
+
+
 def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[str, ...], report: Path, output_root: Path,
                             results_report: Path | None = None) -> None:
     """Use accepted results, excluding Monday and later rows, in an isolated checkout."""
@@ -188,7 +217,7 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
         root = ski_root / SUPPORTED_SPORTS[sport] / "polars"
         destination = output_root / sport
         destination.mkdir(parents=True, exist_ok=True)
-        weekly[sport] = {"accepted_rows": 0, "accepted_through": {}}
+        weekly[sport] = {"accepted_rows": 0, "accepted_through": {}, "status": "available"}
         if coverage and coverage["receipts"][sport]["status"] == "partial":
             schedule = root / "excel365/races.csv"
             if hashlib.sha256(schedule.read_bytes()).hexdigest() != coverage["receipts"][sport]["accepted_schedule_sha256"]:
@@ -258,10 +287,18 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
                              "source_sha256": hashlib.sha256(original).hexdigest(), "rows": len(rows),
                              "latest_result_date": max(real_dates, default=None), "cutoff": str(logical_date - timedelta(days=1))})
         if coverage and not weekly[sport]["accepted_rows"]:
-            raise WeeklyRecapError("no usable accepted results in the recap week")
+            if coverage["receipts"][sport].get("partial_reason") != "migration_deferred":
+                raise WeeklyRecapError("no usable accepted results in the recap week")
+            weekly[sport]["status"] = "unavailable"
+            weekly[sport]["reason"] = "migration_deferred_no_usable_week_results"
+    modeled = [sport for sport in sports if weekly[sport]["status"] == "available"]
+    if not modeled:
+        raise WeeklyRecapError("no usable accepted results in the recap week")
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps({"logical_date": str(logical_date), "histories": evidence, "prepared_metadata": prepared,
-                                 "results_coverage": coverage, "weekly_coverage": weekly}, indent=2)+"\n")
+                                 "results_coverage": coverage, "weekly_coverage": weekly, "intended_sports": list(sports), "model_sports": modeled}, indent=2)+"\n")
+    (output_root / "recap-scope.json").write_text(json.dumps({"intended_sports": list(sports), "model_sports": modeled,
+        "weekly_coverage": weekly, "results_coverage": coverage}, sort_keys=True)+"\n")
     if results_report:
         shutil.copyfile(results_report, output_root / "results-receipts.json")
 
@@ -410,18 +447,19 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path,
     unknown = set(sports) - set(SUPPORTED_SPORTS)
     if unknown:
         raise WeeklyRecapError(f"unsupported recap sports: {sorted(unknown)}")
-    for sport in sports:
-        validate_sport_artifacts(data_root, sport)
     coverage = _coverage(results_report, logical_date, sports) if results_report else None
     inputs = json.loads(input_report.read_text()) if input_report else None
     if coverage and (not inputs or inputs.get("results_coverage") != coverage or inputs.get("logical_date") != str(logical_date)):
         raise WeeklyRecapError("recap coverage does not match consumed input receipt")
+    modeled = model_sports(inputs, sports) if coverage else sports
+    for sport in modeled:
+        validate_sport_artifacts(data_root, sport)
     partial = coverage and any(r["status"] == "partial" for r in coverage["receipts"].values())
 
     start = logical_date - timedelta(days=7)
     end = logical_date - timedelta(days=1)
     date_key = logical_date.strftime("%Y%m%d")
-    preview = _weekly_elo_preview(sports, data_root)
+    preview = _weekly_elo_preview(modeled, data_root)
     lines = [
         "---",
         f'title: "Weekly Recap for week of {start.strftime("%m/%d/%Y")} to {end.strftime("%m/%d/%Y")}"',
@@ -434,8 +472,8 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path,
     ]
     if partial:
         lines = [line.replace("The biggest men's and women's Elo gains across Nordic Numbers this week.",
-                              "Weekly Elo changes and projections from accepted results; some results remain quarantined.") for line in lines]
-        lines += ["**Partial recap — accepted results only.** Missing quarantined results are not counted and are not treated as zero results.", ""]
+                              "Weekly Elo changes and projections from accepted results; some results are unavailable.") for line in lines]
+        lines += ["**Partial recap — accepted results only.** Missing results are not counted and are not treated as zero results.", ""]
     headings = {
         "elo_change": "Elo Change",
         "standings_predictions": "Standings Predictions",
@@ -445,13 +483,23 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path,
         lines.extend([f"## {SPORT_LABELS[sport]}", ""])
         if coverage and coverage["receipts"][sport]["status"] == "partial":
             weekly = inputs["weekly_coverage"][sport]
-            if not weekly["accepted_rows"]:
-                raise WeeklyRecapError("no usable accepted results in the recap week")
+            receipt = coverage["receipts"][sport]
+            if receipt.get("partial_reason") == "migration_deferred":
+                affected = "; ".join(f"{event['date']} {event['sex']} {event['distance']}" for event in receipt["deferred_events"])
+                lines += [f"Results withheld pending the rating-state/performance-view migration: {affected}. "
+                          "These acquired results have not been promoted to accepted history. Standings and projections using accepted results may be incomplete.", ""]
+            if sport not in modeled:
+                through = "; ".join(f"{gender}: {weekly['accepted_through'][gender] or 'none'}" for gender in GENDERS)
+                lines += [f"**Unavailable for {start}–{end}.** Alpine result promotion is deferred pending the reviewed rating-state/performance-view migration. "
+                          f"Accepted results have no usable rows in this week (last accepted result dates: {through}; cutoff: {end}). "
+                          "No Alpine Elo changes, standings or projections were calculated. Missing results are not zero results. "
+                          f"[Results update and retained migration evidence]({coverage['receipts'][sport]['run_url']}).", ""]
+                continue
             through = "; ".join(f"{gender}: {weekly['accepted_through'][gender] or 'none'}" for gender in GENDERS)
             lines += [f"Results coverage for {start}–{end} is incomplete. This section uses accepted results only "
                       f"(last accepted result dates: {through}; cutoff: {end}). Latest standings and projections may be incomplete. "
-                      "Quarantined results remain unknown and are not counted as zero. "
-                      f"[Results update and retained identity evidence]({coverage['receipts'][sport]['run_url']}).", ""]
+                      "Missing results remain unknown and are not counted as zero. "
+                      f"[Results update and retained deferral evidence]({coverage['receipts'][sport]['run_url']}).", ""]
         for gender in GENDERS:
             lines.extend([f"### {'Men' if gender == 'men' else 'Ladies'}", ""])
             for artifact_type in ARTIFACT_TYPES:
@@ -538,6 +586,8 @@ def main() -> int:
         return 0
     if args.command == "prepare-histories":
         prepare_recap_histories(args.ski_root, args.logical_date, tuple(args.sports.split(",")), args.report, args.output_root, args.results_report)
+        prepared = json.loads(args.report.read_text())
+        _write_github_output({"sports": ",".join(prepared["model_sports"])})
         return 0
     if args.command == "prepare-elevation":
         prepare_elevation_history(args.data_root)
