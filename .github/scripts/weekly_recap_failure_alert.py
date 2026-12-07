@@ -15,6 +15,10 @@ from fantasyxc_roster_digest import send_digest
 
 LABELS = {'alpine': 'Alpine', 'biathlon': 'Biathlon',
           'cross-country': 'Cross-country', 'skijump': 'Ski jumping'}
+# verify_results_receipts retains the actual GitHub run conclusion, including
+# unsuccessful terminal states beyond "failure". "partial" is our verified case.
+RESULT_STATUSES = {'success', 'failure', 'partial', 'neutral', 'cancelled', 'skipped',
+                   'timed_out', 'action_required', 'stale', 'startup_failure', None}
 
 
 def message(evidence, repo, run_id, attempt, logical_date):
@@ -38,7 +42,7 @@ def message(evidence, repo, run_id, attempt, logical_date):
         entries = []
         for sport, receipt in report['receipts'].items():
             if (sport not in LABELS or not isinstance(receipt, dict)
-                    or receipt.get('status') not in ('success', 'failure', 'partial', None)):
+                    or receipt.get('status') not in RESULT_STATUSES):
                 raise ValueError()
             entries.append(f"{LABELS[sport]}: {receipt.get('status') or 'not completed'}")
         collection = 'complete'

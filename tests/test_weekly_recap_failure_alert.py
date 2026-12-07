@@ -62,6 +62,21 @@ class RecapFailureAlertTests(unittest.TestCase):
                 self.assertIn('Detailed results evidence was unavailable', send.call_args.kwargs['text_body'])
                 self.assertEqual('unavailable', json.loads(self.output.read_text())['collection'])
 
+    def test_terminal_upstream_conclusions_preserve_all_sport_details(self):
+        for conclusion in ('cancelled', 'timed_out', 'neutral', 'skipped',
+                           'action_required', 'stale', 'startup_failure'):
+            with self.subTest(conclusion=conclusion):
+                self.report()
+                path = self.evidence / 'results-receipts.json'
+                report = json.loads(path.read_text())
+                report['receipts']['biathlon']['status'] = conclusion
+                path.write_text(json.dumps(report))
+                with mock.patch.object(m, 'send_digest') as send:
+                    self.assertEqual(0, m.notify(**self.kwargs))
+                self.assertIn('Biathlon: ' + conclusion, send.call_args.kwargs['text_body'])
+                self.assertIn('Cross-country: success', send.call_args.kwargs['text_body'])
+                self.assertEqual('complete', json.loads(self.output.read_text())['collection'])
+
     def test_smtp_failure_and_receipt_io_do_not_expose_server_body(self):
         original = m.retain
         def write(path, status):
