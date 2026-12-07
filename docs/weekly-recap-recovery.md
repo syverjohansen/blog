@@ -67,3 +67,26 @@ compared. Changed/missing/unsealed/legacy inputs reject before any payload copy.
 The source run/attempt/revisions and each output digest must match the generating
 workflow; older retained artifacts cannot be retrospectively certified. Render/
 publication-only workflow changes do not change the bound generation plan.
+# Failure email
+
+The weekly recap workflow has an independent `notify-failure` job. It runs when
+`recap-and-publish` fails, including failures before the R/model or publication
+steps. It uses the existing `FANTASYXC_NOTIFICATION_EMAIL` repository variable
+(default Syver's existing notification address) and `FANTASYXC_EMAIL_APP_PASSWORD`
+secret. It does not depend on the recap runtime checkout or model dependencies.
+
+The message links the exact run/attempt and includes retained per-sport results
+status when the correctly dated results receipt is available. Missing/corrupt
+evidence still produces a generic failure alert with details explicitly
+unavailable; it does not prevent sending. This is a workflow failure alert,
+separate from the athlete identity digest. It does not claim the recap was
+published or retry ingestion/model generation.
+
+The `recap-failure-notification-RUN-ATTEMPT` artifact retains pending, failed or
+SMTP-submission-confirmed status. Confirmation is SMTP submission, not inbox
+delivery. SMTP/receipt IO errors produce static warnings without server exception
+bodies. If sending succeeds but final receipt IO fails, there is no automatic
+resend. If the pending receipt cannot be written, SMTP is not attempted. No actual
+email is sent by the offline tests; merge and a real failed run are needed to
+verify the hosted notification path.
+
