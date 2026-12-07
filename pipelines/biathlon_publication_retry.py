@@ -165,7 +165,7 @@ def rejection(reason, base):
         if match and match[2] == base and match[1] != base:
             return 'cas', match[1]
     # Local receive-pack reports the same CAS error separately from its ref summary.
-    if any(re.fullmatch(r' ! \[remote rejected\] +\S+ -> main \(failed to update ref\)', line) for line in lines):
+    if any(re.fullmatch(r' ! \[remote rejected\] +\S+ -> main \((?:failed to update ref|incorrect old value provided)\)', line) for line in lines):
         errors = [re.fullmatch(r"remote: error: cannot lock ref 'refs/heads/main': is at ([0-9a-f]{40}) but expected ([0-9a-f]{40})", line) for line in lines]
         errors = [match for match in errors if match]
         if len(errors) == 1 and errors[0][2] == base and errors[0][1] != base:

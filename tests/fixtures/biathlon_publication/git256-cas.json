@@ -1,0 +1,22 @@
+{
+  "source_run_id": 47749866013,
+  "source_job_id": 146399979622,
+  "source_log_sha256": "ae5403323571ad527efdd3cf276e3ac57f0ddc5065d84ac4b5ff2d75c330e354",
+  "scope": "synthetic local bare Git; source-CI sanitized paths, no real outputs",
+  "transcripts": [
+    {
+      "case": "bound",
+      "git_version": "2.56.1",
+      "expected_tip": "ef8435b5f4b4db2551722c6c041f72b4b99ebc55",
+      "observed_tip": "e47042bd5e7d450f16f7c61cdb8d860ad03cdf93",
+      "stderr": "remote: error: cannot lock ref 'refs/heads/main': is at e47042bd5e7d450f16f7c61cdb8d860ad03cdf93 but expected ef8435b5f4b4db2551722c6c041f72b4b99ebc55        \nTo <fixture-root>/origin.git\n ! [remote rejected] 52d441e06e80d991ce22860a3bf6d0b34ecf038e -> main (incorrect old value provided)\nerror: failed to push some refs to '<fixture-root>/origin.git'\n"
+    },
+    {
+      "case": "cas",
+      "git_version": "2.56.1",
+      "expected_tip": "1b95e728860eef7254a494009dfd794cec598551",
+      "observed_tip": "1bffa36b21823d084db26a5a08dada5ef8ee0a47",
+      "stderr": "remote: error: cannot lock ref 'refs/heads/main': is at 1bffa36b21823d084db26a5a08dada5ef8ee0a47 but expected 1b95e728860eef7254a494009dfd794cec598551        \nTo <fixture-root>/origin.git\n ! [remote rejected] 5c62f0b5171458a71f34925109351941213a0af7 -> main (incorrect old value provided)\nerror: failed to push some refs to '<fixture-root>/origin.git'\n"
+    }
+  ]
+}

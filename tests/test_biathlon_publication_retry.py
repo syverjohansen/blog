@@ -217,3 +217,27 @@ class PublicationTests(unittest.TestCase):
         self.assertNotIn('/var/folders/',message)
         self.assertNotIn('/tmp/tmp',message)
         self.assertLess(len(message),25000)
+
+    def test_captured_git256_cas_transcripts_require_exact_witness(self):
+        fixture=Path(__file__).parent/'fixtures/biathlon_publication/git256-cas.json'
+        document=json.loads(fixture.read_text())
+        self.assertEqual(2,len(document['transcripts']))
+        for row in document['transcripts']:
+            with self.subTest(case=row['case']):
+                self.assertEqual('2.56.1',row['git_version'])
+                stderr=row['stderr'];expected=row['expected_tip'];observed=row['observed_tip']
+                self.assertEqual(('cas',observed),m.rejection(stderr,expected))
+                witness=stderr.splitlines()[0]
+                variants={
+                    'missing witness':'\n'.join(stderr.splitlines()[1:]),
+                    'wrong expected argument':stderr,
+                    'no actual movement':stderr.replace(observed,expected),
+                    'duplicate witness':witness+'\n'+stderr,
+                    'policy rejection':stderr.replace('(incorrect old value provided)','(pre-receive hook declined)'),
+                    'wrong reference':stderr.replace("ref 'refs/heads/main'","ref 'refs/heads/other'"),
+                    'transport fatal':stderr+'\nfatal: transport failure\n',
+                }
+                for label,value in variants.items():
+                    with self.subTest(negative=label):
+                        with self.assertRaises(RuntimeError):
+                            m.rejection(value,'f'*40 if label=='wrong expected argument' else expected)
