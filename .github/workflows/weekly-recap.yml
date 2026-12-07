@@ -223,6 +223,7 @@ jobs:
             any::writexl
 
       - name: Prepare accepted histories through recap cutoff
+        id: prepared
         if: steps.detect.outputs.should_run == 'true'
         working-directory: blog
         run: |
@@ -237,12 +238,12 @@ jobs:
       - name: Prepare elevation-enriched recap histories
         if: >-
           steps.detect.outputs.should_run == 'true' &&
-          (contains(steps.detect.outputs.sports, 'cross-country') ||
-          contains(steps.detect.outputs.sports, 'skijump') ||
-          contains(steps.detect.outputs.sports, 'biathlon'))
+          (contains(steps.prepared.outputs.sports, 'cross-country') ||
+          contains(steps.prepared.outputs.sports, 'skijump') ||
+          contains(steps.prepared.outputs.sports, 'biathlon'))
         working-directory: blog
         env:
-          REQUESTED_SPORTS: ${{ steps.detect.outputs.sports }}
+          REQUESTED_SPORTS: ${{ steps.prepared.outputs.sports }}
         run: |
           IFS=',' read -ra sports <<< "$REQUESTED_SPORTS"
           for sport in "${sports[@]}"; do
@@ -260,7 +261,7 @@ jobs:
         if: steps.detect.outputs.should_run == 'true'
         working-directory: blog
         env:
-          REQUESTED_SPORTS: ${{ steps.detect.outputs.sports }}
+          REQUESTED_SPORTS: ${{ steps.prepared.outputs.sports }}
         run: |
           IFS=',' read -ra sports <<< "$REQUESTED_SPORTS"
           for sport in "${sports[@]}"; do
@@ -287,7 +288,7 @@ jobs:
         working-directory: blog
         env:
           LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
-          REQUESTED_SPORTS: ${{ steps.detect.outputs.sports }}
+          REQUESTED_SPORTS: ${{ steps.prepared.outputs.sports }}
           BLOG_SHA: ${{ steps.source.outputs.blog_sha }}
           SKI_SHA: ${{ steps.source.outputs.ski_sha }}
           REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
@@ -311,7 +312,7 @@ jobs:
           python3 -m pipelines.weekly_recap_recovery \
             --repo "$GITHUB_REPOSITORY" --run-id "$REUSE_RUN_ID" \
             --logical-date "${{ steps.parameters.outputs.logical_date }}" \
-            --sports "${{ steps.detect.outputs.sports }}" \
+            --sports "${{ steps.prepared.outputs.sports }}" \
             --data-root "$NORDIC_RECAP_JSON_ROOT" \
             --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json" \
             --prepared-root "$NORDIC_RECAP_INPUT_ROOT" --ski-root "$NORDIC_SKI_ROOT"
@@ -322,7 +323,7 @@ jobs:
         working-directory: blog
         env:
           LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
-          REQUESTED_SPORTS: ${{ steps.detect.outputs.sports }}
+          REQUESTED_SPORTS: ${{ steps.prepared.outputs.sports }}
           BLOG_SHA: ${{ steps.source.outputs.blog_sha }}
           SKI_SHA: ${{ steps.source.outputs.ski_sha }}
         run: |
@@ -405,7 +406,7 @@ jobs:
         if: steps.detect.outputs.should_run == 'true'
         working-directory: blog
         env:
-          REQUESTED_SPORTS: ${{ steps.detect.outputs.sports }}
+          REQUESTED_SPORTS: ${{ steps.prepared.outputs.sports }}
         run: |
           python3 -c 'import os; from pathlib import Path; from pipelines.weekly_recap_publication import validate_sport_artifacts; [validate_sport_artifacts(Path(os.environ["NORDIC_RECAP_JSON_ROOT"]), sport) for sport in os.environ["REQUESTED_SPORTS"].split(",")]'
           echo "sports=$REQUESTED_SPORTS" >> "$GITHUB_OUTPUT"
@@ -416,7 +417,7 @@ jobs:
         run: |
           python3 -m pipelines.weekly_recap_publication build \
             --logical-date "${{ steps.parameters.outputs.logical_date }}" \
-            --sports "${{ steps.coverage.outputs.sports }}" \
+            --sports "${{ steps.detect.outputs.sports }}" \
             --data-root "$NORDIC_RECAP_JSON_ROOT" \
             --output "content/post/weekly-recap/${{ steps.parameters.outputs.date_key }}.md" \
             --results-report "$NORDIC_RECAP_JSON_ROOT/results-receipts.json" \

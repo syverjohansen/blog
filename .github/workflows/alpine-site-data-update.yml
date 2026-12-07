@@ -440,6 +440,27 @@ jobs:
             -f ski_ref="$SKI_SHA" \
             -f publish_predictions=true
 
+      - name: Authenticate migration deferral against runtime bytes
+        id: migration_seal
+        if: always() && steps.results_candidate.outcome == 'failure'
+        run: |
+          receipt="$RUNNER_TEMP/alpine-results-update/migration-deferral.json"
+          if [[ -f "$receipt" ]]; then
+            python3 -m pipelines.recap_migration_deferral \
+              --receipt "$receipt" --ski-root external/ski \
+              --as-of "${{ steps.parameters.outputs.as_of }}" \
+              --output "$RUNNER_TEMP/migration-deferral-proof/migration-deferral.json"
+          fi
+
+      - name: Retain explicit rating migration deferral
+        if: always() && steps.results_candidate.outcome == 'failure' && steps.migration_seal.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-deferral-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/migration-deferral-proof/migration-deferral.json
+          if-no-files-found: ignore
+          retention-days: 30
+
       - name: Classify identity-only result quarantine for accepted-history forecast
         id: identity_continuation
         if: always() && steps.results_candidate.outcome == 'failure' && steps.accepted_forecast.outcome == 'success'
