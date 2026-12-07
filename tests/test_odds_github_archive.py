@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -126,6 +127,31 @@ class GithubArchiveTests(unittest.TestCase):
         outcome = json.loads(outcomes[0].read_text())
         self.assertEqual('failed_no_retry', outcome['status'])
         self.assertEqual(2, outcome['request_attempts_charged'])
+
+    def test_actual_cli_preserves_interruption_exit_codes(self):
+        from pipelines import odds_api_private as api
+        path = self.root / 'profile.json'
+        path.write_text(json.dumps(m.profile(Path(api.__file__))))
+        program = '''
+import runpy, sys, socket
+from pipelines import odds_api_collector as c
+code = int(sys.argv[1])
+def interrupted(*args, **kwargs):
+    raise c.CollectorInterrupted(code, failure_durable=True)
+c.collect = interrupted
+socket.socket = lambda *a, **k: (_ for _ in ()).throw(AssertionError('network forbidden'))
+sys.argv = ['odds_github_archive', 'collect', '--profile', sys.argv[2], '--store-root', sys.argv[3], '--execute']
+runpy.run_module('pipelines.odds_github_archive', run_name='__main__')
+'''
+        for code in (130, 7):
+            with self.subTest(code=code):
+                result = subprocess.run([sys.executable, '-B', '-c', program, str(code),
+                                         str(path), str(self.root / 'unused')],
+                                        env={**os.environ, 'ODDS_API_KEY': 'invented-test-key'},
+                                        capture_output=True, text=True, check=False)
+                self.assertEqual(code, result.returncode, result.stderr)
+                self.assertIn('interrupted; no retry', result.stdout)
+                self.assertNotIn('invented-test-key', result.stdout + result.stderr)
 
     def test_actual_workflow_private_gate_secret_scope_ciphertext_and_failure_retention(self):
         path = Path(__file__).resolve().parents[1] / 'deployment/odds-github/collect-odds.yml.in'
