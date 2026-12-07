@@ -93,6 +93,7 @@ jobs:
             exit 1
           fi
           echo "as_of=$as_of" >> "$GITHUB_OUTPUT"
+          echo "blog_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "candidate_root=$RUNNER_TEMP/biathlon-site-candidate" >> "$GITHUB_OUTPUT"
           echo "results_root=$RUNNER_TEMP/biathlon-results-update" >> "$GITHUB_OUTPUT"
           echo "season_close_root=$RUNNER_TEMP/biathlon-season-close" >> "$GITHUB_OUTPUT"
@@ -108,21 +109,26 @@ jobs:
             --as-of "${{ steps.parameters.outputs.as_of }}" \
             --output-root "${{ steps.parameters.outputs.results_root }}" \
             --allow-network --apply
+          # Seal only after the original updater/apply transaction succeeds.
+          python3 "$GITHUB_WORKSPACE/pipelines/biathlon_publication_retry.py" seal \
+            --role ski-results --root "$GITHUB_WORKSPACE/external/ski" \
+            --source-sha "${{ steps.ski.outputs.sha }}" \
+            --as-of "${{ steps.parameters.outputs.as_of }}" --run-id "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" \
+            --evidence "${{ steps.parameters.outputs.results_root }}" \
+            --receipt "${{ steps.parameters.outputs.results_root }}/publication-seal.json" --github-env "$GITHUB_ENV"
 
       - name: Publish validated accepted biathlon data
         id: publish_ski
         working-directory: external/ski
         run: |
-          root=elo/python/biathlon/polars
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "$root/excel365" "$root/relay/excel365" "$root/ibu_identity_aliases.csv"
-          if ! git diff --cached --quiet; then
-            git commit -m "Update biathlon results through ${{ steps.parameters.outputs.as_of }}"
-            git pull --rebase origin main
-            git push origin HEAD:main
-          fi
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python3 "$GITHUB_WORKSPACE/pipelines/biathlon_publication_retry.py" publish \
+            --role ski-results --root . --source-sha "${{ steps.ski.outputs.sha }}" \
+            --as-of "${{ steps.parameters.outputs.as_of }}" --run-id "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" \
+            --receipt "${{ steps.parameters.outputs.results_root }}/publication-seal.json" \
+            --receipt-sha256 "$BIO_RESULTS_PUBLICATION_SHA256" \
+            --report "${{ steps.parameters.outputs.results_root }}/publication-result.json" --github-output "$GITHUB_OUTPUT"
 
       - name: Resolve accepted history and schedule seasons
         id: season
@@ -252,6 +258,11 @@ jobs:
                   json.loads(path.read_text(encoding="utf-8"))
           print(f"Validated {len(files)} candidate artifacts for season {season}.")
           PY
+          python3 -m pipelines.biathlon_publication_retry seal \
+            --role blog-site --root . --source-sha "${{ steps.parameters.outputs.blog_sha }}" \
+            --as-of "${{ steps.parameters.outputs.as_of }}" --run-id "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" \
+            --candidate "$CANDIDATE_ROOT" --season "$SEASON" --ski-sha "${{ steps.publish_ski.outputs.sha }}" \
+            --receipt "${{ steps.parameters.outputs.results_root }}/site-publication-seal.json" --github-env "$GITHUB_ENV"
 
       - name: Materialize candidate into owned site root
         env:
@@ -289,25 +300,15 @@ jobs:
           SEASON: ${{ steps.season.outputs.season }}
           SKI_SHA: ${{ steps.publish_ski.outputs.sha }}
         run: |
-          artifact_root="static/python/biathlon/excel365"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "$artifact_root"
-          unexpected=$(git diff --cached --name-only | grep -Ev "^$artifact_root/" || true)
-          if [[ -n "$unexpected" ]]; then
-            echo "Refusing to publish staged files outside $artifact_root:" >&2
-            echo "$unexpected" >&2
-            exit 1
-          fi
-          if ! git diff --cached --quiet; then
-            git commit -m "Publish biathlon site data for season $SEASON" \
-              -m "Ski source: $SKI_SHA"
-            git pull --rebase origin main
-            git push origin HEAD:main
-            echo "Published season $SEASON from ski commit $SKI_SHA." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Accepted biathlon histories produced no site changes." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          python3 -m pipelines.biathlon_publication_retry publish \
+            --role blog-site --root . --source-sha "${{ steps.parameters.outputs.blog_sha }}" \
+            --as-of "${{ steps.parameters.outputs.as_of }}" --run-id "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" \
+            --receipt "${{ steps.parameters.outputs.results_root }}/site-publication-seal.json" \
+            --receipt-sha256 "$BIO_SITE_PUBLICATION_SHA256" \
+            --report "${{ steps.parameters.outputs.results_root }}/site-publication-result.json"
+          echo "Validated biathlon site publication completed from ski commit $SKI_SHA." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Continue with guarded Biathlon predictions
         if: inputs.run_predictions == true

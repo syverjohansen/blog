@@ -24,7 +24,7 @@ class BiathlonSiteDataWorkflowTests(unittest.TestCase):
 
     def test_site_validation_continues_to_guarded_prediction_publication(self) -> None:
         trigger = self.text.index("gh workflow run biathlon-predictions.yml")
-        publication = self.text.index("git push origin HEAD:main")
+        publication = self.text.index("name: Publish validated biathlon site artifacts")
         self.assertLess(publication, trigger)
         self.assertIn("run_predictions:", self.text)
         self.assertIn("if: inputs.run_predictions == true", self.text)
@@ -72,7 +72,7 @@ class BiathlonSiteDataWorkflowTests(unittest.TestCase):
         materialization = self.text.index("name: Materialize candidate into owned site root")
         tests = self.text.index("python3 -m unittest discover")
         render = self.text.index("python3 -m pipelines.sport_site_smoke")
-        publication = self.text.index("git push origin HEAD:main", self.text.index("name: Publish validated biathlon site artifacts"))
+        publication = self.text.index("pipelines.biathlon_publication_retry publish", self.text.index("name: Publish validated biathlon site artifacts"))
         self.assertLess(generation, contract)
         self.assertLess(contract, materialization)
         self.assertLess(materialization, tests)
@@ -88,19 +88,31 @@ class BiathlonSiteDataWorkflowTests(unittest.TestCase):
         self.assertIn('rsync -a "$CANDIDATE_ROOT/" "$artifact_root/"', self.text)
 
     def test_publication_is_strictly_bounded_to_owned_root(self) -> None:
-        root = "static/python/biathlon/excel365"
-        self.assertIn(f'artifact_root="{root}"', self.text)
-        self.assertIn('git add -- "$artifact_root"', self.text)
-        self.assertIn("git diff --cached --name-only", self.text)
-        self.assertIn("Refusing to publish staged files outside", self.text)
+        helper = (ROOT / "pipelines/biathlon_publication_retry.py").read_text()
+        self.assertIn('SITE = \'static/python/biathlon/excel365/\'', helper)
+        self.assertIn('GIT_INDEX_FILE', helper)
+        self.assertIn('commit-tree', helper)
         self.assertNotIn("git add .", self.text)
-        self.assertNotIn("--force", self.text)
+        self.assertNotIn("git pull --rebase", self.text)
+        self.assertNotIn("git push origin HEAD:main", self.text)
 
-    def test_publication_rebases_and_retains_evidence(self) -> None:
-        self.assertIn("git pull --rebase origin main", self.text)
-        self.assertIn("if: always()", self.text)
-        self.assertIn("actions/upload-artifact@v4", self.text)
-        self.assertIn("retention-days: 30", self.text)
+    def test_publication_seals_original_validation_and_retains_evidence(self) -> None:
+        self.assertIn('BIO_RESULTS_PUBLICATION_SHA256', self.text)
+        self.assertIn('BIO_SITE_PUBLICATION_SHA256', self.text)
+        acquisition = self.text.index('--allow-network --apply')
+        seal = self.text.index('biathlon_publication_retry.py" seal')
+        publish = self.text.index('biathlon_publication_retry.py" publish')
+        self.assertEqual(1, self.text.count('python biathlon_results_update.py'))
+        self.assertLess(acquisition, seal)
+        self.assertLess(seal, publish)
+        contract = self.text.index('name: Validate candidate contract')
+        site_seal = self.text.index('pipelines.biathlon_publication_retry seal')
+        materialize = self.text.index('name: Materialize candidate')
+        self.assertLess(contract, site_seal)
+        self.assertLess(site_seal, materialize)
+        self.assertIn('if: always()', self.text)
+        self.assertIn('actions/upload-artifact@v4', self.text)
+        self.assertIn('retention-days: 30', self.text)
 
     def test_generation_receives_rankings_and_deterministic_as_of(self) -> None:
         self.assertIn("--men-ranking-history", self.text)
