@@ -72,8 +72,24 @@ def git(repo, *args):
 
 
 def write_receipt(destination, report):
+    raw = encode(report)
     temp = destination/'capture.json.tmp'
-    temp.write_bytes(encode(report)); os.replace(temp, destination/'capture.json')
+    temp.write_bytes(raw); os.replace(temp, destination/'capture.json')
+    # The repository is public. Upload only this closed projection, never the
+    # local seal manifest, identities, raw subjects, or arbitrary report fields.
+    public = {
+        'schema_version': 'nordicnumbers.fantasy-evaluation-capture-metadata/v1',
+        'status': 'metadata_only', 'local_capture_status': report['status'],
+        'reason_code': report['reason_code'], 'local_manifest_sha256': sha(raw),
+        'historical_evaluation_eligible': False,
+        'raw_capture_upload_enabled': False,
+        'independent_input_retention_operational': False,
+        'audience_status': 'required_private_retention_audience_not_verified',
+        'model_calls': 0, 'optimizer_calls': 0, 'scoring_calls': 0,
+    }
+    target = destination.parent/'evaluation_capture_metadata.json'
+    metadata_temp = destination.parent/'evaluation_capture_metadata.json.tmp'
+    metadata_temp.write_bytes(encode(public)); os.replace(metadata_temp, target)
 
 
 def base_receipt():
@@ -95,7 +111,7 @@ def capture(root: Path, repository: Path, ski_repository: Path, execution: dict)
     """
     root = root.resolve(); repository = repository.resolve()
     output = root/'evaluation_capture'
-    output.mkdir(exist_ok=False)
+    output.mkdir(mode=0o700, exist_ok=False)
     report = base_receipt(); write_receipt(output, report)
     start = time.monotonic(); buffers = {}; paths = {}; total = 0
 
@@ -166,8 +182,11 @@ def capture(root: Path, repository: Path, ski_repository: Path, execution: dict)
         for name in fixed: snapshot(name)
         audit_name = f'predictions/{key}/weekend_points_audit.csv'; snapshot(audit_name)
         for name in SOURCE_FILES:
-            snapshot('code/'+name, repository/name)
-            need(buffers['code/'+name] == git(repository, 'show', revision+':'+name))
+            # Artifact actions exclude hidden directories; retain the workflow
+            # under a nonhidden logical subject and bind its original Git path.
+            logical = 'code/workflows/cross-country-weekend-shadow.yml' if name.startswith('.github/') else 'code/'+name
+            snapshot(logical, repository/name)
+            need(buffers[logical] == git(repository, 'show', revision+':'+name))
         need(buffers['code/pipelines/cross_country_fantasy_decision_capture.py'] == Path(__file__).read_bytes())
         import pipelines.cross_country_fantasy_contract as loaded_contract
         need(buffers['code/pipelines/cross_country_fantasy_contract.py'] == Path(loaded_contract.__file__).read_bytes())
@@ -218,7 +237,8 @@ def capture(root: Path, repository: Path, ski_repository: Path, execution: dict)
         masks = {(a['sex'], a['canonical_athlete_id']): a for a in inspected['athletes']}
         reader = csv.DictReader(io.StringIO(buffers[audit_name].decode())); seen = set(); count = 0
         required = {'schema_version', 'logical_date', 'sex', 'race_index', 'canonical_athlete_id', 'fis_code',
-                    'participation_source', 'known_status', 'q_before_quota', 'q_after_quota', 'modelled_row',
+                    'participation_source', 'known_status', 'source_known', 'official', 'announced', 'confirmed_entry',
+                    'q_before_quota', 'q_after_quota', 'modelled_row',
                     'scoring_target', 'conditional_wc_finish_points_score', 'participation_adjusted_wc_finish_points_estimate'}
         need(required <= set(reader.fieldnames or []) and len(reader.fieldnames) == len(set(reader.fieldnames)))
         for row in reader:
@@ -237,6 +257,12 @@ def capture(root: Path, repository: Path, ski_repository: Path, execution: dict)
             need(before is not None and math.isfinite(before) and 0 <= before <= 1)
             need(row['known_status'] == ('UNKNOWN' if mask['probability'] is None else 'IN' if mask['probability'] else 'OUT'))
             need(mask['probability'] is None or q == mask['probability'])
+            known = mask['probability'] is not None
+            expected_flags = {'source_known': known, 'official': mask['official'],
+                              'announced': mask['announced'], 'confirmed_entry': known and q == 1}
+            for flag, expected in expected_flags.items():
+                need(row[flag] == ('TRUE' if expected else 'FALSE'))
+            need(not known or before == mask['probability'])
             code = row['fis_code']; need(code == runtime_native[(sex,identity)])
             if code in pool: need(pool[code]['canonical_athlete_id'] == identity and pool[code]['sex'] == sex)
             need(row['modelled_row'] in {'TRUE', 'FALSE'} and row['scoring_target'] == 'WC_finish_points_score')
@@ -244,6 +270,7 @@ def capture(root: Path, repository: Path, ski_repository: Path, execution: dict)
             points = None if row['participation_adjusted_wc_finish_points_estimate'] == '' else float(row['participation_adjusted_wc_finish_points_estimate'])
             for v in (mu, points): need(v is None or math.isfinite(v) and v >= 0)
             if row['modelled_row'] == 'TRUE': need(mu is not None and points is not None and math.isclose(mu*q, points, rel_tol=1e-10, abs_tol=1e-10))
+            else: need(mu is None and (points == 0 if q == 0 else points is None))
         expected_keys = {(sex, identity, i+1) for sex, identity in masks for i in range(len(order[sex]))}
         need(seen == expected_keys)
         for row in pool.values():
@@ -264,6 +291,7 @@ def capture(root: Path, repository: Path, ski_repository: Path, execution: dict)
             event_registry=registry, optimizer_settings={'objectives':['normal','safe','upside','sprint','distance'],
                 'seed':meta['random_seed'],'simulations':meta['n_simulations'],'ties':'objective_desc_cost_asc_fis_codes_lexicographic'},
             subjects=[{'file':name,'bytes':len(raw),'sha256':sha(raw)} for name,raw in buffers.items()],
+            code_source_paths={'code/workflows/cross-country-weekend-shadow.yml': '.github/workflows/cross-country-weekend-shadow.yml'},
             caps={'pool_rows':MAX_POOL_ROWS,'event_rows':MAX_EVENT_ROWS,'subject_bytes':MAX_FILE_BYTES,'total_bytes':MAX_TOTAL_BYTES,'wall_seconds':WALL_SECONDS})
         write_receipt(output, report); return report
     except (CaptureError, OSError, ValueError, TypeError, KeyError, IndexError, ArithmeticError, csv.Error, FantasyOptimizerError, subprocess.SubprocessError):

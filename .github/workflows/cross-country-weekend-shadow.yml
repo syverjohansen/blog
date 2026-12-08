@@ -494,15 +494,15 @@ jobs:
             --root "$SHADOW_ROOT" --repository "$GITHUB_WORKSPACE" \
             --ski-repository "$GITHUB_WORKSPACE/external/ski"
 
-      - name: Retain optional evaluation inputs before fantasy decisions
+      - name: Retain optional evaluation metadata before fantasy decisions
         if: always() && steps.fantasy_capture.outcome != 'skipped' && steps.fantasy_capture.outcome != ''
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: fantasy-decision-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          name: fantasy-decision-metadata-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: error
           retention-days: 30
-          path: ${{ runner.temp }}/cross-country-weekend-shadow/evaluation_capture/
+          path: ${{ runner.temp }}/cross-country-weekend-shadow/evaluation_capture_metadata.json
 
       - name: Optimize optional fantasy teams
         if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
@@ -619,4 +619,8 @@ jobs:
           name: cross-country-weekend-shadow-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: error
           retention-days: 30
-          path: ${{ runner.temp }}/cross-country-weekend-shadow/
+          # Raw capture retention is disabled until a private audience is verified.
+          # Exclude only the new local-capture subtree; existing evidence is unchanged.
+          path: |
+            ${{ runner.temp }}/cross-country-weekend-shadow/
+            !${{ runner.temp }}/cross-country-weekend-shadow/evaluation_capture/**

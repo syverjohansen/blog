@@ -63,7 +63,7 @@ def fixture(base, size=378):
             runtime_row.update({f'Race{event}_Prob':'',f'Race{event}_Official':'false',f'Race{event}_Announced':'false'})
             audits.append({'schema_version':'nordicnumbers.xc-weekend-points-audit/v1','logical_date':'2026-12-04','sex':sex,
                 'race_index':event,'canonical_athlete_id':identity,'fis_code':code,'participation_source':'legacy_or_historical_fallback',
-                'known_status':'UNKNOWN','q_before_quota':.5,'q_after_quota':.5,'modelled_row':'TRUE',
+                'known_status':'UNKNOWN','source_known':'FALSE','official':'FALSE','announced':'FALSE','confirmed_entry':'FALSE','q_before_quota':.5,'q_after_quota':.5,'modelled_row':'TRUE',
                 'scoring_target':'WC_finish_points_score','conditional_wc_finish_points_score':10,
                 'participation_adjusted_wc_finish_points_estimate':5})
         runtime_rows[sex].append(runtime_row)
@@ -95,6 +95,32 @@ def fixture(base, size=378):
         'inputs':{k:cap.sha((root/p).read_bytes()) for k,p in [('bundle_report','bundle/report.json'),('run_metadata','run_metadata.json'),('handoff','roster/participation-handoff.json')]}})
     put(root/'predictions/20261204/weekend_points_audit.csv',csv_bytes(audits))
     return root,repo,ski,execution
+
+
+def audit_case(root, *, known=None, official=False, unmodelled=False, q=None):
+    """Update a single synthetic row and its exact source-mask bytes together."""
+    runtime_path=root/'runtime/startlist_weekend_men.csv'
+    runtime=list(csv.DictReader(io.StringIO(runtime_path.read_text())))
+    if known is not None:
+        runtime[0].update(Race1_Prob=str(known), Race1_Official='true' if official else 'false',
+                          Race1_Announced='false' if official else 'true')
+    put(runtime_path,csv_bytes(runtime))
+    report_path=root/'runtime/runtime_report.json';report=json.loads(report_path.read_bytes())
+    report['outputs']['startlist_weekend_men.csv']['sha256']=cap.sha(runtime_path.read_bytes())
+    document(report_path,report)
+    document(root/'reports/participation_masks.json',inspect_runtime(root/'runtime',root/'bundle/report.json'))
+    path=root/'predictions/20261204/weekend_points_audit.csv';rows=list(csv.DictReader(io.StringIO(path.read_text())))
+    value=known if known is not None else .5 if q is None else q
+    row=rows[0]
+    row.update(known_status='UNKNOWN' if known is None else 'IN' if known else 'OUT',
+        participation_source='legacy_or_historical_fallback' if known is None else 'official_event' if official else 'announced_event',
+        source_known='TRUE' if known is not None else 'FALSE', official='TRUE' if known is not None and official else 'FALSE',
+        announced='TRUE' if known is not None and not official else 'FALSE', confirmed_entry='TRUE' if known==1 else 'FALSE',
+        q_before_quota=value,q_after_quota=value,modelled_row='FALSE' if unmodelled else 'TRUE',
+        conditional_wc_finish_points_score='' if unmodelled else 10,
+        participation_adjusted_wc_finish_points_estimate=(0 if value==0 else '') if unmodelled else 10*value)
+    put(path,csv_bytes(rows))
+    return path
 
 
 class DecisionCaptureTests(unittest.TestCase):
@@ -181,11 +207,75 @@ class DecisionCaptureTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):cap.capture(root,repo,ski,execution)
         self.assertEqual((root/'evaluation_capture/capture.json').read_bytes(),before)
 
+    def test_actual_R_flags_known_in_out_and_unmodelled_positive_semantics(self):
+        cases = [('known_in',dict(known=1,official=True)),('known_out',dict(known=0,unmodelled=True)),
+                 ('unmodelled_unknown',dict(unmodelled=True)),('unmodelled_q0',dict(unmodelled=True,q=0))]
+        for name,options in cases:
+            with self.subTest(case=name):
+                folder=self.base/name;folder.mkdir();root,repo,ski,execution=fixture(folder)
+                audit_case(root,**options)
+                self.assertEqual(cap.capture(root,repo,ski,execution)['status'],'captured')
+
+    def test_independent_audit_flag_prequota_and_unmodelled_negatives(self):
+        cases = ['source_known','official','announced','confirmed_entry','known_before',
+                 'unmodelled_junk','unmodelled_nonzero','unmodelled_q0_null']
+        for name in cases:
+            with self.subTest(case=name):
+                folder=self.base/name;folder.mkdir();root,repo,ski,execution=fixture(folder)
+                path=audit_case(root,known=1,official=True) if name=='known_before' else audit_case(root,unmodelled=True,q=0) if name=='unmodelled_q0_null' else root/'predictions/20261204/weekend_points_audit.csv'
+                rows=list(csv.DictReader(io.StringIO(path.read_text())))
+                if name in ('source_known','official','announced','confirmed_entry'):rows[0][name]='TRUE'
+                if name=='known_before':rows[0]['q_before_quota']='0.5'
+                if name=='unmodelled_junk':rows[0].update(modelled_row='FALSE',conditional_wc_finish_points_score='999',participation_adjusted_wc_finish_points_estimate='888')
+                if name=='unmodelled_nonzero':rows[0].update(modelled_row='FALSE',conditional_wc_finish_points_score='',participation_adjusted_wc_finish_points_estimate='888')
+                if name=='unmodelled_q0_null':rows[0]['participation_adjusted_wc_finish_points_estimate']=''
+                put(path,csv_bytes(rows));self.assertEqual(cap.capture(root,repo,ski,execution)['status'],'failed')
+
+    def test_declared_local_subjects_nonhidden_and_public_artifacts_metadata_only(self):
+        import zipfile
+        root,repo,ski,execution=fixture(self.base)
+        original={str(p.relative_to(root)) for p in root.rglob('*') if p.is_file()}
+        report=cap.capture(root,repo,ski,execution);self.assertEqual(report['status'],'captured')
+        stage=root/'evaluation_capture/inputs'
+        # Exact local membership, including the nonhidden workflow mapping.
+        artifact=self.base/'synthetic-local-subjects.zip'
+        with zipfile.ZipFile(artifact,'w') as z:
+            for ref in report['subjects']:
+                path=stage/ref['file'];self.assertTrue(path.is_file())
+                self.assertFalse(any(part.startswith('.') for part in Path(ref['file']).parts))
+                self.assertEqual(cap.sha(path.read_bytes()),ref['sha256'])
+                z.write(path,'inputs/'+ref['file'])
+        with zipfile.ZipFile(artifact) as z:
+            self.assertEqual(set(z.namelist()),{'inputs/'+ref['file'] for ref in report['subjects']})
+        self.assertEqual(report['code_source_paths'],{'code/workflows/cross-country-weekend-shadow.yml':'.github/workflows/cross-country-weekend-shadow.yml'})
+        metadata=json.loads((root/'evaluation_capture_metadata.json').read_bytes())
+        self.assertEqual(set(metadata),{'schema_version','status','local_capture_status','reason_code','local_manifest_sha256',
+            'historical_evaluation_eligible','raw_capture_upload_enabled','independent_input_retention_operational','audience_status',
+            'model_calls','optimizer_calls','scoring_calls'})
+        self.assertEqual(metadata['local_capture_status'],'captured')
+        self.assertFalse(metadata['raw_capture_upload_enabled']);self.assertFalse(metadata['independent_input_retention_operational'])
+        self.assertEqual(metadata['local_manifest_sha256'],cap.sha((root/'evaluation_capture/capture.json').read_bytes()))
+        for marker in ('Synthetic 0','syn-0','100000','ordered_priced_pool','subjects','source_sha256','workflow_ref'):
+            self.assertNotIn(marker,json.dumps(metadata))
+        workflow=(Path(cap.__file__).parents[1]/'.github/workflows/cross-country-weekend-shadow.yml').read_text()
+        upload=workflow.split('- name: Retain optional evaluation metadata before fantasy decisions',1)[1].split('- name:',1)[0]
+        self.assertIn('path: ${{ runner.temp }}/cross-country-weekend-shadow/evaluation_capture_metadata.json',upload)
+        self.assertNotIn('include-hidden-files',workflow)
+        complete=workflow.split('- name: Retain complete shadow evidence',1)[1]
+        self.assertIn('!${{ runner.temp }}/cross-country-weekend-shadow/evaluation_capture/**',complete)
+        # Resolve the exact positive root and recursive exclusion declared by
+        # the workflow. All pre-existing normal paths retain their membership.
+        all_files={str(p.relative_to(root)) for p in root.rglob('*') if p.is_file()}
+        complete_files={name for name in all_files if not name.startswith('evaluation_capture/')}
+        self.assertEqual(complete_files,original|{'evaluation_capture_metadata.json'})
+        self.assertTrue(all(name not in complete_files for name in ['evaluation_capture/capture.json',*[f'evaluation_capture/inputs/{r["file"]}' for r in report['subjects']]]))
+        self.assertEqual((root/'evaluation_capture').stat().st_mode & 0o777,0o700)
+
     def test_actual_workflow_order_and_nonblocking_policy(self):
         path=Path(cap.__file__).parents[1]/'.github/workflows/cross-country-weekend-shadow.yml'
         text=path.read_text()
         names=['Capture optional Fantasy XC prices','Seal optional evaluation inputs before fantasy decisions',
-               'Retain optional evaluation inputs before fantasy decisions','Optimize optional fantasy teams']
+               'Retain optional evaluation metadata before fantasy decisions','Optimize optional fantasy teams']
         self.assertEqual([text.index(name) for name in names],sorted(text.index(name) for name in names))
         for name in names[1:3]:
             block=text.split('- name: '+name,1)[1].split('- name:',1)[0]
