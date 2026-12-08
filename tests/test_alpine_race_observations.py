@@ -88,6 +88,11 @@ class ObservationTests(unittest.TestCase):
             result=subprocess.run(['node',str(script)],input=json.dumps(rows),text=True,capture_output=True,check=True)
             self.assertIn('PASS 61',result.stdout)
 
+    def test_actual_page_metadata_callback_renders_source_labels_as_text(self):
+        script=Path(__file__).with_name('alpine_race_metadata_node.cjs')
+        result=subprocess.run(['node',str(script)],text=True,capture_output=True,check=True)
+        self.assertIn('PASS literal metadata',result.stdout)
+
     def test_workflow_routes_only_accepted_tracked_manifest_and_fails_missing_or_tampered(self):
         import os,re,textwrap
         workflow=(Path(__file__).resolve().parents[1]/'.github/workflows/alpine-site-data-update.yml').read_text()
