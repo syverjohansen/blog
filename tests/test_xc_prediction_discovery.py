@@ -96,6 +96,22 @@ class DiscoveryCallerTests(unittest.TestCase):
             self.assertNotIn(forbidden,text)
         self.assertLess(next(i for i,s in enumerate(steps) if s.get('name')=='Verify merged capture and recorded-debut source'),steps.index(capture))
 
+    def test_runner_path_is_set_by_step_not_unsupported_job_context(self):
+        doc=yaml.safe_load(WORKFLOW.read_text());job=doc['jobs']['discovery'];steps=job['steps']
+        self.assertNotIn('runner.',json.dumps(job.get('env',{})))
+        setup=next(s for s in steps if s.get('name')=='Set bounded capture path')
+        capture=next(s for s in steps if s.get('id')=='capture')
+        self.assertLess(steps.index(setup),steps.index(capture))
+        self.assertNotIn('${{',setup['run'])
+        with tempfile.TemporaryDirectory() as d:
+            envfile=Path(d)/'github-env'
+            result=subprocess.run(['bash','-euo','pipefail','-c',setup['run']],
+                env={**os.environ,'RUNNER_TEMP':d,'GITHUB_ENV':str(envfile)},capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(envfile.read_text(),'CAPTURE_ROOT='+d+'/xc-b-tier-index-capture\n')
+        # runner.temp remains valid in step-level upload paths; only job env was invalid.
+        self.assertIn('${{ runner.temp }}',steps[-1]['with']['path'])
+
     def test_actual_capture_shell_preserves_timeout_failure_receipt_no_retry(self):
         doc=yaml.safe_load(WORKFLOW.read_text());body=next(s['run'] for s in doc['jobs']['discovery']['steps'] if s.get('id')=='capture')
         with tempfile.TemporaryDirectory() as directory:
