@@ -1,3 +1,4 @@
+<script src="{{ "js/alpine-display-names.js" | relURL }}"></script>
 <script src="{{ "js/alpine-qualified-snapshot.js" | relURL }}"></script>
 <section id="qualified-snapshot" aria-label="Dated corrected Alpine snapshot"></section>
 {{/* layouts/alpine/partials/skier.html */}}
@@ -19,7 +20,7 @@ function updatePageHeader() {
                 // Update the main header text
                 const headerTitle = document.querySelector('.intro-header .post-heading h1');
                 if (headerTitle) {
-                    headerTitle.textContent = skierInfo.skier;
+                    headerTitle.textContent = AlpineDisplayNames.decorate([skierInfo], skiersList, sex)[0].display_name;
                     console.log("Updated header title to:", skierInfo.skier);
                 }
                 
@@ -30,7 +31,7 @@ function updatePageHeader() {
                 }
                 
                 // Update page title
-                document.title = `${skierInfo.skier} - Nordic Numbers`;
+                document.title = `${AlpineDisplayNames.decorate([skierInfo], skiersList, sex)[0].display_name} - Nordic Numbers`;
             }
         })
         .catch(error => {
@@ -102,7 +103,7 @@ setTimeout(updatePageHeader, 100);
             }*/
             
             // Update page title and header image
-            document.title = `${skierInfo.skier} - Skier Profile`;
+            document.title = `${AlpineDisplayNames.decorate([skierInfo], skiersList, sex)[0].display_name} - Skier Profile`;
             
             // Set header image
             const headerElement = document.querySelector('.intro-header');
