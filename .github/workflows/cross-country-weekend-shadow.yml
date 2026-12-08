@@ -495,7 +495,7 @@ jobs:
             --ski-repository "$GITHUB_WORKSPACE/external/ski"
 
       - name: Retain optional evaluation metadata before fantasy decisions
-        if: always() && steps.fantasy_capture.outcome != 'skipped' && steps.fantasy_capture.outcome != ''
+        if: always() && steps.fantasy_capture.outcome != 'skipped' && steps.fantasy_capture.outcome != '' && inputs.participation_only != true
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
