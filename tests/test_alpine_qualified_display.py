@@ -92,6 +92,23 @@ class QualifiedDisplayTests(unittest.TestCase):
         self.assertNotIn('Birthday',json.dumps(view));self.assertNotIn('legacy_row',json.dumps(view));self.assertNotIn('Points',json.dumps(view))
         self.assertFalse(view['publication_performed'])
 
+    def test_derived_rating_change_must_be_finite(self):
+        for before,after,allowed in ((-1e308,1e308,False),(-1e100,1e100,True)):
+            with self.subTest(before=before,after=after):
+                f=self.fixture();t=f.docs['rating_transitions'][0]
+                t['pre_ratings']=vector(before);t['post_ratings']=vector(after)
+                state=copy.deepcopy(t['post_state']);state.pop('state_sha256');state['ratings']=t['post_ratings'];state=stamped(state,'state_sha256')
+                t.update(post_state=state,post_state_sha256=state['state_sha256']);t.pop('transition_sha256');t=stamped(t,'transition_sha256');f.docs['rating_transitions'][0]=t
+                for i,s in enumerate(f.docs['latest_rating_state']):
+                    if s['canonical_athlete_id']==t['canonical_athlete_id']:f.docs['latest_rating_state'][i]=state
+                for p in f.docs['classified_performance']:
+                    if p['canonical_athlete_id']==t['canonical_athlete_id']:p.update(pre_ratings=t['pre_ratings'],post_ratings=t['post_ratings'],rating_transition_sha256=t['transition_sha256'])
+                f.seal()
+                if allowed:
+                    result=f.load();self.assertEqual(result['events'][0]['rows'][0]['change'],after-before);m.canonical(result)
+                else:
+                    with self.assertRaisesRegex(ValueError,'Nonfinite displayed rating change'):f.load()
+
     def test_successor_event_athlete_history_and_state_predecessor(self):
         f=self.fixture();first=f.docs['event_registry'][0]
         event={**first,'event_id':'FIS:AL:race:101:final:L','source_event_id':'101','date':'2025-01-03','race':2}

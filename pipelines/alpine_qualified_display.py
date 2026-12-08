@@ -168,7 +168,9 @@ def _project(manifest, docs, manifest_sha, activation_sha):
             # the mandatory corrected saved-validator's job, never recomputed.
             last_states[actor]=state
             row={name:r[name] for name in ('event_id','sex','fis_competitor_id','fis_code','name','nation','official_place','result_status','run1_status','run2_status','run1_time','run2_time','total_time','elo_order','elo_group','source_sha256','parser_sha256')}
-            row.update(skier=r['name'],id=int(k[2]),canonical_athlete_id=k[2],place=r['official_place'],previous_elo=pre['Elo'],new_elo=post['Elo'],change=post['Elo']-pre['Elo'],pre_ratings=pre,post_ratings=post,rating_status='qualified_bundle',rating_receipt_sha256=t['transition_sha256'],bundle_manifest_sha256=manifest_sha)
+            change = post['Elo'] - pre['Elo']
+            require(math.isfinite(change), 'Nonfinite displayed rating change')
+            row.update(skier=r['name'],id=int(k[2]),canonical_athlete_id=k[2],place=r['official_place'],previous_elo=pre['Elo'],new_elo=post['Elo'],change=change,pre_ratings=pre,post_ratings=post,rating_status='qualified_bundle',rating_receipt_sha256=t['transition_sha256'],bundle_manifest_sha256=manifest_sha)
             display.append(row)
             a=athletes.setdefault(actor,{'sex':k[1],'canonical_athlete_id':k[2],'rating_history':[],'official_results':[]})
             a['rating_history'].append(dict(row))
