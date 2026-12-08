@@ -1,0 +1,29 @@
+function (x, na.last = TRUE, ties.method = c("average", "first", "last", "random", "max", "min")) 
+{
+    stopifnot(length(na.last) == 1)
+    nas <- is.na(x)
+    nm <- names(x)
+    ties.method <- match.arg(ties.method)
+    if (is.factor(x)) 
+        x <- as.integer(x)
+    x <- x[!nas]
+    y <- switch(ties.method, average = , min = , max = .Internal(rank(x, length(x), ties.method)), first = sort.list(sort.list(x)), last = sort.list(rev.default(sort.list(x, decreasing = TRUE))), random = sort.list(order(x, stats::runif(sum(!nas)))))
+    if (!is.na(na.last) && any(nas)) {
+        yy <- NA
+        NAkeep <- (na.last == "keep")
+        if (NAkeep || na.last) {
+            yy[!nas] <- y
+            if (!NAkeep) 
+                yy[nas] <- (length(y) + 1):length(yy)
+        }
+        else {
+            len <- sum(nas)
+            yy[!nas] <- y + len
+            yy[nas] <- seq_len(len)
+        }
+        y <- yy
+        names(y) <- nm
+    }
+    else names(y) <- nm[!nas]
+    y
+}
