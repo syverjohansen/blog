@@ -1,4 +1,5 @@
 name: Nordic Numbers weekly recap
+run-name: ${{ inputs.preflight_only && 'Nordic Numbers weekly recap — INPUT PREFLIGHT ONLY' || 'Nordic Numbers weekly recap' }}
 
 on:
   schedule:
@@ -216,6 +217,8 @@ jobs:
             --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json" --data-root "$NORDIC_RECAP_JSON_ROOT" \
             --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
             --blog-revision "$BLOG_SHA" --ski-revision "$SKI_SHA" --mode preflight
+          echo "### Input preflight only — no models or publication" >> "$GITHUB_STEP_SUMMARY"
+          echo "See the retained diagnostic report; this success does not mean a recap was published." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify completed results before recap calculation
         if: steps.detect.outputs.should_run == 'true'
@@ -346,6 +349,8 @@ jobs:
             --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json" --data-root "$NORDIC_RECAP_JSON_ROOT" \
             --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
             --blog-revision "$BLOG_SHA" --ski-revision "$SKI_SHA" --mode preflight
+          echo "### Input preflight only — no models or publication" >> "$GITHUB_STEP_SUMMARY"
+          echo "See the retained diagnostic report; this success does not mean a recap was published." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Recover validated model artifacts
         if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true && inputs.reuse_run_id != ''

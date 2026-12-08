@@ -118,7 +118,7 @@ if sys.argv[1:]==['diff','--cached','--quiet']:sys.exit(1)
   return re.sub(r'\$\{\{\s*(.*?)\s*\}\}',lambda m:str(self.expression(m.group(1),context)).lower() if isinstance(self.expression(m.group(1),context),bool) else str(self.expression(m.group(1),context)),text)
  def run_path(self,preflight,fail='',work=True,model_fail=False,tee_fail=False):
   context=self.context(preflight,work);names=[];stdout='';success=True
-  env=dict(os.environ,PATH=str(self.bin)+os.pathsep+os.environ['PATH'],PYTHONPATH=str(ROOT),TRACE=str(self.trace),FAIL_STAGE=fail,MODEL_FAIL='1' if model_fail else '',RUNNER_TEMP=str(self.root),GITHUB_REPOSITORY='fixture/repo',GITHUB_RUN_ID='123',GITHUB_RUN_ATTEMPT='1',GITHUB_OUTPUT=str(self.output),NORDIC_SKI_ROOT=str(self.root/'ski'),NORDIC_RECAP_INPUT_ROOT=str(self.prepared),NORDIC_RECAP_JSON_ROOT=str(self.json),NORDIC_RECAP_XLSX_ROOT=str(self.xlsx))
+  env=dict(os.environ,PATH=str(self.bin)+os.pathsep+os.environ['PATH'],PYTHONPATH=str(ROOT),GITHUB_STEP_SUMMARY=str(self.root/'summary.md'),TRACE=str(self.trace),FAIL_STAGE=fail,MODEL_FAIL='1' if model_fail else '',RUNNER_TEMP=str(self.root),GITHUB_REPOSITORY='fixture/repo',GITHUB_RUN_ID='123',GITHUB_RUN_ATTEMPT='1',GITHUB_OUTPUT=str(self.output),NORDIC_SKI_ROOT=str(self.root/'ski'),NORDIC_RECAP_INPUT_ROOT=str(self.prepared),NORDIC_RECAP_JSON_ROOT=str(self.json),NORDIC_RECAP_XLSX_ROOT=str(self.xlsx))
   if tee_fail:self.write('tee', 'import sys\nsys.stdout.write(sys.stdin.read())\nsys.exit(7)\n')
   first=next(i for i,s in enumerate(STEPS) if s.get('name')=='Retain explicit no-work preflight diagnosis')
   for step in STEPS[first:]:
@@ -144,6 +144,7 @@ if sys.argv[1:]==['diff','--cached','--quiet']:sys.exit(1)
   for args in inputs:self.assertEqual(args[args.index('--mode')+1],'preflight');self.assertEqual(args[args.index('--ski-revision')+1],'b'*40)
   self.assertFalse(any(args[0] in {'Rscript','hugo','git'} for args in trace));self.assertNotIn('Publish validated weekly recap',names)
   self.assertFalse((self.blog/'content/post/weekly-recap/20261207.md').exists())
+  self.assertIn('does not mean a recap was published',(self.root/'summary.md').read_text())
  def test_real_guard_failure_stops_preflight_before_recording_or_side_effects(self):
   success,names,trace,stdout=self.run_path(True,fail='prepare-histories')
   self.assertFalse(success);self.assertNotIn('Seal successful input preflight without models',names);self.assertFalse(any(a[0] in {'Rscript','hugo','git'} for a in trace))
@@ -165,6 +166,8 @@ if sys.argv[1:]==['diff','--cached','--quiet']:sys.exit(1)
   self.assertEqual(trace[0][3],'preflight-no-work')
  def test_boolean_default_failure_alert_policy_and_reuse_rejection(self):
   trigger=WORKFLOW.get('on',WORKFLOW.get(True));self.assertIs(trigger['workflow_dispatch']['inputs']['preflight_only']['default'],False)
+  self.assertIn('INPUT PREFLIGHT ONLY',self.render(WORKFLOW['run-name'],self.context(True)))
+  self.assertEqual(self.render(WORKFLOW['run-name'],self.context(False)),WORKFLOW['name'])
   notify=WORKFLOW['jobs']['notify-failure'];self.assertEqual(notify['if'],"always() && needs.recap-and-publish.result == 'failure'")
   self.assertFalse(self.expression(notify['if'],{'needs.recap-and-publish.result':'success'}))
   self.assertTrue(self.expression(notify['if'],{'needs.recap-and-publish.result':'failure'}))
