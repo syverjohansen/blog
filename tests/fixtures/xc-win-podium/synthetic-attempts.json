@@ -1,0 +1,106 @@
+[
+  {
+    "backtest_id": "synthetic-study",
+    "original_forecast_id": null,
+    "attempt_id": "fixture",
+    "version_ordinal": 0,
+    "track": "synthetic_functional",
+    "event": {
+      "native_id": "123",
+      "date": "2021-12-12",
+      "season": 2022,
+      "sex": "M",
+      "format": "interval",
+      "stage": "final",
+      "competition": "individual_WC",
+      "weekend_id": "Davos-2021-49"
+    },
+    "field_policy": {
+      "kind": "official_entry_field",
+      "field_sha256": "afedcbd3863d1f69b649203402edbeb0f5649ea7d8ece487f747444a0a322ab2"
+    },
+    "provenance": {
+      "model_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "model_source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "config_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "prefix_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "rating_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "fit_receipt_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "prediction_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "truth_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "identity_binding_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "study_plan_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "prefix": {
+      "rule": "dates_strictly_before_D",
+      "max_date": "2021-12-11",
+      "rating_policy": "D_prefix_rebuilt",
+      "rating_method": "legacy_batch_K_on_D_prefix",
+      "feature_scope": "prefix_only",
+      "fit_scope": "prefix_only",
+      "parameter_policy": "fixed_entire_study"
+    },
+    "probability_unit": "fraction",
+    "positive_set_complete": {
+      "win": true,
+      "podium": true
+    },
+    "truth_quality": "accepted_provisional",
+    "forecasts": [
+      {
+        "id": "0",
+        "win": 1,
+        "podium": 1
+      },
+      {
+        "id": "1",
+        "win": 0,
+        "podium": 1
+      },
+      {
+        "id": "2",
+        "win": 0,
+        "podium": 1
+      },
+      {
+        "id": "3",
+        "win": 0,
+        "podium": 0
+      }
+    ],
+    "outcomes": [
+      {
+        "id": "0",
+        "source_event_id": "123",
+        "source_stage": "final",
+        "status": "CLASSIFIED",
+        "place": 1,
+        "final_negative_binding_sha256": null
+      },
+      {
+        "id": "1",
+        "source_event_id": "123",
+        "source_stage": "final",
+        "status": "CLASSIFIED",
+        "place": 2,
+        "final_negative_binding_sha256": null
+      },
+      {
+        "id": "2",
+        "source_event_id": "123",
+        "source_stage": "final",
+        "status": "CLASSIFIED",
+        "place": 3,
+        "final_negative_binding_sha256": null
+      },
+      {
+        "id": "3",
+        "source_event_id": "123",
+        "source_stage": "final",
+        "status": "CLASSIFIED",
+        "place": 4,
+        "final_negative_binding_sha256": null
+      }
+    ]
+  }
+]
