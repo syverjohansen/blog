@@ -1,0 +1,79 @@
+name: Manual synthetic rank Linux capability probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Source-reviewed synthetic-only probe; no models or data authority'
+        required: true
+        type: choice
+        options: [SYNTHETIC_ONLY]
+
+      reviewed_revision:
+        description: 'Exact reviewed source commit; must equal this dispatch revision'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rank-linux-capability-probe
+  cancel-in-progress: false
+
+jobs:
+  synthetic-capabilities:
+    if: >-
+      inputs.confirmation == 'SYNTHETIC_ONLY' && inputs.reviewed_revision == github.sha &&
+      github.repository == 'syverjohansen/blog' && github.ref == 'refs/heads/main' &&
+      github.workflow_ref == 'syverjohansen/blog/.github/workflows/rank-linux-capability-probe.yml@refs/heads/main'
+    environment: rank-linux-probe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out exact manually selected source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Validate protected-environment exact release before privilege
+        id: release
+        env:
+          APPROVED_REVISION: ${{ vars.RANK_PROBE_APPROVED_SHA }}
+          CLAIMED_REVISION: ${{ inputs.reviewed_revision }}
+        shell: bash
+        run: >-
+          /usr/bin/python3 -B deployment/rank-linux/probe.py --check-release
+          --source-revision "$GITHUB_SHA" --claimed-revision "$CLAIMED_REVISION"
+          --approved-revision "$APPROVED_REVISION" --ref "$GITHUB_REF"
+          --workflow-ref "$GITHUB_WORKFLOW_REF" --repository "$GITHUB_REPOSITORY"
+      - name: Probe reviewed kernel envelope with synthetic workloads only
+        id: probe
+        env:
+          APPROVED_REVISION: ${{ vars.RANK_PROBE_APPROVED_SHA }}
+          CLAIMED_REVISION: ${{ inputs.reviewed_revision }}
+        shell: bash
+        run: >-
+          sudo -n env -i PATH=/usr/bin:/bin LANG=C
+          /usr/bin/python3 -B deployment/rank-linux/probe.py
+          --execute-synthetic
+          --run-label "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          --source-revision "$GITHUB_SHA" --claimed-revision "$CLAIMED_REVISION"
+          --approved-revision "$APPROVED_REVISION" --ref "$GITHUB_REF"
+          --workflow-ref "$GITHUB_WORKFLOW_REF" --repository "$GITHUB_REPOSITORY"
+      - name: Retain synthetic metadata report only
+        if: always() && steps.release.outcome == 'success'
+        shell: bash
+        run: >-
+          sudo -n /usr/bin/install -m 0644
+          "/srv/daehl-rank-probe-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/report.json"
+          "$RUNNER_TEMP/rank-capability-report.json"
+      - name: Upload synthetic capability metadata
+        if: always() && steps.release.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rank-capability-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rank-capability-report.json
+          if-no-files-found: error
+          retention-days: 14
