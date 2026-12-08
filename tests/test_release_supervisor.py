@@ -175,8 +175,21 @@ class ReleaseSupervisorTests(unittest.TestCase):
         self.assertEqual(report['status'], 'needs_attention')
         self.assertEqual([p['reason'] for p in report['problems']], ['automatic_recovery_exhausted'])
 
+    def test_live_page_without_fragments_preserves_maintenance_alert_only(self):
+        self.now += timedelta(hours=4)
+        self.snapshot.update(required={'alpine': ['alpine']}, fragments=[])
+        self.snapshot['results']['alpine'] = {'status': 'failure'}
+        self.state['attempts']['alpine/results'] = {'count': 3}
+        report = self.evaluate()
+        self.assertEqual(report['publication']['status'], 'published')
+        self.assertEqual(report['publication']['missing_fragments'], {'alpine': ['alpine']})
+        self.assertEqual(report['results_maintenance']['status'], 'incomplete')
+        self.assertEqual(report['status'], 'needs_attention')
+        self.assertEqual(report['actions'], [])
+        self.assertEqual([p['reason'] for p in report['problems']], ['automatic_recovery_exhausted'])
+
     def test_required_missing_fragments_still_get_daily_deadline_and_bounded_forecast_recovery(self):
-        self.now += timedelta(hours=4); self.snapshot['fragments'] = []
+        self.now += timedelta(hours=4); self.snapshot.update(fragments=[], post=False, public=False)
         report = self.evaluate()
         self.assertEqual(report['publication']['status'], 'waiting_for_fragments')
         self.assertIn('publication_deadline_missed', [p['reason'] for p in report['problems']])

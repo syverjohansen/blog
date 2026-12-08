@@ -117,9 +117,10 @@ def publication_state(snapshot):
     missing = {sport: [name for name in names if name not in snapshot["fragments"]]
                for sport, names in required.items()}
     missing = {sport: names for sport, names in missing.items() if names}
-    status = ("no_work" if not required else "waiting_for_fragments" if missing else
-              "waiting_for_post" if not snapshot["post"] else
-              "published" if snapshot["public"] else "deploying")
+    status = ("no_work" if not required else
+              "published" if snapshot["post"] and snapshot["public"] else
+              "waiting_for_fragments" if missing else
+              "waiting_for_post" if not snapshot["post"] else "deploying")
     return {"status": status, "required": required, "missing_fragments": missing}
 
 
