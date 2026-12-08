@@ -93,6 +93,9 @@ class TestingZoneViewTests(unittest.TestCase):
             receipt=json.loads((result.parent/'receipt.json').read_bytes())
             self.assertEqual(receipt['input_digests'],[hashlib.sha256(raw).hexdigest()]);self.assertFalse(receipt['compute_started'])
             with self.assertRaises(ValueError):ui.generate([EXAMPLES/'fantasy-synthetic.json'],result.parent)
+            for surface in ('static','content','data','public','assets','resources','layouts','themes'):
+                with self.subTest(non_git_surface=surface),self.assertRaises(ValueError):ui.generate([EXAMPLES/'fantasy-synthetic.json'],root/surface/'report')
+                self.assertFalse((root/surface/'report').exists())
             repo=root/'repo';repo.mkdir();(repo/'.git').mkdir()
             for surface in ('static','content','data','public','internal','pipelines'):
                 output=repo/surface/'report'

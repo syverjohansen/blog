@@ -153,6 +153,7 @@ def generate(paths, output):
     document=render_html([parse_report(raw) for raw in raw_inputs])
     document_bytes=document.encode('utf-8')
     output=Path(output).resolve();require(not output.exists(),'Use a new output directory; never overwrite evidence')
+    require(not set(output.parts)&{'static','content','data','public','assets','resources','layouts','themes'},'Local report cannot enter Hugo output/source surfaces, including non-Git staging')
     for parent in (output,*output.parents):
         if (parent/'.git').exists():
             require(output.relative_to(parent).parts[0] in ('research','evaluation'),'Local report cannot enter source/Hugo publication trees')
