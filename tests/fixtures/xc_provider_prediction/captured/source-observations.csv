@@ -1,0 +1,5 @@
+provider,source_event_id,source_athlete_id,source_competitor_id,source_code,source_name,source_nation,sex,date,place,category,source_url,source_sha256,canonical_athlete_id
+fis,fis:cc:1,fis:cc:competitor:1,1,101,Athlete 1,NOR,M,2026-11-23,1,CIT,https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=1,deb7519e050ff111ed8e77426038946696f2f093cb3f4f9ad76fdd26689644a0,
+fis,fis:cc:1,fis:cc:competitor:2,2,102,Athlete 2,NOR,M,2026-11-23,2,CIT,https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=1,deb7519e050ff111ed8e77426038946696f2f093cb3f4f9ad76fdd26689644a0,
+flgr,flgr:7:1,flgr:1,1,,Native 1,,M,2026-11-23,1,FLGR,https://flgr-results.ru/results/7/1,c86b2eae0b329d4229c1bd9b7aaaca784dc82b771475b7599ef3ccec726a0d65,
+flgr,flgr:7:1,flgr:2,2,,Native 2,,M,2026-11-23,2,FLGR,https://flgr-results.ru/results/7/1,c86b2eae0b329d4229c1bd9b7aaaca784dc82b771475b7599ef3ccec726a0d65,

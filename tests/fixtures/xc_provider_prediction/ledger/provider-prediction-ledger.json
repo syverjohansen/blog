@@ -1,0 +1,135 @@
+{
+  "as_of": "2026-12-08",
+  "comparisons": [
+    {
+      "anchor_canonical_id": "anchor-fis",
+      "anchor_date": "2026-11-01",
+      "anchor_evidence_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "date": "2026-11-23",
+      "identity": {
+        "provider": "fis",
+        "sex": "M",
+        "source_athlete_id": "fis:cc:competitor:1"
+      },
+      "score": 1.0,
+      "source_event_id": "fis:cc:1"
+    },
+    {
+      "anchor_canonical_id": "anchor-flgr",
+      "anchor_date": "2026-11-01",
+      "anchor_evidence_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "date": "2026-11-23",
+      "identity": {
+        "provider": "flgr",
+        "sex": "M",
+        "source_athlete_id": "flgr:1"
+      },
+      "score": 1.0,
+      "source_event_id": "flgr:7:1"
+    }
+  ],
+  "omissions": [],
+  "rows": [
+    {
+      "anchor_comparisons": 1,
+      "category": "CIT",
+      "date": "2026-11-23",
+      "distance": "Distance",
+      "event_evidence_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "forecast_identity": {
+        "provider": "fis",
+        "sex": "M",
+        "source_athlete_id": "fis:cc:competitor:1"
+      },
+      "identity": {
+        "provider": "fis",
+        "sex": "M",
+        "source_athlete_id": "fis:cc:competitor:1"
+      },
+      "identity_evidence_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "k_factor": 4.0,
+      "place": 1,
+      "previous": {
+        "Classic_Elo": 1300.0,
+        "Distance_C_Elo": 1300.0,
+        "Distance_Elo": 1300.0,
+        "Distance_F_Elo": 1300.0,
+        "Elo": 1300.0,
+        "Freestyle_Elo": 1300.0,
+        "Sprint_C_Elo": 1300.0,
+        "Sprint_Elo": 1300.0,
+        "Sprint_F_Elo": 1300.0
+      },
+      "ratings": {
+        "Classic_Elo": 1303.0389877065918,
+        "Distance_C_Elo": 1303.0389877065918,
+        "Distance_Elo": 1303.0389877065918,
+        "Distance_F_Elo": 1300.0,
+        "Elo": 1303.0389877065918,
+        "Freestyle_Elo": 1300.0,
+        "Sprint_C_Elo": 1300.0,
+        "Sprint_Elo": 1300.0,
+        "Sprint_F_Elo": 1300.0
+      },
+      "season": 2027,
+      "source_event_id": "fis:cc:1",
+      "source_sha256": "deb7519e050ff111ed8e77426038946696f2f093cb3f4f9ad76fdd26689644a0",
+      "technique": "C",
+      "update_status": "updated_from_fixed_anchors"
+    },
+    {
+      "anchor_comparisons": 1,
+      "category": "FLGR",
+      "date": "2026-11-23",
+      "distance": "Distance",
+      "event_evidence_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "forecast_identity": {
+        "provider": "fis",
+        "sex": "M",
+        "source_athlete_id": "fis:cc:competitor:3"
+      },
+      "identity": {
+        "provider": "flgr",
+        "sex": "M",
+        "source_athlete_id": "flgr:1"
+      },
+      "identity_evidence_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "k_factor": 4.0,
+      "place": 1,
+      "previous": {
+        "Classic_Elo": 1300.0,
+        "Distance_C_Elo": 1300.0,
+        "Distance_Elo": 1300.0,
+        "Distance_F_Elo": 1300.0,
+        "Elo": 1300.0,
+        "Freestyle_Elo": 1300.0,
+        "Sprint_C_Elo": 1300.0,
+        "Sprint_Elo": 1300.0,
+        "Sprint_F_Elo": 1300.0
+      },
+      "ratings": {
+        "Classic_Elo": 1300.0,
+        "Distance_C_Elo": 1300.0,
+        "Distance_Elo": 1303.0389877065918,
+        "Distance_F_Elo": 1303.0389877065918,
+        "Elo": 1303.0389877065918,
+        "Freestyle_Elo": 1303.0389877065918,
+        "Sprint_C_Elo": 1300.0,
+        "Sprint_Elo": 1300.0,
+        "Sprint_F_Elo": 1300.0
+      },
+      "season": 2027,
+      "source_event_id": "flgr:7:1",
+      "source_sha256": "c86b2eae0b329d4229c1bd9b7aaaca784dc82b771475b7599ef3ccec726a0d65",
+      "technique": "F",
+      "update_status": "updated_from_fixed_anchors"
+    }
+  ],
+  "schema_version": "nordicnumbers.xc-provider-fixed-anchor-ledger/v1",
+  "source_sha256": {
+    "capture": "a1f73b2b4a00e36e7390f864f369a3bcc1d52687319e7339856b48146c4b6f8a",
+    "observations": "d3b72532772cc0833bc41c4695eff82105e3c789178cbe3603b3b5db7a15d264",
+    "policy": "b1e79f719b5c65fd3fb0926756c69bfae11a45efaccd35d55119df009a50a5d7",
+    "qualification": "58fc134193a6d344970b35cffddb4307bc4e6ebbf9529a4de7ae9afc6814b907"
+  }
+}

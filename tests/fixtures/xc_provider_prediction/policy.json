@@ -1,0 +1,83 @@
+{
+  "schema_version": "nordicnumbers.cross-country-prediction-elo-policy/v1",
+  "status": "fixed_anchor_k_factor_shadow_pipeline_ready",
+  "official_elo": {
+    "fis_categories": [
+      "OWG",
+      "SWC",
+      "WC",
+      "WSC"
+    ],
+    "description": "Only classified Olympics, Tour de Ski/Stage World Cup, World Cup, and World Championship results update accepted Elo.",
+    "domestic_results_may_modify": false
+  },
+  "prediction_elo": {
+    "eligible_athlete": "An athlete with no classified A-tier result strictly before the prediction-evidence race date.",
+    "initial_prior": 1300,
+    "selected_k_factor": 4.0,
+    "calibration_decision": "excel365/fis_prediction_calibration.json",
+    "prior_is_private": true,
+    "comparison_opponents": "A-tier-verified athletes in the same classified race only.",
+    "unknown_vs_unknown": "ignored",
+    "verified_anchor_updates": false,
+    "anchor_free_event": "no_rating_update",
+    "first_a_tier_result": "The first accepted A-tier record starts every recorded rating stream at 1300 and updates from 1300 under that A-tier result. Lower-tier prediction Elo is a prediction-only proxy strictly before the athlete's first A-tier race; never promote it into accepted A-tier state. After debut, use recorded accepted A-tier history.",
+    "as_of_required": true
+  },
+  "fis_prediction_sources": {
+    "categories": [
+      "ANC",
+      "AWG",
+      "BC",
+      "CISM",
+      "COC",
+      "EEC",
+      "EYOF",
+      "FEC",
+      "FESA",
+      "FIS",
+      "JUN",
+      "NAC",
+      "SAC",
+      "SC",
+      "SCAN",
+      "SEE",
+      "U23",
+      "UNI",
+      "UST",
+      "UVS",
+      "WJC",
+      "WSCQUA",
+      "YOG"
+    ],
+    "accepted_history_target": false,
+    "stable_event_identity": "FIS raceid",
+    "stable_athlete_identity": "FIS competitorid and FIS code",
+    "deduplicate_against_a_tier": true,
+    "legacy_pipeline_scope": "Legacy FIS pipeline keeps its closed 23-category schema; provider v1 adapter uses provider_prediction_sources for all non-A categories."
+  },
+  "calibration_cohort": {
+    "minimum_reviewed_athletes": 20,
+    "reviewed_athletes": 20,
+    "reviewed_crosswalk": "excel365/fis_prediction_calibration_crosswalk.csv",
+    "reviewed_aliases_remain_reviewed": true,
+    "unique_name_matches_are_proposals_only": true,
+    "automatic_approvals": false,
+    "requires_pre_debut_lower_tier_evidence": true,
+    "accepted_history_target": false
+  },
+  "excluded_fis_categories": [],
+  "national_source_fallback": "Provider-qualified reviewed national evidence under provider_prediction_sources; never use names as identity approval or the FLGR K=1 bridge.",
+  "provider_prediction_sources": {
+    "schema_version": "nordicnumbers.xc-provider-prediction-sources/v1",
+    "fis_categories": "consumed_CC_catalog_minus_A_tier",
+    "fis_excluded_categories": [
+      "OWG",
+      "SWC",
+      "WC",
+      "WSC"
+    ],
+    "flgr": "reviewed_provider_crosswalk_only",
+    "accepted_history_target": false
+  }
+}
