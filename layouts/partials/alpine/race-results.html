@@ -36,13 +36,9 @@
                 <caption id="resultsCaption" class="text-left py-3"></caption>
                 <thead>
                     <tr class="bg-gray-100">
-                        <th id="placeHeading" scope="col" class="px-6 py-3 text-left">Official place</th>
-                        <th scope="col" class="px-6 py-3 text-left">Status</th>
-                        <th scope="col" class="px-6 py-3 text-left">Elo order</th>
+                        <th id="placeHeading" scope="col" class="px-6 py-3 text-left">Place</th>
                         <th scope="col" class="px-6 py-3 text-left">Name</th>
-                        <th scope="col" class="px-6 py-3 text-left">Nation</th>
-                        <th scope="col" class="px-6 py-3 text-left">Run 1 time / status</th>
-                        <th scope="col" class="px-6 py-3 text-left">Run 2 time / status</th>
+                        <th scope="col" class="px-6 py-3 text-left">Country</th>
                         <th scope="col" class="px-6 py-3 text-left">Previous Elo</th>
                         <th scope="col" class="px-6 py-3 text-left">New Elo</th>
                         <th scope="col" class="px-6 py-3 text-left">Change</th>
@@ -53,6 +49,8 @@
         </div>
     </div>
 
+    <details class="my-3"><summary>About these results</summary><p id="resultsDetails"></p></details>
+    <script src="{{ "js/alpine-display-names.js" | relURL }}"></script>
     <script src="{{ "js/alpine-race-results.js" | relURL }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async function() {
@@ -102,15 +100,17 @@
                 }
                 
                 const resultsData = await resultsResponse.json();
+                const profiles = await AlpineDisplayNames.loadProfiles(fetch, gender);
+                const displayData = AlpineDisplayNames.decorate(resultsData, profiles, gender);
                 
                 // Hide loading and show content
                 document.getElementById('loading').classList.add('hidden');
                 document.getElementById('contentArea').classList.remove('hidden');
                 
                 // Calculate and display leaderboards
-                const visibleResults = AlpineRaceResults.visibleRows(resultsData);
+                const visibleResults = AlpineRaceResults.visibleRows(displayData);
                 document.getElementById('resultsCaption').textContent = AlpineRaceResults.caption(visibleResults, raceNumber === "0");
-                document.getElementById('placeHeading').textContent = raceNumber === "0" ? 'Season rank' : 'Official place';
+                document.getElementById('resultsDetails').textContent = AlpineRaceResults.context(visibleResults, raceNumber === "0");
                 displayLeaderboards(visibleResults, raceNumber === "0");
                 
                 // Display full results table
@@ -148,14 +148,14 @@
             const sortedByImprovement = [...rated].sort((a, b) => (b.change) - (a.change));
             displayTop5('mostImproved', sortedByImprovement.slice(0, 5), result => {
                 const change = result.change.toFixed(1);
-                return `${result.skier} (${result.nation}): +${change}`;
+                return `${AlpineDisplayNames.name(result)} (${result.nation}): +${change}`;
             });
 
             // Biggest Drops
             const sortedByDrop = [...rated].sort((a, b) => (a.change) - (b.change));
             displayTop5('biggestDrops', sortedByDrop.slice(0, 5), result => {
                 const change = result.change.toFixed(1);
-                return `${result.skier} (${result.nation}): ${change}`;
+                return `${AlpineDisplayNames.name(result)} (${result.nation}): ${change}`;
             });
 
             // Top Countries
