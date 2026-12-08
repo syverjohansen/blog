@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="__CSP__">
+<title>Testing Zone · Internal results</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to results</a>
+<header><p class="eyebrow">Internal · Read-only · Offline report</p><h1>Testing Zone</h1>
+<p>Compare experiments for race probabilities and FantasyXC. Viewing a result does not run a model or change shipped predictions.</p>
+<p><a href="https://www.daehl-e.com/models/">Public Model Zone</a> contains reviewed model explanations. This workspace contains experiment evidence, including failed and unavailable runs.</p></header>
+<main id="workspace">
+<p id="reportNotice" class="notice" role="note"></p>
+<section aria-labelledby="browseTitle"><h2 id="browseTitle">Experiments and runs</h2>
+<p class="muted">Groups below are track + cohort, not registered experiment approvals. All supplied attempts remain visible in each run.</p>
+<form id="filters" class="filters" role="search">
+<label for="trackFilter">Track<select id="trackFilter"><option value="all">Both tracks</option><option value="race_probability">Race probabilities</option><option value="fantasy_xc">FantasyXC</option></select></label>
+<label for="statusFilter">Run status<select id="statusFilter"><option value="all">All statuses</option><option value="completed">Completed</option><option value="failed">Failed</option><option value="unavailable">Unavailable</option><option value="not_run">Not run</option></select></label>
+<label for="searchFilter">Find run<input id="searchFilter" type="search" placeholder="Run or cohort"></label>
+<button id="resetFilters" type="button">Reset filters</button></form>
+<p id="runCount" class="muted" aria-live="polite"></p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Experiment and run list"><table><caption>Saved run inventory — statuses are not filtered to successes.</caption><thead><tr><th scope="col">Track + cohort</th><th scope="col">Run</th><th scope="col">Status</th><th scope="col">Evidence</th></tr></thead><tbody id="runRows"></tbody></table></div>
+<p id="emptyRuns" hidden>No runs match these filters. Reset filters to see the full inventory.</p>
+</section>
+<section id="runDetail" aria-labelledby="runTitle"><h2 id="runTitle" tabindex="-1"></h2><p id="runEvidence" class="notice"></p>
+<dl id="runContext" class="context"></dl>
+<h3>Baseline and candidate</h3><p id="comparisonNotice"></p>
+<label id="metricScopeLabel" for="metricScope">Diagnostic grouping<select id="metricScope"><option value="main">Sport aggregates</option><option value="subgroup">Sport + sex subgroups (overlapping)</option></select></label>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Paired metric comparison"><table><caption id="metricCaption">Saved paired values. Unavailable is not zero.</caption><thead><tr><th scope="col">Measure</th><th scope="col" id="baselineHeading">Baseline</th><th scope="col" id="candidateHeading">Candidate</th><th scope="col">Candidate − baseline</th><th scope="col">Scope / status</th></tr></thead><tbody id="metricRows"></tbody></table></div>
+<figure id="comparisonFigure"><figcaption>Paired values · each measure has its own scale starting at zero. Read the values and metric definitions; bar lengths across measures are not comparable.</figcaption><div id="metricCharts" class="charts"></div></figure>
+<details><summary>Metric definitions and interpretation</summary><div id="metricDefinitions"></div></details>
+<h3>Coverage and chronology</h3><p>Coverage counts and timing evidence are separate from model quality. Unknown outcomes stay unknown. Zero validated rows in a failed preflight do not mean an empty real race field.</p><dl id="coverageRows" class="context"></dl><dl id="chronologyRows" class="context"></dl>
+<h3>Attempts and failures</h3><p class="muted">A completed run can follow a failed attempt. Neither the earlier failure nor a blocked result is removed.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Attempt ledger"><table><caption>Supplied attempt records; no new work is started here.</caption><thead><tr><th scope="col">Attempt</th><th scope="col">Status</th><th scope="col">Reason / failure</th></tr></thead><tbody id="attemptRows"></tbody></table></div>
+<h3>Limits and missing evidence</h3><ul id="runLimits"></ul>
+<details><summary>Evidence digests</summary><p>Digests identify supplied source records; they do not independently certify chronology, completeness or adoption. Local paths and raw inputs are omitted.</p><ul id="evidenceHashes" class="hashes"></ul></details>
+</section>
+<noscript><p>This local report needs JavaScript to filter and inspect its saved records. No network access or model execution is required.</p></noscript>
+</main>
+<footer><p>Local derived report. No compute-start, fit, API, activation or publication controls. Generated content is not part of the public Hugo site.</p><p id="reportDigest" class="muted"></p></footer>
+<script id="testing-zone-data" type="application/json">__DATA__</script>
+<script>__SCRIPT__</script>
+</body></html>
