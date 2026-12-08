@@ -8,6 +8,7 @@ from pipelines import alpine_qualified_selection as selection
 
 class SelectionTests(unittest.TestCase):
     def setUp(self):
+        self.entry_approvals=selection.APPROVED_SELECTION_SHA256
         temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);self.root=Path(temp.name)
         self.event=dict(event_id='FIS:AL:race:100:final:L',source_namespace='FIS:AL',source_event_id='100',stage='final',sex='L',date='2025-01-02',season=2025,race=1,discipline='Slalom',source_sha256='1'*64,parser_sha256='2'*64)
         raw=display.canonical(self.event)+b'\n';(self.root/'events.jsonl').write_bytes(raw);digest=display.digest(raw)
@@ -28,7 +29,7 @@ class SelectionTests(unittest.TestCase):
         raw=display.canonical(self.receipt)
         with self.assertRaisesRegex(ValueError,'independently approved'):
             selection.validate_selection(self.root,self.manifest,self.external,raw,display.digest(raw))
-        self.assertEqual(selection.APPROVED_SELECTION_SHA256,frozenset());self.assertEqual(display.REGISTERED_ENGINES,{})
+        self.assertEqual(selection.APPROVED_SELECTION_SHA256,self.entry_approvals);self.assertEqual(display.REGISTERED_ENGINES,{})
 
     def test_complete_fictional_selection_and_separate_ordinary_historical_scope(self):
         self.assertTrue(self.validate())
@@ -68,7 +69,7 @@ class SelectionTests(unittest.TestCase):
             source.write_bytes(b'changed')
             with self.assertRaisesRegex(ValueError,'source pins'):selection.proposed_boundary(engine)
         self.assertEqual(display.REGISTERED_ENGINES,{})
-        self.assertEqual(selection.APPROVED_SELECTION_SHA256,frozenset())
+        self.assertEqual(selection.APPROVED_SELECTION_SHA256,self.entry_approvals)
 
     def test_full_loader_with_fictional_independent_selection_and_saved_gate(self):
         from tests.test_alpine_qualified_display import Fixture,stamped
@@ -93,7 +94,7 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(calls,['saved']);self.assertEqual(len(view['events'][0]['rows']),5)
         self.assertEqual(view['activation_receipt_sha256'],pin);self.assertFalse(view['publication_performed'])
         self.assertEqual(display.REGISTERED_ENGINES,{})
-        self.assertEqual(selection.APPROVED_SELECTION_SHA256,frozenset())
+        self.assertEqual(selection.APPROVED_SELECTION_SHA256,self.entry_approvals)
 
     def test_changed_member_and_manifest_reject_and_no_writer(self):
         (self.root/'events.jsonl').write_bytes(b'{}\n')

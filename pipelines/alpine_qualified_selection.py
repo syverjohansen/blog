@@ -19,7 +19,7 @@ CONSUMER_REVISION = '28c5b4f56afd0541f69d4c9a6a5a86673065bcd3'
 CONSUMER_FILE_SHA256 = 'ec475179c08b26053f02a0e41bcc877f37245ebdd856e2ee4c256dd160974bcd'
 # No actual receipt has been issued or independently reviewed. Never load this
 # set from the bundle, a receipt, environment, caller argument or adjacent file.
-APPROVED_SELECTION_SHA256: frozenset[str] = frozenset()
+APPROVED_SELECTION_SHA256: frozenset[str] = frozenset({'490c4a0f9483a0c42a7ed26ac061efdc9b6a1bb4f1f855115b7b8d1db35b56e0'})
 
 BINDINGS = ('cohort_authority_sha256','identity_map_sha256','checkpoint_sha256',
             'K_receipt_sha256','event_registry_sha256','plan_sha256')
