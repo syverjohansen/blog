@@ -303,7 +303,20 @@ def write_site_data(
     finalized_standings_root: Path | None = None,
     race_observations_manifest: Path | None = None,
     race_observations_sha256: str | None = None,
+    qualified_ski_root: Path | None = None,
+    accepted_ski_sha: str | None = None,
 ) -> None:
+    from pipelines import alpine_legacy_snapshot as qualified
+    if qualified.ACTIVE_SELECTION_SHA256 is not None and qualified_ski_root is None:
+        raise SiteDataError("An admitted qualified snapshot cannot silently revert to legacy")
+    if (qualified_ski_root is None) != (accepted_ski_sha is None):
+        raise SiteDataError("Qualified source root and accepted Git SHA are required together")
+    if qualified_ski_root is not None and race_observations_manifest is not None:
+        raise SiteDataError("Qualified ratings cannot be replaced by source-only observations")
+    projection = qualified.load_tracked(qualified_ski_root, accepted_ski_sha) if qualified_ski_root else None
+    if projection is not None and season != 2027:
+        raise SiteDataError("Qualified snapshot belongs to season2027 only")
+    snapshot_outputs = qualified.snapshot_files(projection) if projection else {}
     if (race_observations_manifest is None) != (race_observations_sha256 is None):
         raise SiteDataError("Observation manifest and pinned digest must be supplied together")
     from pipelines.alpine_race_observations import load_views, overlay_archive
@@ -312,6 +325,17 @@ def write_site_data(
         "M": _read_history(men_history, "M"),
         "L": _read_history(ladies_history, "L"),
     }
+    # Plan/validate BOTH archive overlays before any generated file is written.
+    # Git publication below the ordinary workflow commits the complete tree atomically.
+    archives = {}
+    for sex, rows in histories.items():
+        summaries, races = build_season_archive(rows, season)
+        summaries, races = overlay_archive(summaries, races, views, sex)
+        if projection is not None:
+            summaries, races = qualified.overlay(summaries, races, projection, sex)
+        archives[sex] = (summaries, races)
+    for document in snapshot_outputs.values():
+        document.update(selection_sha256=qualified.ACTIVE_SELECTION_SHA256, accepted_ski_sha=accepted_ski_sha)
     output_root = output_root.expanduser().resolve()
     ranking_histories = {
         "M": men_ranking_history,
@@ -319,8 +343,7 @@ def write_site_data(
     }
     for sex, rows in histories.items():
         current = build_current_table(rows, season)
-        summaries, races = build_season_archive(rows, season)
-        summaries, races = overlay_archive(summaries, races, views, sex)
+        summaries, races = archives[sex]
         history_groups = build_grouped_athlete_histories(
             rows,
             elo_columns=ELO_COLUMNS,
@@ -362,7 +385,7 @@ def write_site_data(
         _atomic_text(
             output_root / f"{sex}_all_ids.json",
             json.dumps(
-                build_athlete_index(rows),
+                qualified.extend_index(build_athlete_index(rows), projection, sex) if projection else build_athlete_index(rows),
                 ensure_ascii=True,
                 separators=(",", ":"),
             ),
@@ -408,7 +431,7 @@ def write_site_data(
         _atomic_text(
             output_root / sex / "skier_info.json",
             json.dumps(
-                build_skier_info(rows, sex),
+                qualified.extend_info(build_skier_info(rows, sex), projection, sex) if projection else build_skier_info(rows, sex),
                 ensure_ascii=True,
                 separators=(",", ":"),
             ),
@@ -435,6 +458,12 @@ def write_site_data(
             )
 
 
+    # These artifacts are part of the same generated-output Git publication as
+    # both archive summaries/races, never a separate latest-state installation.
+    for relative, document in snapshot_outputs.items():
+        _atomic_text(output_root / relative, json.dumps(document, ensure_ascii=True, allow_nan=False))
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--men-history", required=True, type=Path)
@@ -447,6 +476,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--finalized-standings-root", type=Path)
     parser.add_argument("--race-observations-manifest", type=Path)
     parser.add_argument("--race-observations-sha256")
+    parser.add_argument("--qualified-ski-root", type=Path)
+    parser.add_argument("--accepted-ski-sha")
     return parser.parse_args()
 
 
@@ -463,6 +494,8 @@ def main() -> int:
         finalized_standings_root=args.finalized_standings_root,
         race_observations_manifest=args.race_observations_manifest,
         race_observations_sha256=args.race_observations_sha256,
+        qualified_ski_root=args.qualified_ski_root,
+        accepted_ski_sha=args.accepted_ski_sha,
     )
     return 0
 

@@ -263,7 +263,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
     async function fetchSkierData(sex, id) {
         try {
+            const snapshot = await AlpineQualifiedSnapshot.ready;
             const group = await fetchSkierGroup(sex, id);
+            if (!group && snapshot && !snapshot.unavailable) {
+                document.getElementById('loading-indicator').textContent = 'No legacy history is recorded; the dated corrected history is shown above.';
+                return;
+            }
             if (!group) throw new Error('Could not determine skier group');
 
             const groupUrl = `/python/alpine/excel365/${sex}/skiers_${group}.json`;
@@ -278,7 +283,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const groupData = await groupResponse.json();
             const updatesData = updatesResponse?.ok ? await updatesResponse.json() : {};
 
-            skierData = mergeHistoryUpdates(groupData, updatesData, id);
+            skierData = AlpineQualifiedSnapshot.legacyRows(mergeHistoryUpdates(groupData, updatesData, id), snapshot, sex);
 
             document.getElementById('loading-indicator').style.display = 'none';
             wrapper.style.display = 'block';

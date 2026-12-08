@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const m=require('../static/js/alpine-qualified-snapshot.js');
+const race=require('../static/js/alpine-race-results.js');
+class Node {constructor(tag){this.tag=tag;this.nodeType=1;this.children=[];this.style={};this.attributes={};this._text='';}set textContent(v){this._text=String(v);this.children=[];}get textContent(){return this._text+this.children.map(c=>c.textContent).join(' ');}appendChild(n){this.children.push(n);return n;}setAttribute(k,v){this.attributes[k]=v;}}
+const doc={createElement:t=>new Node(t)};
+const snapshot={as_of:'2026-11-29',notice:'Later history is not rebuilt <img onerror=evil()>',latest_global_state:false,sex:'L',canonical_athlete_id:'3',event_scope:[{sex:'L',season:2027,race:5,date:'2026-11-29',event_id:'FIS:AL:race:131584:final:L',discipline:'Slalom'}],current_ratings:{Elo:1400},rating_history:[{event_id:'FIS:AL:race:131584:final:L',result_status:'DNS2',official_place:null,elo_order:28,previous_elo:1390,new_elo:1400}],official_results:[]};
+const legacy=[{Season:2027,Race:5,Date:'2026-11-29T00:00:00'},{Season:2027,Race:6,Date:'2026-12-06'},{Season:2027,Race:0,Date:'2027-05-01'},{Season:2026,Race:5,Date:'2025-11-29'}];
+assert.deepEqual(m.legacyRows(legacy,snapshot,'L'),legacy.slice(1));assert.deepEqual(m.legacyRows(legacy,snapshot,'M'),legacy);assert.deepEqual(m.legacyRows(legacy,null,'L'),legacy);
+const host=new Node('section');m.render(doc,host,snapshot);assert.match(host.textContent,/not current global/);assert.match(host.textContent,/DNS2/);assert.match(host.textContent,/official classified/i);assert.match(host.textContent,/no rating line is joined/);assert.match(host.textContent,/<img onerror/);
+function walk(n){assert(!('innerHTML'in n));assert(!['img','script'].includes(n.tag));n.children.forEach(walk);}walk(host);
+assert.match(race.caption([{qualified_snapshot_as_of:'2026-11-29'}],false),/not a corrected continuation/);
+m.render(doc,host,{unavailable:true});assert.match(host.textContent,/legacy history/);
+(async()=>{const requests=[];const fetch=async url=>{requests.push(url);return{ok:true,json:async()=>url.endsWith('index.json')?{as_of:snapshot.as_of,athletes:{'L:3':'L/3.json'}}:snapshot}};assert.equal(await m.load(fetch,'L','3'),snapshot);assert.equal(requests.length,2);assert.deepEqual(await m.load(async()=>({status:404}),'L','3'),{unavailable:true});await assert.rejects(()=>m.load(async()=>({ok:true,json:async()=>({as_of:snapshot.as_of,athletes:{'L:3':'../../private.json'}})}),'L','3'));console.log('snapshot DOM/load/chronology controls PASS');})().catch(e=>{console.error(e);process.exitCode=1});

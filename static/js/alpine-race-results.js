@@ -39,6 +39,7 @@
         return rows;
     }
     function caption(rows,raceZero) {
+        if(rows.some(r=>r.qualified_snapshot_as_of))return rows.length+' eligible participants. Corrected snapshot through '+rows[0].qualified_snapshot_as_of+'. Official finish places and Elo order are separate. Earlier history is conditional; later history/current ratings are not a corrected continuation.';
         if(raceZero)return 'Season-opening rating comparison; these ranks are not official race places.';
         if(!rows.some(row=>row.result_status!==undefined))return 'Classified archive only. Non-classified two-run observations and their statuses are not available in this payload.';
         return rows.length+' participants shown. Official finish place and Elo comparison order are separate. DNS1 is not displayed; DNS2 remains visible. Unrecorded Elo values are not zero.';
