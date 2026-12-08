@@ -9,24 +9,36 @@ selection, existing source/math, forecast workflows or the Testing Zone display.
 It has no schedule, push/PR trigger, secrets, provider calls, installs, package
 fetch, model files, real data, fits or random draws. Normal PR CI runs only the
 new offline tests. The workflow is inert until merged and separately released
-for one manual dispatch. `reviewed_revision` must equal the actual dispatch SHA;
-a mismatch skips the job and produces NO capability evidence.
+for one manual dispatch. `reviewed_revision` is only a caller mismatch guard,
+NOT approval. Actual repository/main ref/main workflow are required. The
+protected environment's independently set `RANK_PROBE_APPROVED_SHA` must also
+equal the actual SHA before any privileged step. Missing/mismatched approval
+fails the unprivileged check; retention sudo/upload require that check too.
+The root entry point repeats it before staging. A ref mismatch skips the job
+and produces NO capability evidence.
 
 ## Future operator mechanics (not run in this change)
 
 After source review/merge and a root-issued ONE-probe release, identify the exact
-merged source SHA, then manually dispatch the workflow at that same branch/tag:
+merged source SHA, then manually dispatch ONLY actual main at that revision:
 
 ```
 gh workflow run rank-linux-capability-probe.yml --repo syverjohansen/blog \
   --ref main -f confirmation=SYNTHETIC_ONLY -f reviewed_revision=EXACT_MAIN_SHA
 ```
 
-The isolated ephemeral `ubuntu-24.04` job has contents:read, credential-free pinned
+The `rank-linux-probe` environment MUST first be configured/verified as described
+below; its YAML declaration alone configures NO protection. The isolated
+ephemeral `ubuntu-24.04` job has contents:read, credential-free pinned
 checkout, serialized concurrency, and an8-minute whole-job timeout. No secrets
 are requested or passed. The explicit root controller uses `sudo -n env -i` with
-only fixed PATH/LANG; sudo failure stops the job without a probe. It selectively
-stages three source files under root-owned `/srv/daehl-rank-probe-RUN-ATTEMPT/`;
+only fixed PATH/LANG; sudo failure stops the job without a probe. It checks
+canonical, non-symlink, root-owned/non-writable ancestry BEFORE any
+staging mkdir/write/import. It exclusively creates a root-owned attempt leaf
+and selectively stages three source files plus the fixed R toy under
+`/srv/daehl-rank-probe-RUN-ATTEMPT/`. File creation uses exclusive/no-follow
+opens; every staged file's root ownership, regular-file/link permissions,
+device/inode, stable bytes and hash are revalidated before module import;
 no repository dataset/model source is copied into the worker environment.
 
 It uses the already existing `nobody` UID/GID and one available affinity CPU;
@@ -73,11 +85,22 @@ allocation. It cannot be used as an unbounded standalone memory probe.
 
 ## Cleanup and evidence
 
+Cleanup eligibility is acquired only AFTER the unchanged provisioner returns
+successfully and its root-owned config is matched to exact scope paths, actual
+directory device/inodes/modes and the exact output mount ID. Before kill/unmount
+those identities are checked again. No `exists()`/`ismount()` observation or
+provision-invoked flag grants cleanup ownership. A helper failure or invalid
+receipt is an explicit `unowned_partial_setup_HOLD_no_cleanup`; no unknown cgroup
+is killed and no unknown mount unmounted. The ephemeral VM remains the final
+boundary. An acquired normal mount is unmounted and acquired empty cgroup is
+removed. The underlying mountpoint inode was not acquired before mount, so its
+directory is deliberately retained (as are config/state/source metadata).
+
 Root writes an initial bounded synthetic report before provisioning each case,
 then an atomic replacement after its outcome. Cleanup uses cgroup.kill and both
 membership interfaces before normal (not lazy/force) unmount and cgroup removal.
 A cleanup failure remains failed/unverified; no surviving task is labelled empty.
-Preexisting attempt paths are untouched. Only newly created exact attempt paths
+Preexisting attempt paths are untouched. Only receipt-acquired exact objects
 are eligible for cleanup. No external process, old evidence or catalog is removed.
 
 Only the <=64KiB synthetic `report.json` is copied/uploaded, retention14days.
@@ -91,3 +114,45 @@ At present all actual kernel/R capabilities remain **UNPROVEN**. Even a successf
 probe does not authorize real input reads/fits: runtime packages, authenticated
 prefix/elevation/ordered labels, exact resources/attempt and compute release are
 separate prerequisites. Old source/cache/evidence packets stay immutable.
+
+## Required external GitHub policy — not configured by this PR
+
+Before the ONE later run, a repository administrator independent of the dispatch
+inputs must establish and root must read back:
+
+- Environment `rank-linux-probe` with required independent reviewers,
+  `prevent_self_review:true`, and administrator bypass disabled. If the account/
+  repository plan cannot enforce these protections, STOP; do not replace them
+  with caller confirmation.
+- Custom deployment-branch policy: ONLY branch `main`, no wildcard, tag or
+  additional branch rules (`protected_branches:false`,
+  `custom_branch_policies:true`, sole rule `{name:"main",type:"branch"}`).
+- Environment-level non-secret variable `RANK_PROBE_APPROVED_SHA` set by the
+  administrator to the exact MERGED source revision after the four reviewed file
+  blobs are authenticated. It must not be a caller input. Verify no repository/
+  organization variable of the same name can act as an unintended fallback.
+- Root checks that actual main points to that approved revision, the workflow and
+  driver match the reviewed source blobs, and the environment review/branch
+  policies and exact variable are active. A missing/unsupported/unverifiable
+  setting is NOT release approval. The source gate tests this external SHA but
+  does not claim it can create or certify GitHub protection settings itself.
+
+Concrete metadata readbacks for that later administrator/root step (UNEXECUTED):
+
+```
+gh api repos/syverjohansen/blog/environments/rank-linux-probe
+gh api repos/syverjohansen/blog/environments/rank-linux-probe/deployment-branch-policies
+gh api repos/syverjohansen/blog/environments/rank-linux-probe/variables/RANK_PROBE_APPROVED_SHA
+gh api repos/syverjohansen/blog/actions/variables/RANK_PROBE_APPROVED_SHA
+gh api repos/syverjohansen/blog/git/ref/heads/main
+```
+
+The fourth readback must establish absence of a repository fallback variable;
+root also checks any applicable organization-variable policy. These are proposed
+readbacks, not a claim any API/settings operation occurred. Required-reviewer
+identities are chosen by root, never fabricated here. Keep the API readbacks as
+a separate release receipt. Approve one environment deployment only after that
+check, clear the external SHA after the authorized attempt, and do not interpret
+this per-revision gate as an automatically consumed one-shot token. No generic
+approval registry is introduced. Host capability results, inputs and real fits
+remain separate authorities.

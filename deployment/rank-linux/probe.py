@@ -10,6 +10,7 @@ from pathlib import Path
 import pwd
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -25,6 +26,91 @@ def digest(raw): return hashlib.sha256(raw).hexdigest()
 def load(path,name):
     spec=importlib.util.spec_from_file_location(name,path);module=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module);return module
+
+
+def release_gate(source_revision, claimed_revision, approved_revision, ref, workflow_ref, repository):
+    """External environment variable is an approval input; caller claim alone never suffices."""
+    if not re.fullmatch(r'[0-9a-f]{40}',source_revision or ''):raise ValueError('source revision missing')
+    if repository!='syverjohansen/blog':raise ValueError('approved repository required')
+    expected=repository+'/.github/workflows/rank-linux-capability-probe.yml@refs/heads/main'
+    if ref!='refs/heads/main' or workflow_ref!=expected:raise ValueError('actual main workflow/ref required')
+    if source_revision!=claimed_revision or source_revision!=approved_revision:
+        raise ValueError('externally approved exact revision missing or mismatched')
+
+
+def protected_directory(path):
+    """Validate BEFORE any mkdir/write/import; no symlink or sticky-parent exception."""
+    path=Path(path)
+    if not path.is_absolute():raise ValueError('absolute protected directory required')
+    for item in reversed([path,*path.parents]):
+        st=item.lstat()
+        if not stat.S_ISDIR(st.st_mode) or st.st_uid!=0 or st.st_mode&0o022:
+            raise ValueError('untrusted directory ancestry')
+    if path!=path.resolve():raise ValueError('noncanonical protected directory')
+    return identity(path,0)
+
+
+def identity(path, uid):
+    flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC
+    fd=os.open(path,flags)
+    try:
+        st=os.fstat(fd)
+        if not stat.S_ISDIR(st.st_mode) or st.st_uid!=uid:raise ValueError('directory identity mismatch')
+        return {'device':st.st_dev,'inode':st.st_ino,'uid':st.st_uid,'mode':stat.S_IMODE(st.st_mode)}
+    finally:os.close(fd)
+
+
+def new_directory(parent,name,mode=0o755):
+    protected_directory(parent)
+    fd=os.open(parent,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
+    try:os.mkdir(name,mode,dir_fd=fd)
+    finally:os.close(fd)
+    path=parent/name
+    result=protected_directory(path)
+    if result['mode']!=mode:raise ValueError('exclusive directory mode mismatch')
+    return path,result
+
+
+def stage_sources(original,label):
+    parent=Path('/srv');protected_directory(parent)
+    root,root_id=new_directory(parent,'daehl-rank-probe-'+label)
+    stage,_=new_directory(root,'source')
+    for directory in ['pipelines','deployment'] :new_directory(stage,directory)
+    new_directory(stage/'deployment','rank-linux')
+    acquired={}
+    for name in ['pipelines/rank_linux_envelope.py','deployment/rank-linux/provision-envelope.py','deployment/rank-linux/probe.py']:
+        raw=(original/name).read_bytes();target=stage/name
+        protected_directory(target.parent)
+        fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o644)
+        with os.fdopen(fd,'wb') as stream:
+            stream.write(raw);stream.flush();os.fsync(stream.fileno());st=os.fstat(stream.fileno())
+        acquired[name]={'device':st.st_dev,'inode':st.st_ino,'sha256':digest(raw)}
+    raw=R_TOY.encode();target=stage/'toy.R'
+    fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o644)
+    with os.fdopen(fd,'wb') as stream:
+        stream.write(raw);stream.flush();os.fsync(stream.fileno());st=os.fstat(stream.fileno())
+    acquired['toy.R']={'device':st.st_dev,'inode':st.st_ino,'sha256':digest(raw)}
+    authenticate(stage)
+    if identity(root,0)!=root_id:raise ValueError('staging root identity changed')
+    for name,pin in acquired.items():verify_staged(stage/name,pin)
+    return root,stage,acquired
+
+
+def verify_staged(path,pin):
+    protected_directory(path.parent)
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+    with os.fdopen(fd,'rb') as stream:
+        before=os.fstat(stream.fileno());raw=stream.read(131073);after=os.fstat(stream.fileno())
+    if not stat.S_ISREG(before.st_mode) or before.st_uid!=0 or before.st_nlink!=1 or before.st_mode&0o022:
+        raise ValueError('untrusted staged source')
+    if (before.st_dev,before.st_ino)!=(pin['device'],pin['inode']) or len(raw)>131072 or digest(raw)!=pin['sha256']:
+        raise ValueError('staged source binding mismatch')
+    if (before.st_size,before.st_mtime_ns)!=(after.st_size,after.st_mtime_ns):raise ValueError('staged source changed')
+
+
+def load_staged(stage,name,module,pins):
+    verify_staged(stage/name,pins[name])
+    return load(stage/name,module)
 
 
 def authenticate(root):
@@ -125,26 +211,58 @@ cat("R_PROBE_OK\\n");cat(R.version.string,"\\n")
 '''
 
 
-def cleanup(group, output, config, backend):
-    """Finite cleanup; no force/lazy unmount and no claim of cleanup on command failure."""
+def output_mount_id(output):
+    matches=[int(line.split()[0]) for line in Path('/proc/self/mountinfo').read_text().splitlines()
+             if line.split()[4]==str(output)]
+    if len(matches)!=1:raise ValueError('exact acquired mount required')
+    return matches[0]
+
+
+def acquire_resources(group,output,state,config,uid):
+    """Only a SUCCESSFUL reviewed provision call can supply this acquisition receipt."""
+    protected_directory(group.parent);protected_directory(output.parent);protected_directory(config.parent)
+    fd=os.open(config,os.O_RDONLY|os.O_NOFOLLOW)
+    with os.fdopen(fd,'rb') as stream:
+        st=os.fstat(stream.fileno());raw=stream.read(65537)
+    if st.st_uid!=0 or st.st_mode&0o022 or st.st_nlink!=1 or not stat.S_ISREG(st.st_mode) or len(raw)>65536:
+        raise ValueError('untrusted provision receipt')
+    value=json.loads(raw)
+    if value['cgroup']!=str(group) or value['output']!=str(output) or value['state_directory']!=str(state) or value['worker_uid']!=uid:
+        raise ValueError('provision scope mismatch')
+    cg=identity(group,0);out=identity(output,uid);control=protected_directory(state);mount=output_mount_id(output)
+    if cg['mode']!=0o755 or out['mode']!=0o700 or control['mode']!=0o700:raise ValueError('provision modes mismatch')
+    if (cg['device'],cg['inode'])!=(value['cgroup_dev'],value['cgroup_ino']) or (out['device'],out['inode'])!=(value['output_dev'],value['output_ino']) or mount!=value['output_mount_id']:
+        raise ValueError('provision object receipt mismatch')
+    return {'cgroup':cg,'output':out,'state':control,'mount_id':mount,'config_sha256':digest(raw)}
+
+
+def cleanup(group,output,acquired,backend):
+    """No exists/ismount ownership inference; unknown partial setup is retained as HOLD."""
+    if acquired is None:raise RuntimeError('unowned partial setup HOLD; no kill/unmount')
+    protected_directory(group.parent);protected_directory(output.parent)
+    if identity(group,0)!=acquired['cgroup'] or identity(output,acquired['output']['uid'])!=acquired['output'] or output_mount_id(output)!=acquired['mount_id']:
+        raise RuntimeError('acquired resource identity changed; cleanup HOLD')
     if backend is not None:backend.cleanup();backend.close()
-    elif group.exists():
+    else:
         (group/'cgroup.kill').write_text('1')
         deadline=time.monotonic()+2
         while time.monotonic()<deadline:
             if not (group/'cgroup.procs').read_text().strip() and dict(line.split() for line in (group/'cgroup.events').read_text().splitlines()).get('populated')=='0':break
             time.sleep(.01)
         if (group/'cgroup.procs').read_text().strip() or dict(line.split() for line in (group/'cgroup.events').read_text().splitlines()).get('populated')!='0':raise RuntimeError('unverified cgroup cleanup')
-    # Only the exact dedicated output mount configured by this attempt is unmounted.
-    if os.path.ismount(output):subprocess.run(['/usr/bin/umount',str(output)],check=True,timeout=5)
-    if output.exists():output.rmdir()
-    if group.exists():group.rmdir()
+    # No worker remains. Recheck immediately before normal exact-mount unmount.
+    if identity(output,acquired['output']['uid'])!=acquired['output'] or output_mount_id(output)!=acquired['mount_id']:
+        raise RuntimeError('acquired mount changed; no unmount')
+    subprocess.run(['/usr/bin/umount',str(output)],check=True,timeout=5)
+    if identity(group,0)!=acquired['cgroup']:raise RuntimeError('acquired cgroup changed; no removal')
+    group.rmdir()
+    # Underlying mountpoint inode was not acquired before mount: deliberately retain it.
 
 
 def run_case(case, root, stage, api, provision, uid, cpu, deadline):
     group=Path('/sys/fs/cgroup')/('daehl-rank-probe-'+root.name+'-'+case)
     output=root/(case+'-output');state=root/(case+'-state');config=root/(case+'.json')
-    backend=None;owned=False;record={'case':case,'status':'failed','cleanup_verified':False}
+    backend=None;acquired=None;provision_invoked=False;record={'case':case,'status':'failed','cleanup_verified':False}
     try:
         if time.monotonic()>=deadline:raise TimeoutError('shared probe deadline')
         if any(path.exists() for path in [group,output,state,config]):raise ValueError('preexisting probe paths; untouched')
@@ -152,11 +270,13 @@ def run_case(case, root, stage, api, provision, uid, cpu, deadline):
         record['required_controllers']=['cpu','cpuset','memory','pids']
         record['missing_controllers']=sorted(set(record['required_controllers'])-available)
         if record['missing_controllers']:raise api.UnsupportedEnvelope('pre-enabled controller missing')
-        owned=True
         record['stage']='provision'
+        provision_invoked=True
         provision(Path('/sys/fs/cgroup'),group,output,state,uid,cpu,config)
+        acquired=acquire_resources(group,output,state,config,uid)
+        record['acquired_resource_identities']=acquired
         record['stage']='backend_validation'
-        backend=api.LinuxEnvelope.from_file(config,digest(config.read_bytes()))
+        backend=api.LinuxEnvelope.from_file(config,acquired['config_sha256'])
         record['landlock_abi']=backend.abi
         before=int(dict(line.split() for line in backend.read('memory.events').splitlines()).get('oom_kill','0'))
         before_pids=int(dict(line.split() for line in backend.read('pids.events').splitlines()).get('max','0'))
@@ -193,10 +313,15 @@ def run_case(case, root, stage, api, provision, uid, cpu, deadline):
         record.update(status='incompatible',error_type=type(error).__name__)
         if isinstance(error,(RuntimeError,SystemExit)):record['reason']=str(error)[:240]
     finally:
-        if owned:
-            try:cleanup(group,output,config,backend);record['cleanup_verified']=True
+        if acquired is not None:
+            try:
+                cleanup(group,output,acquired,backend)
+                record.update(cleanup_verified=True,cleanup_status='acquired_mount_unmounted_cgroup_removed',underlying_mountpoint_retained=True)
             except Exception as error:record.update(status='failed',cleanup_error_type=type(error).__name__,cleanup_verified=False)
-        else:record.update(cleanup_verified=None,preexisting_paths_untouched=True)
+        elif provision_invoked:
+            record.update(cleanup_verified=False,cleanup_status='unowned_partial_setup_HOLD_no_cleanup')
+        else:record.update(cleanup_verified=None,cleanup_status='not_acquired_no_cleanup')
+
     return record
 
 
@@ -210,25 +335,29 @@ def main(args=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--execute-synthetic',action='store_true');parser.add_argument('--run-label')
     parser.add_argument('--source-revision');parser.add_argument('--child',nargs=2)
+    parser.add_argument('--check-release',action='store_true')
+    for name in ['claimed-revision','approved-revision','ref','workflow-ref','repository']:parser.add_argument('--'+name)
     a=parser.parse_args(args)
     if a.child:verify_child(a.child[1]);child(*a.child);return 0
+    if a.check_release:
+        release_gate(a.source_revision,a.claimed_revision,a.approved_revision,a.ref,a.workflow_ref,a.repository)
+        return 0
     if not a.execute_synthetic:parser.error('manual synthetic execution release required')
     if sys.platform!='linux' or os.geteuid()!=0:raise SystemExit('explicit Linux root controller required')
     if not re.fullmatch(r'[0-9]+-[0-9]+',a.run_label or '') or not re.fullmatch('[0-9a-f]{40}',a.source_revision or ''):
         raise SystemExit('exact run/revision metadata required')
+    release_gate(a.source_revision,a.claimed_revision,a.approved_revision,a.ref,a.workflow_ref,a.repository)
     original=source_root();authenticate(original)
     os.umask(0o022)
-    root=Path('/srv')/('daehl-rank-probe-'+a.run_label);root.mkdir(mode=0o755)
-    # Selective root-owned staging; no repository data/model files are copied.
-    stage=root/'source';stage.mkdir(mode=0o755)
-    for name in ['pipelines/rank_linux_envelope.py','deployment/rank-linux/provision-envelope.py','deployment/rank-linux/probe.py']:
-        target=stage/name;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes((original/name).read_bytes());target.chmod(0o644)
-    (stage/'toy.R').write_text(R_TOY)
-    api=load(stage/'pipelines/rank_linux_envelope.py','rank_probe_backend')
-    helper=load(stage/'deployment/rank-linux/provision-envelope.py','rank_probe_provision')
+    protected_directory(Path('/srv'))
+    root,stage,staged=stage_sources(original,a.run_label)
+    api=load_staged(stage,'pipelines/rank_linux_envelope.py','rank_probe_backend',staged)
+    helper=load_staged(stage,'deployment/rank-linux/provision-envelope.py','rank_probe_provision',staged)
     records=[];started=time.monotonic();deadline=started+300
     report={'schema_id':'nordicnumbers.rank-linux-capability-probe/v1','synthetic_only':True,
-            'source_revision':a.source_revision,'backend_sha256':BACKEND_SHA,'provision_sha256':PROVISION_SHA,
+            'source_revision':a.source_revision,'externally_approved_revision':a.approved_revision,
+            'required_protected_environment':'rank-linux-probe','environment_policy_verified_by_driver':False,
+            'staged_source_files':staged,'backend_sha256':BACKEND_SHA,'provision_sha256':PROVISION_SHA,
             'fits':0,'model_data_inputs':0,'provider_calls':0,'cases':records,'kernel_compatible':False,
             'production_runtime_verified':False,'input_or_compute_authority':False}
     write_report(root,report)
