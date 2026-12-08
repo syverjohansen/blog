@@ -19,7 +19,7 @@ AS_OF = '2026-11-29'
 ROOT = 'elo/python/alpine/polars/qualified_display'
 # A future separately reviewed source change must pin an issued receipt here AND
 # admit that same SHA in the EXISTING selection.APPROVED_SELECTION_SHA256.
-ACTIVE_SELECTION_SHA256 = None
+ACTIVE_SELECTION_SHA256 = '490c4a0f9483a0c42a7ed26ac061efdc9b6a1bb4f1f855115b7b8d1db35b56e0'
 ENGINE_ID = 'alpine-supported-nine-2027'
 COUNTS = (9,626,237,273)
 ROW_FIELDS = set('event_id sex fis_competitor_id fis_code name nation official_place result_status run1_status run2_status run1_time run2_time total_time elo_order elo_group source_sha256 parser_sha256 skier id canonical_athlete_id place previous_elo new_elo change pre_ratings post_ratings rating_status rating_receipt_sha256 bundle_manifest_sha256'.split())

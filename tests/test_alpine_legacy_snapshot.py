@@ -19,6 +19,9 @@ class SnapshotTests(unittest.TestCase):
         self.bindings={**m.BINDINGS,'bundle_manifest_sha256':p['bundle_manifest_sha256']}
         self.r={**self.bindings,'schema_version':m.SCHEMA,'phase':'dated_qualified_projection','projection_sha256':d.digest(d.canonical(p)),'event_scope':scope,'as_of':m.AS_OF,'projection_components':list(selection.COMPONENTS),**{f:False for f in ('data_install_authorized','publication_authorized','model_execution_authorized','rating_replay_authorized')}}
         self.stack=ExitStack();self.addCleanup(self.stack.close)
+        # This class exercises synthetic unselected/source-only fixtures; actual
+        # issued admission is checked without mocks in the separate admission test.
+        self.stack.enter_context(patch.object(m,'ACTIVE_SELECTION_SHA256',None))
         self.stack.enter_context(patch.object(m,'COUNTS',(1,5,2,5)));self.stack.enter_context(patch.object(m,'BINDINGS',self.bindings))
 
     def authority(self,r=None):

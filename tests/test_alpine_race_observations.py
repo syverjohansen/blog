@@ -31,6 +31,12 @@ def fixture(root, extra_status=None):
 
 
 class ObservationTests(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        from pipelines import alpine_legacy_snapshot
+        fixture_mode=patch.object(alpine_legacy_snapshot,'ACTIVE_SELECTION_SHA256',None)
+        fixture_mode.start();self.addCleanup(fixture_mode.stop)
+
     def test_full_62_observations_show_61_only_dns1_excluded_no_fake_ratings_or_places(self):
         with tempfile.TemporaryDirectory() as d:
             path,sha,rows,manifest=fixture(Path(d));view=m.load_views(path,sha,2027)[('L',5)]

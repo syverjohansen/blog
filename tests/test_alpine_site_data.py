@@ -38,6 +38,12 @@ def write_history(path: Path, rows: list[dict[str, object]]) -> None:
 
 
 class AlpineSiteDataTest(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        from pipelines import alpine_legacy_snapshot
+        fixture_mode=patch.object(alpine_legacy_snapshot,'ACTIVE_SELECTION_SHA256',None)
+        fixture_mode.start();self.addCleanup(fixture_mode.stop)
+
     def test_athlete_updates_replace_rollover_and_append_new_season(self) -> None:
         rows = [
             row(sex="M", athlete_id=1, skier="Racer", season=2026, race=40,
