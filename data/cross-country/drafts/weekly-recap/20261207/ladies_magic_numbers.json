@@ -1,0 +1,705 @@
+{
+  "sheet_name": "Sheet1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Rank",
+    "Points",
+    "Magic #"
+  ],
+  "rows": [
+    [
+      "Linn Svahn",
+      3190,
+      1,
+      634,
+      1901
+    ],
+    [
+      "Frida Karlsson",
+      3998,
+      2,
+      504,
+      1771
+    ],
+    [
+      "Moa Ilar",
+      1866,
+      3,
+      452,
+      1719
+    ],
+    [
+      "Ebba Andersson",
+      1789,
+      4,
+      384,
+      1651
+    ],
+    [
+      "Heidi Weng",
+      60,
+      5,
+      319,
+      1586
+    ],
+    [
+      "Kristin Austgulen Fosnæs",
+      4268,
+      6,
+      316,
+      1583
+    ],
+    [
+      "Gina del Rio",
+      10313,
+      7,
+      311,
+      1578
+    ],
+    [
+      "Tiril Udnes Weng",
+      1668,
+      8,
+      296,
+      1563
+    ],
+    [
+      "Maja Dahlqvist",
+      1673,
+      9,
+      272,
+      1539
+    ],
+    [
+      "Eva Ingebrigtsen",
+      10145,
+      10,
+      253,
+      1520
+    ],
+    [
+      "Anja Weber",
+      6338,
+      10,
+      253,
+      1520
+    ],
+    [
+      "Pia Fink",
+      4004,
+      12,
+      251,
+      1518
+    ],
+    [
+      "Lisa Eriksson",
+      9318,
+      13,
+      243,
+      1510
+    ],
+    [
+      "Caterina Ganz",
+      1721,
+      14,
+      242,
+      1509
+    ],
+    [
+      "Iris De Martin Pinter",
+      7422,
+      15,
+      233,
+      1500
+    ],
+    [
+      "Helen Hoffmann",
+      6691,
+      15,
+      233,
+      1500
+    ],
+    [
+      "Karoline Grøtting",
+      6419,
+      17,
+      226,
+      1493
+    ],
+    [
+      "Teresa Stadlober",
+      529,
+      18,
+      223,
+      1490
+    ],
+    [
+      "Victoria Carl",
+      1489,
+      19,
+      217,
+      1484
+    ],
+    [
+      "Johanna Matintalo",
+      1761,
+      20,
+      211,
+      1478
+    ],
+    [
+      "Lotta Udnes Weng",
+      1671,
+      21,
+      194,
+      1461
+    ],
+    [
+      "Natalia Nepryaeva",
+      571,
+      22,
+      180,
+      1447
+    ],
+    [
+      "Johanna Hagström",
+      3212,
+      23,
+      176,
+      1443
+    ],
+    [
+      "Katerina Janatova",
+      3198,
+      23,
+      176,
+      1443
+    ],
+    [
+      "Kristine Stavås Skistad",
+      3207,
+      25,
+      167,
+      1434
+    ],
+    [
+      "Jasmi Joensuu",
+      1675,
+      26,
+      157,
+      1424
+    ],
+    [
+      "Alison Mackie",
+      10185,
+      27,
+      152,
+      1419
+    ],
+    [
+      "Katharina Hennig Dotzler",
+      1618,
+      28,
+      150,
+      1417
+    ],
+    [
+      "Nora Sanness",
+      6324,
+      29,
+      147,
+      1414
+    ],
+    [
+      "Hedda Østberg Amundsen",
+      2364,
+      30,
+      143,
+      1410
+    ],
+    [
+      "Milla Grosberghaugen Andreassen",
+      10424,
+      31,
+      134,
+      1401
+    ],
+    [
+      "Theresa Fürstenberg",
+      6801,
+      32,
+      131,
+      1398
+    ],
+    [
+      "Hilla Niemelä",
+      6296,
+      33,
+      129,
+      1396
+    ],
+    [
+      "Vilma Nissinen",
+      3034,
+      34,
+      128,
+      1395
+    ],
+    [
+      "Helene Ekrheim Haugen",
+      10438,
+      35,
+      124,
+      1391
+    ],
+    [
+      "Liliane Gagnon",
+      7427,
+      36,
+      117,
+      1384
+    ],
+    [
+      "Laura Gimmler",
+      1495,
+      37,
+      113,
+      1380
+    ],
+    [
+      "Sonjaa Schmidt",
+      7874,
+      38,
+      112,
+      1379
+    ],
+    [
+      "Jasmin Kähärä",
+      3528,
+      39,
+      105,
+      1372
+    ],
+    [
+      "Ingrid Bergene Aabrekk",
+      6828,
+      40,
+      104,
+      1371
+    ],
+    [
+      "Julia Kern",
+      1846,
+      41,
+      101,
+      1368
+    ],
+    [
+      "Vilma Ryytty",
+      6607,
+      42,
+      100,
+      1367
+    ],
+    [
+      "Tiia Olkkonen",
+      3044,
+      43,
+      98,
+      1365
+    ],
+    [
+      "Delphine Claudel",
+      1694,
+      44,
+      96,
+      1363
+    ],
+    [
+      "Federica Cassol",
+      9082,
+      45,
+      91,
+      1358
+    ],
+    [
+      "Dariya Nepryaeva",
+      6555,
+      46,
+      88,
+      1355
+    ],
+    [
+      "Emma Ribom",
+      1844,
+      47,
+      86,
+      1353
+    ],
+    [
+      "Coletta Rydzek",
+      3254,
+      48,
+      80,
+      1347
+    ],
+    [
+      "Rosie Fordham",
+      6450,
+      48,
+      80,
+      1347
+    ],
+    [
+      "Patricijia Eiduka",
+      3240,
+      48,
+      80,
+      1347
+    ],
+    [
+      "Beatrice Laurent",
+      11400,
+      51,
+      75,
+      1342
+    ],
+    [
+      "Nicole Monsorno",
+      6631,
+      52,
+      73,
+      1340
+    ],
+    [
+      "Magdalena Scherz",
+      6707,
+      53,
+      66,
+      1333
+    ],
+    [
+      "Lena Quintin",
+      3252,
+      54,
+      64,
+      1331
+    ],
+    [
+      "Nadine Laurent",
+      9319,
+      54,
+      64,
+      1331
+    ],
+    [
+      "Masae Tsuchiya",
+      3498,
+      56,
+      61,
+      1328
+    ],
+    [
+      "Nadja Kälin",
+      6639,
+      57,
+      57,
+      1324
+    ],
+    [
+      "Lauren Jortberg",
+      3997,
+      58,
+      56,
+      1323
+    ],
+    [
+      "Kendall Kramer",
+      6650,
+      58,
+      56,
+      1323
+    ],
+    [
+      "Julie Bjervig Drivenes",
+      3357,
+      60,
+      53,
+      1320
+    ],
+    [
+      "Sophia Laukli",
+      7369,
+      61,
+      51,
+      1318
+    ],
+    [
+      "Julie Pierrel",
+      7444,
+      62,
+      48,
+      1315
+    ],
+    [
+      "Eliza Rucka-Michalek",
+      6328,
+      63,
+      46,
+      1313
+    ],
+    [
+      "Anja Mandeljc",
+      1868,
+      64,
+      42,
+      1309
+    ],
+    [
+      "Katherine Sauerbrey",
+      1727,
+      65,
+      40,
+      1307
+    ],
+    [
+      "Amelia Wells",
+      7931,
+      65,
+      40,
+      1307
+    ],
+    [
+      "Anni Alakoski",
+      3037,
+      65,
+      40,
+      1307
+    ],
+    [
+      "Amanda Saari",
+      7905,
+      68,
+      38,
+      1305
+    ],
+    [
+      "Cloe Pagnier",
+      10319,
+      69,
+      37,
+      1304
+    ],
+    [
+      "Moa Lundgren",
+      3211,
+      70,
+      34,
+      1301
+    ],
+    [
+      "Marina Kälin",
+      7433,
+      70,
+      34,
+      1301
+    ],
+    [
+      "Anne Kyllönen",
+      45,
+      72,
+      32,
+      1299
+    ],
+    [
+      "LIEN Ida",
+      3426345,
+      72,
+      32,
+      1299
+    ],
+    [
+      "Melissa Gal",
+      4034,
+      74,
+      31,
+      1298
+    ],
+    [
+      "Monika Skinder",
+      6335,
+      75,
+      30,
+      1297
+    ],
+    [
+      "Anna-Kaisa Saari",
+      3085,
+      75,
+      30,
+      1297
+    ],
+    [
+      "Giuliana Werro",
+      3230,
+      77,
+      28,
+      1295
+    ],
+    [
+      "Nora Christine Hansen",
+      10467,
+      78,
+      26,
+      1293
+    ],
+    [
+      "Kathrine Stewart-Jones",
+      1676,
+      79,
+      25,
+      1292
+    ],
+    [
+      "Maria Gismondi",
+      10867,
+      80,
+      23,
+      1290
+    ],
+    [
+      "Novie McCabe",
+      6651,
+      81,
+      21,
+      1288
+    ],
+    [
+      "Elena Rise Johnsen",
+      4267,
+      82,
+      20,
+      1287
+    ],
+    [
+      "Eevi-Inkeri Tossavainen",
+      6985,
+      83,
+      18,
+      1285
+    ],
+    [
+      "Flora Dolci",
+      2483,
+      84,
+      17,
+      1284
+    ],
+    [
+      "Chika Kobayashi",
+      3524,
+      85,
+      16,
+      1283
+    ],
+    [
+      "Anna Pryce",
+      6640,
+      85,
+      16,
+      1283
+    ],
+    [
+      "Verena Veit",
+      9317,
+      87,
+      15,
+      1282
+    ],
+    [
+      "Virginia Cena",
+      11396,
+      88,
+      14,
+      1281
+    ],
+    [
+      "Josefiina Böök",
+      3046,
+      89,
+      13,
+      1280
+    ],
+    [
+      "Heidi Bucher",
+      10823,
+      90,
+      12,
+      1279
+    ],
+    [
+      "Alayna Sonnesyn",
+      1872,
+      91,
+      11,
+      1278
+    ],
+    [
+      "Magdalena Kobielusz",
+      6458,
+      92,
+      9,
+      1276
+    ],
+    [
+      "Sofie Krehl",
+      1695,
+      93,
+      8,
+      1275
+    ],
+    [
+      "Lea Stabæk Wenaas",
+      6795,
+      94,
+      5,
+      1272
+    ],
+    [
+      "Mariel Merlii Pulles",
+      1969,
+      95,
+      3,
+      1270
+    ],
+    [
+      "Teesi Tuul",
+      3328,
+      95,
+      3,
+      1270
+    ],
+    [
+      "Selene Rossi",
+      10816,
+      97,
+      2,
+      1269
+    ],
+    [
+      "Keidy Kaasiku",
+      4942,
+      98,
+      1,
+      1268
+    ],
+    [
+      "Anna Heggen",
+      6792,
+      98,
+      1,
+      1268
+    ]
+  ]
+}

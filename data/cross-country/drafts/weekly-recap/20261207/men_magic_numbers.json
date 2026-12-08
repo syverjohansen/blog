@@ -1,0 +1,817 @@
+{
+  "sheet_name": "Sheet1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Rank",
+    "Points",
+    "Magic #"
+  ],
+  "rows": [
+    [
+      "Johannes Høsflot Klæbo",
+      5164,
+      1,
+      631,
+      1901
+    ],
+    [
+      "Lars Heggen",
+      19104,
+      2,
+      419,
+      1689
+    ],
+    [
+      "Martin Løwstrøm Nyenget",
+      2295,
+      3,
+      410,
+      1680
+    ],
+    [
+      "Emil Iversen",
+      1467,
+      4,
+      355,
+      1625
+    ],
+    [
+      "Harald Østberg Amundsen",
+      5449,
+      5,
+      313,
+      1583
+    ],
+    [
+      "Davide Graz",
+      12165,
+      6,
+      311,
+      1581
+    ],
+    [
+      "Andreas Fjorden Ree",
+      8678,
+      7,
+      305,
+      1575
+    ],
+    [
+      "Gus Schumacher",
+      9172,
+      8,
+      292,
+      1562
+    ],
+    [
+      "Mattis Stenshagen",
+      5165,
+      9,
+      283,
+      1553
+    ],
+    [
+      "Theo Schely",
+      12166,
+      10,
+      251,
+      1521
+    ],
+    [
+      "Elia Barp",
+      14042,
+      11,
+      226,
+      1496
+    ],
+    [
+      "Martino Carollo",
+      19980,
+      12,
+      216,
+      1486
+    ],
+    [
+      "Leo Johansson",
+      8047,
+      13,
+      195,
+      1465
+    ],
+    [
+      "Lars Agnar Hjelmeset",
+      12339,
+      14,
+      180,
+      1450
+    ],
+    [
+      "Joe Davies",
+      14110,
+      15,
+      175,
+      1445
+    ],
+    [
+      "Even Solem Michelsen",
+      8605,
+      16,
+      173,
+      1443
+    ],
+    [
+      "Hugo Lapalus",
+      6018,
+      17,
+      169,
+      1439
+    ],
+    [
+      "Antoine Cyr",
+      9225,
+      18,
+      167,
+      1437
+    ],
+    [
+      "Jules Chappaz",
+      12181,
+      19,
+      166,
+      1436
+    ],
+    [
+      "Erik Valnes",
+      5923,
+      19,
+      166,
+      1436
+    ],
+    [
+      "Niko Anttola",
+      17474,
+      21,
+      164,
+      1434
+    ],
+    [
+      "Jan Stölben",
+      14033,
+      22,
+      150,
+      1420
+    ],
+    [
+      "Mathis Desloges",
+      12767,
+      23,
+      149,
+      1419
+    ],
+    [
+      "Gustaf Berglund",
+      12178,
+      23,
+      149,
+      1419
+    ],
+    [
+      "Valerio Grond",
+      12164,
+      25,
+      143,
+      1413
+    ],
+    [
+      "Anton Grahn",
+      18667,
+      26,
+      141,
+      1411
+    ],
+    [
+      "Lucas Chanavat",
+      3582,
+      27,
+      138,
+      1408
+    ],
+    [
+      "Truls Gisselman",
+      12782,
+      27,
+      138,
+      1408
+    ],
+    [
+      "Simone Mocellini",
+      12168,
+      29,
+      137,
+      1407
+    ],
+    [
+      "Simone Dapra",
+      6019,
+      30,
+      127,
+      1397
+    ],
+    [
+      "Saveliy Korostelev",
+      13188,
+      31,
+      124,
+      1394
+    ],
+    [
+      "Jiri Tuz",
+      17348,
+      31,
+      124,
+      1394
+    ],
+    [
+      "Emil Liekari",
+      12440,
+      33,
+      119,
+      1389
+    ],
+    [
+      "Petteri Koivisto",
+      8104,
+      33,
+      119,
+      1389
+    ],
+    [
+      "Emil Danielsson",
+      12801,
+      35,
+      118,
+      1388
+    ],
+    [
+      "Friedrich Moch",
+      9323,
+      36,
+      116,
+      1386
+    ],
+    [
+      "Xavier McKeever",
+      12676,
+      36,
+      116,
+      1386
+    ],
+    [
+      "Andrew Musgrave",
+      277,
+      38,
+      115,
+      1385
+    ],
+    [
+      "Jaume Pueyo",
+      12682,
+      39,
+      114,
+      1384
+    ],
+    [
+      "Jules Lapierre",
+      3646,
+      39,
+      114,
+      1384
+    ],
+    [
+      "Oskar Opstad Vike",
+      19279,
+      41,
+      111,
+      1381
+    ],
+    [
+      "William Poromaa",
+      12573,
+      42,
+      107,
+      1377
+    ],
+    [
+      "Thomas Stephen",
+      12678,
+      43,
+      106,
+      1376
+    ],
+    [
+      "George Ersson",
+      12790,
+      44,
+      105,
+      1375
+    ],
+    [
+      "Roman Alder",
+      19983,
+      45,
+      102,
+      1372
+    ],
+    [
+      "Remi Bourdin",
+      17445,
+      46,
+      101,
+      1371
+    ],
+    [
+      "Ristomatti Hakola",
+      2553,
+      47,
+      98,
+      1368
+    ],
+    [
+      "Edvin Anger",
+      14039,
+      48,
+      95,
+      1365
+    ],
+    [
+      "Ville Ahonen",
+      2754,
+      49,
+      86,
+      1356
+    ],
+    [
+      "Zak Ketterson",
+      5988,
+      50,
+      85,
+      1355
+    ],
+    [
+      "Janik Riebli",
+      7725,
+      51,
+      84,
+      1354
+    ],
+    [
+      "Matteo Correia",
+      14046,
+      52,
+      82,
+      1352
+    ],
+    [
+      "Max Hollmann",
+      18737,
+      53,
+      79,
+      1349
+    ],
+    [
+      "Alexander Ståhlberg",
+      12449,
+      53,
+      79,
+      1349
+    ],
+    [
+      "Mika Vermeulen",
+      12673,
+      55,
+      78,
+      1348
+    ],
+    [
+      "Alvar Myhlback",
+      19652,
+      56,
+      72,
+      1342
+    ],
+    [
+      "Janosch Brugger",
+      3657,
+      57,
+      71,
+      1341
+    ],
+    [
+      "Filip Skari",
+      19114,
+      58,
+      69,
+      1339
+    ],
+    [
+      "Oskar Algotsson",
+      19653,
+      59,
+      66,
+      1336
+    ],
+    [
+      "Kamil Bury",
+      5182,
+      60,
+      65,
+      1335
+    ],
+    [
+      "Florian Notz",
+      1488,
+      60,
+      65,
+      1335
+    ],
+    [
+      "Kasper Andersson Herland",
+      12150,
+      62,
+      61,
+      1331
+    ],
+    [
+      "Karsten Andre Vestad",
+      12337,
+      62,
+      61,
+      1331
+    ],
+    [
+      "Kristian Kollerud",
+      19111,
+      64,
+      60,
+      1330
+    ],
+    [
+      "Thomas Hjalmar Westgård",
+      5553,
+      64,
+      60,
+      1330
+    ],
+    [
+      "Niilo Moilanen",
+      12446,
+      66,
+      59,
+      1329
+    ],
+    [
+      "Erik Johansson",
+      20542,
+      67,
+      58,
+      1328
+    ],
+    [
+      "Alvar Johannes Alev",
+      1996,
+      67,
+      58,
+      1328
+    ],
+    [
+      "Dominik Bury",
+      3623,
+      69,
+      54,
+      1324
+    ],
+    [
+      "Johan Ekberg",
+      13290,
+      70,
+      51,
+      1321
+    ],
+    [
+      "Naoto Baba",
+      5186,
+      71,
+      48,
+      1318
+    ],
+    [
+      "Nicola Wigger",
+      12697,
+      72,
+      43,
+      1313
+    ],
+    [
+      "Jack Young",
+      14687,
+      73,
+      42,
+      1312
+    ],
+    [
+      "Joni Mäki",
+      3586,
+      73,
+      42,
+      1312
+    ],
+    [
+      "Juuso Haarala",
+      5645,
+      75,
+      41,
+      1311
+    ],
+    [
+      "Matyas Bauer",
+      18927,
+      75,
+      41,
+      1311
+    ],
+    [
+      "Ike Melnits",
+      15495,
+      77,
+      40,
+      1310
+    ],
+    [
+      "Giovanni Ticco",
+      12675,
+      78,
+      38,
+      1308
+    ],
+    [
+      "Lauri Vuorinen",
+      2874,
+      78,
+      38,
+      1308
+    ],
+    [
+      "Isai Näff",
+      18916,
+      80,
+      36,
+      1306
+    ],
+    [
+      "Jakob Elias Moch",
+      19936,
+      81,
+      35,
+      1305
+    ],
+    [
+      "James Clinton Schoonmaker",
+      9201,
+      82,
+      33,
+      1303
+    ],
+    [
+      "Ansgar Evensen",
+      8246,
+      83,
+      32,
+      1302
+    ],
+    [
+      "Veeti Pyykkö",
+      13223,
+      84,
+      30,
+      1300
+    ],
+    [
+      "Victor Lovera",
+      17106,
+      84,
+      30,
+      1300
+    ],
+    [
+      "Noe Näff",
+      19984,
+      84,
+      30,
+      1300
+    ],
+    [
+      "Michael Hellweger",
+      5979,
+      87,
+      28,
+      1298
+    ],
+    [
+      "Zanden McMullen",
+      12698,
+      88,
+      26,
+      1296
+    ],
+    [
+      "Mike Ophoff",
+      12702,
+      88,
+      26,
+      1296
+    ],
+    [
+      "Remi Lindholm",
+      5702,
+      90,
+      25,
+      1295
+    ],
+    [
+      "Benjamin Moser",
+      5989,
+      91,
+      24,
+      1294
+    ],
+    [
+      "Andrew Young",
+      1642,
+      92,
+      23,
+      1293
+    ],
+    [
+      "Kevin Bolger",
+      9159,
+      93,
+      22,
+      1292
+    ],
+    [
+      "Olli Ahonen",
+      5652,
+      94,
+      19,
+      1289
+    ],
+    [
+      "Even Northug",
+      3590,
+      94,
+      19,
+      1289
+    ],
+    [
+      "Ryo Hirose",
+      12172,
+      94,
+      19,
+      1289
+    ],
+    [
+      "Lukas Mrkonjic",
+      9689,
+      97,
+      18,
+      1288
+    ],
+    [
+      "Beda Klee",
+      3651,
+      98,
+      17,
+      1287
+    ],
+    [
+      "Pierre Grall-Johnson",
+      13894,
+      99,
+      14,
+      1284
+    ],
+    [
+      "Kalle Parantainen",
+      9714,
+      100,
+      13,
+      1283
+    ],
+    [
+      "Sergey Volkov",
+      10554,
+      101,
+      11,
+      1281
+    ],
+    [
+      "Sasha Masson",
+      14060,
+      102,
+      10,
+      1280
+    ],
+    [
+      "Tobias Ganner",
+      19084,
+      102,
+      10,
+      1280
+    ],
+    [
+      "Christopher Kalev",
+      6469,
+      104,
+      9,
+      1279
+    ],
+    [
+      "Zachary Jayne",
+      18790,
+      104,
+      9,
+      1279
+    ],
+    [
+      "Calle Halfvarsson",
+      73,
+      104,
+      9,
+      1279
+    ],
+    [
+      "Svyatoslav Matassov",
+      11840,
+      104,
+      9,
+      1279
+    ],
+    [
+      "Elias Keck",
+      14056,
+      104,
+      9,
+      1279
+    ],
+    [
+      "Iivo Niskanen",
+      1470,
+      109,
+      8,
+      1278
+    ],
+    [
+      "Bernat Selles Gasch",
+      17556,
+      109,
+      8,
+      1278
+    ],
+    [
+      "Lars Young Vik",
+      12386,
+      109,
+      8,
+      1278
+    ],
+    [
+      "Michal Novak",
+      3655,
+      109,
+      8,
+      1278
+    ],
+    [
+      "MORI Rio",
+      3300906,
+      113,
+      4,
+      1274
+    ],
+    [
+      "Niko Husu",
+      5681,
+      114,
+      3,
+      1273
+    ],
+    [
+      "Karl Sebastian Dremljuga",
+      12667,
+      115,
+      2,
+      1272
+    ]
+  ]
+}
