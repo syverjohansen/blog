@@ -1,6 +1,7 @@
 # Offline Testing Zone contract v1
 
-`pipelines.testing_zone.validate_envelope(record)` validates
+`pipelines.testing_zone.validate_envelope(record)` (implemented in the shared
+`testing_zone_schema.py` module) validates
 `nordicnumbers.testing-zone/v1`. These records are local research diagnostics;
 no workflow, public route, production parameter, model fit, or adoption path is
 added. Hashes bind supplied bytes; they do not certify timestamps or truth.
@@ -26,16 +27,27 @@ here bind the consumed implementation and inputs. `chronology` records
 `information_cutoff_at`, `split`, and `windows`. Synthetic evaluation checks
 `train_end < selection_start <= selection_end < calibration_start <=
 calibration_end < test_start <= test_end` and cutoff before event start inside
-the test window. This validates separation, not that any training occurred.
+the test window. This validates separation, not that any training occurred. Every nested object
+has an exact field set; lists, identifiers, labels, UTC timestamps, hashes and
+numbers are bounded. Boolean values cannot stand in for numbers. References
+are enumerated logical relative names, never arbitrary paths, URLs or query
+strings. Labels and limitation text for every evidence class are fixed by
+`evidence(kind)`; they cannot be relabeled by a caller.
 
 Attempts are an ordered ledger of `{attempt_id,status,reason,source_sha256}`.
 An attempt is `completed`, `unavailable`, `failed`, or `not_run`; the last status
 must match the run. Caller supplies previous attempts to `fantasy_fixture`;
 the adapter never drops them on correction. Producers must retain the full
 external attempt inventory: an envelope alone cannot prove none were omitted.
-Failed input/decision validation emits null metrics and a static public reason;
-private hash-bound rejected inputs explain the failure. Unsupported non-JSON
-objects are rejected before a record can be constructed. No successful-only
+Input shapes are validated before the optimizer runs. Final result validation
+is inside the protected evaluation path. Expected input/decision errors emit
+null metrics, a static `rejected_input` evidence label/reason, zero unvalidated
+coverage, unknown chronology, and static unvalidated cohort/arm metadata. Only
+the rejected input digest is retained, never arbitrary caller metadata or
+exception text. Valid previous attempts remain intact; invalid previous ledgers
+are not forwarded and instead have their own rejection digest. Null, scalar,
+non-object and malformed JSON metadata produce schema-valid failure receipts.
+Unsupported non-JSON Python objects are outside this API and raise TypeError. No successful-only
 intersection is an evaluation cohort.
 
 Coverage always records attempted events, original forecast rows, known
@@ -50,7 +62,11 @@ team total when a selected outcome is unknown: the optimization completed,
 while its realized score is incomplete. Counts accompany that null.
 
 Evidence statuses supported here are `synthetic_functional`,
-`exposed_retrospective`, and `historical_unavailable`. No status grants causal,
+`exposed_retrospective`, and `historical_unavailable`, and `rejected_input`. Historical-unavailable and
+rejected-input records have only null metrics and static unknown metadata.
+Exposed-retrospective is reserved for the unchanged approved race-probability
+archive. Completed synthetic results require the synthetic chronological
+windows and compatible athlete/team result sections. No status grants causal,
 heldout, market, full-field, or adoption approval. Uncertainty intervals and
 cross-event improvement tests are not implemented in this first source unit.
 
@@ -70,12 +86,17 @@ converted percent/100 once and were not renormalized. Only original
 `sport_event_macro` and `sport_sex_event_macro` objects are copied unchanged:
 entry-mean Brier/ECE within event, equal-event means within group. No old
 metric is silently converted to a different normalization or reinterpreted as
-heldout improvement. The wrapper is a metadata/display adapter, not a new run.
+heldout improvement. The wrapper is a metadata/display adapter, not a new run. The closed archive
+metric schemas preserve the existing signed model-minus-uniform delta; all
+error and calibration metrics are finite nonnegative numbers. Exact group
+metric, cohort, arm, coverage and original provenance/attempt identities are
+pinned, so another cohort cannot borrow this evidence class.
 
 `docs/examples/testing-zone/covered-nine.json` is the derived whitelist output.
 It has no athlete rows, names, raw probabilities, source body, or bins. Paths
 remain private metadata; a local UI must project approved labels and hashes
-rather than embed the raw envelope or local paths.
+rather than embed the raw envelope. The contract itself permits only
+predefined logical reference names and never arbitrary local paths.
 
 ## FantasyXC: frozen athlete means and constrained decisions
 
@@ -98,8 +119,10 @@ external FantasyXC event scoring/bonuses. Historical rule/price/budget/roster
 or participation gaps remain unavailable; specialized teams/Tour products
 require a different reviewed contract.
 
-Athlete quality reports paired-known-row MAE and RMSE, with unknown coverage
-retained. Team quality reuses `_normalized_rows`, `_optimize_objective(normal)`,
+Athlete quality reports paired-known-row MAE and RMSE, with explicit
+`paired_rows`/`unknown_rows` tied to shared coverage and both distinct arms
+required. Each selected team includes an aligned `selected_sexes` list to
+verify eight men/eight ladies against the 16 unique selected identities. Team quality reuses `_normalized_rows`, `_optimize_objective(normal)`,
 and `validate_team`: exactly 16 unique athletes, eight men/eight ladies, budget
 100,000; production deterministic cost/identity ties apply. Baseline and
 candidate optimize their own frozen mean points under the same constraints.
@@ -111,8 +134,10 @@ oracle-regret baseline.
 
 ## Reproduction
 
-Run `python3 -m unittest tests.test_testing_zone -v` (stdlib, tiny synthetic
-inputs). The example fixture is `docs/examples/testing-zone/fantasy-input.json`;
+Run `python3 -m unittest tests.test_testing_zone tests.test_testing_zone_closed_contract -v`
+(stdlib, tiny synthetic inputs). `planned_fixture(data, run_id=...)` creates
+a truthful validated `not_run` example without optimizer execution; never
+downgrade a completed record to invent planned/failure evidence. The example fixture is `docs/examples/testing-zone/fantasy-input.json`;
 call `fantasy_fixture(json.load(...), run_id=...)`. For the approved historical
 wrapper, call `retained_nine_event_report` with the retained private research
 root. This performs bounded summary imports only, no new evaluation.

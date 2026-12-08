@@ -6,7 +6,6 @@ synthetic-only until independently retained historical decision inputs exist.
 from __future__ import annotations
 
 from copy import deepcopy
-from datetime import datetime
 import hashlib
 import json
 import math
@@ -16,14 +15,12 @@ from statistics import mean
 from pipelines.cross_country_fantasy_contract import validate_team, BUDGET
 from pipelines.cross_country_fantasy_optimizer import _normalized_rows, _optimize_objective
 
-SCHEMA = 'nordicnumbers.testing-zone/v1'
-LABEL = 'EXPOSED_RETROSPECTIVE_COVERED_CLASSIFIED_DIAGNOSTIC_ONLY'
-STATUSES = {'completed', 'unavailable', 'failed', 'not_run'}
+from pipelines.testing_zone_schema import (
+    SCHEMA, LABEL, STATUSES, require, obj, token, number, utc, evidence, attempts,
+    validate_envelope, validate_fixture_input, unavailable_arms,
+    FAILED_REASON, HISTORY_REASON, PLANNED_REASON, SECTION_KEYS,
+)
 
-
-def require(condition, message):
-    if not condition:
-        raise ValueError(message)
 
 
 def digest(value):
@@ -40,13 +37,50 @@ def implementation_source():
 
 def decision_sources():
     return [descriptor('pipelines/' + name, Path(__file__).with_name(name).read_bytes())
-            for name in ('testing_zone.py', 'cross_country_fantasy_optimizer.py', 'cross_country_fantasy_contract.py')]
+            for name in ('testing_zone.py', 'testing_zone_schema.py', 'cross_country_fantasy_optimizer.py', 'cross_country_fantasy_contract.py')]
 
 
 def rejected_input_sha(value):
-    # Invalid nonfinite JSON numbers can still leave a rejection receipt. This
-    # hash is never a canonical accepted-input hash and no scores are emitted.
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=True).encode()).hexdigest()
+    """Hash JSON-shaped rejected data without recursion or exposing its text.
+
+    Nonfinite numbers have their explicit JSON-encoder tokens only in this
+    rejection digest. They can never pass accepted-input validation.
+    """
+    result = hashlib.sha256()
+    active = set()
+    stack = [('value', value)]
+    while stack:
+        kind, item = stack.pop()
+        if kind == 'raw':
+            result.update(item.encode())
+        elif kind == 'exit':
+            active.remove(item)
+        elif type(item) in (dict, list, tuple):
+            identity = id(item)
+            if identity in active:
+                raise TypeError('cyclic Python input is not JSON')
+            active.add(identity)
+            if type(item) is dict:
+                if not all(type(key) is str for key in item):
+                    raise TypeError('JSON object keys must be strings')
+                parts = [('raw', '{')]
+                for index, key in enumerate(sorted(item)):
+                    if index: parts.append(('raw', ','))
+                    parts.extend([('raw', json.dumps(key)), ('raw', ':'), ('value', item[key])])
+                parts.append(('raw', '}'))
+            else:
+                parts = [('raw', '[')]
+                for index, child in enumerate(item):
+                    if index: parts.append(('raw', ','))
+                    parts.append(('value', child))
+                parts.append(('raw', ']'))
+            stack.append(('exit', identity))
+            stack.extend(reversed(parts))
+        elif item is None or type(item) in (str, int, float, bool):
+            result.update(json.dumps(item, allow_nan=True).encode())
+        else:
+            raise TypeError('Python input is not JSON')
+    return result.hexdigest()
 
 
 def read_pinned(path, sha256):
@@ -68,7 +102,7 @@ def section(status, reason, metrics=None):
     return {'status': status, 'reason': reason, 'metrics': metrics}
 
 
-def envelope(run_id, track, evidence, provenance, chronology, cohort, arms, attempts):
+def _envelope(run_id, track, evidence, provenance, chronology, cohort, arms, attempts):
     require(track in {'race_probability', 'fantasy_xc'}, 'invalid track')
     require(isinstance(run_id, str) and run_id, 'run identity required')
     require(attempts and len({a['attempt_id'] for a in attempts}) == len(attempts), 'all uniquely identified attempts required')
@@ -92,7 +126,7 @@ def import_covered_diagnostic(aggregate, *, run_id, provenance, attempts):
     require(len({r['event_id'] for r in rows}) == len(rows) and rows, 'unique archive events required')
     for row in rows:
         require(row['known_n'] + row['unknown_n'] == row['original_n'], 'archive coverage inconsistent')
-    report = envelope(run_id, 'race_probability',
+    report = _envelope(run_id, 'race_probability',
         {'status': 'exposed_retrospective', 'label': LABEL,
          'limitations': ['not full-field, causal, market, heldout or improvement evidence',
                          'pre-start availability and information cutoff unverified',
@@ -108,17 +142,11 @@ def import_covered_diagnostic(aggregate, *, run_id, provenance, attempts):
     report['results']['archived_diagnostic'] = section('completed',
         'unchanged import: entry-mean Brier/ECE within event, equal-event mean within sport; no rescoring',
         {key: deepcopy(aggregate[key]) for key in ('sport_event_macro', 'sport_sex_event_macro')})
-    return report
-
-
-def utc(value):
-    parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
-    require(parsed.utcoffset() is not None, 'timezone required')
-    return parsed
+    return validate_envelope(report)
 
 
 def finite(value):
-    require(type(value) in (int, float) and math.isfinite(value) and value >= 0, 'finite nonnegative points required')
+    number(value)
     return value
 
 
@@ -130,8 +158,8 @@ def _evaluate_fixture(data, *, run_id):
     This is not an implementation of FantasyXC's external scoring rules.
     """
     input_sha = digest(data)
-    attempts = [{'attempt_id': run_id, 'status': 'not_run', 'reason': 'offline fixture evaluation', 'source_sha256': implementation_source()['sha256']}]
-    report = envelope(run_id, 'fantasy_xc',
+    attempts = [{'attempt_id': run_id, 'status': 'not_run', 'reason': PLANNED_REASON, 'source_sha256': implementation_source()['sha256']}]
+    report = _envelope(run_id, 'fantasy_xc',
         {'status': data['evidence_status'], 'label': 'SYNTHETIC FUNCTIONAL TEST ONLY',
          'limitations': ['no historical performance or production improvement claim',
                          'scored outcomes must use the same frozen scoring rules as forecasts']},
@@ -140,14 +168,6 @@ def _evaluate_fixture(data, *, run_id):
     rows = data['rows']
     report['coverage'] = {'attempted_events': 1, 'forecast_rows': len(rows), 'known_outcomes': 0,
                           'unknown_outcomes': len(rows), 'unforecast_truth_rows': 0}
-    # No self-attested historical eligibility is promoted into evaluation.
-    if data['evidence_status'] != 'synthetic_functional':
-        report['status'] = 'unavailable'
-        report['evidence'].update(status='historical_unavailable', label='HISTORICAL EVIDENCE NOT AUTHENTICATED')
-        for key in ('athlete_points', 'team_decision'):
-            report['results'][key] = section('unavailable', 'historical prices, roster, participation and retention not authenticated')
-        report['attempts'][0].update(status='unavailable', reason='historical evidence unavailable')
-        return report
     clock = data['chronology']
     require(clock['split'] == 'synthetic_test', 'fixture split required')
     windows = clock['windows']
@@ -196,8 +216,9 @@ def _evaluate_fixture(data, *, run_id):
         team_metrics[arm] = {'predicted_points': float(predicted),
             'realized_points': sum(known[c] for c in codes) if all(c in known for c in codes) else None,
             'selected_known': sum(c in known for c in codes), 'selected_unknown': sum(c not in known for c in codes),
-            'cost': cost, 'roster_size': len(codes), 'selected_fis_codes': codes}
-    point_metrics['weighting'] = 'paired_known_athlete_mean'
+            'cost': cost, 'roster_size': len(codes), 'selected_fis_codes': codes,
+            'selected_sexes': [r['sex'] for r in team]}
+    point_metrics.update(weighting='paired_known_athlete_mean', paired_rows=len(known), unknown_rows=len(rows)-len(known))
     team_metrics.update(objective='normal', constraints={'budget': BUDGET, 'men': 8, 'ladies': 8})
     report['results']['athlete_points'] = section('completed' if known else 'unavailable', 'unknown outcomes excluded with coverage retained', point_metrics if known else None)
     report['results']['team_decision'] = section('completed', 'frozen forecasts only; missing selected outcome makes team total NULL', team_metrics)
@@ -206,57 +227,81 @@ def _evaluate_fixture(data, *, run_id):
     return report
 
 
-def validate_envelope(report):
-    """Validate the common display/result record; does not authenticate evidence."""
-    require(set(report) == {'schema_version', 'run_id', 'track', 'status', 'evidence', 'provenance',
-        'chronology', 'cohort', 'arms', 'attempts', 'coverage', 'results', 'adoption_eligible'}, 'unknown/missing envelope fields')
-    require(report['schema_version'] == SCHEMA and report['adoption_eligible'] is False, 'version/adoption mismatch')
-    require(report['status'] in STATUSES, 'invalid run status')
-    require(report['evidence']['status'] in {'synthetic_functional', 'exposed_retrospective', 'historical_unavailable'}, 'unsupported evidence class')
-    require(isinstance(report['cohort'].get('id'), str) and report['cohort']['id'], 'cohort identity required')
-    require(report['attempts'][-1]['status'] == report['status'], 'latest attempt/run status mismatch')
-    require(set(report['arms']) == {'baseline', 'candidate'}, 'two arms required')
-    for arm in report['arms'].values():
-        require(set(arm) == {'id', 'label'} and all(isinstance(v, str) and v for v in arm.values()), 'arm identity required')
-    envelope(report['run_id'], report['track'], report['evidence'], report['provenance'],
-             report['chronology'], report['cohort'], report['arms'], report['attempts'])
-    for group in ('sources', 'inputs'):
-        require(report['provenance'][group], 'source/input provenance required')
-        for ref in report['provenance'][group]:
-            require(set(ref) == {'path', 'sha256'} and isinstance(ref['path'], str), 'invalid provenance')
-            pin = ref['sha256']
-            require(isinstance(pin, str) and len(pin) == 64 and all(c in '0123456789abcdef' for c in pin), 'invalid provenance hash')
-    require(set(report['results']) == {'athlete_points', 'team_decision', 'archived_diagnostic'}, 'invalid result sections')
-    for value in report['results'].values():
-        require(set(value) == {'status', 'reason', 'metrics'}, 'invalid result record')
-        section(value['status'], value['reason'], value['metrics'])
-    coverage = report['coverage']
-    require(set(coverage) == {'attempted_events', 'forecast_rows', 'known_outcomes', 'unknown_outcomes', 'unforecast_truth_rows'}, 'coverage denominator required')
-    require(all(type(n) is int and n >= 0 for n in coverage.values()), 'invalid coverage count')
-    require(coverage['known_outcomes'] + coverage['unknown_outcomes'] == coverage['forecast_rows'], 'coverage mismatch')
-    json.dumps(report, allow_nan=False)
-    return report
-
+def static_receipt(kind, *, input_sha, attempt_id, previous=(), ledger_sha=None):
+    """No caller metadata is copied, including malformed chronology or arms."""
+    status = 'failed' if kind == 'rejected_input' else 'unavailable'
+    reason = FAILED_REASON if status == 'failed' else HISTORY_REASON
+    provenance = {'sources': decision_sources(), 'inputs': [
+        {'path': 'rejected-supplied-fixture' if status == 'failed' else 'supplied-fixture', 'sha256': input_sha}]}
+    if ledger_sha is not None:
+        provenance['inputs'].append({'path': 'rejected-attempt-ledger', 'sha256': ledger_sha})
+    current = {'attempt_id': attempt_id, 'status': status,
+               'reason': FAILED_REASON if status == 'failed' else 'historical evidence unavailable',
+               'source_sha256': implementation_source()['sha256']}
+    report = _envelope(attempt_id, 'fantasy_xc', evidence(kind), provenance,
+        {'information_cutoff_at': None, 'split': kind, 'windows': None},
+        {'id': kind, 'event_id': 'unvalidated'}, unavailable_arms(), [*previous, current])
+    report['status'] = status
+    report['coverage'] = dict.fromkeys(('attempted_events', 'forecast_rows', 'known_outcomes', 'unknown_outcomes', 'unforecast_truth_rows'), 0)
+    for key in ('athlete_points', 'team_decision'):
+        report['results'][key] = section(status, reason)
+    return validate_envelope(report)
 
 
 def fantasy_fixture(data, *, run_id, previous_attempts=()):
-    """Retain failed attempts as records, never a successful-only intersection."""
+    """All expected JSON-shape errors return a closed digest-only failure receipt."""
+    # JSON-compatible values, including null/scalars and nonfinite rejected
+    # numbers, can be retained as a digest. Non-JSON Python objects are outside
+    # this API and raise TypeError; they are never copied into an envelope.
+    input_sha = rejected_input_sha(data)
+    previous = []
+    ledger_sha = None
     try:
+        require(type(previous_attempts) in (list, tuple), 'attempt ledger required')
+        if previous_attempts:
+            require(len(previous_attempts) < 64, 'attempt ledger full')
+            attempts(list(previous_attempts))
+            previous = deepcopy(list(previous_attempts))
+    except (ValueError, TypeError, KeyError):
+        ledger_sha = rejected_input_sha(previous_attempts)
+    safe_id = 'rejected-' + digest([input_sha, ledger_sha, rejected_input_sha(run_id)])[:24]
+    if safe_id in {a['attempt_id'] for a in previous}:
+        prefix = safe_id
+        for index in range(64):
+            safe_id = prefix + '-' + str(index)
+            if safe_id not in {a['attempt_id'] for a in previous}:
+                break
+    try:
+        token(run_id)
+        require(ledger_sha is None, 'invalid previous attempt ledger')
+        require(run_id not in {a['attempt_id'] for a in previous}, 'duplicate current attempt')
+        validate_fixture_input(data)
+        if data['evidence_status'] != 'synthetic_functional':
+            return static_receipt('historical_unavailable', input_sha=input_sha, attempt_id=run_id, previous=previous)
         report = _evaluate_fixture(data, run_id=run_id)
-    except (ValueError, KeyError, TypeError, ArithmeticError, RuntimeError) as error:
-        report = envelope(run_id, 'fantasy_xc',
-            {'status': 'synthetic_functional', 'label': 'FAILED OFFLINE INPUT/DECISION VALIDATION',
-             'limitations': ['no performance claim; failed attempt retained']},
-            {'sources': [*data.get('sources', []), *decision_sources()], 'inputs': [{'path': 'rejected-supplied-fixture', 'sha256': rejected_input_sha(data)}]},
-            data.get('chronology', {}), data.get('cohort', {}), data.get('arms', {}),
-            [{'attempt_id': run_id, 'status': 'failed', 'reason': type(error).__name__, 'source_sha256': implementation_source()['sha256']}])
-        report['status'] = 'failed'
-        count = len(data.get('rows', []))
-        report['coverage'] = {'attempted_events': 1, 'forecast_rows': count, 'known_outcomes': 0,
-                              'unknown_outcomes': count, 'unforecast_truth_rows': 0}
-        for key in ('athlete_points', 'team_decision'):
-            report['results'][key] = section('failed', 'input/decision validation failed; inspect private attempt inputs')
-    report['attempts'] = [*deepcopy(previous_attempts), *report['attempts']]
+        report['attempts'] = [*previous, *report['attempts']]
+        return validate_envelope(report)
+    except (ValueError, TypeError, KeyError, ArithmeticError, RuntimeError):
+        # Never reuse arbitrary caller metadata in this failure path. Valid
+        # prior attempts survive; a malformed ledger is retained by digest.
+        return static_receipt('rejected_input', input_sha=input_sha,
+                              attempt_id=safe_id, previous=previous, ledger_sha=ledger_sha)
+
+
+def planned_fixture(data, *, run_id):
+    """Canonical UI planned state; validates inputs but does no optimization."""
+    token(run_id); validate_fixture_input(data)
+    require(data['evidence_status'] == 'synthetic_functional', 'synthetic plan only')
+    report = _envelope(run_id, 'fantasy_xc', evidence('synthetic_functional'),
+        {'sources': [*data['sources'], *decision_sources()],
+         'inputs': [{'path': 'supplied-fixture', 'sha256': digest(data)}]},
+        data['chronology'], data['cohort'], data['arms'],
+        [{'attempt_id': run_id, 'status': 'not_run', 'reason': PLANNED_REASON,
+          'source_sha256': implementation_source()['sha256']}])
+    report['coverage'] = {'attempted_events': 1, 'forecast_rows': len(data['rows']),
+                         'known_outcomes': 0, 'unknown_outcomes': len(data['rows']), 'unforecast_truth_rows': 0}
+    for key in ('athlete_points', 'team_decision'):
+        report['results'][key] = section('not_run', PLANNED_REASON)
     return validate_envelope(report)
 
 

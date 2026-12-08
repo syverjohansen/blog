@@ -19,7 +19,11 @@
       },
       {
         "path": "pipelines/testing_zone.py",
-        "sha256": "26936be70e3278f0040d4e8871755d9b5e0c02ea680013ba1ae7a5dcd21401c4"
+        "sha256": "5146891dde73a3e9168a28509c32425a7b29cd3cbfe1f7d9f3dd1893fe20b700"
+      },
+      {
+        "path": "pipelines/testing_zone_schema.py",
+        "sha256": "f6641442335ee591b63d086b6c3b6a163feb8e6a412448b4b172e50dbd12887c"
       },
       {
         "path": "pipelines/cross_country_fantasy_optimizer.py",
@@ -69,7 +73,7 @@
       "attempt_id": "synthetic-normal-18",
       "status": "completed",
       "reason": "synthetic offline evaluation completed",
-      "source_sha256": "26936be70e3278f0040d4e8871755d9b5e0c02ea680013ba1ae7a5dcd21401c4"
+      "source_sha256": "5146891dde73a3e9168a28509c32425a7b29cd3cbfe1f7d9f3dd1893fe20b700"
     }
   ],
   "coverage": {
@@ -92,7 +96,9 @@
           "mae": 1,
           "rmse": 1.0
         },
-        "weighting": "paired_known_athlete_mean"
+        "weighting": "paired_known_athlete_mean",
+        "paired_rows": 18,
+        "unknown_rows": 0
       }
     },
     "team_decision": {
@@ -123,6 +129,24 @@
             "114",
             "115",
             "116"
+          ],
+          "selected_sexes": [
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L"
           ]
         },
         "candidate": {
@@ -149,6 +173,24 @@
             "115",
             "116",
             "117"
+          ],
+          "selected_sexes": [
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L"
           ]
         },
         "objective": "normal",

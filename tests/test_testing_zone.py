@@ -130,23 +130,19 @@ class TestingZoneTests(unittest.TestCase):
         report['results']['athlete_points']['status'] = 'unavailable'
         with self.assertRaises(ValueError): validate_envelope(report)
 
-    def test_archive_import_does_not_rescore_or_change_old_metric_values(self):
+    def test_archive_import_requires_the_approved_cohort(self):
         aggregate = {'label': LABEL, 'primary_fullfield_causal_market_adoption_eligible': False,
             'coverage': [{'event_id': 'synthetic', 'known_n': 2, 'unknown_n': 1, 'original_n': 3, 'unforecast_truth_n': 1}],
             'sport_event_macro': {'synthetic': {'targets': {'win': {'model_brier': .125}}}},
             'sport_sex_event_macro': {}}
-        report = import_covered_diagnostic(aggregate, run_id='archive',
-            provenance={'sources': [{'path': 'test', 'sha256': digest(aggregate)}],
-                        'inputs': [{'path': 'test', 'sha256': digest(aggregate)}]},
-            attempts=[{'attempt_id': 'failed', 'status': 'failed', 'reason': 'guard', 'source_sha256': digest('failed')},
-                      {'attempt_id': 'completed', 'status': 'completed', 'reason': 'import', 'source_sha256': digest('completed')}])
-        validate_envelope(report)
-        self.assertEqual(report['results']['archived_diagnostic']['metrics']['sport_event_macro'], aggregate['sport_event_macro'])
-        self.assertIsNone(report['chronology']['information_cutoff_at'])
-        self.assertIsNone(report['chronology']['windows'])
-        self.assertEqual(report['coverage']['unknown_outcomes'], 1)
-        self.assertEqual(len(report['attempts']), 2)
-        self.assertNotIn('coverage', report['results']['archived_diagnostic']['metrics'])
+        # The adapter is now reserved for the exact approved diagnostic;
+        # fabricated archives cannot borrow its evidence class or label.
+        with self.assertRaises(ValueError):
+            import_covered_diagnostic(aggregate, run_id='archive',
+                provenance={'sources': [{'path': 'test', 'sha256': digest(aggregate)}],
+                            'inputs': [{'path': 'test', 'sha256': digest(aggregate)}]},
+                attempts=[{'attempt_id': 'completed', 'status': 'completed',
+                           'reason': 'retained completed_once receipt', 'source_sha256': digest('completed')}])
 
     def test_shipped_examples_are_valid_and_fixture_reproducible(self):
         directory = Path(__file__).resolve().parents[1]/'docs/examples/testing-zone'
