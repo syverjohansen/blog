@@ -128,6 +128,93 @@ class ReleaseSupervisorTests(unittest.TestCase):
         self.snapshot.update(required={}, fragments=[], post=False, public=False)
         self.assertEqual(self.evaluate()['status'], 'complete')
 
+    def quiet_failure(self):
+        self.now = datetime(2026, 12, 7, 23, 48, tzinfo=UTC)
+        self.snapshot.update(date='2026-12-07', cutoff='2026-12-06', required={}, fragments=[], post=False, public=False)
+        self.state = {'date': '2026-12-07', 'attempts': {}}
+        for sport in ('alpine', 'nordic-combined'):
+            self.snapshot['results'][sport] = {'status': 'failure', 'run_url': 'retained-'+sport}
+            self.state['attempts'][sport+'/results'] = {'count': 3}
+
+    def test_offday_maintenance_failures_remain_visible_without_false_daily_deadline(self):
+        self.quiet_failure()
+        report = self.evaluate()
+        self.assertEqual(report['publication']['status'], 'no_work')
+        self.assertEqual(report['results_maintenance']['status'], 'incomplete')
+        self.assertEqual(report['results_maintenance']['sports']['alpine'], 'failure')
+        self.assertEqual(report['status'], 'needs_attention')
+        self.assertEqual(report['actions'], [])
+        self.assertEqual({p['stage'] for p in report['problems']}, {'alpine/results','nordic-combined/results'})
+        self.assertTrue(all(p['reason'] == 'automatic_recovery_exhausted' for p in report['problems']))
+
+    def test_offday_still_recovers_maintenance_with_same_budget_and_no_forecast_dispatch(self):
+        self.quiet_failure(); self.state['attempts'] = {}
+        report = self.evaluate()
+        self.assertEqual(report['publication']['status'], 'no_work')
+        self.assertEqual({a['key'] for a in report['actions']}, {'alpine/results','nordic-combined/results'})
+        self.assertTrue(all(a['inputs']['as_of']=='2026-12-06' for a in report['actions']))
+        self.assertFalse(any('publication' in a['key'] or 'forecasts' in a['key'] for a in report['actions']))
+
+    def test_monday_offday_reports_weekly_deadline_separately_and_never_duplicates_active_recap(self):
+        self.snapshot.update(required={}, fragments=[], post=False, public=False)
+        self.snapshot['weekly'] = {'required':['alpine'],'post':False,'public':False,'active':True}
+        self.now += timedelta(hours=4)
+        report = self.evaluate()
+        self.assertEqual(report['publication']['status'], 'no_work')
+        self.assertEqual(report['weekly_status'], 'running')
+        self.assertEqual(report['actions'], [])
+        self.assertEqual([p['reason'] for p in report['problems']], ['weekly_publication_deadline_missed'])
+        self.assertEqual(report['status'], 'needs_attention')
+
+    def test_published_daily_page_does_not_hide_failed_results_or_gain_false_deadline(self):
+        self.now += timedelta(hours=4)
+        self.snapshot['results']['alpine'] = {'status':'failure'}
+        self.state['attempts']['alpine/results'] = {'count':3}
+        report = self.evaluate()
+        self.assertEqual(report['publication']['status'], 'published')
+        self.assertEqual(report['status'], 'needs_attention')
+        self.assertEqual([p['reason'] for p in report['problems']], ['automatic_recovery_exhausted'])
+
+    def test_required_missing_fragments_still_get_daily_deadline_and_bounded_forecast_recovery(self):
+        self.now += timedelta(hours=4); self.snapshot['fragments'] = []
+        report = self.evaluate()
+        self.assertEqual(report['publication']['status'], 'waiting_for_fragments')
+        self.assertIn('publication_deadline_missed', [p['reason'] for p in report['problems']])
+        self.assertTrue(all(a['key'].endswith('/forecasts') for a in report['actions']))
+
+    def test_pending_or_unavailable_calendar_never_becomes_offday(self):
+        for required, error in ((None,None),({'alpine':[]},None),({},'calendar HTTP failure'),('pending',None)):
+            with self.subTest(required=required,error=error):
+                snapshot=copy.deepcopy(self.snapshot);snapshot.update(required=required,error=error)
+                with self.assertRaises(ValueError):m.evaluate(snapshot,self.state,self.now,self.policy)
+
+    def test_real_schedule_empty_corrupt_or_unavailable_is_not_offday(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for _,(_,_,_,source,_) in m.SPECS.items():
+                path=root/f'elo/python/{source}/polars/excel365/races.csv';path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_text('Date,Distance\n12/09/2026,Sprint\n')
+            for day in (date(2026,12,7),date(2026,12,8)):
+                self.assertEqual({},m.required_fragments(root,day))
+            path=root/'elo/python/ski/polars/excel365/races.csv'
+            for text in ('Date,Distance\n','Other,Distance\n12/09/2026,Sprint\n','Date,Date,Distance\n12/09/2026,12/09/2026,Sprint\n','Date,Distance\nbad,Sprint\n','Date,Distance\n12/09/2026,\n'):
+                with self.subTest(text=text):
+                    path.write_text(text)
+                    with self.assertRaises(ValueError):m.required_fragments(root,date(2026,12,7))
+            path.unlink()
+            with self.assertRaises(FileNotFoundError):m.required_fragments(root,date(2026,12,7))
+
+    @patch.object(m, 'api')
+    def test_offday_genuine_maintenance_incident_is_not_suppressed_or_called_missing_race_picks(self, api):
+        self.quiet_failure();api.return_value=[]
+        report=self.evaluate();m.incident('fixture/repo',report,self.state,None)
+        self.assertEqual(api.call_count,2)
+        payload=api.call_args.kwargs['payload']
+        self.assertIn('results/recap maintenance needs attention',payload['title'])
+        self.assertIn('no daily page',payload['body'])
+        self.assertIn('automatic_recovery_exhausted',payload['body'])
+        self.assertNotIn('publication_deadline_missed',payload['body'])
+
     def test_public_check_uses_article_headings(self):
         body = '<h1>Race Picks 11/29/2026</h1><nav>Alpine</nav>'
         self.assertFalse(m.public_ready(body, date(2026, 11, 29), ['alpine']))

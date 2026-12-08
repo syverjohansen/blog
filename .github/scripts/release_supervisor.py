@@ -56,9 +56,18 @@ def required_fragments(ski_root, day):
     required = {}
     for sport, (_, _, _, source, _) in SPECS.items():
         with (ski_root / f"elo/python/{source}/polars/excel365/races.csv").open(newline="", encoding="utf-8-sig") as handle:
-            rows = list(csv.DictReader(handle))
+            reader = csv.DictReader(handle)
+            fields = reader.fieldnames or []
+            required_fields = {"Date", "Distance"} if sport == "cross-country" else {"Date"}
+            if len(fields) != len(set(fields)) or not required_fields <= set(fields):
+                raise ValueError(f"invalid {sport} schedule columns")
+            rows = list(reader)
+        if not rows:
+            raise ValueError(f"empty {sport} schedule is not a verified off-day")
         selected = []
         for row in rows:
+            if None in row or any(not isinstance(row.get(field), str) or not row[field].strip() for field in required_fields):
+                raise ValueError(f"incomplete {sport} schedule row")
             value = row["Date"].strip()
             parsed = None
             for pattern in ("%m/%d/%Y", "%Y-%m-%d", "%m/%d/%y"):
@@ -96,8 +105,27 @@ def public_ready(body, day, sports):
             and {LABELS[s] for s in sports} <= {text for tag, text in page.values if tag == "h2"})
 
 
+def publication_state(snapshot):
+    """A verified off-day says nothing about results-maintenance success."""
+    required = snapshot.get("required")
+    if snapshot.get("error") or not isinstance(required, dict):
+        raise ValueError("expected publication calendar is unavailable or invalid")
+    if any(sport not in SPECS or not isinstance(names, list) or not names
+           or any(not isinstance(name, str) or not name for name in names)
+           for sport, names in required.items()):
+        raise ValueError("expected publication calendar is incomplete")
+    missing = {sport: [name for name in names if name not in snapshot["fragments"]]
+               for sport, names in required.items()}
+    missing = {sport: names for sport, names in missing.items() if names}
+    status = ("no_work" if not required else "waiting_for_fragments" if missing else
+              "waiting_for_post" if not snapshot["post"] else
+              "published" if snapshot["public"] else "deploying")
+    return {"status": status, "required": required, "missing_fragments": missing}
+
+
 def evaluate(snapshot, state, now, policy):
     """Pure decisions: one recovery per sport; never overwrite data or guess IDs."""
+    publication = publication_state(snapshot)
     day = date.fromisoformat(snapshot["date"])
     deadline = datetime.combine(day, datetime.min.time(), UTC) + timedelta(hours=policy["deadline_hour_utc"])
     actions, problems, statuses = [], [], {}
@@ -173,11 +201,18 @@ def evaluate(snapshot, state, now, policy):
             overall = recover("weekly/publication", "weekly-recap.yml", {"logical_date": snapshot["date"]}, "Monday weekly recap is missing")
         elif not weekly.get("public"):
             overall = "deploying_weekly_recap"
-    if now >= deadline and overall != "complete":
-        problems.append({"stage": "daily-release", "reason": "publication_deadline_missed", "detail": statuses})
+    if now >= deadline and publication["status"] not in {"published", "no_work"}:
+        problems.append({"stage": "daily-release", "reason": "publication_deadline_missed", "detail": publication})
+    weekly_status = ("no_work" if not weekly.get("required") else "published" if weekly.get("post") and weekly.get("public")
+                     else "running" if weekly.get("active") else "pending")
+    if now >= deadline and weekly_status not in {"published", "no_work"}:
+        problems.append({"stage": "weekly-recap", "reason": "weekly_publication_deadline_missed", "detail": weekly_status})
     if problems:
         overall = "needs_attention"
+    results_status = {sport: snapshot["results"].get(sport, {}).get("status", "unknown") for sport in SPECS}
+    maintenance = {"status": "ready" if all(value == "success" for value in results_status.values()) else "incomplete", "sports": results_status}
     return {"date": snapshot["date"], "cutoff": snapshot["cutoff"], "status": overall,
+            "publication": publication, "results_maintenance": maintenance, "weekly_status": weekly_status,
             "sports": statuses, "actions": actions, "problems": problems,
             "checked_at": now.isoformat(), "public_url": snapshot["public_url"]}
 
@@ -258,12 +293,17 @@ def incident(repo, report, state, email):
         state["alert_digest"] = ""; return
     if not problem_key or fingerprint == state.get("alert_digest"):
         return
-    body = marker + f"\nDaily release {report['date']} needs attention. Automatic recovery has been attempted within its configured limits.\n\n"
+    off_day = report.get("publication", {}).get("status") == "no_work"
+    subject = "results/recap maintenance needs attention" if off_day else "daily release needs attention"
+    body = marker + f"\n{report['date']}: {subject}. Automatic recovery remains within its configured limits.\n\n"
+    body += ("Race Picks publication: **no_work**; the verified calendar requires no daily page.\n" if off_day else
+             f"Race Picks publication: **{report.get('publication', {}).get('status', 'unknown')}**.\n")
+    body += f"Results maintenance: **{report.get('results_maintenance', {}).get('status', 'unknown')}**; weekly recap: **{report.get('weekly_status', 'unknown')}**.\n\n"
     body += "\n".join(f"- **{p['stage']}**: {p['reason']} — {p['detail']}" for p in report["problems"])
     failures = report.get("snapshot", {}).get("failures", {})
     body += "\n\nLatest failed steps:\n" + "\n".join(f"- {s}: {f['run_url']} — {', '.join(f['failed_steps'])}" for s, rows in failures.items() for f in rows)
     body += "\n\nReview the linked run's first failed step and retained evidence. Identity ambiguity requires a reviewed ID mapping; never bypass validation. After resolving it, rerun the linked failed workflow. The supervisor will observe recovery and close this incident automatically.\n"
-    payload = {"title": f"[Daily release] {report['date']} incomplete", "body": body}
+    payload = {"title": f"[Daily release] {report['date']}: {subject}", "body": body}
     if existing:
         api(repo, f"issues/{existing[0]['number']}", method="PATCH", payload={**payload, "state": "open"})
     else:
@@ -271,7 +311,7 @@ def incident(repo, report, state, email):
     if email and os.environ.get("FANTASYXC_SMTP_PASSWORD"):
         from fantasyxc_roster_digest import send_digest
         send_digest(sender=email, recipient=email, password=os.environ["FANTASYXC_SMTP_PASSWORD"],
-                    subject=f"Nordic Numbers {report['date']}: daily release needs attention",
+                    subject=f"Nordic Numbers {report['date']}: {subject}",
                     text_body=body, html_body="<pre>" + html.escape(body) + "</pre>")
     state["alert_digest"] = fingerprint
 
@@ -365,6 +405,9 @@ def main():
         if os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as handle:
                 handle.write(f"## Daily release {args.date}: {report['status']}\n\n" +
+                             f"Race Picks publication: {report.get('publication', {}).get('status', 'unknown')}; " +
+                             f"results maintenance: {report.get('results_maintenance', {}).get('status', 'unknown')}; " +
+                             f"weekly recap: {report.get('weekly_status', 'unknown')}\n\n" +
                              "\n".join(f"- {sport}: {status}" for sport,status in report.get('sports', {}).items()) + "\n")
         print(json.dumps(report, indent=2))
     if args.apply and report["status"] == "needs_attention":
