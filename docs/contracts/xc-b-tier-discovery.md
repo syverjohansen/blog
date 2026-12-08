@@ -1,6 +1,6 @@
 # First bounded XC B-tier source discovery
 
-This manual-only workflow calls the merged Ski198 capture helper, pinned to `8e6970f3bb1a8c2e6d02696088775715659b6305`. Its closure also binds the recorded A-tier debut helper/policy from merged197. The existing HTML parser dependency is pinned to the same `beautifulsoup4==4.14.2` version used by Blog integration requirements; Python is 3.12.
+This manual-only workflow calls the merged Ski201 capture helper, pinned to `66092bc04c2cdff8468ee4746af4271a7a5164db`. Its exact eight-module closure includes the recorded A-tier debut helper from merged197 and the current provider policy from merged199. The merged tree also contains the baseline-only source from200; this discovery does not invoke it. The existing HTML parser dependency is pinned to the same `beautifulsoup4==4.14.2` version used by Blog integration requirements; Python is 3.12.
 
 The fixed manifest is copied byte-for-byte from the reviewed first proposal (`90c357ba…`): season 2027, December 1–8, exactly two anonymous index requests (FIS CC category catalog and FLGR season listing), no race URLs. There is no schedule or workflow-call trigger. Merging this source does not run it or enable recurring acquisition.
 
@@ -12,6 +12,12 @@ Artifacts are retained for 7 days on the **public Blog repository**. They contai
 
 The current FIS K4 prediction ledger and overlay are not inputs or outputs of this caller. Provider-qualified observed rows must never be relabelled as FIS or sent directly into that ledger. A separate reviewed fixed-anchor adapter/crosswalk is needed for numeric pre-debut proxies; unknown/conflicting identities remain candidate-only. Recorded A-tier debut ratings remain 1300 in all streams, with no history correction from this workflow.
 
-Before the first actual run, root must review the source and release the bounded capture. Compatibility observed there determines the next finite race-manifest unit; recurring refresh and forecast integration are later source changes. No live capture was executed while preparing this PR.
+Before another actual run, root must review the refreshed source and release the bounded capture. Compatibility observed there determines the next finite race-manifest unit; recurring refresh and forecast integration are later source changes. No live capture was executed while preparing this PR.
 
 The fixed as-of date constrains this proposed first discovery plan; it does not backdate retrieval or certify a historical index vintage. The producer records actual retrieval timestamps. Index listings can contain future meetings; no listed race is fetched or adopted by this workflow.
+
+The retained first capture run48170739473 failed on its first FIS index request before saving any page. It recorded no FLGR attempt; the rejected body size was not retained. The original artifact and earlier HTTP422 dispatch failure remain immutable. This pin refresh keeps the2MB per-response and4MB total caps. Ski201 retains `categorycode=WC` in the smaller FIS calendar query while parsing the complete category dropdown, including all non-A options. Listed WC meetings are not non-A race coverage. The caller now requires that exact filtered URL and rejects the old all-category URL; no result discovery or automatic retry is added.
+
+A paired offline test runs the exact merged capture source with two fictional transport responses, then the caller verifier: a57-option FIS dropdown yields53 non-A codes and the FLGR fixture yields its source-bound sex/URL index, with a header-only observations file. This proves parser/interface mechanics only. It does not prove live index compatibility or restore numeric provider predictions. Actual capture and any later qualification/ledger remain separately released operations.
+
+The paired test is explicit because Blog CI does not check out Ski source: `python tests/fixtures/xc_discovery_capture_interop.py --ski-source-dir <exact-pinned-eight-module-directory>`. It checks each dependency byte/hash before importing the producer. Frozen review evidence includes that closure and an actual offline test run. Ordinary unit tests also reject a coherent old unfiltered receipt, so old evidence cannot be retagged as the new filtered capture.

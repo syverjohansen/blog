@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: syverjohansen/ski
-          ref: 8e6970f3bb1a8c2e6d02696088775715659b6305
+          ref: 66092bc04c2cdff8468ee4746af4271a7a5164db
           path: external/ski
           fetch-depth: 1
           persist-credentials: false
