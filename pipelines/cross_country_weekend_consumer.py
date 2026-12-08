@@ -631,6 +631,7 @@ def materialize_weekend_runtime(
     logical_date: date,
     output_dir: Path,
     prediction_elo_root: Path | None = None,
+    provider_prediction_inputs: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     bundle_dir = bundle_dir.expanduser().resolve()
     output_dir = output_dir.expanduser().resolve()
@@ -675,6 +676,19 @@ def materialize_weekend_runtime(
                 "shadow rating input cannot be inside the bundle"
             )
         shadow_ratings = _load_shadow_ratings(prediction_elo_root, by_sex)
+
+    provider_receipt = None
+    if provider_prediction_inputs is not None:
+        from pipelines.cross_country_provider_ledger import (
+            ProviderLedgerError, apply_provider_overlay, closed, validate_provider_ledger,
+        )
+        try:
+            closed(provider_prediction_inputs,
+                   ('capture', 'observations', 'qualification', 'policy', 'ledger', 'report', 'pins'))
+            validated = validate_provider_ledger(**provider_prediction_inputs)
+            shadow_ratings, provider_receipt = apply_provider_overlay(validated, by_sex, shadow_ratings)
+        except ProviderLedgerError as exc:
+            raise WeekendConsumerError(str(exc)) from None
 
     documents: dict[str, bytes] = {
         "weekends.csv": _csv_bytes(SCHEDULE_FIELDS, schedule_rows),
@@ -726,6 +740,8 @@ def materialize_weekend_runtime(
             for name, content in sorted(documents.items())
         },
     }
+    if provider_receipt is not None:
+        runtime_report["provider_prediction_overlay"] = provider_receipt
     documents["runtime_report.json"] = (
         json.dumps(runtime_report, indent=2, sort_keys=True) + "\n"
     ).encode()

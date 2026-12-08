@@ -1,0 +1,123 @@
+{
+  "accepted_history_modified": false,
+  "as_of": "2026-12-08",
+  "attempts": [
+    {
+      "provider": "fis",
+      "started_at": "2026-12-08T20:51:19.696393+00:00",
+      "url": "https://www.fis-ski.com/DB/cross-country/calendar-results.html?eventselection=&place=&sectorcode=CC&seasoncode=2027&categorycode=&disciplinecode=&gendercode=&racedate=&racecodex=&nationcode=&seasonmonth=X-2027&saveselection=-1&seasonselection="
+    },
+    {
+      "provider": "flgr",
+      "started_at": "2026-12-08T20:51:19.698213+00:00",
+      "url": "https://flgr-results.ru/results?season=2027"
+    },
+    {
+      "provider": "fis",
+      "started_at": "2026-12-08T20:51:19.698744+00:00",
+      "url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=1"
+    },
+    {
+      "provider": "flgr",
+      "started_at": "2026-12-08T20:51:19.700280+00:00",
+      "url": "https://flgr-results.ru/results/7/1"
+    }
+  ],
+  "bytes_consumed": 1545,
+  "canonical_mapping_applied": false,
+  "capture_mode": "explicit_race_manifest",
+  "category_coverage": "all non-A categories in consumed FIS:CC catalog; race capture is ONLY explicit bounded manifest, not a full-season completeness claim",
+  "from_date": "2026-11-20",
+  "legacy_flgr_K1_replay_invoked": false,
+  "legacy_fuzzy_mapper_invoked": false,
+  "manifest_sha256": "3aa85af27ed78d1915fa2c38be2f3a60b46f78faed6d5b92d80bf3eceeacea14",
+  "numeric_prediction_ledger": null,
+  "pages": [
+    {
+      "bytes": 323,
+      "file": "raw-362fd59d47e9a18d57720ddf6e1c0b3f04c875ee3e10d0e1581cc7aad251c1e3.html",
+      "provider": "fis",
+      "response": {
+        "status": 200,
+        "url": "https://www.fis-ski.com/DB/cross-country/calendar-results.html?eventselection=&place=&sectorcode=CC&seasoncode=2027&categorycode=&disciplinecode=&gendercode=&racedate=&racecodex=&nationcode=&seasonmonth=X-2027&saveselection=-1&seasonselection="
+      },
+      "retrieved_at": "2026-12-08T20:51:19.696685+00:00",
+      "sha256": "4aac3b73b0240476e188637636ff92c7c1ba2b26b7ed90f2cc81940d32b75613",
+      "url": "https://www.fis-ski.com/DB/cross-country/calendar-results.html?eventselection=&place=&sectorcode=CC&seasoncode=2027&categorycode=&disciplinecode=&gendercode=&racedate=&racecodex=&nationcode=&seasonmonth=X-2027&saveselection=-1&seasonselection="
+    },
+    {
+      "bytes": 149,
+      "file": "raw-8c372158cb8852eb3f3af5e37128aa9a0d2744884d91b1b138df5e8b0135b9d7.html",
+      "provider": "flgr",
+      "response": {
+        "status": 200,
+        "url": "https://flgr-results.ru/results?season=2027"
+      },
+      "retrieved_at": "2026-12-08T20:51:19.698338+00:00",
+      "sha256": "320fc1b0722e6a07a6334d974c3077e194381470dce5370c097551e52e2c6b05",
+      "url": "https://flgr-results.ru/results?season=2027"
+    },
+    {
+      "bytes": 737,
+      "file": "raw-afbb9d9a50faad1ca88bd2fc38e2b910ffe92b60df433822b6fd8693041ca7ab.html",
+      "provider": "fis",
+      "response": {
+        "status": 200,
+        "url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=1"
+      },
+      "retrieved_at": "2026-12-08T20:51:19.698853+00:00",
+      "sha256": "deb7519e050ff111ed8e77426038946696f2f093cb3f4f9ad76fdd26689644a0",
+      "url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=1"
+    },
+    {
+      "bytes": 336,
+      "file": "raw-b9391b5adb67e903c9bcab3de9db1fb71abce34e15703969118ff2ddc78e6bf3.html",
+      "provider": "flgr",
+      "response": {
+        "status": 200,
+        "url": "https://flgr-results.ru/results/7/1"
+      },
+      "retrieved_at": "2026-12-08T20:51:19.700473+00:00",
+      "sha256": "c86b2eae0b329d4229c1bd9b7aaaca784dc82b771475b7599ef3ccec726a0d65",
+      "url": "https://flgr-results.ru/results/7/1"
+    }
+  ],
+  "prediction_only_source": true,
+  "publication_eligible": false,
+  "races": [
+    {
+      "category": "CIT",
+      "category_label": "CIT",
+      "date": "2026-11-23",
+      "provider": "fis",
+      "qualification_label": false,
+      "roller": false,
+      "sex": "M",
+      "source_sha256": "deb7519e050ff111ed8e77426038946696f2f093cb3f4f9ad76fdd26689644a0",
+      "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=1",
+      "status": "captured_source_candidate_only",
+      "team_label": false,
+      "youth_or_junior_label": false
+    },
+    {
+      "category": "FLGR",
+      "date": "2026-11-23",
+      "provider": "flgr",
+      "qualification_label": false,
+      "roller": false,
+      "sex": "M",
+      "source_sha256": "c86b2eae0b329d4229c1bd9b7aaaca784dc82b771475b7599ef3ccec726a0d65",
+      "source_url": "https://flgr-results.ru/results/7/1",
+      "status": "captured_source_candidate_only",
+      "team_label": false,
+      "youth_or_junior_label": false
+    }
+  ],
+  "retry_count": 0,
+  "reviewed_crosswalk_required_for_FLGR_FIS_link": true,
+  "schema_version": "nordicnumbers.xc-prediction-source-capture/v1",
+  "season": 2027,
+  "source_observations_sha256": "d3b72532772cc0833bc41c4695eff82105e3c789178cbe3603b3b5db7a15d264",
+  "source_rows": 4,
+  "status": "captured_evidence_not_numeric_ledger"
+}

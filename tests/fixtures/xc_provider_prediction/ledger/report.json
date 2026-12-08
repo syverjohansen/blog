@@ -1,0 +1,18 @@
+{
+  "accepted_history_modified": false,
+  "k_factor": 4.0,
+  "ledger_rows": 2,
+  "ledger_sha256": "3e782d972d1e34e96ee86f3a7eb477dff0c5e4646d9715fdf94a3f072b359c72",
+  "omissions": 0,
+  "publication_authorized": false,
+  "schema_version": "nordicnumbers.xc-provider-fixed-anchor-report/v1",
+  "source_sha256": {
+    "capture": "a1f73b2b4a00e36e7390f864f369a3bcc1d52687319e7339856b48146c4b6f8a",
+    "observations": "d3b72532772cc0833bc41c4695eff82105e3c789178cbe3603b3b5db7a15d264",
+    "policy": "b1e79f719b5c65fd3fb0926756c69bfae11a45efaccd35d55119df009a50a5d7",
+    "qualification": "58fc134193a6d344970b35cffddb4307bc4e6ebbf9529a4de7ae9afc6814b907"
+  },
+  "status": "prediction_only_ledger_ready",
+  "unknown_vs_unknown_comparisons": 0,
+  "verified_anchor_updates": 0
+}
