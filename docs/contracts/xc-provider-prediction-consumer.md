@@ -15,3 +15,32 @@ The qualification snapshot must be dated on or before the forecast date, and eac
 This is day-cutoff source behavior, not a new proof of actual capture availability before a specific race start. Operational release still needs actual reviewed inputs and the calling pipeline's decision-time/source authentication. There is no real provider capture, ledger execution, scoring, SMTP, rating replay, history correction or scheduled activation in this change. The existing discovery and runtime artifact audience policies are unchanged. All committed evidence files are prominently fictional and have no operational authority.
 
 Validation: ten new fictional methods plus thirteen existing weekend consumer methods. Includes the frozen producer fixture, actual existing materializer with FIS and FLGR crosswalks, an independent arithmetic oracle, Offseason/rollover, namespace/source/closed-field/comparison mutations, debut-day prediction proxy with recorded baseline unchanged, post-debut stale-proxy rejection, accepted-state preservation, default path and rejection before output creation.
+
+## Explicit manual CLI handoff
+
+The CLI now accepts `--provider-{capture,observations,qualification,policy,ledger,report}` and the matching six `--provider-<field>-sha256` arguments. All twelve values are required together, alongside `--prediction-elo-root`. It calls the same311 validator; no second numeric validator exists. CLI output always uses a whitelist of producer/source hashes, input pins, applied/excluded counts and false effect flags. The Python API retains its existing richer local receipt by default; callers may request `provider_metadata_only=True`.
+
+The existing manual weekend workflow has three optional inputs: exact same-repository evidence run ID, exact artifact name, and an independently reviewed `provider-handoff.json` SHA256. With all absent, its existing path is unchanged. No-work and participation-only do not download provider evidence; participation-only rejects an explicit selection. The option does not acquire sources, issue qualification or execute the numeric producer. Two-index discovery does not produce the required qualified evidence.
+
+A provided artifact must contain `provider-handoff.json` with exact keys:
+
+```json
+{
+  "schema_version": "nordicnumbers.xc-provider-input-handoff/v1",
+  "artifact": {"repository": "syverjohansen/blog", "run_id": "EXACT_NUMERIC_RUN", "name": "EXACT_ARTIFACT"},
+  "files": {
+    "capture": {"file": "capture/report.json", "sha256": "EXTERNALLY_REVIEWED_SHA256"},
+    "observations": {"file": "capture/source-observations.csv", "sha256": "EXTERNALLY_REVIEWED_SHA256"},
+    "qualification": {"file": "qualification.json", "sha256": "EXTERNALLY_REVIEWED_SHA256"},
+    "policy": {"file": "policy.json", "sha256": "EXTERNALLY_REVIEWED_SHA256"},
+    "ledger": {"file": "ledger/provider-prediction-ledger.json", "sha256": "EXTERNALLY_REVIEWED_SHA256"},
+    "report": {"file": "ledger/report.json", "sha256": "EXTERNALLY_REVIEWED_SHA256"}
+  }
+}
+```
+
+These placeholders are not a usable or approved manifest. The outer SHA authenticates the previously reviewed six pins and exact artifact scope; the body's issuer/status cannot approve itself. Relative nonsymlink files only. Capture raw members must remain next to their capture report with the names/hashes validated by311. Handoff authentication produces only `six_inputs_hash_bound_not_ledger_validated`; the existing validator remains authoritative before any model call.
+
+Downloaded bytes and path-bearing argument files stay at `$RUNNER_TEMP/xc-provider-evidence`, outside the existing always-upload runtime root. Only sanitized hash/status metadata enters that root. No new raw upload, artifact audience choice, real qualification, artifact selection or operational activation is supplied by this source change. Existing ordinary simulation artifacts are unchanged.
+
+The optional route depends on Ski200's explicit `--recorded-baseline-only` helper source SHA256 `ec1a9a30db7fe2a8de457b229a181bed2c4c37926080510fc5e8061b587942ea`. That helper reuses accepted strictly-prior ratings or newcomer1300 with no legacy prediction ledger. The workflow rejects an older helper rather than fabricating an empty CSV. The default legacy ledger route remains unchanged. Review/merge Ski200 before opting into this workflow path; source availability does not authorize any real run.

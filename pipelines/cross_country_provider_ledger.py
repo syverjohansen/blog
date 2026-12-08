@@ -397,3 +397,37 @@ def apply_provider_overlay(validated, by_sex, baseline):
                         producer_revision=MERGED_SKI_REVISION, producer_sha256=PRODUCER_SHA256,
                         applied=used, exclusions=exclusions, accepted_history_modified=False,
                         scheduled_activation=False)
+
+
+def provider_handoff_args(*, root, manifest_sha256, repository, run_id, artifact_name):
+    """Bind an explicit downloaded artifact to six CLI paths/pins; no approval.
+
+    This only authenticates a caller-reviewed immutable handoff manifest. The
+    existing311 validator remains the sole ledger/qualification arithmetic gate.
+    """
+    root = Path(root)
+    require(type(repository) is str and re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repository), 'artifact repository required')
+    require(type(run_id) is str and re.fullmatch('[1-9][0-9]*', run_id), 'exact artifact run required')
+    require(type(artifact_name) is str and re.fullmatch('[A-Za-z0-9_-]{1,128}', artifact_name), 'exact artifact name required')
+    doc = parse(snapshot(root/'provider-handoff.json', manifest_sha256, 16_000))
+    closed(doc, ('schema_version', 'artifact', 'files'))
+    require(doc['schema_version'] == PREFIX+'input-handoff/v1', 'handoff version differs')
+    equal(doc['artifact'], dict(repository=repository, run_id=run_id, name=artifact_name))
+    fields = ('capture', 'observations', 'qualification', 'policy', 'ledger', 'report')
+    closed(doc['files'], fields)
+    args = []; used = set(); pins = {}
+    for field in fields:
+        desc = doc['files'][field]; closed(desc, ('file', 'sha256'))
+        relative = desc['file']
+        require(type(relative) is str and len(relative) <= 256 and
+                all(re.fullmatch('[A-Za-z0-9_-][A-Za-z0-9_.-]*', part) for part in relative.split('/')),
+                'closed relative handoff path required')
+        require(relative not in used, 'duplicate handoff path'); used.add(relative)
+        path = root / relative
+        snapshot(path, desc['sha256'])
+        pins[field] = desc['sha256']
+        args.extend(('--provider-'+field, str(path), '--provider-'+field+'-sha256', desc['sha256']))
+    return args, dict(schema_version=PREFIX+'input-handoff-metadata/v1',
+                      status='six_inputs_hash_bound_not_ledger_validated', manifest_sha256=manifest_sha256,
+                      artifact=dict(repository=repository, run_id=run_id, name=artifact_name),
+                      pins=pins, accepted_history_modified=False, raw_evidence_uploaded=False)

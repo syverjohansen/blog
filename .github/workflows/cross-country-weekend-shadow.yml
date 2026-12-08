@@ -33,8 +33,22 @@ on:
         default: false
         type: boolean
 
+      provider_evidence_run_id:
+        description: Optional exact same-repository run containing reviewed provider evidence
+        required: false
+        type: string
+      provider_evidence_artifact:
+        description: Optional exact artifact name; requires run ID and independently reviewed manifest SHA
+        required: false
+        type: string
+      provider_evidence_manifest_sha256:
+        description: Optional externally reviewed provider-handoff.json SHA256; not self-issued approval
+        required: false
+        type: string
+
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: cross-country-weekend-shadow
@@ -56,6 +70,7 @@ jobs:
           sparse-checkout: |
             /pipelines/cross_country_individual_publication.py
             /pipelines/cross_country_weekend_consumer.py
+            /pipelines/cross_country_provider_ledger.py
             /pipelines/cross_country_participation_gate.py
             /pipelines/cross_country_native_reply.py
             /pipelines/cross_country_source_identity_curation.py
@@ -349,6 +364,55 @@ jobs:
         if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         run: python3 -m pip install -r pipelines/requirements-integration.txt
 
+      - name: Validate optional provider handoff selection
+        id: provider
+        env:
+          PROVIDER_RUN: ${{ inputs.provider_evidence_run_id }}
+          PROVIDER_ARTIFACT: ${{ inputs.provider_evidence_artifact }}
+          PROVIDER_MANIFEST_SHA: ${{ inputs.provider_evidence_manifest_sha256 }}
+          PARTICIPATION_ONLY: ${{ inputs.participation_only }}
+        run: |
+          python3 - <<'PY'
+          import os,re
+          values=[os.environ[key] for key in ('PROVIDER_RUN','PROVIDER_ARTIFACT','PROVIDER_MANIFEST_SHA')]
+          selected=any(values)
+          if selected and (not all(values) or os.environ['PARTICIPATION_ONLY']=='true'):
+              raise SystemExit('provider handoff requires all three inputs and model mode')
+          if selected and not (re.fullmatch('[1-9][0-9]*',values[0]) and re.fullmatch('[A-Za-z0-9_-]{1,128}',values[1]) and re.fullmatch('[0-9a-f]{64}',values[2])):
+              raise SystemExit('invalid explicit provider handoff selection')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              out.write('selected='+str(selected).lower()+'\n')
+          PY
+
+      - name: Download explicitly selected provider evidence outside public runtime
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true && steps.provider.outputs.selected == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.provider_evidence_run_id }}
+          name: ${{ inputs.provider_evidence_artifact }}
+          path: ${{ runner.temp }}/xc-provider-evidence
+
+      - name: Bind optional provider handoff files and reviewed pins
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true && steps.provider.outputs.selected == 'true'
+        env:
+          PROVIDER_RUN: ${{ inputs.provider_evidence_run_id }}
+          PROVIDER_ARTIFACT: ${{ inputs.provider_evidence_artifact }}
+          PROVIDER_MANIFEST_SHA: ${{ inputs.provider_evidence_manifest_sha256 }}
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          from pipelines.cross_country_provider_ledger import provider_handoff_args
+          root=Path(os.environ['RUNNER_TEMP'])/'xc-provider-evidence'
+          args,receipt=provider_handoff_args(root=root,manifest_sha256=os.environ['PROVIDER_MANIFEST_SHA'],
+              repository=os.environ['GITHUB_REPOSITORY'],run_id=os.environ['PROVIDER_RUN'],artifact_name=os.environ['PROVIDER_ARTIFACT'])
+          # Both raw inputs and path-bearing arguments stay outside always-upload SHADOW_ROOT.
+          (root/'consumer-args.nul').write_bytes(b''.join(value.encode()+b'\0' for value in args))
+          (Path(os.environ['SHADOW_ROOT'])/'provider-input-status.json').write_text(json.dumps(receipt,sort_keys=True)+'\n')
+          PY
+
       - name: Materialize validated model runtime
         if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         run: |
@@ -369,7 +433,23 @@ jobs:
             --logical-date "$LOGICAL_DATE"
             --output-dir "$RUNTIME_ROOT"
           )
-          if [[ "${{ inputs.participation_only }}" != "true" && -s "$ledger" ]]; then
+          provider_args="$RUNNER_TEMP/xc-provider-evidence/consumer-args.nul"
+          provider_selected="${{ steps.provider.outputs.selected }}"
+          if [[ "$provider_selected" == "true" ]]; then
+            # Refuse old runtime helpers before reading model inputs.
+            python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          path=Path('external/ski/elo/python/ski/polars/cross_country_prediction_elo_shadow.py')
+          if hashlib.sha256(path.read_bytes()).hexdigest()!='ec1a9a30db7fe2a8de457b229a181bed2c4c37926080510fc5e8061b587942ea':
+              raise SystemExit('reviewed recorded-baseline helper source differs')
+          PY
+          fi
+          if [[ "${{ inputs.participation_only }}" != "true" && ( -s "$ledger" || "$provider_selected" == "true" ) ]]; then
+            rating_mode=(--prediction-ledger "$ledger")
+            if [[ "$provider_selected" == "true" ]]; then
+              rating_mode=(--recorded-baseline-only)
+            fi
             for gender in men ladies; do
               startlist="$BUNDLE_ROOT/${gender}_startlist.csv"
               if [[ $(wc -l < "$startlist") -le 1 ]]; then
@@ -379,11 +459,17 @@ jobs:
                 --startlist "$startlist" \
                 --men-chrono external/ski/elo/python/ski/polars/excel365/men_chrono_elevation.csv \
                 --ladies-chrono external/ski/elo/python/ski/polars/excel365/ladies_chrono_elevation.csv \
-                --prediction-ledger "$ledger" \
+                "${rating_mode[@]}" \
                 --policy external/ski/elo/python/ski/polars/cross_country_prediction_elo_policy.json \
                 --output-dir "$RATING_ROOT/$gender"
             done
             args+=(--prediction-elo-root "$RATING_ROOT")
+          fi
+          if [[ "$provider_selected" == "true" ]]; then
+            [[ -s "$provider_args" ]] || { echo "provider argument handoff missing" >&2; exit 1; }
+            while IFS= read -r -d '' argument; do
+              args+=("$argument")
+            done < "$provider_args"
           fi
           python3 -m pipelines.cross_country_weekend_consumer "${args[@]}"
 

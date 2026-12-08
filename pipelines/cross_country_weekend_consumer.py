@@ -632,6 +632,7 @@ def materialize_weekend_runtime(
     output_dir: Path,
     prediction_elo_root: Path | None = None,
     provider_prediction_inputs: dict[str, Any] | None = None,
+    provider_metadata_only: bool = False,
 ) -> dict[str, Any]:
     bundle_dir = bundle_dir.expanduser().resolve()
     output_dir = output_dir.expanduser().resolve()
@@ -741,7 +742,19 @@ def materialize_weekend_runtime(
         },
     }
     if provider_receipt is not None:
-        runtime_report["provider_prediction_overlay"] = provider_receipt
+        if provider_metadata_only:
+            runtime_report["provider_prediction_overlay"] = {
+                "schema_version": "nordicnumbers.xc-provider-runtime-metadata/v1",
+                "pins": provider_receipt["pins"],
+                "producer_revision": provider_receipt["producer_revision"],
+                "producer_sha256": provider_receipt["producer_sha256"],
+                "applied_count": len(provider_receipt["applied"]),
+                "excluded_count": len(provider_receipt["exclusions"]),
+                "accepted_history_modified": False,
+                "scheduled_activation": False,
+            }
+        else:
+            runtime_report["provider_prediction_overlay"] = provider_receipt
     documents["runtime_report.json"] = (
         json.dumps(runtime_report, indent=2, sort_keys=True) + "\n"
     ).encode()
@@ -806,12 +819,28 @@ def main() -> int:
     parser.add_argument("--logical-date", required=True, type=date.fromisoformat)
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--prediction-elo-root", type=Path)
+    provider_fields = ("capture", "observations", "qualification", "policy", "ledger", "report")
+    for field in provider_fields:
+        parser.add_argument("--provider-" + field, type=Path)
+        parser.add_argument("--provider-" + field + "-sha256")
     args = parser.parse_args()
+    values = [getattr(args, "provider_" + field + suffix)
+              for field in provider_fields for suffix in ("", "_sha256")]
+    if any(value is not None for value in values) and not all(value is not None for value in values):
+        parser.error("provider handoff requires all six files and six external SHA256 pins")
+    provider_inputs = None
+    if values[0] is not None:
+        if args.prediction_elo_root is None:
+            parser.error("provider handoff requires a recorded-history/newcomer baseline")
+        provider_inputs = {field: getattr(args, "provider_" + field) for field in provider_fields}
+        provider_inputs["pins"] = {field: getattr(args, "provider_" + field + "_sha256") for field in provider_fields}
     report = materialize_weekend_runtime(
         bundle_dir=args.bundle_dir,
         logical_date=args.logical_date,
         output_dir=args.output_dir,
         prediction_elo_root=args.prediction_elo_root,
+        provider_prediction_inputs=provider_inputs,
+        provider_metadata_only=True,
     )
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0
