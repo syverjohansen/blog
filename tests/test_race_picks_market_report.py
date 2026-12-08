@@ -42,10 +42,43 @@ class MarketReportTests(unittest.TestCase):
 
     def test_missing_not_zero_and_no_join_renormalization(self):
         d=fixture();d['events'][0]['model']['rows'][1]['probability']=None
-        r=m.evaluate(d);self.assertEqual(1,r['cohorts'][0]['n_paired_entries']);self.assertAlmostEqual(.04,r['cohorts'][0]['model_brier'])
+        r=m.evaluate(d);self.assertEqual([],r['cohorts']);self.assertIn('forecast_field_incomplete_or_mismatched',r['exclusions'])
         self.assertEqual(1,r['coverage']['cross-country/L/win']['unpaired_or_unknown_official_entries'])
         d['events'][0]['model']['rows'][0]['probability']=None
         r=m.evaluate(d);self.assertEqual([],r['cohorts']);self.assertIn('winner_not_covered_exactly_once',r['exclusions'])
+
+    def test_incomplete_or_mismatched_fields_never_score(self):
+        for change in ('missing_model', 'extra_official', 'extra_model', 'extra_market', 'unknown_market_probability'):
+            with self.subTest(change=change):
+                d=fixture(); e=d['events'][0]
+                if change=='missing_model': e['model']['rows'].pop(); e['model']['field_count']=1
+                elif change=='extra_official': e['outcome']['rows'].append({'athlete_key':'synthetic:2','hit':0,'status':'finished'})
+                elif change=='extra_model': e['model']['rows'].append({'athlete_key':'synthetic:2','probability':0}); e['model']['field_count']=3
+                elif change=='extra_market': e['market']['rows'].append({'athlete_key':'synthetic:2','probability':0})
+                else: e['market']['field_complete']=False; e['market']['rows'][1]['probability']=None
+                original=copy.deepcopy(d)
+                r=m.evaluate(d); self.assertEqual([],r['cohorts']); self.assertEqual('unavailable',r['event_diagnostics'][0]['track'])
+                self.assertEqual(original,d)
+
+    def test_visible_timestamp_contradictions_reject(self):
+        for change in ('generation_after_publication','generation_after_cutoff','quote_after_capture'):
+            with self.subTest(change=change):
+                d=fixture(); e=d['events'][0]
+                if change=='generation_after_publication': e['model']['generation_at']='2026-12-01T13:00:00Z'
+                elif change=='generation_after_cutoff': e['model'].update(generation_at='2026-12-01T11:00:00Z',published_at='2026-12-01T11:30:00Z')
+                else: e['market']['captured_at']='2026-12-01T08:00:00Z'
+                with self.assertRaises(ValueError): m.evaluate(d)
+        d=fixture(); e=d['events'][0]; e['model']['generation_at']='2026-12-01T08:30:00Z'
+        e['market'].update(availability_authority='provider_historical_snapshot',captured_at='2026-12-02T08:00:00Z')
+        self.assertEqual('paired_pre_race',m.evaluate(d)['cohorts'][0]['track'])
+
+    def test_season_metadata_is_bounded_scalar_before_export(self):
+        for value in ({'raw_provider_table':[{'athlete_key':'synthetic:private','decimal_odds':2.5}]}, [], 2027, None, 'x'*100, '2026/27\n'):
+            with self.subTest(value=value):
+                d=fixture(); d['season']=value
+                with self.assertRaises(ValueError): m.evaluate(d)
+        encoded=json.dumps(m.evaluate(fixture()))
+        for token in ('raw_provider_table','decimal_odds','athlete_key'): self.assertNotIn(token,encoded)
 
     def test_late_reconstructed_unknown_are_development_only(self):
         for change in ('late','reconstructed','unknown_start','unapproved','unknown_market','missing_timestamps','git_proxy','late_capture'):

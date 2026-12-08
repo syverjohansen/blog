@@ -85,12 +85,14 @@ def inspect_event(event):
     keys(model, 'event_key status availability availability_authority original_revision generation_at published_at snapshot_sha256 probability_unit field_count rows')
     require(model['availability_authority'] in ('retained_snapshot', 'publication_proxy', 'reconstruction', 'unknown'), 'Invalid forecast timing authority')
     require(model['original_revision'] is None or isinstance(model['original_revision'], str) and re.fullmatch('[0-9a-f]{40}', model['original_revision']), 'Invalid forecast archive revision')
-    timestamp(model['generation_at'])
+    generated = timestamp(model['generation_at'])
     require(model['status'] in ('original_archive', 'reconstructed', 'missing'), 'Invalid forecast vintage')
     require(model['availability'] in ('verified_pre_race', 'unknown', 'late'), 'Invalid forecast availability')
     require(model['probability_unit'] == 'probability_0_1', 'Convert archived percent explicitly; no score-to-probability conversion')
     require(type(model['field_count']) is int and model['field_count'] == len(model['rows']), 'Original forecast row set/count mismatch')
     published = timestamp(model['published_at'])
+    require(generated is None or published is None or generated <= published, 'Forecast generation follows publication')
+    require(generated is None or cutoff is None or generated <= cutoff, 'Forecast generation follows information cutoff')
     keys(market, 'event_key status availability availability_authority quoted_at captured_at confirmation_at source_cutoff_at snapshot_sha256 provider_event_id provider_market_id bookmaker normalization settlement field_complete rows')
     require(market['availability_authority'] in ('retained_snapshot', 'provider_historical_snapshot', 'unknown'), 'Invalid market timing authority')
     captured = timestamp(market['captured_at'])
@@ -102,6 +104,7 @@ def inspect_event(event):
     require(market['field_complete'] is None or type(market['field_complete']) is bool, 'Invalid market field coverage')
     require(market['bookmaker'] is None or isinstance(market['bookmaker'], str) and re.fullmatch(r'[A-Za-z0-9 ._-]{1,80}', market['bookmaker']), 'Invalid selected-book label')
     quote, source_cutoff = timestamp(market['quoted_at']), timestamp(market['source_cutoff_at'])
+    require(quote is None or captured is None or quote <= captured, 'Quote update follows snapshot capture')
     keys(outcome, 'event_key status source_sha256 settlement rows')
     require(outcome['event_key'] == event['event_key'], 'Outcome event mismatch')
     require(outcome['status'] in ('complete', 'incomplete', 'unknown'), 'Invalid outcome coverage')
@@ -131,6 +134,8 @@ def inspect_event(event):
     if not all(market[k] for k in ('provider_event_id', 'provider_market_id', 'bookmaker', 'snapshot_sha256')): reasons.append('missing_market_receipt')
     if model['status'] == 'missing' or model['snapshot_sha256'] is None: reasons.append('forecast_missing')
     mod, mar = probabilities(model['rows']), probabilities(market['rows'])
+    if set(mod) != set(truth) or any(p is None for p in mod.values()): reasons.append('forecast_field_incomplete_or_mismatched')
+    if set(mar) != set(truth) or any(p is None for p in mar.values()): reasons.append('market_field_incomplete_or_mismatched')
     if market['field_complete'] is True and market['normalization'] == 'proportional_implied_winner' and event['target'] == 'win':
         require(mar and all(p is not None for p in mar.values()) and abs(sum(mar.values()) - 1) <= 1e-8, 'Complete winner market must sum to one; never renormalize joined rows')
     matched = sorted(k for k in truth if truth[k] is not None and mod.get(k) is not None and mar.get(k) is not None)
@@ -149,6 +154,7 @@ def inspect_event(event):
 
 def evaluate(document):
     keys(document, 'schema_id data_status season period approval_receipt_sha256 book_policy events')
+    require(isinstance(document['season'], str) and re.fullmatch(r'[0-9]{4}/[0-9]{2}', document['season']) is not None, 'Season must be a YYYY/YY label')
     keys(document['book_policy'], 'method bookmaker receipt_sha256')
     require(document['book_policy']['method'] in ('predeclared_single_book', 'unknown'), 'Unsupported book selection policy')
     digest(document['book_policy']['receipt_sha256'], optional=True)
@@ -231,7 +237,7 @@ def evaluate(document):
             'metric':{'name':'Binary Brier, equal race weighting','formula':'mean_race(mean_paired_athlete((probability - outcome)^2))','lower_is_better':True,'accuracy_percentage':False},
             'coverage':dict(coverage),'exclusions':dict(reasons_count),'cohorts':summaries,'event_diagnostics':diagnostics,
             'limitations':['Winner markets only; Top3/Top10 unavailable until separate market/settlement evidence exists.',
-                           'Paired-field scores describe covered athletes; no missing probability is set to zero or renormalized.',
+                           'Scored races require matching complete official, forecast and market fields; missing probabilities are never zero-filled or renormalized.',
                            'Development records are separate from the paired pre-race cohort. No uncertainty or improvement claim is established.'],
             'source_credit':CREDIT}
 
@@ -279,7 +285,7 @@ def render(report):
                 if b['entries']:
                     lines.append(f"| {label} | {b['lower']:.1f}–{b['upper']:.1f} | {b['entries']} | {b['events']} | {b['mean_probability']:.4f} | {b['observed_frequency']:.4f} |")
         lines += ['']
-    lines += ['## Coverage and exclusions','','No missing or unmatched athlete is assigned zero probability. A paired-field score is not a full-field score. Late, reconstructed and timing-unknown records stay in the development section.','',
+    lines += ['## Coverage and exclusions','','Scored races require matching complete official, forecast and market fields. Incomplete fields are unavailable; no missing or unmatched athlete is assigned zero probability. Late, reconstructed and timing-unknown records stay in the development section.','',
               '| Scope | Attempted races | Pre-race paired | Development | Unavailable | Paired known entries | Unpaired/unknown official entries |',
               '| --- | ---: | ---: | ---: | ---: | ---: | ---: |']
     for group,c in sorted(report['coverage'].items()):
