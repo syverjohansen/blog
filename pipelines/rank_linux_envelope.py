@@ -236,8 +236,14 @@ def run_phase(command, log, backend, env, *, deadline, cwd=None):
                 'kernel_limits':{'memory.max':MEMORY,'memory.swap.max':0,'pids.max':1,'cpuset':backend.config['cpu'],
                     'RLIMIT_FSIZE':FILE_SIZE,'tmpfs_max_inodes':INODES,'aggregate_logical_output_max':INODES*FILE_SIZE},
                 'kernel_stats':stats,**cleanup,'peaks_are_kernel_accounted_not_sampled':True}
-    except BaseException:
-        # Failed cleanup is deliberately not hidden by an empty ancestry snapshot.
-        if not cleanup_attempted:backend.cleanup()
-        if proc is not None:proc.wait(timeout=3)
+    except BaseException as original:
+        # Reaping is bounded and must not replace a known cleanup failure.
+        cleanup_error=None
+        if not cleanup_attempted:
+            try:backend.cleanup()
+            except CleanupFailure as error:cleanup_error=error
+        if proc is not None:
+            try:proc.wait(timeout=3)
+            except (subprocess.TimeoutExpired, OSError):pass
+        if cleanup_error is not None:raise cleanup_error from original
         raise

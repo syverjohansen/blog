@@ -55,6 +55,33 @@ class Envelope(unittest.TestCase):
             with self.assertRaises(e.CleanupFailure):e.run_phase(['synthetic'],io.BytesIO(),backend,{},deadline=time.monotonic()+1)
         backend.cleanup.assert_called_once()
 
+    def test_cleanup_failure_survives_wait_timeout_and_receipt_is_false(self):
+        from pipelines.paired_rank_one_event import control_outcome
+        for during_monitor in (False, True):
+            with self.subTest(during_monitor=during_monitor):
+                backend=Fake()
+                backend.cleanup=Mock(side_effect=e.CleanupFailure('still populated'))
+                if during_monitor:
+                    backend.check=Mock(side_effect=[None, RuntimeError('monitor failed')])
+                child=Mock();child.poll.return_value=None if during_monitor else 0
+                child.wait.side_effect=subprocess.TimeoutExpired(['synthetic'],3)
+                with patch.object(e.subprocess,'Popen',return_value=child):
+                    try:e.run_phase(['synthetic'],io.BytesIO(),backend,{},deadline=time.monotonic()+1)
+                    except e.CleanupFailure as error:
+                        with tempfile.TemporaryDirectory() as directory:
+                            marker=Path(directory)/'terminal'
+                            marker.write_bytes(b'');marker.chmod(0o600)
+                            real_fstat=os.fstat
+                            def controller_stat(fd):
+                                values=list(real_fstat(fd));values[4]=0
+                                return os.stat_result(values)
+                            with patch.object(os,'fstat',side_effect=controller_stat):
+                                control_outcome(marker,'failed_no_retry',False if isinstance(error,e.CleanupFailure) else None)
+                            self.assertIn(b'"cleanup_verified":false',marker.read_bytes())
+                    else:self.fail('cleanup failure must remain primary')
+                backend.cleanup.assert_called_once()
+                child.wait.assert_called_once_with(timeout=3)
+
     def test_launch_failure_checks_group_even_before_child_handle(self):
         backend=Fake()
         with patch.object(e.subprocess,'Popen',side_effect=OSError('exec failed')):
