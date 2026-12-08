@@ -159,7 +159,9 @@ rank_smoke_main <- function(args) {
     normal_calls=as.list(normal_calls),normal_values=as.list(normal_values),normal_draw_records=normal_records,
     coverage=list(total=111L,missing_prefix_history=missing,median_fallback=fallback),
     same_fit_features_fills_means_sd_X_U=TRUE,candidate_additional_fit_or_draw=0L)
-  write_json(answer,args[[2]],auto_unbox=TRUE,digits=17,pretty=FALSE,null='null',na='null')
+  connection <- gzfile(args[[2]],'wb')
+  on.exit(close(connection),add=TRUE)
+  writeLines(toJSON(answer,auto_unbox=TRUE,digits=17,pretty=FALSE,null='null',na='null'),connection,useBytes=TRUE)
 }
 
 if (sys.nframe()==0L) rank_smoke_main(commandArgs(trailingOnly=TRUE))

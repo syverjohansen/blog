@@ -41,13 +41,13 @@ The CLI requires TWO externally hash-bound, owner0600 JSON documents:
 
 1. Input authority `nordicnumbers.rank-smoke-authority/v1`: exact event/role,
    five absolute input paths/lengths/SHA256, separately established ordered-field
-   digest, input-review receipt digest, five implementation hashes, exact R
+   digest, input-review receipt digest, six implementation hashes, exact R
    executable hash/version and installed package versions. `validate_authority`
    is the closed field/type contract. Root/operator supplies the expected authority
    digest independently; the runner does not generate or approve this authority.
-2. Execution release `nordicnumbers.rank-smoke-execution-release/v1`: exactly
+2. Execution release `nordicnumbers.rank-smoke-execution-release/v2`: exactly
    `schema_id`, `execution_authorized:true`, `authority_sha256`, matching
-   `source_hashes`, absolute `output_path`, integer `fit_count:1`, `retry:false`.
+   `source_hashes`, absolute `output_path`, integer `fit_count:1`, `retry:false`, `backend_sha256`.
    Root supplies its expected digest separately. Hash matching binds bytes; it
    is not a cryptographic proof of human/root approval by itself.
 
@@ -71,40 +71,88 @@ copies and post-execution hashes must agree. Source files are hash-bound too.
 
 Implementation source hash keys: `paired_rank_one_event.py`,
 `paired_rank_one_event.R`, `paired_rank_geometry_r.R`,
-`paired_rank_geometry.py`, `base_rank_R_4_5_1.txt`. R4.5.1 and
+`paired_rank_geometry.py`, `rank_linux_envelope.py`, `base_rank_R_4_5_1.txt`. R4.5.1 and
 `dplyr1.1.4/mgcv1.9.3/leaps3.2/jsonlite2.0.0` are pinned for this local prototype;
 there is no install fallback. Before real execution, root must independently
 approve the exact executable/packages/source and field receipt.
 
 ## Execution, enforcement and private retention
 
-From repository root, only after root has released exact input reads AND the
-one compute attempt (no command below was executed against real data here):
+The default is **unsupported/fail closed**, before authority/cache reads or child
+launch. macOS and ordinary unprivileged CI cannot execute this runner. There is
+no polling fallback, automatic sudo, install, container, service or host setup.
+The Linux backend has NOT been provisioned or kernel-tested in this source unit.
+
+A separately reviewed operator setup must supply Linux cgroup-v2 with already
+activated memory/pids/cpuset/cpu controllers and Landlock ABI>=3 (x86_64/aarch64).
+The explicit, currently UNEXECUTED helper is
+`deployment/rank-linux/provision-envelope.py`. It requires root, an existing
+unprivileged worker account, new dedicated paths and a pre-enabled parent; it
+never enables global controllers or creates accounts/services. Root must approve
+its command/host and verify a tiny actual kernel probe before releasing inputs.
+A partial setup failure leaves its paths for operator inspection, with no automatic
+rollback/unmount/removal. No helper command has been run here.
+
+The root-owned source/config/control path ancestors must all be root-owned and
+non-writable by group/others; sticky `/tmp` is deliberately unsupported. The
+controller does not automatically elevate privileges. It drops the worker's
+UID/GID/groups permanently before exec, enables no_new_privs, confines filesystem
+mutation to the dedicated output via Landlock, and denies hardlinks, symlinks,
+namespace/mount/control escape syscalls via seccomp. Reads remain allowed, so the
+host must be a dedicated reviewed environment with no accessible private keys or
+unrelated sensitive files. The runtime is not an adversarial multi-tenant service.
+
+Kernel controls are checked before work and between phases:
+`memory.max=1GiB`, `memory.swap.max=0`, `memory.oom.group=1`, `pids.max=1`,
+one effective cpuset CPU, `cpu.max=100000 100000`, no child cgroups. `pids.max=1`
+forbids additional processes **and threads**, independent of BLAS environment
+variables. A library requiring an extra helper/thread fails instead of weakening
+limits. Three direct sequential tasks prepare, fit via Rscript, and verify;
+there is no Python worker spawning an R child. The controller is outside the
+compute cgroup and performs bounded metadata/control IO only; the kernel memory
+peak is explicitly the workload's peak, not a claimed whole-host/controller peak.
+
+Private output must be a dedicated tmpfs mount, size<=128MiB, at most16 inodes,
+mode0700 owned by the worker, nosuid/nodev. Every child inherits a hard
+RLIMIT_FSIZE of8MiB minus4KiB. With16 inodes this leaves64KiB for the root-only
+attempt marker/terminal status outside the mount, keeping retained logical file
+payload <=128MiB including that control reserve. Sparse allocation, inherited log
+writes and burst writes have kernel limits; no file-count or output-size polling
+is used as the limiter. Hardlinks/symlinks are denied. R JSON is gzip-compressed;
+its verification has an additional32MiB decompression bound. Oversize inputs,
+RDS/output, inode exhaustion, or R temporary-file requirements fail without retry.
+The16-inode layout is intentionally tight and still needs an actual R capability
+probe; no model has been run to assert compatibility.
+
+A root-owned release-hash reservation and append-only JSONL phase ledger precede
+any cache copying. Input snapshots0400; private new files0600; dirs0700. The
+shared300s deadline covers all three phases; cgroup.kill is used on normal parent
+exit, errors and deadlines. Cleanup requires BOTH cgroup.events populated0 and
+empty cgroup.procs, independent of parent/session membership. Cleanup can take an
+additional bounded2s verification; failure raises CleanupFailure and never claims
+empty. Kernel memory.peak/events are reported; polling only checks deadline/control
+drift. Root-only terminal status is best effort even on output exhaustion; disk
+or host loss can prevent durability. SIGKILL/power-loss controller survival is NOT
+claimed. Failed private artifacts are retained, no deletion/retry/upload.
+
+Only after exact source, backend, runtime, data and compute releases:
 
 ```
 python3 -B -m pipelines.paired_rank_one_event \
-  --authority /ABSOLUTE/authority.json --authority-sha256 ROOT_PIN \
-  --release /ABSOLUTE/release.json --release-sha256 ROOT_PIN --execute
+  --backend /ROOT_CONTROL/backend.json --backend-sha256 ROOT_PIN \
+  --authority /WORKER_PRIVATE/authority.json --authority-sha256 ROOT_PIN \
+  --release /WORKER_PRIVATE/release.json --release-sha256 ROOT_PIN --execute
 ```
 
-The new output leaf must be outside Git under an owned0700 parent, with reserve
-2GiB plus128MiB artifact headroom. A release-hash reservation and append-only
-attempt precede any cache/model work. The supervisor monitors its worker and R
-child in one process group throughout copying, fitting, verification and scoring:
-300s wall,1GiB process-tree RSS,128MiB private output; exceeds/errors terminate
-the group and reap the direct worker without retry. The RSS guard polls50ms and can overshoot;
-it is not an address-space hard limit. Tests use tiny Python children to verify
-success and wall/memory/output termination, never a model. Native-library thread
-environment variables are1, one fit/R child runs sequentially, and no parallel
-model work is launched. Exact thread scheduling is not an OS affinity guarantee.
-
-Worker TMPDIR is inside the guarded private output. Snapshots are0400, newly
-written evidence/model files0600, directories0700. The worker rechecks release
-and supervisor/group context before input bodies. No key, provider/network,
-SMTP, deployment, scheduler or raw public export is involved. Failed private
-files are retained; nothing auto-deletes or retries them. A later reviewed
-retention/encryption step must preserve private artifacts; this runner does not
-upload them or claim independent retention.
+The documents are worker-owned0600 and accessible to the unprivileged phases.
+The backend is root-owned hash-bound metadata. Source bundle and R executable
+are root-owned, immutable to the worker. The output mount is fresh/empty and its
+mount ID/device/inode are independently bound. No provider/key/network access is
+part of this runner; operational host isolation remains a release prerequisite.
+Tests use fake kernel interfaces and one harmless ordinary Python child, never
+mount/cgroup operations, sudo, or model fits. The original detached/burst probes
+now reject before Popen when the required backend is absent; that proves fail-
+closed behavior, not successful Linux kernel enforcement on this Mac.
 
 Fit RNG is seeded20261201 and must not advance unexpectedly during the learner;
 fill seed is+1; simulator seed is+2. Source fill normals are recorded/capped1998,

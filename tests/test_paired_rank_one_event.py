@@ -23,7 +23,7 @@ def authority():
 
 def release(a):
     return {'schema_id':m.RELEASE,'execution_authorized':True,'authority_sha256':'e'*64,
-            'source_hashes':a['source_hashes'],'output_path':'/private/output','fit_count':1,'retry':False}
+            'source_hashes':a['source_hashes'],'output_path':'/private/output','fit_count':1,'retry':False,'backend_sha256':'f'*64}
 
 
 class Contract(unittest.TestCase):
@@ -66,7 +66,7 @@ class Contract(unittest.TestCase):
             self.assertEqual(p.stat().st_mode&0o777,0o600)
             with self.assertRaises(FileExistsError):m.write_new(p,{'retry':True})
             (Path(folder)/'link').symlink_to(p)
-            with self.assertRaises(ValueError):m.tree_bytes(Path(folder))
+            with self.assertRaises(OSError):m.file_bytes(Path(folder)/'link',m.sha(p.read_bytes()))
 
     def test_exact_order_labels_not_a_startlist_or_model_input(self):
         rows=[{'athlete_id':str(i),'place':i,'status':'recorded_classified'} for i in range(1,112)]
@@ -97,48 +97,23 @@ class Contract(unittest.TestCase):
         self.assertNotIn("'labels'",request);self.assertNotIn("'place'",request)
         self.assertIn("'athlete_ids':ids",request)
 
-    def test_unreleased_direct_worker_rejects_before_body_or_R(self):
-        a=authority();r=release(a)
-        with patch.object(m,'file_bytes',side_effect=[m.canonical(a),m.canonical(r)]), \
-             patch('subprocess.run',side_effect=AssertionError('must not run R')), \
-             patch('os.getpgrp',return_value=1),patch('os.getpid',return_value=2):
-            with self.assertRaises(ValueError):m._worker('/authority','e'*64,'/release','f'*64,'/private/output')
+    def test_unreleased_execute_rejects_before_authority_or_process(self):
+        with patch.object(m,'file_bytes',side_effect=AssertionError('no body')), \
+             patch('subprocess.Popen',side_effect=AssertionError('no process')):
+            with self.assertRaises(m.UnsupportedEnvelope):m.execute('/a','e'*64,'/r','f'*64)
 
 
 class Resource(unittest.TestCase):
-    def test_supervisor_success_and_wall_kill(self):
+    def test_original_detached_and_burst_probes_fail_before_launch(self):
+        probes=["import os,time;os.setsid();time.sleep(10)",
+                "open('huge','wb').write(b'x'*2097152)"]
         with tempfile.TemporaryDirectory() as folder:
-            root=Path(folder)
-            with (root/'log').open('wb') as log:
-                result=m.guarded([sys.executable,'-c','print("synthetic child")'],log,root,{'PATH':os.defpath},wall=2)
-            self.assertEqual(result['returncode'],0);self.assertIsNone(result['termination_reason'])
-            with (root/'log2').open('wb') as log:
-                result=m.guarded([sys.executable,'-c','import time;time.sleep(3)'],log,root,{'PATH':os.defpath},wall=.08)
-            self.assertEqual(result['termination_reason'],'wall_timeout');self.assertNotEqual(result['returncode'],0)
-
-    def test_supervisor_monitored_memory_kill(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root=Path(folder)
-            with (root/'log').open('wb') as log:
-                result=m.guarded([sys.executable,'-c','import time;x=bytearray(32*1024**2);time.sleep(3)'],log,root,{'PATH':os.defpath},wall=2,rss=8*1024**2)
-            self.assertEqual(result['termination_reason'],'monitored_tree_rss_limit');self.assertNotEqual(result['returncode'],0)
-
-    def test_descendant_memory_is_counted_and_group_is_terminated(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root=Path(folder)
-            grandchild='import time;x=bytearray(32*1024**2);time.sleep(3)'
-            parent='import subprocess,sys,time;p=subprocess.Popen([sys.executable,"-c",'+repr(grandchild)+']);time.sleep(3)'
-            with (root/'log').open('wb') as log:
-                result=m.guarded([sys.executable,'-c',parent],log,root,{'PATH':os.defpath},wall=2,rss=45*1024**2)
-            self.assertEqual(result['termination_reason'],'monitored_tree_rss_limit')
-            self.assertNotEqual(result['returncode'],0)
-
-    def test_output_size_kill(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root=Path(folder)
-            command=[sys.executable,'-c','import pathlib,time;pathlib.Path('+repr(str(root/'huge'))+').write_bytes(b"x"*2048);time.sleep(3)']
-            with (root/'log').open('wb') as log:result=m.guarded(command,log,root,{'PATH':os.defpath},wall=2,output_limit=1024)
-            self.assertEqual(result['termination_reason'],'private_output_limit')
+            for code in probes:
+                with patch('subprocess.Popen') as launch:
+                    with self.assertRaises(m.UnsupportedEnvelope):
+                        m.guarded([sys.executable,'-c',code],io.BytesIO(),Path(folder),{})
+                    launch.assert_not_called()
+            self.assertEqual(list(Path(folder).iterdir()),[])
 
 
 class Scoring(unittest.TestCase):

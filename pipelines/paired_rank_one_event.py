@@ -2,23 +2,24 @@
 from __future__ import annotations
 import argparse
 import csv
+import gzip
 import hashlib
 import io
 import json
 import math
 import os
 from pathlib import Path
-import signal
+import resource
 import stat
-import subprocess
 import sys
 import time
 from datetime import date
 
 from pipelines.paired_rank_geometry import paired_rank_geometry
+from pipelines.rank_linux_envelope import LinuxEnvelope, UnsupportedEnvelope, CleanupFailure, run_phase, FILE_SIZE, trusted_root_path
 
 SCHEMA = 'nordicnumbers.rank-smoke-authority/v1'
-RELEASE = 'nordicnumbers.rank-smoke-execution-release/v1'
+RELEASE = 'nordicnumbers.rank-smoke-execution-release/v2'
 LABEL = 'EXPOSED_RETROSPECTIVE_CONDITIONAL_CLASSIFIED_DEVELOPMENT_ONLY'
 EVENT = {'Date':'2025-12-07','Season':'2026','Race':'6','City':'Trondheim','Country':'Norway',
          'Event':'World Cup','Sex':'M','Distance':'10','Technique':'F','MS':'0'}
@@ -31,10 +32,10 @@ PINNED = {
 PACKAGES = {'dplyr':'1.1.4','mgcv':'1.9.3','leaps':'3.2','jsonlite':'2.0.0'}
 R_VERSION = 'R version 4.5.1 (2025-06-13)'
 SOURCE_NAMES = ('paired_rank_one_event.py','paired_rank_one_event.R','paired_rank_geometry_r.R',
-                'paired_rank_geometry.py','base_rank_R_4_5_1.txt')
+                'paired_rank_geometry.py','rank_linux_envelope.py','base_rank_R_4_5_1.txt')
 WALL = 300
 RSS = 1024**3
-MAX_INPUT = 32*1024**2
+MAX_INPUT = FILE_SIZE
 MAX_OUTPUT = 128*1024**2
 
 
@@ -57,7 +58,7 @@ def exact_fields(value, fields):
     require(type(value) is dict and set(value)==set(fields),'closed fieldset mismatch')
 
 
-def file_bytes(path, expected, limit=MAX_INPUT, private=False):
+def file_bytes(path, expected, limit=MAX_INPUT, private=False, owner=None):
     """One FD, no link, stable size/identity, SHA before copying/consuming."""
     require(digest_string(expected),'missing independent byte hash')
     fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
@@ -65,7 +66,7 @@ def file_bytes(path, expected, limit=MAX_INPUT, private=False):
         before=os.fstat(stream.fileno())
         require(stat.S_ISREG(before.st_mode) and before.st_nlink==1 and before.st_size<=limit,'invalid input file')
         if private:
-            require(before.st_uid==os.getuid() and stat.S_IMODE(before.st_mode)==0o600,'private metadata must be owned0600')
+            require(before.st_uid==(os.getuid() if owner is None else owner) and stat.S_IMODE(before.st_mode)==0o600,'private metadata must be owned0600')
         raw=stream.read(limit+1);after=os.fstat(stream.fileno())
     require(len(raw)<=limit and len(raw)==before.st_size and
             (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)==
@@ -76,9 +77,20 @@ def file_bytes(path, expected, limit=MAX_INPUT, private=False):
 
 def write_new(path, value):
     raw=canonical(value)
-    require(len(raw)<=MAX_OUTPUT,'output bound exceeded')
+    require(len(raw)<=FILE_SIZE,'per-file output bound exceeded')
     fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
     with os.fdopen(fd,'wb') as stream:stream.write(raw)
+
+
+def control_outcome(path, status, cleanup_verified=None):
+    """Reserved <=64KiB root-only terminal metadata, independent of a full quota mount."""
+    fd=os.open(path,os.O_WRONLY|os.O_APPEND|os.O_NOFOLLOW)
+    with os.fdopen(fd,'ab') as stream:
+        st=os.fstat(stream.fileno())
+        require(st.st_uid==0 and st.st_nlink==1 and stat.S_ISREG(st.st_mode) and
+                stat.S_IMODE(st.st_mode)==0o600 and st.st_size<32768,'untrusted control outcome')
+        stream.write(b'\n'+canonical({'status':status,'cleanup_verified':cleanup_verified,'retry':False})+b'\n')
+        stream.flush();os.fsync(stream.fileno())
 
 
 def validate_authority(a):
@@ -99,10 +111,10 @@ def validate_authority(a):
 
 
 def validate_release(r, authority_sha, source_hashes):
-    exact_fields(r,('schema_id','execution_authorized','authority_sha256','source_hashes','output_path','fit_count','retry'))
+    exact_fields(r,('schema_id','execution_authorized','authority_sha256','source_hashes','output_path','fit_count','retry','backend_sha256'))
     require(r['schema_id']==RELEASE and r['execution_authorized'] is True and
             r['authority_sha256']==authority_sha and r['source_hashes']==source_hashes and
-            type(r['fit_count']) is int and r['fit_count']==1 and r['retry'] is False,'execution release mismatch')
+            type(r['fit_count']) is int and r['fit_count']==1 and r['retry'] is False and digest_string(r['backend_sha256']),'execution release mismatch')
     require(type(r['output_path']) is str and Path(r['output_path']).is_absolute(),'private output required')
 
 
@@ -146,51 +158,20 @@ def source_paths():
         SOURCE_NAMES[-1]:here.parent/'tests/fixtures'/SOURCE_NAMES[-1]}
 
 
-def tree_resources(pid):
-    text=subprocess.check_output(['ps','-axo','pid=,ppid=,pgid=,rss='],text=True,timeout=3)
-    rows=[tuple(map(int,line.split())) for line in text.splitlines() if line.strip()]
-    members={pid}
-    while True:
-        expanded=members|{p for p,parent,group,rss in rows if parent in members or group==pid}
-        if expanded==members:break
-        members=expanded
-    return sum(rss*1024 for p,parent,group,rss in rows if p in members),{p for p,parent,group,rss in rows if p in members}
+def guarded(command, log, output, env, *, wall=WALL, rss=RSS, output_limit=MAX_OUTPUT, cwd=None, backend=None):
+    if backend is None:
+        raise UnsupportedEnvelope('Verified Linux kernel envelope required; no polling fallback')
+    require(Path(output)==backend.output and rss==RSS and output_limit==MAX_OUTPUT,'fixed kernel contract only')
+    return run_phase(command,log,backend,env,deadline=time.monotonic()+wall,cwd=cwd)
 
 
-def tree_bytes(root):
-    total=0
-    for path in root.rglob('*'):
-        st=path.lstat()
-        require(not stat.S_ISLNK(st.st_mode) and (stat.S_ISREG(st.st_mode) or stat.S_ISDIR(st.st_mode)),'unexpected output member')
-        if stat.S_ISREG(st.st_mode):total+=st.st_size
-    return total
-
-
-def guarded(command, log, output, env, *, wall=WALL, rss=RSS, output_limit=MAX_OUTPUT, cwd=None):
-    """Supervise worker+R group through input parsing, fit, verification and scoring."""
-    started=time.monotonic();peak=0;reason=None
-    proc=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT,env=env,start_new_session=True,cwd=cwd)
-    try:
-        while proc.poll() is None:
-            current,_=tree_resources(proc.pid);peak=max(peak,current)
-            if time.monotonic()-started>wall:reason='wall_timeout'
-            elif current>=rss:reason='monitored_tree_rss_limit'
-            elif tree_bytes(output)>output_limit:reason='private_output_limit'
-            if reason:break
-            time.sleep(.05)
-        if reason:os.killpg(proc.pid,signal.SIGKILL)
-        code=proc.wait(timeout=5)
-        _,remaining=tree_resources(proc.pid)
-        if remaining:reason=reason or 'remaining_descendant';code=code or 1
-        if tree_bytes(output)>output_limit:reason=reason or 'private_output_limit';code=code or 1
-        if time.monotonic()-started>wall:reason=reason or 'wall_timeout';code=code or 1
-        return {'returncode':code,'termination_reason':reason,'wall_seconds':time.monotonic()-started,
-                'descendant_ids_after_wait':sorted(remaining),'peak_monitored_tree_rss_bytes':peak,'rss_limit_bytes':rss,'wall_limit_seconds':wall,
-                'rss_guard':'process-tree polling;notaddressspacehardcap;overshootpossible','poll_seconds':.05}
-    finally:
-        try:os.killpg(proc.pid,signal.SIGKILL)
-        except ProcessLookupError:pass
-        if proc.poll() is None:proc.wait(timeout=5)
+def append_ledger(output, record):
+    raw=canonical(record)+b'\n';path=Path(output)/'ledger.jsonl'
+    fd=os.open(path,os.O_CREAT|os.O_APPEND|os.O_WRONLY|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,'ab') as stream:
+        st=os.fstat(stream.fileno())
+        require(st.st_uid==0 and st.st_nlink==1 and st.st_size+len(raw)<=FILE_SIZE,'root ledger bound/integrity failure')
+        stream.write(raw)
 
 
 def score_geometry(g, labels):
@@ -262,15 +243,32 @@ def validate_draw_records(result):
 
 
 
-def _worker(authority_path, authority_sha, release_path, release_sha, output):
-    """Internal supervised entrypoint. Only independently hash-bound inputs, no preparation."""
-    os.umask(0o077)
-    output=Path(output)
+def verify_worker_context(config, output):
+    require(sys.platform=='linux' and os.getuid()==config['worker_uid'] and os.getgid()==config['worker_gid'],'unprivileged Linux phase required')
+    require(Path(config['output'])==Path(output) and os.sched_getaffinity(0)=={config['cpu']},'phase output/CPU binding mismatch')
+    require(resource.getrlimit(resource.RLIMIT_FSIZE)==(FILE_SIZE,FILE_SIZE),'kernel file-size limit missing')
+    cg=Path(config['cgroup'])
+    require((cg/'pids.max').read_text().strip()=='1' and (cg/'memory.max').read_text().strip()==str(RSS),'phase kernel envelope missing')
+    require((cg/'cgroup.procs').read_text().split()==[str(os.getpid())],'phase not sole cgroup task')
+    status=dict(line.split(':',1) for line in Path('/proc/self/status').read_text().splitlines() if ':' in line)
+    require(status.get('NoNewPrivs','').strip()=='1' and status.get('Seccomp','').strip()=='2','phase sandbox missing')
+
+
+def _phase(stage, authority_path, authority_sha, release_path, release_sha, output, backend_path, backend_sha):
+    os.umask(0o077);output=Path(output)
+    backend_raw=file_bytes(backend_path,backend_sha,65536)
+    config=json.loads(backend_raw);verify_worker_context(config,output)
     a=json.loads(file_bytes(authority_path,authority_sha,65536,private=True));validate_authority(a)
     release=json.loads(file_bytes(release_path,release_sha,65536,private=True));validate_release(release,authority_sha,a['source_hashes'])
-    require(Path(release['output_path'])==output and os.getpgrp()==os.getpid(),'supervised released worker only')
-    attempt=json.loads((output/'attempt.json').read_text())
-    require(attempt['release_sha256']==release_sha and attempt['supervisor_pid']==os.getppid(),'supervisor/release mismatch')
+    require(release['backend_sha256']==backend_sha and Path(release['output_path'])==output,'phase release mismatch')
+    if stage=='prepare':
+        prepare_phase(a,output)
+    elif stage=='verify':
+        verify_phase(a,output)
+    else:raise ValueError('Unknown phase')
+
+
+def prepare_phase(a,output):
     for name,path in source_paths().items():file_bytes(path,a['source_hashes'][name])
     runtime=output/'runtime';runtime.mkdir(mode=0o700)
     scoring=output/'scoring';scoring.mkdir(mode=0o700)
@@ -292,10 +290,16 @@ def _worker(authority_path, authority_sha, release_path, release_sha, output):
     write_new(runtime/'request.json',request)
     file_bytes(a['r_executable'],a['r_executable_sha256'],64*1024**2)
     temp=output/'tmp';temp.mkdir(mode=0o700);os.environ['TMPDIR']=str(temp)
-    command=[a['r_executable'],'--vanilla',str(source_paths()['paired_rank_one_event.R']),str(runtime/'request.json'),str(runtime/'result.json')]
-    completed=subprocess.run(command,cwd=runtime,check=False)
-    require(completed.returncode==0,'R failed; no retry')
-    raw=(runtime/'result.json').read_bytes();require(len(raw)<=MAX_INPUT,'R result size limit')
+    write_new(output/'prepared.json',{'consumed':consumed,'request_sha256':sha((runtime/'request.json').read_bytes()),'ordered_field_sha256':a['ordered_field_sha256']})
+
+
+def verify_phase(a,output):
+    runtime=output/'runtime';scoring=output/'scoring'
+    prepared=json.loads((output/'prepared.json').read_text());consumed=prepared['consumed']
+    require(sha((runtime/'request.json').read_bytes())==prepared['request_sha256'],'R request changed')
+    labels=json.loads((scoring/'labels.json').read_text());validate_labels(labels,a['ordered_field_sha256'])
+    with gzip.open(runtime/'result.json.gz','rb') as stream:raw=stream.read(32*1024**2+1)
+    require(len(raw)<=32*1024**2,'R result size limit')
     result=json.loads(raw)
     require(result['schema_id']=='nordicnumbers.rank-smoke-private-result/v1' and result['fit_count']==1 and
             type(result['fit_count']) is int and type(result['fit_nobs']) is int and result['fit_nobs']==4847 and result['same_fit_features_fills_means_sd_X_U'] is True and
@@ -322,49 +326,73 @@ def _worker(authority_path, authority_sha, release_path, release_sha, output):
     write_new(output/'summary.json',summary)
 
 
-def execute(authority_path, authority_sha, release_path, release_sha):
-    require(Path(authority_path).is_absolute() and Path(release_path).is_absolute(),'absolute metadata paths required')
-    a=json.loads(file_bytes(authority_path,authority_sha,65536,private=True));validate_authority(a)
-    r=json.loads(file_bytes(release_path,release_sha,65536,private=True));validate_release(r,authority_sha,a['source_hashes'])
-    for name,path in source_paths().items():file_bytes(path,a['source_hashes'][name])
-    output=Path(r['output_path'])
-    require(output.is_absolute() and not output.exists() and not output.is_symlink(),'new output path required')
-    parent=output.parent;st=parent.stat()
-    require(not parent.is_symlink() and st.st_uid==os.getuid() and stat.S_IMODE(st.st_mode)==0o700,'private parent required')
-    require(not any((x/'.git').exists() for x in [parent,*parent.parents]),'model output cannot enter Git')
-    free=os.statvfs(parent)
-    require(free.f_bavail*free.f_frsize >= 2*1024**3+MAX_OUTPUT,'reserve2GiB plus artifact allowance before launch')
-    # Release binds exact output path; this reservation prevents repeated use.
-    write_new(parent/('rank-release-used-'+release_sha+'.json'),{'release_sha256':release_sha,'output_path':str(output)})
-    output.mkdir(mode=0o700)
-    write_new(output/'attempt.json',{'status':'started_no_retry','label':LABEL,'authority_sha256':authority_sha,
-        'release_sha256':release_sha,'source_hashes':a['source_hashes'],'fits_authorized':1,'wall_seconds':WALL,'rss_bytes':RSS,'supervisor_pid':os.getpid()})
-    env={k:os.environ[k] for k in ['PATH','HOME','TMPDIR','LANG','LC_ALL'] if k in os.environ}
-    env.update({k:'1' for k in ['OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','VECLIB_MAXIMUM_THREADS','NUMEXPR_NUM_THREADS']})
-    env['PYTHONDONTWRITEBYTECODE']='1'
-    command=[sys.executable,'-B','-m','pipelines.paired_rank_one_event','_worker',str(authority_path),authority_sha,str(release_path),release_sha,str(output)]
+def execute(authority_path, authority_sha, release_path, release_sha, backend_path=None, backend_sha=None):
+    # This MUST precede authority/cache/source-data body reads or reservations.
+    if backend_path is None or backend_sha is None:raise UnsupportedEnvelope('Explicit Linux backend required before input reads')
+    backend=LinuxEnvelope.from_file(backend_path,backend_sha)
+    marker=None
     try:
-        with (output/'private-worker.log').open('xb') as log:
-            os.chmod(output/'private-worker.log',0o600)
-            result=guarded(command,log,output,env,cwd=Path(__file__).resolve().parents[1])
-        write_new(output/'resource.json',result)
-        require(result['returncode']==0 and result['termination_reason'] is None and (output/'summary.json').is_file(),'supervised smoke failed')
-        require(tree_bytes(output)<MAX_OUTPUT-65536,'final receipt storage allowance exceeded')
-        write_new(output/'outcome.json',{'status':'completed_private','label':LABEL,'summary_sha256':sha((output/'summary.json').read_bytes()),'retry':False})
+        require(Path(authority_path).is_absolute() and Path(release_path).is_absolute(),'absolute metadata paths required')
+        uid=backend.config['worker_uid']
+        a=json.loads(file_bytes(authority_path,authority_sha,65536,private=True,owner=uid));validate_authority(a)
+        r=json.loads(file_bytes(release_path,release_sha,65536,private=True,owner=uid));validate_release(r,authority_sha,a['source_hashes'])
+        require(r['backend_sha256']==backend_sha and Path(r['output_path'])==backend.output,'backend/release mismatch')
+        trusted_root_path(a['r_executable'])
+        st=Path(a['r_executable']).stat();require(st.st_uid==0 and not st.st_mode&0o022,'root-owned R executable required')
+        file_bytes(a['r_executable'],a['r_executable_sha256'],64*1024**2)
+        for name,path in source_paths().items():
+            trusted_root_path(path)
+            st=path.stat();require(st.st_uid==0 and not st.st_mode&0o022,'immutable root-owned source bundle required')
+            file_bytes(path,a['source_hashes'][name])
+        # Parent writes are bounded too; children cannot raise the inherited hard limit.
+        resource.setrlimit(resource.RLIMIT_FSIZE,(FILE_SIZE,FILE_SIZE))
+        marker=Path(backend.config['state_directory'])/('used-'+release_sha+'.json')
+        write_new(marker,{'release_sha256':release_sha,'output_path':str(backend.output)})
+        output=backend.output;deadline=time.monotonic()+WALL
+        append_ledger(output,{'status':'started_no_retry','label':LABEL,'authority_sha256':authority_sha,
+            'release_sha256':release_sha,'backend_sha256':backend_sha,'source_hashes':a['source_hashes'],
+            'fits_authorized':1,'wall_seconds':WALL,'kernel_memory_max':RSS,'kernel_task_max':1})
+        env={k:os.environ[k] for k in ['PATH','LANG','LC_ALL'] if k in os.environ}
+        env.update({k:'1' for k in ['OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','VECLIB_MAXIMUM_THREADS','NUMEXPR_NUM_THREADS']})
+        env['PYTHONDONTWRITEBYTECODE']='1';env['TMPDIR']=str(output/'tmp')
+        common=[str(authority_path),authority_sha,str(release_path),release_sha,str(output),str(backend_path),backend_sha]
+        phases=[('prepare',[sys.executable,'-B','-m','pipelines.paired_rank_one_event','_phase','prepare',*common]),
+                ('fit',[a['r_executable'],'--vanilla',str(source_paths()['paired_rank_one_event.R']),str(output/'runtime/request.json'),str(output/'runtime/result.json.gz')]),
+                ('verify',[sys.executable,'-B','-m','pipelines.paired_rank_one_event','_phase','verify',*common])]
+        log_path=output/'private-phase.log'
+        with log_path.open('xb') as log:
+            os.chmod(log_path,0o600)
+            for stage,command in phases:
+                append_ledger(output,{'phase':stage,'status':'starting','label':LABEL})
+                result=run_phase(command,log,backend,env,deadline=deadline,cwd=Path(__file__).resolve().parents[1])
+                append_ledger(output,{'phase':stage,'resource':result,'label':LABEL})
+                require(result['returncode']==0 and result['termination_reason'] is None and result['cleanup_verified_empty'],'phase failed; no retry')
+        require((output/'summary.json').is_file(),'summary absent')
+        append_ledger(output,{'status':'completed_private','label':LABEL,'summary_sha256':sha((output/'summary.json').read_bytes()),'retry':False})
+        control_outcome(marker,'completed_private',True)
         return {'status':'completed_private','model_fits':1,'event_count':1,'adoption_eligible':False}
-    except BaseException:
-        write_new(output/'failure.json',{'status':'failed_no_retry','label':LABEL,'reason':'private_smoke_failed','no_raw_public_export':True})
+    except BaseException as error:
+        # Never turn a cleanup failure into an empty-descendant claim.
+        if marker is not None:
+            try:control_outcome(marker,'failed_no_retry',False if isinstance(error,CleanupFailure) else None)
+            except (OSError,ValueError):pass # Undurable failure remains possible; never synthesize success.
+        try:append_ledger(backend.output,{'status':'failed_no_retry','label':LABEL,'cleanup_verified':False if isinstance(error,CleanupFailure) else None,'reason':'private_smoke_failed'})
+        except (OSError,ValueError):pass
         raise
+    finally:
+        backend.close()
 
 
 def main():
-    if len(sys.argv)>1 and sys.argv[1]=='_worker':
-        require(len(sys.argv)==7,'internal worker arguments');_worker(sys.argv[2],sys.argv[3],sys.argv[4],sys.argv[5],sys.argv[6]);return
+    if len(sys.argv)>1 and sys.argv[1]=='_phase':
+        require(len(sys.argv)==10,'internal phase arguments')
+        _phase(*sys.argv[2:]);return
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--authority',type=Path,required=True);p.add_argument('--authority-sha256',required=True)
     p.add_argument('--release',type=Path,required=True);p.add_argument('--release-sha256',required=True)
+    p.add_argument('--backend',type=Path,required=True);p.add_argument('--backend-sha256',required=True)
     p.add_argument('--execute',action='store_true');args=p.parse_args()
     if not args.execute:p.error('No execution without explicit release/--execute')
-    print(json.dumps(execute(args.authority,args.authority_sha256,args.release,args.release_sha256)))
+    print(json.dumps(execute(args.authority,args.authority_sha256,args.release,args.release_sha256,args.backend,args.backend_sha256)))
 
 if __name__=='__main__':main()
