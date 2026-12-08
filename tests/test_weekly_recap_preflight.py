@@ -39,6 +39,28 @@ class PreflightReceiptTests(unittest.TestCase):
    p=self.c.prepared/'biathlon'/name;raw=p.read_bytes();p.write_bytes(raw+b'changed\n')
    with self.assertRaisesRegex(WeeklyRecapError,'changed during preflight'):self.finish()
    self.assertFalse((self.c.root/'diagnostic/preflight-report.json').exists());p.write_bytes(raw)
+ def test_full_intended_histories_and_provenance_cannot_change_after_recording(self):
+  original=self.c.input.read_bytes()
+  mutations=(lambda r:r.update(histories=[]),
+             lambda r:r['histories'][0].update(source_sha256='f'*64),
+             lambda r:r['histories'][0].update(rows=999),
+             lambda r:r['histories'][0].update(latest_result_date='2099-01-01'))
+  for change in mutations:
+   report=json.loads(original);change(report);self.c.input.write_text(json.dumps(report))
+   with self.assertRaises(WeeklyRecapError):self.finish()
+   self.assertFalse((self.c.root/'diagnostic/preflight-report.json').exists())
+  self.c.input.write_bytes(original)
+  for name in ('men_chrono.csv','ladies_chrono.csv','races.csv'):
+   path=self.c.prepared/'alpine'/name;raw=path.read_bytes()
+   for removed in (False,True):
+    if removed:path.unlink()
+    else:path.write_bytes(raw+b'MUTATED\n')
+    with self.assertRaises(WeeklyRecapError):self.finish()
+    self.assertFalse((self.c.root/'diagnostic/preflight-report.json').exists());path.write_bytes(raw)
+  result=self.finish()
+  files=result['preparation']['prepared_files']
+  self.assertIn('alpine/men_chrono.csv',files);self.assertIn('alpine/ladies_chrono.csv',files)
+
  def test_changed_source_bytes_cannot_reuse_an_older_preflight_record(self):
   blog=self.c.root/'copied-blog'
   for name in (*material.MODEL_FILES,'.github/workflows/weekly-recap.yml'):

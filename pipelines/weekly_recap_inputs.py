@@ -110,12 +110,47 @@ def bindings(*, blog_root, ski_root, prepared_root, logical_date, sports):
             "runtime": runtime_environment()}
 
 
+def preparation_bindings(report, *, prepared_root, logical_date, sports):
+    """Bind full preparation provenance, including intended sports without models."""
+    intended = report.get("intended_sports")
+    histories = report.get("histories")
+    if (not isinstance(intended, list) or not intended
+            or len(set(intended)) != len(intended)
+            or any(s not in SUPPORTED_SPORTS for s in intended)
+            or tuple(report.get("model_sports", ())) != tuple(sports)
+            or report.get("logical_date") != str(logical_date)
+            or not isinstance(histories, list)):
+        raise WeeklyRecapError("preflight full preparation scope differs")
+    expected = {(sport, gender) for sport in intended for gender in GENDERS}
+    observed = [(row.get("sport"), row.get("gender"))
+                for row in histories if isinstance(row, dict)]
+    if len(observed) != len(histories) or len(observed) != len(expected) or set(observed) != expected:
+        raise WeeklyRecapError("preflight intended history evidence incomplete")
+    cutoff = str(logical_date - timedelta(days=1))
+    for row in histories:
+        source_sha = row.get("source_sha256")
+        if (not isinstance(source_sha, str) or len(source_sha) != 64
+                or any(c not in "0123456789abcdef" for c in source_sha)
+                or type(row.get("rows")) is not int or row["rows"] <= 0
+                or row.get("cutoff") != cutoff):
+            raise WeeklyRecapError("preflight history evidence invalid")
+    names = ["races.csv"] + [f"{gender}_chrono.csv" for gender in GENDERS]
+    prepared = {f"{sport}/{name}": digest(prepared_root / sport / name)
+                for sport in intended for name in names}
+    evidence = {key: report.get(key) for key in ("logical_date", "intended_sports",
+                "model_sports", "weekly_coverage", "results_coverage", "histories")}
+    return {"evidence": evidence, "prepared_files": prepared}
+
+
 def record_inputs(*, input_report, producer, **kwargs):
     report = json.loads(input_report.read_text())
     if report.get("logical_date") != str(kwargs["logical_date"]):
         raise WeeklyRecapError("input report date differs")
     value = bindings(**kwargs)
     report["model_inputs"] = {"schema": SCHEMA, "bindings": value, "bindings_sha256": hash_value(value), "producer": producer, "seal": None}
+    if producer.get("mode") == "preflight":
+        preparation = preparation_bindings(report, prepared_root=kwargs["prepared_root"], logical_date=kwargs["logical_date"], sports=kwargs["sports"])
+        report["model_inputs"]["preflight_preparation"] = {"bindings": preparation, "bindings_sha256": hash_value(preparation)}
     input_report.write_text(json.dumps(report, indent=2) + "\n")
     return report
 
@@ -156,6 +191,12 @@ def finish_preflight(*, input_report, data_root, producer, **kwargs):
             or json.loads((kwargs["prepared_root"] / "recap-scope.json").read_text()) != scope
             or item.get("producer") != producer or item.get("seal") is not None):
         raise WeeklyRecapError("preflight input scope or producer differs")
+    current_preparation = preparation_bindings(report, prepared_root=kwargs["prepared_root"], logical_date=kwargs["logical_date"], sports=kwargs["sports"])
+    preparation = item.get("preflight_preparation", {})
+    if (not isinstance(preparation, dict)
+            or preparation.get("bindings_sha256") != hash_value(current_preparation)
+            or preparation.get("bindings") != current_preparation):
+        raise WeeklyRecapError("full intended preparation changed during preflight")
     if bindings(**kwargs) != item["bindings"]:
         raise WeeklyRecapError("material inputs changed during preflight")
     if input_report.read_bytes() != report_raw:
@@ -163,6 +204,7 @@ def finish_preflight(*, input_report, data_root, producer, **kwargs):
     return _write_preflight(data_root, producer, kwargs["logical_date"],
                             "prepared_inputs_compatible", item["bindings"], scope,
                             input_report_sha256=hashlib.sha256(report_raw).hexdigest(),
+                            preparation=current_preparation,
                             job_budget=_preflight_budget(kwargs["blog_root"]))
 
 
