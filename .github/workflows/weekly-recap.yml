@@ -9,6 +9,11 @@ on:
         description: Monday of the current UTC week (YYYY-MM-DD); defaults to most recent Monday
         required: false
         type: string
+      preflight_only:
+        description: Validate current-week inputs and compatibility only; no model, simulation, recovery or publication
+        required: false
+        default: false
+        type: boolean
       reuse_run_id:
         description: Completed weekly run with validated models to recover; verifies code, history hashes and coverage
         required: false
@@ -54,6 +59,7 @@ jobs:
           path: ${{ runner.temp }}/recap-failure-evidence
       - name: Email weekly recap failure
         env:
+          RECAP_PREFLIGHT_ONLY: ${{ inputs.preflight_only || false }}
           FANTASYXC_EMAIL_ADDRESS: ${{ vars.FANTASYXC_NOTIFICATION_EMAIL || 'syverjohansen@gmail.com' }}
           FANTASYXC_SMTP_PASSWORD: ${{ secrets.FANTASYXC_EMAIL_APP_PASSWORD }}
         run: |
@@ -137,7 +143,13 @@ jobs:
         id: parameters
         env:
           REQUESTED_DATE: ${{ inputs.logical_date || '' }}
+          PREFLIGHT_ONLY: ${{ inputs.preflight_only || false }}
+          REUSE_RUN_ID: ${{ inputs.reuse_run_id || '' }}
         run: |
+          if [[ "$PREFLIGHT_ONLY" == "true" && -n "$REUSE_RUN_ID" ]]; then
+            echo "Preflight cannot recover model artifacts; leave reuse_run_id empty." >&2
+            exit 1
+          fi
           monday=$(python3 -c 'from datetime import datetime, timezone, timedelta; d=datetime.now(timezone.utc).date(); print(d-timedelta(days=d.weekday()))')
           logical_date="${REQUESTED_DATE:-$monday}"
           if [[ "$logical_date" != "$monday" ]]; then
@@ -170,7 +182,7 @@ jobs:
         run: echo "No supported sport had races in the previous Monday-Sunday window."
 
       - name: Check out blog main
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' || inputs.preflight_only == true
         uses: actions/checkout@v4
         with:
           ref: ${{ steps.source.outputs.blog_sha }}
@@ -178,17 +190,32 @@ jobs:
           fetch-depth: 1
 
       - name: Set up supported Python runtime
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' || inputs.preflight_only == true
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - uses: astral-sh/setup-uv@v6
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' || inputs.preflight_only == true
 
       - name: Install Python recap dependencies
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' || inputs.preflight_only == true
         run: uv pip install --system beautifulsoup4 numpy openpyxl pandas requests PyYAML==6.0.3
+
+      - name: Retain explicit no-work preflight diagnosis
+        if: inputs.preflight_only == true && steps.detect.outputs.should_run != 'true'
+        working-directory: blog
+        env:
+          LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
+          BLOG_SHA: ${{ steps.source.outputs.blog_sha }}
+          SKI_SHA: ${{ steps.source.outputs.ski_sha }}
+        run: |
+          python3 -m pipelines.weekly_recap_inputs preflight-no-work \
+            --ski-root "$NORDIC_SKI_ROOT" --prepared-root "$NORDIC_RECAP_INPUT_ROOT" \
+            --logical-date "$LOGICAL_DATE" --sports "" \
+            --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json" --data-root "$NORDIC_RECAP_JSON_ROOT" \
+            --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --blog-revision "$BLOG_SHA" --ski-revision "$SKI_SHA" --mode preflight
 
       - name: Verify completed results before recap calculation
         if: steps.detect.outputs.should_run == 'true'
@@ -292,9 +319,11 @@ jobs:
           BLOG_SHA: ${{ steps.source.outputs.blog_sha }}
           SKI_SHA: ${{ steps.source.outputs.ski_sha }}
           REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+          PREFLIGHT_ONLY: ${{ inputs.preflight_only || false }}
         run: |
           mode=generation
           if [[ -n "$REUSE_RUN_ID" ]]; then mode=comparison; fi
+          if [[ "$PREFLIGHT_ONLY" == "true" ]]; then mode=preflight; fi
           python3 -m pipelines.weekly_recap_inputs record \
             --ski-root "$NORDIC_SKI_ROOT" --prepared-root "$NORDIC_RECAP_INPUT_ROOT" \
             --logical-date "$LOGICAL_DATE" --sports "$REQUESTED_SPORTS" \
@@ -302,8 +331,24 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
             --blog-revision "$BLOG_SHA" --ski-revision "$SKI_SHA" --mode "$mode"
 
+      - name: Seal successful input preflight without models
+        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only == true
+        working-directory: blog
+        env:
+          LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
+          REQUESTED_SPORTS: ${{ steps.prepared.outputs.sports }}
+          BLOG_SHA: ${{ steps.source.outputs.blog_sha }}
+          SKI_SHA: ${{ steps.source.outputs.ski_sha }}
+        run: |
+          python3 -m pipelines.weekly_recap_inputs preflight \
+            --ski-root "$NORDIC_SKI_ROOT" --prepared-root "$NORDIC_RECAP_INPUT_ROOT" \
+            --logical-date "$LOGICAL_DATE" --sports "$REQUESTED_SPORTS" \
+            --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json" --data-root "$NORDIC_RECAP_JSON_ROOT" \
+            --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --blog-revision "$BLOG_SHA" --ski-revision "$SKI_SHA" --mode preflight
+
       - name: Recover validated model artifacts
-        if: steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id != ''
+        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true && inputs.reuse_run_id != ''
         working-directory: blog
         env:
           GH_TOKEN: ${{ github.token }}
@@ -319,7 +364,7 @@ jobs:
 
       - name: Generate and validate per-sport recap artifacts
         id: generate
-        if: steps.detect.outputs.should_run == 'true' && inputs.reuse_run_id == ''
+        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true && inputs.reuse_run_id == ''
         working-directory: blog
         env:
           LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
@@ -357,16 +402,22 @@ jobs:
             xlsx_root="$NORDIC_RECAP_XLSX_ROOT/$sport"
             json_root="$NORDIC_RECAP_JSON_ROOT/$sport"
             mkdir -p "$xlsx_root" "$json_root"
-            if ! NORDIC_LOGICAL_DATE="$LOGICAL_DATE" \
+            echo "::group::Recap model $sport"
+            echo "Recap model START sport=$sport utc=$(date -u +%FT%TZ)"
+            set +e
+            NORDIC_LOGICAL_DATE="$LOGICAL_DATE" \
               NORDIC_RECAP_DATA_ROOT="$data_root" \
               NORDIC_RECAP_OUTPUT_ROOT="$xlsx_root" \
-              Rscript "$recap_script" > "$xlsx_root/model.log" 2>&1; then
-              cat "$xlsx_root/model.log"
+              Rscript "$recap_script" 2>&1 | tee "$xlsx_root/model.log"
+            model_status=("${PIPESTATUS[@]}")
+            set -e
+            echo "Recap model END sport=$sport r_status=${model_status[0]} log_status=${model_status[1]} utc=$(date -u +%FT%TZ)"
+            echo "::endgroup::"
+            if [[ "${model_status[0]}" -ne 0 || "${model_status[1]}" -ne 0 ]]; then
               echo "Recap calculation failed for $sport; excluding it." >&2
               continue
             fi
 
-            cat "$xlsx_root/model.log"
             complete=true
             for gender in men ladies; do
               for artifact_type in elo_change standings_predictions magic_numbers; do
@@ -403,7 +454,7 @@ jobs:
 
       - name: Verify complete recap coverage
         id: coverage
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
         working-directory: blog
         env:
           REQUESTED_SPORTS: ${{ steps.prepared.outputs.sports }}
@@ -412,7 +463,7 @@ jobs:
           echo "sports=$REQUESTED_SPORTS" >> "$GITHUB_OUTPUT"
 
       - name: Build combined recap post
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
         working-directory: blog
         run: |
           python3 -m pipelines.weekly_recap_publication build \
@@ -431,14 +482,14 @@ jobs:
           done
 
       - name: Set up Hugo
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
         uses: peaceiris/actions-hugo@v3
         with:
           hugo-version: "0.134.1"
           extended: true
 
       - name: Render site candidate
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
         working-directory: blog
         run: |
           render_root="$RUNNER_TEMP/weekly-recap-render"
@@ -454,7 +505,7 @@ jobs:
           test -s "$RUNNER_TEMP/weekly-recap-site/post/weekly-recap/${{ steps.parameters.outputs.date_key }}/index.html"
 
       - name: Check out publication base separately from recap runtime
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
         uses: actions/checkout@v4
         with:
           ref: main
@@ -465,7 +516,7 @@ jobs:
             /content/post/weekly-recap/
 
       - name: Publish validated weekly recap
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
         working-directory: publication
         env:
           DATE_KEY: ${{ steps.parameters.outputs.date_key }}
@@ -494,7 +545,7 @@ jobs:
           git push origin HEAD:main
 
       - name: Retain weekly recap evidence
-        if: always() && steps.detect.outputs.should_run == 'true'
+        if: always() && (steps.detect.outputs.should_run == 'true' || inputs.preflight_only == true)
         uses: actions/upload-artifact@v4
         with:
           name: weekly-recap-${{ steps.parameters.outputs.date_key }}-${{ github.run_id }}

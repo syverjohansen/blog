@@ -8,9 +8,9 @@ import platform
 import os
 import subprocess
 from pathlib import Path
-from datetime import date
+from datetime import date, timedelta
 import yaml
-from pipelines.weekly_recap_publication import GENDERS, SUPPORTED_SPORTS, WeeklyRecapError, validate_sport_artifacts
+from pipelines.weekly_recap_publication import GENDERS, SUPPORTED_SPORTS, WeeklyRecapError, validate_sport_artifacts, model_sports, detect_recap_sports
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "nordicnumbers.weekly-recap-inputs/v2"
@@ -141,16 +141,89 @@ def seal_inputs(*, input_report, data_root, producer, **kwargs):
     return report
 
 
+def finish_preflight(*, input_report, data_root, producer, **kwargs):
+    """Hash-seal a diagnostic of these exact inputs; never seal model artifacts."""
+    if producer.get("mode") != "preflight":
+        raise WeeklyRecapError("preflight requires an explicit diagnostic producer")
+    report_raw = input_report.read_bytes()
+    report = json.loads(report_raw)
+    item = read_bindings(report)
+    intended = tuple(report.get("intended_sports", ()))
+    scope = {key: report.get(key) for key in
+             ("intended_sports", "model_sports", "weekly_coverage", "results_coverage")}
+    if (report.get("logical_date") != str(kwargs["logical_date"])
+            or model_sports(report, intended) != kwargs["sports"]
+            or json.loads((kwargs["prepared_root"] / "recap-scope.json").read_text()) != scope
+            or item.get("producer") != producer or item.get("seal") is not None):
+        raise WeeklyRecapError("preflight input scope or producer differs")
+    if bindings(**kwargs) != item["bindings"]:
+        raise WeeklyRecapError("material inputs changed during preflight")
+    if input_report.read_bytes() != report_raw:
+        raise WeeklyRecapError("input report changed during preflight")
+    return _write_preflight(data_root, producer, kwargs["logical_date"],
+                            "prepared_inputs_compatible", item["bindings"], scope,
+                            input_report_sha256=hashlib.sha256(report_raw).hexdigest(),
+                            job_budget=_preflight_budget(kwargs["blog_root"]))
+
+
+def no_work_preflight(*, input_report, data_root, producer, **kwargs):
+    """Successful no-work is explicit, not certification of unchecked histories."""
+    if (producer.get("mode") != "preflight" or kwargs["sports"]
+            or kwargs["logical_date"].weekday() != 0
+            or detect_recap_sports(kwargs["ski_root"], kwargs["logical_date"])):
+        raise WeeklyRecapError("no-work preflight scope differs")
+    calendars = {sport: digest(kwargs["ski_root"] / name / "polars/excel365/races.csv")
+                 for sport, name in SUPPORTED_SPORTS.items()}
+    code = {path: digest(kwargs["blog_root"] / path) for path in MODEL_FILES}
+    code[".github/workflows/weekly-recap.yml"] = digest(kwargs["blog_root"] / ".github/workflows/weekly-recap.yml")
+    return _write_preflight(data_root, producer, kwargs["logical_date"],
+                            "no_supported_races", {"calendars": calendars, "blog_code": code},
+                            {"intended_sports": [], "model_sports": [],
+                             "weekly_coverage": {}, "results_coverage": None},
+                            compatibility_checks="not_applicable_no_supported_races",
+                            job_budget=_preflight_budget(kwargs["blog_root"]))
+
+
+def _preflight_budget(blog_root):
+    path = blog_root / ".github/workflows/weekly-recap.yml"
+    workflow = yaml.safe_load(path.read_text())
+    job = workflow["jobs"]["recap-and-publish"]
+    generation = next(step for step in job["steps"]
+                      if step.get("name") == "Generate and validate per-sport recap artifacts")
+    return {"workflow_sha256": digest(path), "runner_label": job["runs-on"],
+            "configured_job_timeout_minutes": job.get("timeout-minutes"),
+            "configured_generation_step_timeout_minutes": generation.get("timeout-minutes"),
+            "actual_runtime_or_CPU_utilization_measured": False}
+
+
+def _write_preflight(data_root, producer, logical_date, status, bindings_value, scope, **extra):
+    value = {"schema_id": "nordicnumbers.weekly-recap-preflight/v1", "status": status,
+             "diagnostic_only": True, "logical_date": str(logical_date),
+             "cutoff": str(logical_date - timedelta(days=1)),
+             "producer": producer, "scope": scope, "bindings": bindings_value,
+             "bindings_sha256": hash_value(bindings_value),
+             "effects": {"model_fitting": False, "simulation": False,
+                         "model_recovery": False, "rendering": False, "publication": False}, **extra}
+    value["diagnostic_sha256"] = hash_value(value)
+    data_root.mkdir(parents=True, exist_ok=True)
+    (data_root / "preflight-report.json").write_text(json.dumps(value, indent=2) + "\n")
+    print(json.dumps({"status": status, "diagnostic_only": True,
+                      "model_sports": scope["model_sports"], "publication": False}))
+    return value
+
+
 def main():
-    p = argparse.ArgumentParser(description=__doc__);p.add_argument("command", choices=("record", "seal"))
+    p = argparse.ArgumentParser(description=__doc__);p.add_argument("command", choices=("record", "seal", "preflight", "preflight-no-work"))
     for k in ("ski-root", "prepared-root", "input-report", "data-root"):
         p.add_argument("--" + k, required=True, type=Path)
     p.add_argument("--logical-date", required=True, type=date.fromisoformat);p.add_argument("--sports", required=True)
     for k in ("repo", "run-id", "run-attempt", "blog-revision", "ski-revision", "mode"):
         p.add_argument("--" + k, required=True)
     a=p.parse_args();producer={k:getattr(a,k) for k in ("repo","run_id","run_attempt","blog_revision","ski_revision","mode")};producer['ski_repo']='syverjohansen/ski'
-    kw=dict(blog_root=ROOT,ski_root=a.ski_root,prepared_root=a.prepared_root,logical_date=a.logical_date,sports=tuple(a.sports.split(',')),input_report=a.input_report,producer=producer)
+    kw=dict(blog_root=ROOT,ski_root=a.ski_root,prepared_root=a.prepared_root,logical_date=a.logical_date,sports=tuple(s for s in a.sports.split(',') if s),input_report=a.input_report,producer=producer)
     if a.command=='record':record_inputs(**kw)
-    else:seal_inputs(data_root=a.data_root,**kw)
+    elif a.command=='seal':seal_inputs(data_root=a.data_root,**kw)
+    elif a.command=='preflight':finish_preflight(data_root=a.data_root,**kw)
+    else:no_work_preflight(data_root=a.data_root,**kw)
 
 if __name__ == '__main__':main()

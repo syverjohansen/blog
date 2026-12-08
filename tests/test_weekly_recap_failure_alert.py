@@ -52,6 +52,17 @@ class RecapFailureAlertTests(unittest.TestCase):
         send.assert_called_once()
         self.assertEqual('smtp_submission_confirmed', json.loads(self.output.read_text())['delivery'])
 
+    def test_failed_preflight_is_labeled_diagnostic_with_stubbed_SMTP(self):
+        self.report()
+        with mock.patch.object(m, 'send_digest') as send:
+            self.assertEqual(0, m.notify(**self.kwargs, preflight_only=True))
+        self.assertIn('preflight failed', send.call_args.kwargs['subject'])
+        self.assertIn('does not generate or publish', send.call_args.kwargs['text_body'])
+        self.assertNotIn('The weekly recap workflow failed.', send.call_args.kwargs['text_body'])
+        self.assertTrue(json.loads(self.output.read_text())['preflight_only'])
+        default = m.message(self.evidence, 'syverjohansen/blog', '123', '1', '2026-12-07')
+        self.assertEqual(default, m.message(self.evidence, 'syverjohansen/blog', '123', '1', '2026-12-07', False))
+
     def test_missing_or_corrupt_results_still_sends_generic_failure(self):
         for value in (None, '[]', '{', '{"schema_id":"wrong"}'):
             with self.subTest(value=value):
