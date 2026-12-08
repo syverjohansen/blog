@@ -109,7 +109,10 @@ class ProviderLedgerTests(unittest.TestCase):
             self.assertEqual(base[key]['Elo'],'1300.0')
             v['qualification']['identities'][2]['first_a_tier_date']='2026-12-09'
             out,_=p.apply_provider_overlay(v,{'M':[row],'L':[]},base)
-            self.assertEqual(out[key]['rating_source'],'newcomer_prior');self.assertEqual(out[key]['Elo'],'1300.0')
+            self.assertEqual(out[key]['rating_source'],'fixed_anchor_prediction_elo')
+            self.assertGreater(float(out[key]['Elo']),1300)
+            self.assertEqual(base[key]['Elo'],'1300.0')
+            self.assertEqual(out[key]['Elo'],str(v['ledger']['rows'][1]['ratings']['Elo']))
             row['race_date']='2026-12-10'
             with self.assertRaises(p.ProviderLedgerError):p.apply_provider_overlay(v,{'M':[row],'L':[]},base)
             base[key]=baseline_row('accepted_official_elo');base[key]['Elo']='1460'

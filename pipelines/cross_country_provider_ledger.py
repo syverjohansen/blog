@@ -350,8 +350,9 @@ def apply_provider_overlay(validated, by_sex, baseline):
     """Overlay only externally qualified pre-debut subjects; retain provider proof.
 
     Baseline is the existing validated recorded-history/newcomer shadow overlay.
-    A known debut on the forecast day gets the 1300 newcomer prior; after that
-    day missing accepted history is an error, never permission for a stale proxy.
+    A pre-race forecast on the debut day may use strictly prior proxy evidence.
+    Recorded debut results still start at1300; after debut, missing accepted
+    history is an error, never permission for a stale proxy.
     """
     require(baseline is not None, 'validated recorded-history baseline required')
     output = deepcopy(baseline); used = []; exclusions = []
@@ -377,13 +378,8 @@ def apply_provider_overlay(validated, by_sex, baseline):
             if current['rating_source'] == 'accepted_official_elo':
                 exclusions.append(dict(subject=item['forecast_identity'], reason='accepted_A_tier_history_preserved'))
                 continue
-            if first is not None and first <= day:
-                if first < day:
-                    raise ProviderLedgerError('post-debut accepted history missing')
-                output[k] = {**current, 'rating_source': 'newcomer_prior', 'rating_as_of_date': '',
-                             'rating_k_factor': '4.0', **{s: '1300.0' for s in STREAMS}}
-                exclusions.append(dict(subject=item['forecast_identity'], reason='recorded_debut_1300_prior'))
-                continue
+            if first is not None and first < day:
+                raise ProviderLedgerError('post-debut accepted history missing')
             candidates = [r for r in ledger['rows'] if identity(r['forecast_identity']) == subject and iso(r['date']) < day]
             if not candidates:
                 exclusions.append(dict(subject=item['forecast_identity'], reason='no_strictly_prior_provider_row'))
