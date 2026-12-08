@@ -31,16 +31,21 @@
         </div>
 
         <!-- Results Table -->
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Alpine race results; scroll horizontally for all columns">
             <table class="min-w-full">
+                <caption id="resultsCaption" class="text-left py-3"></caption>
                 <thead>
                     <tr class="bg-gray-100">
-                        <th class="px-6 py-3 text-left">Place</th>
-                        <th class="px-6 py-3 text-left">Name</th>
-                        <th class="px-6 py-3 text-left">Nation</th>
-                        <th class="px-6 py-3 text-left">Previous Elo</th>
-                        <th class="px-6 py-3 text-left">New Elo</th>
-                        <th class="px-6 py-3 text-left">Change</th>
+                        <th id="placeHeading" scope="col" class="px-6 py-3 text-left">Official place</th>
+                        <th scope="col" class="px-6 py-3 text-left">Status</th>
+                        <th scope="col" class="px-6 py-3 text-left">Elo order</th>
+                        <th scope="col" class="px-6 py-3 text-left">Name</th>
+                        <th scope="col" class="px-6 py-3 text-left">Nation</th>
+                        <th scope="col" class="px-6 py-3 text-left">Run 1 time / status</th>
+                        <th scope="col" class="px-6 py-3 text-left">Run 2 time / status</th>
+                        <th scope="col" class="px-6 py-3 text-left">Previous Elo</th>
+                        <th scope="col" class="px-6 py-3 text-left">New Elo</th>
+                        <th scope="col" class="px-6 py-3 text-left">Change</th>
                     </tr>
                 </thead>
                 <tbody id="resultsList"></tbody>
@@ -48,6 +53,7 @@
         </div>
     </div>
 
+    <script src="{{ "js/alpine-race-results.js" | relURL }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async function() {
             const urlParams = new URLSearchParams(window.location.search);
@@ -75,11 +81,14 @@
                     const dateParts = raceInfo.date.split(/[-T ]/);
                     const raceDate = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
 
-                    document.getElementById('raceInfo').innerHTML = `
-                        <p>${raceDate.toLocaleDateString()}</p>
-                        <p>${raceInfo.city}, ${raceInfo.country}</p>
-                        <p>${raceInfo.distance}</p>
-                    `;
+                    const metadata = [raceDate.toLocaleDateString(),
+                        `${raceInfo.city}, ${raceInfo.country}`, raceInfo.distance];
+                    const paragraphs = metadata.map(value => {
+                        const paragraph = document.createElement('p');
+                        paragraph.textContent = value;
+                        return paragraph;
+                    });
+                    document.getElementById('raceInfo').replaceChildren(...paragraphs);
                     
                     // Set background image based on event
                     setEventBackgroundImage(raceInfo.event);
@@ -99,10 +108,13 @@
                 document.getElementById('contentArea').classList.remove('hidden');
                 
                 // Calculate and display leaderboards
-                displayLeaderboards(resultsData, raceNumber === "0");
+                const visibleResults = AlpineRaceResults.visibleRows(resultsData);
+                document.getElementById('resultsCaption').textContent = AlpineRaceResults.caption(visibleResults, raceNumber === "0");
+                document.getElementById('placeHeading').textContent = raceNumber === "0" ? 'Season rank' : 'Official place';
+                displayLeaderboards(visibleResults, raceNumber === "0");
                 
                 // Display full results table
-                displayResults(resultsData, gender);
+                displayResults(visibleResults, gender);
                 
                 // Add back button if returnTo is specified
                 if (returnTo) {
@@ -132,14 +144,15 @@
 
         function displayLeaderboards(results, isRaceZero) {
             // Most Improved
-            const sortedByImprovement = [...results].sort((a, b) => (b.change) - (a.change));
+            const rated = results.filter(result => Number.isFinite(result.change));
+            const sortedByImprovement = [...rated].sort((a, b) => (b.change) - (a.change));
             displayTop5('mostImproved', sortedByImprovement.slice(0, 5), result => {
                 const change = result.change.toFixed(1);
                 return `${result.skier} (${result.nation}): +${change}`;
             });
 
             // Biggest Drops
-            const sortedByDrop = [...results].sort((a, b) => (a.change) - (b.change));
+            const sortedByDrop = [...rated].sort((a, b) => (a.change) - (b.change));
             displayTop5('biggestDrops', sortedByDrop.slice(0, 5), result => {
                 const change = result.change.toFixed(1);
                 return `${result.skier} (${result.nation}): ${change}`;
@@ -167,7 +180,7 @@
             const countries = {};
             
             // Group results by country
-            results.forEach(result => {
+            results.filter(result => isRaceZero ? Number.isFinite(result.new_elo) : Number.isFinite(result.place) && (!result.result_status || result.result_status === 'FINISHED')).forEach(result => {
                 if (!countries[result.nation]) {
                     countries[result.nation] = {
                         results: [],
@@ -204,14 +217,17 @@
 
         function displayTop5(elementId, items, formatFunction) {
             const container = document.getElementById(elementId);
-            container.innerHTML = items.map((item, index) => `
-                <div class="flex justify-between items-center">
-                    <span class="font-semibold">#${index + 1}</span>
-                    <span class="flex-grow px-4">${formatFunction(item)}</span>
-                </div>
-            `).join('');
+            container.textContent = '';
+            if (!items.length) { container.textContent = 'Not recorded for this view'; return; }
+            items.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'flex justify-between items-center';
+                const rank = document.createElement('span');rank.className = 'font-semibold';rank.textContent = '#' + (index + 1);
+                const text = document.createElement('span');text.className = 'flex-grow px-4';text.textContent = formatFunction(item);
+                row.appendChild(rank);row.appendChild(text);container.appendChild(row);
+            });
         }
-        
+
         function setEventBackgroundImage(event) {
             let backgroundImage = '/img/crystal_globe.png'; // default
             
@@ -231,37 +247,7 @@
         }
         
         function displayResults(results, gender) {
-            const resultsList = document.getElementById('resultsList');
-            
-            if (!results || results.length === 0) {
-                resultsList.innerHTML = `<tr><td colspan="6" class="text-center py-4">No results found for this race</td></tr>`;
-                return;
-            }
-            
-            // Sort by place
-            results.sort((a, b) => a.place - b.place);
-            
-            results.forEach(result => {
-                const row = document.createElement('tr');
-                row.className = 'hover:bg-gray-50';
-                
-                const changeColor = result.change > 0 ? 'text-green-600' : 'text-red-600';
-                
-                row.innerHTML = `
-                    <td class="px-6 py-4">${result.place}</td>
-                    <td class="px-6 py-4">
-                        <a href="/alpine/skiers/skier/?id=${result.id}&gender=${gender}" 
-                           class="text-blue-600 hover:text-blue-800">
-                            ${result.skier}
-                        </a>
-                    </td>
-                    <td class="px-6 py-4">${result.nation}</td>
-                    <td class="px-6 py-4">${result.previous_elo.toFixed(1)}</td>
-                    <td class="px-6 py-4">${result.new_elo.toFixed(1)}</td>
-                    <td class="px-6 py-4 ${changeColor}">${result.change.toFixed(1)}</td>
-                `;
-                resultsList.appendChild(row);
-            });
+            AlpineRaceResults.render(document, document.getElementById('resultsList'), results, gender);
         }
     </script>
 </div>

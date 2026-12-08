@@ -301,7 +301,13 @@ def write_site_data(
     men_ranking_history: Path | None = None,
     ladies_ranking_history: Path | None = None,
     finalized_standings_root: Path | None = None,
+    race_observations_manifest: Path | None = None,
+    race_observations_sha256: str | None = None,
 ) -> None:
+    if (race_observations_manifest is None) != (race_observations_sha256 is None):
+        raise SiteDataError("Observation manifest and pinned digest must be supplied together")
+    from pipelines.alpine_race_observations import load_views, overlay_archive
+    views = load_views(race_observations_manifest, race_observations_sha256, season) if race_observations_manifest else {}
     histories = {
         "M": _read_history(men_history, "M"),
         "L": _read_history(ladies_history, "L"),
@@ -314,6 +320,7 @@ def write_site_data(
     for sex, rows in histories.items():
         current = build_current_table(rows, season)
         summaries, races = build_season_archive(rows, season)
+        summaries, races = overlay_archive(summaries, races, views, sex)
         history_groups = build_grouped_athlete_histories(
             rows,
             elo_columns=ELO_COLUMNS,
@@ -438,6 +445,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--men-ranking-history", required=True, type=Path)
     parser.add_argument("--ladies-ranking-history", required=True, type=Path)
     parser.add_argument("--finalized-standings-root", type=Path)
+    parser.add_argument("--race-observations-manifest", type=Path)
+    parser.add_argument("--race-observations-sha256")
     return parser.parse_args()
 
 
@@ -452,6 +461,8 @@ def main() -> int:
         men_ranking_history=args.men_ranking_history,
         ladies_ranking_history=args.ladies_ranking_history,
         finalized_standings_root=args.finalized_standings_root,
+        race_observations_manifest=args.race_observations_manifest,
+        race_observations_sha256=args.race_observations_sha256,
     )
     return 0
 
