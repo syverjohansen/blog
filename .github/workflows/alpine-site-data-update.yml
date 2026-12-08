@@ -388,7 +388,24 @@ jobs:
           echo "season=$season" >> "$GITHUB_OUTPUT"
 
       - name: Generate all Alpine site artifacts
+        env:
+          SKI_SHA: ${{ steps.publish_ski.outputs.sha }}
         run: |
+          # Display observations must be tracked at the accepted data revision.
+          # Private install/candidate folders are never searched here.
+          observations_path=elo/python/alpine/polars/race_observations/manifest.json
+          observations="external/ski/$observations_path"
+          options=()
+          if git -C external/ski cat-file -e "$SKI_SHA:$observations_path" 2>/dev/null; then
+            [[ -f "$observations" && ! -L "$observations" ]] || { echo "Tracked observation manifest is missing/nonregular" >&2; exit 1; }
+            expected_blob=$(git -C external/ski rev-parse "$SKI_SHA:$observations_path")
+            actual_blob=$(git -C external/ski hash-object --no-filters "$observations_path")
+            [[ "$expected_blob" == "$actual_blob" ]] || { echo "Observation manifest differs from accepted Ski revision" >&2; exit 1; }
+            observations_sha=$(sha256sum "$observations" | cut -d ' ' -f1)
+            options+=(--race-observations-manifest "$observations" --race-observations-sha256 "$observations_sha")
+          elif [[ -e "$observations" ]]; then
+            echo "Untracked observation candidate is not an accepted display source" >&2; exit 1
+          fi
           uv run --isolated --python 3.12 \
             python3 -m pipelines.alpine_site_data \
             --men-history external/ski/elo/python/alpine/polars/excel365/men_chrono.csv \
@@ -398,7 +415,7 @@ jobs:
             --finalized-standings-root external/ski/elo/python/alpine/polars/excel365/ranking_standings \
             --season "${{ steps.season.outputs.season }}" \
             --as-of "${{ steps.parameters.outputs.run_date }}" \
-            --output-root static/python/alpine/excel365
+            --output-root static/python/alpine/excel365 "${options[@]}"
 
       - name: Run complete blog test suite
         run: |
