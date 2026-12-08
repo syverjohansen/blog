@@ -1,0 +1,314 @@
+{
+  "evidence_status": "synthetic_functional",
+  "sources": [
+    {
+      "path": "synthetic-rules-and-frozen-means",
+      "sha256": "daf3acd3fa8eb7d467a4963c935549da3f2223801befe307df2a25d550bf9ad0"
+    }
+  ],
+  "chronology": {
+    "information_cutoff_at": "2026-12-05T08:00:00Z",
+    "split": "synthetic_test",
+    "windows": {
+      "train_end": "2023-12-31T00:00:00Z",
+      "selection_start": "2024-01-01T00:00:00Z",
+      "selection_end": "2024-12-31T00:00:00Z",
+      "calibration_start": "2025-01-01T00:00:00Z",
+      "calibration_end": "2025-12-31T00:00:00Z",
+      "test_start": "2026-01-01T00:00:00Z",
+      "test_end": "2026-12-31T00:00:00Z"
+    }
+  },
+  "event_start_at": "2026-12-05T10:00:00Z",
+  "cohort": {
+    "id": "synthetic-normal-individual-weekend-18",
+    "event_id": "SYNTHETIC-WEEKEND"
+  },
+  "arms": {
+    "baseline": {
+      "id": "frozen-constant-mean",
+      "label": "Synthetic frozen constant mean"
+    },
+    "candidate": {
+      "id": "frozen-varying-mean",
+      "label": "Synthetic frozen varying mean"
+    }
+  },
+  "rows": [
+    {
+      "fis_code": "100",
+      "canonical_athlete_id": "synthetic-0",
+      "sex": "M"
+    },
+    {
+      "fis_code": "101",
+      "canonical_athlete_id": "synthetic-1",
+      "sex": "M"
+    },
+    {
+      "fis_code": "102",
+      "canonical_athlete_id": "synthetic-2",
+      "sex": "M"
+    },
+    {
+      "fis_code": "103",
+      "canonical_athlete_id": "synthetic-3",
+      "sex": "M"
+    },
+    {
+      "fis_code": "104",
+      "canonical_athlete_id": "synthetic-4",
+      "sex": "M"
+    },
+    {
+      "fis_code": "105",
+      "canonical_athlete_id": "synthetic-5",
+      "sex": "M"
+    },
+    {
+      "fis_code": "106",
+      "canonical_athlete_id": "synthetic-6",
+      "sex": "M"
+    },
+    {
+      "fis_code": "107",
+      "canonical_athlete_id": "synthetic-7",
+      "sex": "M"
+    },
+    {
+      "fis_code": "108",
+      "canonical_athlete_id": "synthetic-8",
+      "sex": "M"
+    },
+    {
+      "fis_code": "109",
+      "canonical_athlete_id": "synthetic-9",
+      "sex": "L"
+    },
+    {
+      "fis_code": "110",
+      "canonical_athlete_id": "synthetic-10",
+      "sex": "L"
+    },
+    {
+      "fis_code": "111",
+      "canonical_athlete_id": "synthetic-11",
+      "sex": "L"
+    },
+    {
+      "fis_code": "112",
+      "canonical_athlete_id": "synthetic-12",
+      "sex": "L"
+    },
+    {
+      "fis_code": "113",
+      "canonical_athlete_id": "synthetic-13",
+      "sex": "L"
+    },
+    {
+      "fis_code": "114",
+      "canonical_athlete_id": "synthetic-14",
+      "sex": "L"
+    },
+    {
+      "fis_code": "115",
+      "canonical_athlete_id": "synthetic-15",
+      "sex": "L"
+    },
+    {
+      "fis_code": "116",
+      "canonical_athlete_id": "synthetic-16",
+      "sex": "L"
+    },
+    {
+      "fis_code": "117",
+      "canonical_athlete_id": "synthetic-17",
+      "sex": "L"
+    }
+  ],
+  "roster": [
+    "100",
+    "101",
+    "102",
+    "103",
+    "104",
+    "105",
+    "106",
+    "107",
+    "108",
+    "109",
+    "110",
+    "111",
+    "112",
+    "113",
+    "114",
+    "115",
+    "116",
+    "117"
+  ],
+  "prices": {
+    "100": 5000,
+    "101": 5000,
+    "102": 5000,
+    "103": 5000,
+    "104": 5000,
+    "105": 5000,
+    "106": 5000,
+    "107": 5000,
+    "108": 5000,
+    "109": 5000,
+    "110": 5000,
+    "111": 5000,
+    "112": 5000,
+    "113": 5000,
+    "114": 5000,
+    "115": 5000,
+    "116": 5000,
+    "117": 5000
+  },
+  "participation": {
+    "100": true,
+    "101": true,
+    "102": true,
+    "103": true,
+    "104": true,
+    "105": true,
+    "106": true,
+    "107": true,
+    "108": true,
+    "109": true,
+    "110": true,
+    "111": true,
+    "112": true,
+    "113": true,
+    "114": true,
+    "115": true,
+    "116": true,
+    "117": true
+  },
+  "forecasts": {
+    "100": {
+      "baseline": 10,
+      "candidate": 1
+    },
+    "101": {
+      "baseline": 10,
+      "candidate": 2
+    },
+    "102": {
+      "baseline": 10,
+      "candidate": 3
+    },
+    "103": {
+      "baseline": 10,
+      "candidate": 4
+    },
+    "104": {
+      "baseline": 10,
+      "candidate": 5
+    },
+    "105": {
+      "baseline": 10,
+      "candidate": 6
+    },
+    "106": {
+      "baseline": 10,
+      "candidate": 7
+    },
+    "107": {
+      "baseline": 10,
+      "candidate": 8
+    },
+    "108": {
+      "baseline": 10,
+      "candidate": 9
+    },
+    "109": {
+      "baseline": 10,
+      "candidate": 10
+    },
+    "110": {
+      "baseline": 10,
+      "candidate": 11
+    },
+    "111": {
+      "baseline": 10,
+      "candidate": 12
+    },
+    "112": {
+      "baseline": 10,
+      "candidate": 13
+    },
+    "113": {
+      "baseline": 10,
+      "candidate": 14
+    },
+    "114": {
+      "baseline": 10,
+      "candidate": 15
+    },
+    "115": {
+      "baseline": 10,
+      "candidate": 16
+    },
+    "116": {
+      "baseline": 10,
+      "candidate": 17
+    },
+    "117": {
+      "baseline": 10,
+      "candidate": 18
+    }
+  },
+  "scoring": {
+    "target": "already_scored_weekend_points",
+    "rules": {
+      "id": "SYNTHETIC-ONLY",
+      "unit": "fixture_weekend_points",
+      "aggregation": "sum of separately scored individual events; no bonuses"
+    },
+    "sha256": "6dd31519cf9a1daa8bce13e322ac891deecb1864267fe7bf947cd7930bb16832"
+  },
+  "captures": {
+    "prices": {
+      "observed_at": "2026-12-05T07:00:00Z",
+      "sha256": "82d260ddedae6a5d2d00a678fc8f911ccfd907de275836ce50c3b1a1de93b296"
+    },
+    "roster": {
+      "observed_at": "2026-12-05T07:00:00Z",
+      "sha256": "a5232510b630002de818b096ca15198a4ed849ba01fa4c0d1093508c0581ad5e"
+    },
+    "participation": {
+      "observed_at": "2026-12-05T07:00:00Z",
+      "sha256": "72ea65338e3038a354796599c90f5c2eee1544d1dd0785280605fcba1c5b87ad"
+    },
+    "forecasts": {
+      "observed_at": "2026-12-05T07:00:00Z",
+      "sha256": "82f6212a586f5b17fbf6c9d97df4f18dd623a24da6430a0b4a200866749f79cb"
+    }
+  },
+  "outcomes": {
+    "points": {
+      "100": 2,
+      "101": 3,
+      "102": 4,
+      "103": 5,
+      "104": 6,
+      "105": 7,
+      "106": 8,
+      "107": 9,
+      "108": 10,
+      "109": 11,
+      "110": 12,
+      "111": 13,
+      "112": 14,
+      "113": 15,
+      "114": 16,
+      "115": 17,
+      "116": 18,
+      "117": 19
+    },
+    "observed_at": "2026-12-05T12:00:00Z",
+    "scoring_sha256": "6dd31519cf9a1daa8bce13e322ac891deecb1864267fe7bf947cd7930bb16832"
+  }
+}
