@@ -391,12 +391,20 @@ jobs:
         env:
           SKI_SHA: ${{ steps.publish_ski.outputs.sha }}
         run: |
+          # The typed qualified transport authenticates all three members against
+          # this exact accepted Ski commit AND a source-admitted receipt. Empty
+          # admission fails closed; private candidate paths are never discovered.
+          qualified_path=elo/python/alpine/polars/qualified_display/manifest.json
           # Display observations must be tracked at the accepted data revision.
           # Private install/candidate folders are never searched here.
           observations_path=elo/python/alpine/polars/race_observations/manifest.json
           observations="external/ski/$observations_path"
           options=()
-          if git -C external/ski cat-file -e "$SKI_SHA:$observations_path" 2>/dev/null; then
+          if git -C external/ski cat-file -e "$SKI_SHA:$qualified_path" 2>/dev/null; then
+            options+=(--qualified-ski-root external/ski --accepted-ski-sha "$SKI_SHA")
+          elif [[ -e "external/ski/$qualified_path" ]]; then
+            echo "Untracked qualified candidate is not an accepted display source" >&2; exit 1
+          elif git -C external/ski cat-file -e "$SKI_SHA:$observations_path" 2>/dev/null; then
             [[ -f "$observations" && ! -L "$observations" ]] || { echo "Tracked observation manifest is missing/nonregular" >&2; exit 1; }
             expected_blob=$(git -C external/ski rev-parse "$SKI_SHA:$observations_path")
             actual_blob=$(git -C external/ski hash-object --no-filters "$observations_path")
