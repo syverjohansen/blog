@@ -21,12 +21,15 @@ RESULT_STATUSES = {'success', 'failure', 'partial', 'neutral', 'cancelled', 'ski
                    'timed_out', 'action_required', 'stale', 'startup_failure', None}
 
 
-def message(evidence, repo, run_id, attempt, logical_date):
+def message(evidence, repo, run_id, attempt, logical_date, preflight_only=False):
     if repo != 'syverjohansen/blog' or not all(re.fullmatch(r'[1-9][0-9]*', v) for v in (run_id, attempt)):
         raise ValueError('Invalid workflow context')
     url = f'https://github.com/{repo}/actions/runs/{run_id}/attempts/{attempt}'
     lines = ['The weekly recap workflow failed.', f'Logical week: {logical_date}',
              'Publication is not confirmed by this alert.', f'Workflow: {url}', '']
+    if preflight_only:
+        lines[0] = 'The weekly recap input preflight failed.'
+        lines[2] = 'This diagnostic preflight does not generate or publish a recap.'
     collection = 'unavailable'
     try:
         paths = list(evidence.rglob('results-receipts.json'))
@@ -51,7 +54,8 @@ def message(evidence, repo, run_id, attempt, logical_date):
         lines += ['Detailed results evidence was unavailable; open the workflow for the failed stage.']
     lines += ['', 'This alert does not retry ingestion, run models or change accepted results.']
     text = '\n'.join(lines) + '\n'
-    return f'Weekly recap workflow failed — {logical_date}', text, '<pre>' + html.escape(text) + '</pre>', collection
+    label = 'Weekly recap preflight failed' if preflight_only else 'Weekly recap workflow failed'
+    return f'{label} — {logical_date}', text, '<pre>' + html.escape(text) + '</pre>', collection
 
 
 def retain(path, status):
@@ -65,13 +69,15 @@ def retain(path, status):
         temporary.unlink(missing_ok=True)
 
 
-def notify(*, evidence, output, repo, run_id, attempt, logical_date, address, password):
-    subject, text, markup, collection = message(evidence, repo, run_id, attempt, logical_date)
+def notify(*, evidence, output, repo, run_id, attempt, logical_date, address, password, preflight_only=False):
+    subject, text, markup, collection = message(evidence, repo, run_id, attempt, logical_date, preflight_only)
     status = {'schema_version': 'nordicnumbers.weekly-recap-alert/v1',
               'run_id': run_id, 'attempt': attempt, 'logical_date': logical_date,
               'collection': collection, 'delivery': 'not_confirmed', 'status': 'pending',
               'attempted_at': datetime.now(timezone.utc).isoformat(),
               'body_sha256': hashlib.sha256(text.encode()).hexdigest()}
+    if preflight_only:
+        status['preflight_only'] = True
     try:
         retain(output, status)
     except OSError:
@@ -107,7 +113,8 @@ def main():
                   repo=os.environ.get('GITHUB_REPOSITORY', ''), run_id=os.environ.get('GITHUB_RUN_ID', ''),
                   attempt=os.environ.get('GITHUB_RUN_ATTEMPT', ''), logical_date=monday,
                   address=os.environ.get('FANTASYXC_EMAIL_ADDRESS', ''),
-                  password=os.environ.get('FANTASYXC_SMTP_PASSWORD', ''))
+                  password=os.environ.get('FANTASYXC_SMTP_PASSWORD', ''),
+                  preflight_only=os.environ.get('RECAP_PREFLIGHT_ONLY') == 'true')
 
 
 if __name__ == '__main__':
