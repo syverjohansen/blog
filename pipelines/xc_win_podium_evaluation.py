@@ -71,7 +71,9 @@ def validate(attempt):
     else: require(attempt['original_forecast_id'] is None, 'backtest is not an original published forecast')
     event=attempt['event'];obj(event,{'native_id','date','season','sex','format','stage','competition','weekend_id'})
     require(type(event['native_id']) is str and 1<=len(event['native_id'])<=20 and event['native_id'].isdigit(), 'native event ID required')
-    d=date.fromisoformat(event['date']);require('2021-12-08'<=d.isoformat()<='2026-12-08','outside registered date bounds')
+    require(type(event['date']) is str, 'canonical date required')
+    d=date.fromisoformat(event['date']);require(event['date']==d.isoformat(),'canonical date required')
+    require('2021-12-08'<=d.isoformat()<='2026-12-08','outside registered date bounds')
     integer(event['season'],3000);require(event['season']==d.year+(d.month>=7),'season must be ending year')
     require(event['sex'] in ('M','L') and event['format'] in ('sprint','interval','mass_start','unknown'), 'unsupported cohort')
     require(event['stage'] in ('final','qualification','unknown'),'invalid stage')
@@ -196,7 +198,7 @@ def evaluate(attempt):
 
 def evaluate_all(attempts):
     require(type(attempts) is list and len(attempts)<=4096,'bounded attempted event list required')
-    reports=[];seen=set();event_versions=set();studies={}
+    reports=[];seen=set();event_versions=set();studies={};event_bindings={}
     for ordinal, attempt in enumerate(attempts):
         try:
             report=evaluate(attempt)
@@ -204,9 +206,11 @@ def evaluate_all(attempts):
             study=(report['backtest_id'],report['track'])
             fixed=tuple(report['provenance'][key] for key in ('model_revision','model_source_sha256','config_sha256','study_plan_sha256'))+(attempt['prefix']['rating_method'],)
             require(study not in studies or studies[study]==fixed,'fixed study source/config changed')
-            e=report['event'];version=study+(e['native_id'],e['date'],e['sex'],e['stage'],report['version_ordinal'])
+            e=report['event'];native_key=study+(e['native_id'],)
+            require(native_key not in event_bindings or event_bindings[native_key]==e,'native event metadata differs')
+            version=native_key+(report['version_ordinal'],)
             require(version not in event_versions,'duplicate event version')
-            studies[study]=fixed;event_versions.add(version);seen.add(report['attempt_id'])
+            studies[study]=fixed;event_bindings[native_key]=dict(e);event_versions.add(version);seen.add(report['attempt_id'])
         except (ValueError,TypeError,KeyError,ArithmeticError):
             report={'schema_version':SCHEMA,'status':'failed','reason':'input_or_scope_validation_failed',
                     'input_sha256':rejected_input_sha(attempt),'attempt_id':'rejected-'+str(ordinal)+'-'+rejected_input_sha(attempt)[:20],'results':None,'adoption_eligible':False}

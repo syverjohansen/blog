@@ -26,6 +26,19 @@ def event(n=4, identity='fixture'):
 
 
 class WinPodiumTests(unittest.TestCase):
+    def test_native_event_identity_cannot_change_by_date_or_cohort(self):
+        for key,value in [('date','20211212'),('date','2021-12-13'),('sex','L'),('format','mass_start'),('stage','unknown'),('weekend_id','other-weekend')]:
+            with self.subTest(key=key,value=value):
+                first=event(identity='first');other=event(identity='other')
+                other['event'][key]=value
+                result=evaluate_all([first,other])
+                self.assertEqual(result['attempts'][0]['status'],'completed')
+                self.assertEqual(result['attempts'][1]['status'],'failed')
+        same=event(identity='same-version')
+        self.assertEqual(evaluate_all([event(),same])['attempts'][1]['status'],'failed')
+        later=event(identity='later');later['version_ordinal']=1
+        self.assertEqual(evaluate_all([event(),later])['attempts'][1]['status'],'completed')
+
     def test_known_oracle_and_uniform_original_N(self):
         r=evaluate(event())
         self.assertTrue(r['results']['win']['primary_full_entry_eligible'])
