@@ -1,0 +1,83 @@
+name: XC B-tier bounded index discovery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xc-b-tier-fixed-index-discovery
+  cancel-in-progress: false
+
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CAPTURE_ROOT: ${{ runner.temp }}/xc-b-tier-index-capture
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pipelines/xc_prediction_discovery.py
+            /pipelines/resources/xc-b-tier-discovery/
+      - uses: actions/checkout@v4
+        with:
+          repository: syverjohansen/ski
+          ref: 8e6970f3bb1a8c2e6d02696088775715659b6305
+          path: external/ski
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /elo/python/ski/polars/cross_country_prediction_capture.py
+            /elo/python/ski/polars/cross_country_flgr_results.py
+            /elo/python/ski/polars/cross_country_results_backfill.py
+            /elo/python/ski/polars/cross_country_results_gap.py
+            /elo/python/ski/polars/cross_country_prediction_sources.py
+            /elo/python/ski/polars/schedule_sources.py
+            /elo/python/ski/polars/cross_country_results_elo_replay.py
+            /elo/python/ski/polars/cross_country_prediction_elo_policy.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing pinned HTML parser
+        run: python3 -m pip install beautifulsoup4==4.14.2
+      - name: Verify merged capture and recorded-debut source
+        run: python3 -B -m pipelines.xc_prediction_discovery source --ski-root external/ski --receipt "$RUNNER_TEMP/xc-discovery-source.json"
+      - name: Capture exactly two anonymous provider indexes
+        id: capture
+        shell: bash
+        run: |
+          if timeout --signal=TERM --kill-after=5s 90s bash -c '
+            ulimit -v 524288
+            exec python3 -B external/ski/elo/python/ski/polars/cross_country_prediction_capture.py \
+              --manifest pipelines/resources/xc-b-tier-discovery/manifest.json \
+              --manifest-sha256 90c357ba20e1a3d16a3be7d58f4fee88bfd563cc657760f4b7b3a22275b17961 \
+              --output-dir "$CAPTURE_ROOT" --allow-network
+          '; then
+            capture_exit=0
+          else
+            capture_exit=$?
+          fi
+          printf '{"capture_exit_code":%d,"wall_limit_seconds":90,"kill_grace_seconds":5,"virtual_address_limit_kib":524288,"numeric_ledger_permitted":false}\n' "$capture_exit" > "$RUNNER_TEMP/xc-discovery-execution.json"
+          exit "$capture_exit"
+      - name: Verify discovery-only evidence
+        run: python3 -B -m pipelines.xc_prediction_discovery verify --capture-root "$CAPTURE_ROOT" --receipt "$RUNNER_TEMP/xc-discovery-verified.json"
+      - name: Retain bounded discovery evidence on public repository
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xc-b-tier-index-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/xc-b-tier-index-capture/
+            ${{ runner.temp }}/xc-discovery-source.json
+            ${{ runner.temp }}/xc-discovery-execution.json
+            ${{ runner.temp }}/xc-discovery-verified.json
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,55 @@
+{
+  "ski_revision": "8e6970f3bb1a8c2e6d02696088775715659b6305",
+  "manifest_sha256": "90c357ba20e1a3d16a3be7d58f4fee88bfd563cc657760f4b7b3a22275b17961",
+  "modules": [
+    {
+      "path": "elo/python/ski/polars/cross_country_flgr_results.py",
+      "git_blob_sha1": "1a3afc245e61afb77c40912aca8dc31bb5cb34af",
+      "bytes": 11311,
+      "sha256": "6a3c1980de7b4de6add156f7ae4c768238f4d5d93be5693e4ed12b7a884faaf9"
+    },
+    {
+      "path": "elo/python/ski/polars/cross_country_results_backfill.py",
+      "git_blob_sha1": "22a065e0a2d8606fc1cfa4aeef6875c2499bc0e5",
+      "bytes": 16186,
+      "sha256": "b6f064d9b4f36d2aecdec15c7950331e45ac6cfd4788c0bf8f69c28cf3d802be"
+    },
+    {
+      "path": "elo/python/ski/polars/cross_country_results_gap.py",
+      "git_blob_sha1": "c6ad6fdf28f81fb862f70c9b37db065452bacb2f",
+      "bytes": 7736,
+      "sha256": "64fe40582ad95a289ae816e8e0d1e00f630f687ea8c0dc6653febd923df97bbd"
+    },
+    {
+      "path": "elo/python/ski/polars/cross_country_prediction_sources.py",
+      "git_blob_sha1": "c7bae7afcaa2238f99184ba38a1b0c14ec18dad6",
+      "bytes": 5423,
+      "sha256": "543601e2d7768c0ce82ac6dbc1b8c90e5dc49a4dd3c11f43b375b9e16b1923f4"
+    },
+    {
+      "path": "elo/python/ski/polars/schedule_sources.py",
+      "git_blob_sha1": "c54fdfcd06f8997e87538755b675da7217caa47e",
+      "bytes": 1527,
+      "sha256": "f968a9c900f501c363bd3137b66c3c4567d6196755bc15fd4973cc59a834f300"
+    },
+    {
+      "path": "elo/python/ski/polars/cross_country_prediction_capture.py",
+      "bytes": 16440,
+      "sha256": "4b74437e540329f808f7cd2a2f81732645485fcbf1d63a47f3d4b892d7be37e4"
+    },
+    {
+      "path": "elo/python/ski/polars/cross_country_results_elo_replay.py",
+      "bytes": 24398,
+      "sha256": "30fecbc8c23ee183463bcbc24622990c5eecf636407d8ad86b8980133fb0b420"
+    },
+    {
+      "path": "elo/python/ski/polars/cross_country_prediction_elo_policy.json",
+      "bytes": 2334,
+      "sha256": "de809ea6487c38a716ab32a13e2efcd1e20e0e3cd219e08b7cebe323aa06f46d"
+    }
+  ],
+  "index_urls": {
+    "fis": "https://www.fis-ski.com/DB/cross-country/calendar-results.html?eventselection=&place=&sectorcode=CC&seasoncode=2027&categorycode=&disciplinecode=&gendercode=&racedate=&racecodex=&nationcode=&seasonmonth=X-2027&saveselection=-1&seasonselection=",
+    "flgr": "https://flgr-results.ru/results?season=2027"
+  }
+}
