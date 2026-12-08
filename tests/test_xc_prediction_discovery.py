@@ -37,13 +37,30 @@ def save(root,report):(root/'report.json').write_text(json.dumps(report))
 class DiscoveryCallerTests(unittest.TestCase):
     def test_fixed_plan_pins_merged_source_and_only_two_indexes(self):
         pins,manifest=module.configuration()
-        self.assertEqual(pins['ski_revision'],'8e6970f3bb1a8c2e6d02696088775715659b6305')
+        self.assertEqual(pins['ski_revision'],'66092bc04c2cdff8468ee4746af4271a7a5164db')
         self.assertEqual(pins['manifest_sha256'],'90c357ba20e1a3d16a3be7d58f4fee88bfd563cc657760f4b7b3a22275b17961')
         self.assertEqual(manifest['races'],[]);self.assertEqual(manifest['bounds']['max_requests'],2)
+        from urllib.parse import parse_qs,urlparse
+        self.assertEqual(parse_qs(urlparse(pins['index_urls']['fis']).query)['categorycode'],['WC'])
+        self.assertEqual(next(m['sha256'] for m in pins['modules'] if m['path'].endswith('cross_country_prediction_capture.py')),
+            'f3c97f0c00f41a0e82c7995b1fb78378de8b17ea339cb8d75c5317ccfb1c3d01')
+        self.assertEqual(next(m['sha256'] for m in pins['modules'] if m['path'].endswith('cross_country_prediction_elo_policy.json')),
+            'b1e79f719b5c65fd3fb0926756c69bfae11a45efaccd35d55119df009a50a5d7')
         self.assertEqual({x['path'].split('/')[-1] for x in pins['modules']},
             {'cross_country_prediction_capture.py','cross_country_flgr_results.py','cross_country_results_backfill.py',
              'cross_country_results_gap.py','cross_country_prediction_sources.py','schedule_sources.py',
              'cross_country_results_elo_replay.py','cross_country_prediction_elo_policy.json'})
+
+    def test_consistent_old_unfiltered_receipt_cannot_be_retagged_as_new(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve()/'capture';report=fixture(root)
+            page=report['pages'][0];old_name=page['file']
+            old_url=page['url'].replace('categorycode=WC&','categorycode=&')
+            page['url']=report['attempts'][0]['url']=page['response']['url']=old_url
+            page['file']='raw-'+module.sha(old_url.encode())+'.html'
+            (root/old_name).rename(root/page['file']);save(root,report)
+            with self.assertRaisesRegex(ValueError,'index URL/provider'):
+                module.verify_output(root)
 
     def test_source_revision_and_bytes_are_guarded_before_capture(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -62,6 +79,7 @@ class DiscoveryCallerTests(unittest.TestCase):
             lambda r:r.update(accepted_history_modified=True),lambda r:r.update(publication_eligible=True),
             lambda r:r.update(retry_count=1),lambda r:r.update(capture_mode='explicit_race_manifest'),
             lambda r:r['pages'][0].update(url='https://unapproved.example/'),
+            lambda r:r['pages'][0].update(url=module.configuration()[0]['index_urls']['fis'].replace('categorycode=WC&','categorycode=&')),
             lambda r:r['pages'][0]['response'].update(status=302),lambda r:r['pages'][0].update(sha256='0'*64),
             lambda r:r['pages'][0].update(retrieved_at='2026-12-08T12:00:00'),
             lambda r:r['pages'][0]['response'].update(transport='fictional'),lambda r:r.update(bytes_consumed=0)]

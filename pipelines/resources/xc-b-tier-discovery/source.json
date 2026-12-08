@@ -1,5 +1,5 @@
 {
-  "ski_revision": "8e6970f3bb1a8c2e6d02696088775715659b6305",
+  "ski_revision": "66092bc04c2cdff8468ee4746af4271a7a5164db",
   "manifest_sha256": "90c357ba20e1a3d16a3be7d58f4fee88bfd563cc657760f4b7b3a22275b17961",
   "modules": [
     {
@@ -34,8 +34,8 @@
     },
     {
       "path": "elo/python/ski/polars/cross_country_prediction_capture.py",
-      "bytes": 16440,
-      "sha256": "4b74437e540329f808f7cd2a2f81732645485fcbf1d63a47f3d4b892d7be37e4"
+      "bytes": 16395,
+      "sha256": "f3c97f0c00f41a0e82c7995b1fb78378de8b17ea339cb8d75c5317ccfb1c3d01"
     },
     {
       "path": "elo/python/ski/polars/cross_country_results_elo_replay.py",
@@ -44,12 +44,12 @@
     },
     {
       "path": "elo/python/ski/polars/cross_country_prediction_elo_policy.json",
-      "bytes": 2334,
-      "sha256": "de809ea6487c38a716ab32a13e2efcd1e20e0e3cd219e08b7cebe323aa06f46d"
+      "bytes": 2991,
+      "sha256": "b1e79f719b5c65fd3fb0926756c69bfae11a45efaccd35d55119df009a50a5d7"
     }
   ],
   "index_urls": {
-    "fis": "https://www.fis-ski.com/DB/cross-country/calendar-results.html?eventselection=&place=&sectorcode=CC&seasoncode=2027&categorycode=&disciplinecode=&gendercode=&racedate=&racecodex=&nationcode=&seasonmonth=X-2027&saveselection=-1&seasonselection=",
+    "fis": "https://www.fis-ski.com/DB/cross-country/calendar-results.html?eventselection=&place=&sectorcode=CC&seasoncode=2027&categorycode=WC&disciplinecode=&gendercode=&racedate=&racecodex=&nationcode=&seasonmonth=X-2027&saveselection=-1&seasonselection=",
     "flgr": "https://flgr-results.ru/results?season=2027"
   }
 }
