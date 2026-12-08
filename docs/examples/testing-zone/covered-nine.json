@@ -1,0 +1,263 @@
+{
+  "schema_version": "nordicnumbers.testing-zone/v1",
+  "run_id": "covered-nine-20261208",
+  "track": "race_probability",
+  "status": "completed",
+  "evidence": {
+    "status": "exposed_retrospective",
+    "label": "EXPOSED_RETROSPECTIVE_COVERED_CLASSIFIED_DIAGNOSTIC_ONLY",
+    "limitations": [
+      "not full-field, causal, market, heldout or improvement evidence",
+      "pre-start availability and information cutoff unverified",
+      "unknown targets remain NULL; original forecast N retained"
+    ]
+  },
+  "provenance": {
+    "sources": [
+      {
+        "path": "covered-diagnostic/manifest",
+        "sha256": "10d4bbb114fb316504d1fbf734f4fc1eab8a4e51bcf8ecc12fc9f1a8b47ee848"
+      },
+      {
+        "path": "covered-diagnostic/aggregate",
+        "sha256": "3caeb870633fea7170cd6fce26c102147fd554e979f9a676333a89e2a2192a5b"
+      },
+      {
+        "path": "covered-diagnostic/receipt",
+        "sha256": "4195d2dd078ae113bd74e45a9bc5e67f262a6b0e6375d0fbfd78129ca6708411"
+      },
+      {
+        "path": "covered-diagnostic/initial-failure",
+        "sha256": "42e608113a0cd35c617a66f5e530163f247de55d397358d07f018ad775799d77"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "evaluation/2026-11-30-baseline/events.json",
+        "sha256": "ab6cfde1e35783aa9f2df8fe2844ef387abc1a70b818783dc8f53cc2286d8826"
+      },
+      {
+        "path": "evaluation/2026-11-30-baseline/inputs.json",
+        "sha256": "e15f1db8bff9addb7a630cad6e63d869d8684141502bac15dbcf6eac8ba3261d"
+      },
+      {
+        "path": "research/model-covered-baseline-execution-20261208/covered_baseline.py",
+        "sha256": "a75a08278ef20587dca3a193548f2ecec030e9df4a46e2ff04608a5210f8734a"
+      },
+      {
+        "path": "research/model-covered-baseline-execution-20261208/test_covered_baseline.py",
+        "sha256": "f4768e9ea68b097f2de90798fb5a36f52411bed8028bca72d29335c0677c4872"
+      }
+    ]
+  },
+  "chronology": {
+    "information_cutoff_at": null,
+    "split": "exposed_retrospective",
+    "windows": null
+  },
+  "cohort": {
+    "id": "covered-classified-fixed-nine",
+    "targets": [
+      "win",
+      "podium"
+    ]
+  },
+  "arms": {
+    "baseline": {
+      "id": "original-field-uniform",
+      "label": "1/N Win; 3/N Podium, original N"
+    },
+    "candidate": {
+      "id": "archived-racepicks",
+      "label": "Unchanged archived RacePicks"
+    }
+  },
+  "attempts": [
+    {
+      "attempt_id": "initial-guard-failure",
+      "status": "failed",
+      "reason": "source_format_or_execution_guard_failed",
+      "source_sha256": "42e608113a0cd35c617a66f5e530163f247de55d397358d07f018ad775799d77"
+    },
+    {
+      "attempt_id": "resumed-covered-diagnostic",
+      "status": "completed",
+      "reason": "retained completed_once receipt",
+      "source_sha256": "4195d2dd078ae113bd74e45a9bc5e67f262a6b0e6375d0fbfd78129ca6708411"
+    }
+  ],
+  "coverage": {
+    "attempted_events": 9,
+    "forecast_rows": 774,
+    "known_outcomes": 733,
+    "unknown_outcomes": 41,
+    "unforecast_truth_rows": 34
+  },
+  "results": {
+    "athlete_points": {
+      "status": "not_run",
+      "reason": "not applicable to this track",
+      "metrics": null
+    },
+    "team_decision": {
+      "status": "not_run",
+      "reason": "not applicable to this track",
+      "metrics": null
+    },
+    "archived_diagnostic": {
+      "status": "completed",
+      "reason": "unchanged import: entry-mean Brier/ECE within event, equal-event mean within sport; no rescoring",
+      "metrics": {
+        "sport_event_macro": {
+          "biathlon": {
+            "attempted_events": 3,
+            "label": "EXPOSED_RETROSPECTIVE_COVERED_CLASSIFIED_DIAGNOSTIC_ONLY",
+            "targets": {
+              "win": {
+                "available_events": 3,
+                "unavailable_events": 0,
+                "model_brier": 0.009405228387876744,
+                "uniform_brier": 0.010082606247798553,
+                "model_minus_uniform": -0.0006773778599218095,
+                "model_ece": 0.009155367183985606,
+                "uniform_ece": 0.0006237985707381141
+              },
+              "podium": {
+                "available_events": 3,
+                "unavailable_events": 0,
+                "model_brier": 0.02672394876012146,
+                "uniform_brier": 0.02962672208713704,
+                "model_minus_uniform": -0.002902773327015581,
+                "model_ece": 0.025273327147998206,
+                "uniform_ece": 0.0018713957122143395
+              }
+            }
+          },
+          "cross-country": {
+            "attempted_events": 6,
+            "label": "EXPOSED_RETROSPECTIVE_COVERED_CLASSIFIED_DIAGNOSTIC_ONLY",
+            "targets": {
+              "win": {
+                "available_events": 6,
+                "unavailable_events": 0,
+                "model_brier": 0.012549827506247302,
+                "uniform_brier": 0.013560266351824618,
+                "model_minus_uniform": -0.0010104388455773148,
+                "model_ece": 0.017395305763687606,
+                "uniform_ece": 0.0006510459644422841
+              },
+              "podium": {
+                "available_events": 6,
+                "unavailable_events": 0,
+                "model_brier": 0.02389727183102083,
+                "uniform_brier": 0.03954584487549905,
+                "model_minus_uniform": -0.015648573044478222,
+                "model_ece": 0.03690540196212063,
+                "uniform_ece": 0.0019531378933268524
+              }
+            }
+          }
+        },
+        "sport_sex_event_macro": {
+          "biathlon|ladies": {
+            "attempted_events": 2,
+            "label": "EXPOSED_RETROSPECTIVE_COVERED_CLASSIFIED_DIAGNOSTIC_ONLY",
+            "targets": {
+              "win": {
+                "available_events": 2,
+                "unavailable_events": 0,
+                "model_brier": 0.009179525274122809,
+                "uniform_brier": 0.010362347602098015,
+                "model_minus_uniform": -0.0011828223279752078,
+                "model_ece": 0.008636896929824563,
+                "uniform_ece": 0.0007151615117176157
+              },
+              "podium": {
+                "available_events": 2,
+                "unavailable_events": 0,
+                "model_brier": 0.026670596217105262,
+                "uniform_brier": 0.030432181050461082,
+                "model_minus_uniform": -0.0037615848333558185,
+                "model_ece": 0.021804221491228074,
+                "uniform_ece": 0.002145484535152845
+              }
+            }
+          },
+          "biathlon|men": {
+            "attempted_events": 1,
+            "label": "EXPOSED_RETROSPECTIVE_COVERED_CLASSIFIED_DIAGNOSTIC_ONLY",
+            "targets": {
+              "win": {
+                "available_events": 1,
+                "unavailable_events": 0,
+                "model_brier": 0.009856634615384614,
+                "uniform_brier": 0.009523123539199627,
+                "model_minus_uniform": 0.000333511076184987,
+                "model_ece": 0.010192307692307693,
+                "uniform_ece": 0.0004410726887791108
+              },
+              "podium": {
+                "available_events": 1,
+                "unavailable_events": 0,
+                "model_brier": 0.026830653846153844,
+                "uniform_brier": 0.02801580416048895,
+                "model_minus_uniform": -0.001185150314335106,
+                "model_ece": 0.032211538461538465,
+                "uniform_ece": 0.0013232180663373292
+              }
+            }
+          },
+          "cross-country|ladies": {
+            "attempted_events": 3,
+            "label": "EXPOSED_RETROSPECTIVE_COVERED_CLASSIFIED_DIAGNOSTIC_ONLY",
+            "targets": {
+              "win": {
+                "available_events": 3,
+                "unavailable_events": 0,
+                "model_brier": 0.013636536633499173,
+                "uniform_brier": 0.014116296241437223,
+                "model_minus_uniform": -0.0004797596079380515,
+                "model_ece": 0.01776796312554873,
+                "uniform_ece": 0.0005440303030525303
+              },
+              "podium": {
+                "available_events": 3,
+                "unavailable_events": 0,
+                "model_brier": 0.029454822779241052,
+                "uniform_brier": 0.041117488531729265,
+                "model_minus_uniform": -0.011662665752488215,
+                "model_ece": 0.04138245537020779,
+                "uniform_ece": 0.0016320909091575905
+              }
+            }
+          },
+          "cross-country|men": {
+            "attempted_events": 3,
+            "label": "EXPOSED_RETROSPECTIVE_COVERED_CLASSIFIED_DIAGNOSTIC_ONLY",
+            "targets": {
+              "win": {
+                "available_events": 3,
+                "unavailable_events": 0,
+                "model_brier": 0.011463118378995434,
+                "uniform_brier": 0.013004236462212012,
+                "model_minus_uniform": -0.0015411180832165781,
+                "model_ece": 0.017022648401826487,
+                "uniform_ece": 0.0007580616258320378
+              },
+              "podium": {
+                "available_events": 3,
+                "unavailable_events": 0,
+                "model_brier": 0.01833972088280061,
+                "uniform_brier": 0.03797420121926884,
+                "model_minus_uniform": -0.019634480336468228,
+                "model_ece": 0.03242834855403348,
+                "uniform_ece": 0.0022741848774961142
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "adoption_eligible": false
+}

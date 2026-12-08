@@ -1,0 +1,211 @@
+{
+  "schema_version": "nordicnumbers.testing-zone/v1",
+  "run_id": "synthetic-normal-18",
+  "track": "fantasy_xc",
+  "status": "completed",
+  "evidence": {
+    "status": "synthetic_functional",
+    "label": "SYNTHETIC FUNCTIONAL TEST ONLY",
+    "limitations": [
+      "no historical performance or production improvement claim",
+      "scored outcomes must use the same frozen scoring rules as forecasts"
+    ]
+  },
+  "provenance": {
+    "sources": [
+      {
+        "path": "synthetic-rules-and-frozen-means",
+        "sha256": "daf3acd3fa8eb7d467a4963c935549da3f2223801befe307df2a25d550bf9ad0"
+      },
+      {
+        "path": "pipelines/testing_zone.py",
+        "sha256": "5146891dde73a3e9168a28509c32425a7b29cd3cbfe1f7d9f3dd1893fe20b700"
+      },
+      {
+        "path": "pipelines/testing_zone_schema.py",
+        "sha256": "f6641442335ee591b63d086b6c3b6a163feb8e6a412448b4b172e50dbd12887c"
+      },
+      {
+        "path": "pipelines/cross_country_fantasy_optimizer.py",
+        "sha256": "6e3466a7db4171ccc927c6d067620151498e73fdb46e922826722b7305e657c1"
+      },
+      {
+        "path": "pipelines/cross_country_fantasy_contract.py",
+        "sha256": "28df16beeaabd5be72b8a16b76c37600263e17917b1e1407b731ec3af43ff4e3"
+      }
+    ],
+    "inputs": [
+      {
+        "path": "supplied-fixture",
+        "sha256": "607cb19ed7723d6b577505c8b980745a7708ab2870fd9bfa56d109bcc386338b"
+      }
+    ]
+  },
+  "chronology": {
+    "information_cutoff_at": "2026-12-05T08:00:00Z",
+    "split": "synthetic_test",
+    "windows": {
+      "train_end": "2023-12-31T00:00:00Z",
+      "selection_start": "2024-01-01T00:00:00Z",
+      "selection_end": "2024-12-31T00:00:00Z",
+      "calibration_start": "2025-01-01T00:00:00Z",
+      "calibration_end": "2025-12-31T00:00:00Z",
+      "test_start": "2026-01-01T00:00:00Z",
+      "test_end": "2026-12-31T00:00:00Z"
+    }
+  },
+  "cohort": {
+    "id": "synthetic-normal-individual-weekend-18",
+    "event_id": "SYNTHETIC-WEEKEND"
+  },
+  "arms": {
+    "baseline": {
+      "id": "frozen-constant-mean",
+      "label": "Synthetic frozen constant mean"
+    },
+    "candidate": {
+      "id": "frozen-varying-mean",
+      "label": "Synthetic frozen varying mean"
+    }
+  },
+  "attempts": [
+    {
+      "attempt_id": "synthetic-normal-18",
+      "status": "completed",
+      "reason": "synthetic offline evaluation completed",
+      "source_sha256": "5146891dde73a3e9168a28509c32425a7b29cd3cbfe1f7d9f3dd1893fe20b700"
+    }
+  ],
+  "coverage": {
+    "attempted_events": 1,
+    "forecast_rows": 18,
+    "known_outcomes": 18,
+    "unknown_outcomes": 0,
+    "unforecast_truth_rows": 0
+  },
+  "results": {
+    "athlete_points": {
+      "status": "completed",
+      "reason": "unknown outcomes excluded with coverage retained",
+      "metrics": {
+        "baseline": {
+          "mae": 4.5,
+          "rmse": 5.212165257037297
+        },
+        "candidate": {
+          "mae": 1,
+          "rmse": 1.0
+        },
+        "weighting": "paired_known_athlete_mean",
+        "paired_rows": 18,
+        "unknown_rows": 0
+      }
+    },
+    "team_decision": {
+      "status": "completed",
+      "reason": "frozen forecasts only; missing selected outcome makes team total NULL",
+      "metrics": {
+        "baseline": {
+          "predicted_points": 160.0,
+          "realized_points": 160,
+          "selected_known": 16,
+          "selected_unknown": 0,
+          "cost": 80000,
+          "roster_size": 16,
+          "selected_fis_codes": [
+            "100",
+            "101",
+            "102",
+            "103",
+            "104",
+            "105",
+            "106",
+            "107",
+            "109",
+            "110",
+            "111",
+            "112",
+            "113",
+            "114",
+            "115",
+            "116"
+          ],
+          "selected_sexes": [
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L"
+          ]
+        },
+        "candidate": {
+          "predicted_points": 160.0,
+          "realized_points": 176,
+          "selected_known": 16,
+          "selected_unknown": 0,
+          "cost": 80000,
+          "roster_size": 16,
+          "selected_fis_codes": [
+            "101",
+            "102",
+            "103",
+            "104",
+            "105",
+            "106",
+            "107",
+            "108",
+            "110",
+            "111",
+            "112",
+            "113",
+            "114",
+            "115",
+            "116",
+            "117"
+          ],
+          "selected_sexes": [
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "M",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L",
+            "L"
+          ]
+        },
+        "objective": "normal",
+        "constraints": {
+          "budget": 100000,
+          "men": 8,
+          "ladies": 8
+        }
+      }
+    },
+    "archived_diagnostic": {
+      "status": "not_run",
+      "reason": "not applicable to this track",
+      "metrics": null
+    }
+  },
+  "adoption_eligible": false
+}
