@@ -12,13 +12,74 @@ from pipelines import results_identity_continuation as authority
 POLICY = Path(__file__).resolve().parent / 'resources/recap-migration-source.json'
 EFFECTS = {key: False for key in ('accepted_histories_modified', 'identity_mapping_performed',
            'rating_generation_performed', 'promotion_performed', 'publication_ready')}
-SCHEMA = 'nordicnumbers.alpine-results-migration-deferral/v1'
+SCHEMA = 'nordicnumbers.alpine-results-migration-deferral/v2'
+SCHEDULE_PATH = 'elo/python/alpine/polars/excel365/races.csv'
+MAX_SCHEDULE_BYTES = 2 * 1024 * 1024
 
 def descriptor(item):
     if (not isinstance(item, dict) or type(item.get('bytes')) is not int or item['bytes'] < 1
             or not re.fullmatch('[0-9a-f]{64}', str(item.get('sha256', '')))):
         raise ValueError('invalid migration input descriptor')
     return item
+
+def schedule_descriptor(raw):
+    if not 0 < len(raw) <= MAX_SCHEDULE_BYTES:
+        raise ValueError('committed schedule size bound')
+    blob = hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+    return {'bytes': len(raw), 'sha256': authority.digest(raw), 'git_blob_sha1': blob}
+
+
+def committed_baseline(ski_root, expected_revision):
+    """Read a fixed committed object, never the staged acquisition schedule."""
+    import os
+    import subprocess
+    if not re.fullmatch('[0-9a-f]{40}', expected_revision):
+        raise ValueError('invalid committed baseline revision')
+    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+    env.update(GIT_ALLOW_PROTOCOL='', GIT_NO_LAZY_FETCH='1', GIT_NO_REPLACE_OBJECTS='1', GIT_TERMINAL_PROMPT='0', GIT_OPTIONAL_LOCKS='0')
+    def git(*args):
+        return subprocess.check_output(['git', '--no-replace-objects', '-c', 'protocol.allow=never', '-C', str(ski_root), *args], env=env, timeout=10)
+    revision = git('rev-parse', '--verify', 'HEAD^{commit}').decode().strip()
+    if revision != expected_revision:
+        raise ValueError('committed baseline differs from pinned checkout')
+    node = revision + ':' + SCHEDULE_PATH
+    size = int(git('cat-file', '-s', node))
+    if not 0 < size <= MAX_SCHEDULE_BYTES:
+        raise ValueError('committed schedule size bound')
+    blob = git('rev-parse', node).decode().strip()
+    raw = git('cat-file', 'blob', blob)
+    descriptor = schedule_descriptor(raw)
+    if descriptor['bytes'] != size or descriptor['git_blob_sha1'] != blob:
+        raise ValueError('committed schedule Git object mismatch')
+    return {'source_repository': 'syverjohansen/ski', 'source_revision': revision, 'schedule': descriptor}, raw
+
+
+def validate_baseline(value, source_revision):
+    if (not isinstance(value, dict) or set(value) != {'source_repository', 'source_revision', 'schedule'}
+            or value.get('source_repository') != 'syverjohansen/ski'
+            or value.get('source_revision') != source_revision
+            or not re.fullmatch('[0-9a-f]{40}', str(source_revision))):
+        raise ValueError('committed baseline source scope mismatch')
+    schedule = descriptor(value['schedule'])
+    if (set(schedule) != {'bytes', 'sha256', 'git_blob_sha1'} or schedule['bytes'] > MAX_SCHEDULE_BYTES
+            or not re.fullmatch('[0-9a-f]{40}', str(schedule.get('git_blob_sha1', '')))):
+        raise ValueError('invalid committed schedule descriptor')
+    return schedule
+
+
+def capture_baseline(ski_root, ski_revision, output):
+    import os
+    baseline, raw = committed_baseline(ski_root, ski_revision)
+    working = authority.regular(ski_root / SCHEDULE_PATH, MAX_SCHEDULE_BYTES)
+    if working != raw:
+        raise ValueError('baseline must be captured before schedule staging')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    data = (json.dumps(baseline, sort_keys=True, indent=2) + '\n').encode()
+    fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o400)
+    with os.fdopen(fd, 'wb') as handle:
+        handle.write(data)
+    return baseline
+
 
 def event_key(row):
     if (row.get('sex') not in {'M', 'L'} or type(row.get('season')) is not int
@@ -136,14 +197,21 @@ def verify_migration_deferral(repository, run, logical_date):
     if set(accepted) != {'men_chrono', 'ladies_chrono'}:
         raise ValueError('migration accepted input scope mismatch')
     histories = {gender: descriptor(accepted[gender + '_chrono']) for gender in ('men', 'ladies')}
-    schedule = descriptor(receipt['inputs']['schedule'])
+    schedule = validate_baseline(receipt['committed_baseline'], source['revision'])
+    committed = authority._api_json(source['repository'], f"contents/{SCHEDULE_PATH}?ref={source['revision']}")
+    if (committed.get('encoding') != 'base64'
+            or schedule_descriptor(base64.b64decode(committed['content'])) != schedule
+            or committed.get('sha') != schedule['git_blob_sha1']):
+        raise ValueError('committed baseline Git bytes mismatch')
+    consumed_schedule = descriptor(receipt['inputs']['schedule'])
     return {'status': 'partial', 'partial_reason': 'migration_deferred',
             'run_url': run['html_url'], 'run_id': str(run['id']), 'attempt': attempt,
             'accepted_histories': histories, 'accepted_schedule_sha256': schedule['sha256'],
+            'committed_baseline': receipt['committed_baseline'], 'consumed_schedule': consumed_schedule,
             'deferred_events': expanded, 'source': source,
             'proof_sha256': hashlib.sha256(json.dumps(receipt, sort_keys=True).encode()).hexdigest()}
 
-def seal_runtime(receipt_path, ski_root, as_of, output):
+def seal_runtime(receipt_path, ski_root, as_of, output, baseline_path):
     """Caller-owned attestation: inspect pinned runtime bytes; never execute Ski code."""
     import os
     import subprocess
@@ -168,6 +236,12 @@ def seal_runtime(receipt_path, ski_root, as_of, output):
             or receipt.get('source') != {'repository': 'syverjohansen/ski', 'revision': revision, 'modules': policy['modules']}
             or not policy['modules']):
         raise ValueError('migration runtime/source scope mismatch')
+    baseline_raw = authority.regular(baseline_path, 16384)
+    saved_baseline = json.loads(baseline_raw)
+    expected_baseline, _ = committed_baseline(ski_root, revision)
+    if saved_baseline != expected_baseline or receipt.get('committed_baseline') != expected_baseline:
+        raise ValueError('migration committed baseline differs from pinned Git')
+    validate_baseline(saved_baseline, revision)
     root = ski_root / 'elo/python/alpine/polars'
     for name, expected in policy['modules'].items():
         if authority.digest(authority.regular(root / name)) != expected:
@@ -180,17 +254,29 @@ def seal_runtime(receipt_path, ski_root, as_of, output):
     actual = authority.regular(root / 'excel365/races.csv')
     item = descriptor(receipt['inputs']['schedule'])
     if len(actual) != item['bytes'] or authority.digest(actual) != item['sha256']:
-        raise ValueError('migration runtime accepted schedule differs')
+        raise ValueError('migration consumed staged schedule differs')
     acquisition(receipt, as_of)
+    if authority.regular(baseline_path, 16384) != baseline_raw:
+        raise ValueError('committed baseline sidecar changed during sealing')
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(raw)
 
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--receipt', required=True, type=Path)
-    parser.add_argument('--ski-root', required=True, type=Path)
-    parser.add_argument('--as-of', required=True, type=date.fromisoformat)
-    parser.add_argument('--output', required=True, type=Path)
+    commands = parser.add_subparsers(dest='command', required=True)
+    capture = commands.add_parser('capture-baseline')
+    capture.add_argument('--ski-root', required=True, type=Path)
+    capture.add_argument('--ski-revision', required=True)
+    capture.add_argument('--output', required=True, type=Path)
+    seal = commands.add_parser('seal-runtime')
+    seal.add_argument('--receipt', required=True, type=Path)
+    seal.add_argument('--ski-root', required=True, type=Path)
+    seal.add_argument('--as-of', required=True, type=date.fromisoformat)
+    seal.add_argument('--output', required=True, type=Path)
+    seal.add_argument('--committed-baseline', required=True, type=Path)
     args = parser.parse_args()
-    seal_runtime(args.receipt, args.ski_root, args.as_of, args.output)
+    if args.command == 'capture-baseline':
+        capture_baseline(args.ski_root, args.ski_revision, args.output)
+    else:
+        seal_runtime(args.receipt, args.ski_root, args.as_of, args.output, args.committed_baseline)

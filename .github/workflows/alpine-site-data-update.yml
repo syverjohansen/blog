@@ -106,6 +106,14 @@ jobs:
           echo "results_root=$RUNNER_TEMP/alpine-results-update" >> "$GITHUB_OUTPUT"
           echo "season_close_root=$RUNNER_TEMP/alpine-season-close" >> "$GITHUB_OUTPUT"
 
+      - name: Capture immutable committed recap schedule before staging
+        env:
+          SKI_SHA: ${{ steps.ski.outputs.sha }}
+        run: |
+          python3 -m pipelines.recap_migration_deferral capture-baseline \
+            --ski-root external/ski --ski-revision "$SKI_SHA" \
+            --output "$RUNNER_TEMP/alpine-committed-baseline.json"
+
       - name: Snapshot pristine accepted forecast inputs before any update
         id: accepted_forecast
         continue-on-error: true
@@ -236,6 +244,7 @@ jobs:
           --aliases excel365/fis_identity_aliases.csv
           --as-of "${{ steps.parameters.outputs.as_of }}"
           --output-root "${{ steps.parameters.outputs.results_root }}"
+          --committed-baseline "$RUNNER_TEMP/alpine-committed-baseline.json"
           --allow-network
 
       - name: Read results candidate status
@@ -446,9 +455,10 @@ jobs:
         run: |
           receipt="$RUNNER_TEMP/alpine-results-update/migration-deferral.json"
           if [[ -f "$receipt" ]]; then
-            python3 -m pipelines.recap_migration_deferral \
+            python3 -m pipelines.recap_migration_deferral seal-runtime \
               --receipt "$receipt" --ski-root external/ski \
               --as-of "${{ steps.parameters.outputs.as_of }}" \
+              --committed-baseline "$RUNNER_TEMP/alpine-committed-baseline.json" \
               --output "$RUNNER_TEMP/migration-deferral-proof/migration-deferral.json"
           fi
 

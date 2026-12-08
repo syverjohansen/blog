@@ -20,9 +20,11 @@ class MigrationTests(unittest.TestCase):
     races=[dict(date='2026-12-06',sex='M',season=2027,race=4,source_url=self.event['results_url'],source_sha256=fixtures.digest(self.raw),source_file='sources/1.html',output_file='races/1.csv',result_rows=1)],
     two_run_observation_views=[dict(event=self.event,file='views/1.json',status_counts={'FINISHED':1,'DNF2':1},classified_performance_rows=1,participation_rows=2,elo_eligible_rows=2)])
   self.receipt=dict(schema_version=migration.SCHEMA,status='migration_deferred',reason_code='two_run_rating_performance_view_migration_required',as_of='2026-12-06',source=dict(repository='syverjohansen/ski',revision='b'*40,modules=self.modules),execution=dict(repository=fixtures.REPO,workflow_ref=fixtures.REPO+'/.github/workflows/alpine-site-data-update.yml@refs/heads/main',workflow_sha='c'*40,run_id='777',run_attempt='1'),effects=copy.deepcopy(migration.EFFECTS),recap_scope='accepted_results_only_not_complete_week')
+  self.committed_schedule=(self.case.flat/'races.csv').read_bytes()
   self.refresh_inputs();self.refresh_report()
  def refresh_inputs(self):
   self.receipt['accepted_inputs']={g+'_chrono':desc((self.case.flat/(g+'_chrono.csv')).read_bytes()) for g in ('men','ladies')}
+  self.receipt['committed_baseline']={'source_repository':'syverjohansen/ski','source_revision':self.receipt['source']['revision'],'schedule':migration.schedule_descriptor(self.committed_schedule)}
   self.receipt['inputs']={'schedule':desc((self.case.flat/'races.csv').read_bytes()),'aliases':desc(b'alias')}
  def refresh_report(self):
   raw=json.dumps(self.report).encode()
@@ -41,6 +43,7 @@ class MigrationTests(unittest.TestCase):
    return self.case.response(endpoint)
   def output(cmd,**kw):
    if cmd[2].endswith('/zip'):return archive
+   if '/contents/'+migration.SCHEDULE_PATH+'?' in cmd[2]:return json.dumps(dict(encoding='base64',content=base64.b64encode(self.committed_schedule).decode(),sha=migration.schedule_descriptor(self.committed_schedule)['git_blob_sha1'])).encode()
    if cmd[2].startswith('repos/syverjohansen/ski/contents/'):return json.dumps(dict(encoding='base64',content=base64.b64encode(self.module).decode())).encode()
    return json.dumps(response(cmd[2].split(fixtures.REPO+'/',1)[1])).encode()
   def run(cmd,**kw):return subprocess.CompletedProcess(cmd,0,output(cmd).decode(),'')
@@ -103,21 +106,22 @@ class MigrationTests(unittest.TestCase):
   receipt=self.case.root/'migration-deferral.json';receipt.write_text(json.dumps(self.receipt))
   (receipt.parent/'report.json').write_text(json.dumps(dict(status='blocked_two_run_view_migration',migration_deferral=desc(receipt.read_bytes(),file='migration-deferral.json'))))
   env={v:self.receipt['execution'][k] for k,v in [('repository','GITHUB_REPOSITORY'),('workflow_ref','GITHUB_WORKFLOW_REF'),('workflow_sha','GITHUB_SHA'),('run_id','GITHUB_RUN_ID'),('run_attempt','GITHUB_RUN_ATTEMPT')]}
+  self.runtime_baseline=self.case.root/'committed-baseline.json';self.runtime_baseline.write_text(json.dumps(self.receipt['committed_baseline']))
   return root,receipt,env
  def test_caller_seals_actual_runtime_bytes_and_rejects_stale_or_corrupt_update(self):
   from datetime import date
   root,receipt,env=self.runtime_fixture();out=self.case.root/'sealed/migration-deferral.json'
-  with patch.dict('os.environ',env),patch.object(subprocess,'check_output',return_value='b'*40+'\n'):
-   migration.seal_runtime(receipt,root,date(2026,12,6),out)
+  with patch.dict('os.environ',env),patch.object(subprocess,'check_output',return_value='b'*40+'\n'),patch.object(migration,'committed_baseline',return_value=(self.receipt['committed_baseline'],self.committed_schedule)):
+   migration.seal_runtime(receipt,root,date(2026,12,6),out,self.runtime_baseline)
    self.assertEqual(out.read_bytes(),receipt.read_bytes());out.unlink()
    update=receipt.parent/'report.json';raw=update.read_bytes()
    for change in [dict(status='failed'),dict(deferral_evidence_error='failed'),dict(migration_deferral={'sha256':'0'*64})]:
     data=json.loads(raw);data.update(change);update.write_text(json.dumps(data))
-    with self.assertRaisesRegex(ValueError,'report/receipt'):migration.seal_runtime(receipt,root,date(2026,12,6),out)
+    with self.assertRaisesRegex(ValueError,'report/receipt'):migration.seal_runtime(receipt,root,date(2026,12,6),out,self.runtime_baseline)
    update.write_bytes(raw)
    for name in ('alpine_results_update.py','excel365/men_chrono.csv','excel365/races.csv'):
     p=root/'elo/python/alpine/polars'/name;raw=p.read_bytes();p.write_bytes(raw+b'\n')
-    with self.assertRaises(ValueError):migration.seal_runtime(receipt,root,date(2026,12,6),out)
+    with self.assertRaises(ValueError):migration.seal_runtime(receipt,root,date(2026,12,6),out,self.runtime_baseline)
     p.write_bytes(raw)
  def test_unreviewed_remote_producer_bytes_reject(self):
   self.module=b'# changed remote bytes'
