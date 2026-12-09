@@ -1,5 +1,5 @@
 {
-  "ski_revision": "66092bc04c2cdff8468ee4746af4271a7a5164db",
+  "ski_revision": "5ef301e4f2f1881e72934b15d0db3278d41948ca",
   "manifest_sha256": "90c357ba20e1a3d16a3be7d58f4fee88bfd563cc657760f4b7b3a22275b17961",
   "modules": [
     {
@@ -34,8 +34,8 @@
     },
     {
       "path": "elo/python/ski/polars/cross_country_prediction_capture.py",
-      "bytes": 16395,
-      "sha256": "f3c97f0c00f41a0e82c7995b1fb78378de8b17ea339cb8d75c5317ccfb1c3d01"
+      "bytes": 18049,
+      "sha256": "75a9ae133f020ac7ef6c28fa5ff6ff9b63ea492ff25499ec5ee71ce46228e5a3"
     },
     {
       "path": "elo/python/ski/polars/cross_country_results_elo_replay.py",

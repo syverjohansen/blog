@@ -37,13 +37,13 @@ def save(root,report):(root/'report.json').write_text(json.dumps(report))
 class DiscoveryCallerTests(unittest.TestCase):
     def test_fixed_plan_pins_merged_source_and_only_two_indexes(self):
         pins,manifest=module.configuration()
-        self.assertEqual(pins['ski_revision'],'66092bc04c2cdff8468ee4746af4271a7a5164db')
+        self.assertEqual(pins['ski_revision'],'5ef301e4f2f1881e72934b15d0db3278d41948ca')
         self.assertEqual(pins['manifest_sha256'],'90c357ba20e1a3d16a3be7d58f4fee88bfd563cc657760f4b7b3a22275b17961')
         self.assertEqual(manifest['races'],[]);self.assertEqual(manifest['bounds']['max_requests'],2)
         from urllib.parse import parse_qs,urlparse
         self.assertEqual(parse_qs(urlparse(pins['index_urls']['fis']).query)['categorycode'],['WC'])
         self.assertEqual(next(m['sha256'] for m in pins['modules'] if m['path'].endswith('cross_country_prediction_capture.py')),
-            'f3c97f0c00f41a0e82c7995b1fb78378de8b17ea339cb8d75c5317ccfb1c3d01')
+            '75a9ae133f020ac7ef6c28fa5ff6ff9b63ea492ff25499ec5ee71ce46228e5a3')
         self.assertEqual(next(m['sha256'] for m in pins['modules'] if m['path'].endswith('cross_country_prediction_elo_policy.json')),
             'b1e79f719b5c65fd3fb0926756c69bfae11a45efaccd35d55119df009a50a5d7')
         self.assertEqual({x['path'].split('/')[-1] for x in pins['modules']},
