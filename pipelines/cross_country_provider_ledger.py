@@ -22,6 +22,8 @@ STREAMS = ('Elo', 'Distance_Elo', 'Distance_C_Elo', 'Distance_F_Elo',
 A_CATEGORIES = {'OWG', 'SWC', 'WC', 'WSC'}
 MERGED_SKI_REVISION = 'e46ece23f839a3308c8894bd595496779d830cc7'
 PRODUCER_SHA256 = '317f4b0f9f4161b066199c7947105212cc8a8c6aab0e08429fe0d15a63d1c4d1'
+V2_PRODUCER_REVISION = 'df5dd6c3f74c691044e107381ec02e84ef8090de'
+V2_PRODUCER_SHA256 = 'e22d28a246c29e829eaa5410e2cdfdb69c4351384b58e30dcdded697e23f1979'
 POLICY_SHA256 = 'b1e79f719b5c65fd3fb0926756c69bfae11a45efaccd35d55119df009a50a5d7'
 PREFIX = 'nordicnumbers.xc-provider-'
 
@@ -102,6 +104,22 @@ def streams(obj):
     require(all(type(v) in (int, float) and math.isfinite(v) for v in obj.values()),
             'finite nine-stream ratings required')
     return obj
+
+
+def anchor_streams(obj, allow_missing):
+    if not allow_missing:
+        return streams(obj)
+    closed(obj, STREAMS)
+    require(all(v is None or (type(v) in (int, float) and math.isfinite(v)) for v in obj.values()),
+            'anchor stream must be finite or explicit null')
+    return obj
+
+
+def applicable_anchor_values(anchor, required):
+    base = anchor['previous'] if anchor['event'] == 'Offseason' else anchor['ratings']
+    require(all(type(base[s]) in (int, float) and math.isfinite(base[s]) for s in required),
+            'missing finite event-applicable anchor stream')
+    return {s: base[s] for s in required}
 
 
 def bounded(items, limit=100_000):
@@ -189,7 +207,9 @@ def _validate_provider_ledger(*, capture, observations, qualification, policy, l
     require(pins['policy'] == POLICY_SHA256, 'reviewed policy pin differs')
     closed(q, ('schema_version', 'issuer', 'status', 'capture_report_sha256', 'policy_sha256',
                'as_of', 'events', 'identities', 'anchors'))
-    require(q['schema_version'] == PREFIX + 'prediction-qualification/v1' and q['issuer'] == 'root' and
+    partial = q['schema_version'] == PREFIX + 'prediction-qualification/v2'
+    version = 'v2' if partial else 'v1'
+    require(q['schema_version'] in (PREFIX + 'prediction-qualification/v1', PREFIX + 'prediction-qualification/v2') and q['issuer'] == 'root' and
             q['status'] == 'reviewed_prediction_inputs_only' and q['capture_report_sha256'] == pins['capture'] and
             q['policy_sha256'] == pins['policy'], 'qualification/source binding differs')
     cutoff = iso(q['as_of'])
@@ -254,7 +274,7 @@ def _validate_provider_ledger(*, capture, observations, qualification, policy, l
     anchors = {}
     for a in bounded(q['anchors']):
         closed(a, ('canonical_id', 'sex', 'date', 'season', 'event', 'ratings', 'previous', 'evidence_sha256'))
-        day = iso(a['date']); pin(a['evidence_sha256']); streams(a['ratings']); streams(a['previous'])
+        day = iso(a['date']); pin(a['evidence_sha256']); anchor_streams(a['ratings'], partial); anchor_streams(a['previous'], partial)
         ak = a['sex'], a['canonical_id'], a['date']
         require(type(a['canonical_id']) is str and a['canonical_id'] and a['sex'] in ('M', 'L') and ak not in anchors and
                 type(a['season']) is int and a['season'] == season(day) and a['event'] in ('A_tier_race', 'Offseason'), 'anchor scope differs')
@@ -291,6 +311,7 @@ def _validate_provider_ledger(*, capture, observations, qualification, policy, l
                 options = [a for (sex, cid, day), a in anchors.items() if sex == key[1] and cid == item['canonical_id'] and day < e['date']]
                 require(options, 'strictly prior anchor missing'); a = max(options, key=lambda a: a['date'])
                 require(a['date'] >= item['first_a_tier_date'] and item['canonical_id'] not in canonicals, 'anchor chronology/duplicate differs')
+                applicable_anchor_values(a, tuple(s for s in STREAMS if active(s, e['distance'], e['technique'])))
                 canonicals.add(item['canonical_id']); fixed.append((row, item, a))
         for key, row in race:
             item = identities.get(key)
@@ -304,8 +325,9 @@ def _validate_provider_ledger(*, capture, observations, qualification, policy, l
             evidence = []
             for ar, ai, a in fixed:
                 score = float(int(row['place']) < int(ar['place'])) if row['place'] != ar['place'] else .5
-                base = a['previous'] if a['event'] == 'Offseason' else a['ratings']
-                values = {s: regress(base[s], max(0, year-a['season'])) for s in STREAMS}
+                needed = tuple(s for s in STREAMS if active(s, e['distance'], e['technique']))
+                base = applicable_anchor_values(a, needed)
+                values = {s: regress(base[s], max(0, year-a['season'])) for s in needed}
                 evidence.append((score, values))
                 comparisons.append(dict(identity=item['identity'], source_event_id=ek[1], date=e['date'],
                                         anchor_canonical_id=ai['canonical_id'], anchor_date=a['date'],
@@ -326,10 +348,10 @@ def _validate_provider_ledger(*, capture, observations, qualification, policy, l
                                       previous=before, ratings=after))
     require(expected_rows, 'no qualified pre-debut ledger rows')
     sources = {k: pins[k] for k in ('capture', 'observations', 'qualification', 'policy')}
-    expected = dict(schema_version=PREFIX+'fixed-anchor-ledger/v1', as_of=q['as_of'], source_sha256=sources,
+    expected = dict(schema_version=PREFIX+'fixed-anchor-ledger/'+version, as_of=q['as_of'], source_sha256=sources,
                     rows=expected_rows, comparisons=comparisons, omissions=omissions)
     equal(got, expected)
-    equal(receipt, dict(schema_version=PREFIX+'fixed-anchor-report/v1', status='prediction_only_ledger_ready',
+    equal(receipt, dict(schema_version=PREFIX+'fixed-anchor-report/'+version, status='prediction_only_ledger_ready',
                         ledger_sha256=pins['ledger'], ledger_rows=len(expected_rows), omissions=len(omissions), k_factor=4.0,
                         verified_anchor_updates=0, unknown_vs_unknown_comparisons=0,
                         accepted_history_modified=False, publication_authorized=False, source_sha256=sources))
@@ -394,7 +416,8 @@ def apply_provider_overlay(validated, by_sex, baseline):
                              source_event_id=latest['source_event_id'], date=latest['date'],
                              source_sha256=latest['source_sha256'], identity_evidence_sha256=latest['identity_evidence_sha256']))
     return output, dict(schema_version=PREFIX+'runtime-overlay/v1', pins=validated['pins'],
-                        producer_revision=MERGED_SKI_REVISION, producer_sha256=PRODUCER_SHA256,
+                        producer_revision=V2_PRODUCER_REVISION if q['schema_version'].endswith('/v2') else MERGED_SKI_REVISION,
+                        producer_sha256=V2_PRODUCER_SHA256 if q['schema_version'].endswith('/v2') else PRODUCER_SHA256,
                         applied=used, exclusions=exclusions, accepted_history_modified=False,
                         scheduled_activation=False)
 
