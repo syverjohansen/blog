@@ -278,3 +278,7 @@ jobs:
             ${{ runner.temp }}/cross-country-team-predictions/
             ${{ runner.temp }}/cross-country-team-logs/
             ${{ runner.temp }}/team-event-inputs/
+            ${{ github.workspace }}/external/ski/elo/python/ski/polars/relay/excel365/startlist_team_sprint_races_teams_men.csv
+            ${{ github.workspace }}/external/ski/elo/python/ski/polars/relay/excel365/startlist_team_sprint_races_teams_ladies.csv
+            ${{ github.workspace }}/external/ski/elo/python/ski/polars/relay/excel365/startlist_team_sprint_races_individuals_men.csv
+            ${{ github.workspace }}/external/ski/elo/python/ski/polars/relay/excel365/startlist_team_sprint_races_individuals_ladies.csv

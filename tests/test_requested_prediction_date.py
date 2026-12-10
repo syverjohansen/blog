@@ -54,6 +54,17 @@ class RequestedPredictionDateTests(unittest.TestCase):
         '''
                 result=subprocess.run(['Rscript','-e',program],capture_output=True,text=True)
                 self.assertEqual(result.returncode,0,result.stderr)
+    def test_retention_is_four_explicit_team_csvs_without_history(self):
+        source=TEAM.read_text()
+        retained=source.split('      - name: Retain team prediction evidence',1)[1]
+        csvs=[line.strip() for line in retained.splitlines() if '.csv' in line]
+        self.assertEqual(len(csvs),4)
+        for line in csvs:
+            self.assertIn('/relay/excel365/startlist_team_sprint_races_',line)
+            self.assertNotIn('*',line)
+            self.assertNotIn('chrono',line)
+        self.assertNotIn('/excel365/\n',retained)
+
     def test_optional_chain_and_notifications_preserve_defaults(self):
         source=TEAM.read_text()
         self.assertEqual(source.count('if: inputs.continue_prediction_chain != false'),2)
