@@ -350,9 +350,6 @@ jobs:
             --men-relay-chrono "$root/relay/excel365/men_relay_chrono.csv" \
             --ladies-relay-chrono "$root/relay/excel365/ladies_relay_chrono.csv" \
             --team-sprint-chrono "$root/relay/excel365/team_sprint_chrono.csv" \
-            --qualification-results ../external/ski/elo/python/ski/polars/excel365/qualification_results.json \
-            --identity-translations ../external/ski/elo/python/ski/polars/excel365/qualification_identity_translations.json \
-            --athlete-registry ../external/ski/elo/python/ski/polars/excel365/athlete_registry.csv \
             --season "$SEASON" \
             --as-of "$close_as_of" \
             --output-root "${{ steps.parameters.outputs.season_close_root }}"

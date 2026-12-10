@@ -61,13 +61,13 @@ class OfficialResultsTests(unittest.TestCase):
         self.assertFalse(d['profiles']['M:20921']['qualifications'])
         self.assertEqual(d['profiles']['M:20921']['team_appearances'][0]['Date'], '2025-03-05')
 
-    def test_unique_existing_b_only_identity_is_used_without_registry_mutation(self):
+    def test_unique_name_and_nation_is_a_candidate_not_a_published_binding(self):
         binding = dict(Name='Nicolas Cornejo', Country='Chile', Sex='M', LocalID='20562',
                        FIScompetitorID='', FIScode='', **{'A-tier': '0'})
         original = copy.deepcopy(binding)
         projected = build_official_results(document(), [binding], {'M': set(), 'L': set()}, [])
         result = projected['races'][0]['results'][0]
-        self.assertEqual((result['local_id'], result['identity_match_method']), ('20562', 'registry_unique_name_nation'))
+        self.assertEqual((result['local_id'], result['identity_match_method']), (None, 'fis_source_only'))
         self.assertEqual(binding, original)
         ambiguous = build_official_results(document(), [binding, {**binding, 'LocalID': '999'}], {'M': set(), 'L': set()}, [])
         self.assertIsNone(ambiguous['races'][0]['results'][0]['local_id'])
@@ -77,12 +77,20 @@ class OfficialResultsTests(unittest.TestCase):
     def test_signed_retained_ids_and_dominica_are_supported(self):
         d = document()
         d['races'][0]['results'][0].update(name='MONCHABLON Tristan', nation='DMA', fis_competitor_id='259093', fis_code='3960208')
-        binding = dict(Name='Tristan Monchablon', Country='Dominica', Sex='M', LocalID='17661', FIScompetitorID='', FIScode='')
+        binding = dict(Name='Tristan Monchablon', Country='Dominica', Sex='M', LocalID='17661', FIScompetitorID='259093', FIScode='3960208')
         projected = build_official_results(d, [binding], {'M': set(), 'L': set()}, [])
         self.assertIn('M:17661', projected['profiles'])
         binding.update(LocalID='-17661')
         projected = build_official_results(d, [binding], {'M': set(), 'L': set()}, [])
         self.assertIn('M:-17661', projected['profiles'])
+
+    def test_qualification_inputs_are_passed_only_to_the_site_publisher(self):
+        workflow = (ROOT / '.github/workflows/cross-country-site-data-update.yml').read_text()
+        close_command = workflow.split('python3 "$root/cross_country_season_close.py"', 1)[1].split('report=', 1)[0]
+        publish_command = workflow.split('python3 -m pipelines.cross_country_site_data', 1)[1]
+        for flag in ('--qualification-results', '--identity-translations', '--athlete-registry'):
+            self.assertNotIn(flag, close_command)
+            self.assertIn(flag, publish_command)
 
     def test_reviewed_translation_uses_exact_review_and_source_without_rewriting_identity(self):
         source = document()

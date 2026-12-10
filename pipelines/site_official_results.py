@@ -1,8 +1,8 @@
 """Source-keyed qualification results and profiles without rated individual rows.
 
 These artifacts never enter rating, ranking, appearance or A-tier calculations.
-Local links require an explicit FIS binding or a unique same-sex/name/nation
-registry match. FIS identity is retained; ambiguous people remain source-keyed.
+Local links require an explicit FIS binding or a user-reviewed translation.
+FIS identity is retained; unreviewed people remain source-keyed.
 """
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ import argparse
 import csv
 import json
 import re
-import unicodedata
 from pathlib import Path
 
 SCHEMA = 'nordicnumbers.cross-country-qualification-results/v1'
@@ -19,11 +18,6 @@ SCHEMA = 'nordicnumbers.cross-country-qualification-results/v1'
 def build_official_results(document, registry, individual_ids, team_rows, translations=None):
     if document.get('schema_version') != SCHEMA:
         raise ValueError('unknown qualification results schema')
-    from pipelines.site_athletes import normalize_nation, AthleteMetadataError
-    def name_key(value):
-        value = value.lower().translate(str.maketrans({'æ': 'ae', 'ø': 'oe', 'ł': 'l', 'œ': 'oe', 'ß': 'ss', 'ð': 'd', 'þ': 'th'}))
-        plain = ''.join(c for c in unicodedata.normalize('NFKD', value) if not unicodedata.combining(c))
-        return tuple(sorted(re.findall(r'[a-z0-9]+', plain)))
     def local_id(value):
         return bool(re.fullmatch(r'-?[1-9][0-9]*', value))
     reviewed = {}
@@ -40,15 +34,8 @@ def build_official_results(document, registry, individual_ids, team_rows, transl
             reviewed[key] = pair
     local_registry = {(r['Sex'], r['LocalID']): r for r in registry}
     bindings = {}
-    names = {}
     for row in registry:
         native, local, sex = row.get('FIScompetitorID', ''), row.get('LocalID', ''), row.get('Sex', '')
-        if local and local_id(local) and sex in ('M', 'L') and row.get('Name') and row.get('Country'):
-            try:
-                _, nation = normalize_nation(row['Country'], local)
-                names.setdefault((sex, name_key(row['Name']), nation.upper()), []).append(row)
-            except AthleteMetadataError:
-                pass
         if native and local:
             if not native.isdigit() or not local_id(local) or sex not in ('M', 'L'):
                 raise ValueError('invalid registry binding')
@@ -94,14 +81,6 @@ def build_official_results(document, registry, individual_ids, team_rows, transl
                     raise ValueError('reviewed translation must use the existing registry identity')
                 binding = target
                 method = 'user_reviewed_translation' 
-            if not binding:
-                candidates = names.get((race['sex'], name_key(result['name']), result['nation'].upper()), [])
-                if len(candidates) == 1:
-                    candidate = candidates[0]
-                    if (candidate.get('FIScompetitorID', '') in ('', native)
-                            and candidate.get('FIScode', '') in ('', result['fis_code'])):
-                        binding = candidate
-                        method = 'registry_unique_name_nation'
             if binding and binding.get('FIScode', '') not in ('', result['fis_code']):
                 raise ValueError('registry FIS code does not match official source')
             local = binding['LocalID'] if binding else None
