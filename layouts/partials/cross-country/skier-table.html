@@ -267,7 +267,10 @@ document.addEventListener('DOMContentLoaded', function() {
     async function fetchSkierData(sex, id) {
         try {
             const group = await fetchSkierGroup(sex, id);
-            if (!group) throw new Error('Could not determine skier group');
+            if (!group) {
+                if (await window.xcOfficial.showUnratedProfile()) return;
+                throw new Error('Could not determine skier group');
+            }
 
             const groupUrl = `/python/cross-country/excel365/${sex}/skiers_${group}.json`;
             const [groupResponse, updatesResponse] = await Promise.all([
@@ -298,6 +301,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (sex && id) {
         fetchSkierData(sex, id);
+    } else if (sex && urlParams.get('fis_id')) {
+        window.xcOfficial.profile.then(async profile => {
+            if (profile?.has_rated_individual_history && profile.id) {
+                fetchSkierData(sex, profile.id);
+            } else if (!await window.xcOfficial.showUnratedProfile()) {
+                document.getElementById('loading-indicator').textContent = 'No linked individual profile found.';
+            }
+        });
     } else {
         document.getElementById('loading-indicator').innerHTML = '<p>Missing gender or ID parameters</p>';
     }
