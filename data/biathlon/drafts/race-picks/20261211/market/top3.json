@@ -1,0 +1,428 @@
+{
+  "headers": [
+    "Skier",
+    "Model probability (%)",
+    "Market implied (%)",
+    "Bookmakers",
+    "ID",
+    "Sex"
+  ],
+  "rows": [
+    [
+      "Einar Hedegart",
+      48.5,
+      44.444,
+      9,
+      "4908",
+      "M"
+    ],
+    [
+      "Eric Perrot",
+      43.1,
+      46.512,
+      9,
+      "4591",
+      "M"
+    ],
+    [
+      "Philipp Nawrath",
+      28.0,
+      18.182,
+      9,
+      "1091",
+      "M"
+    ],
+    [
+      "Johan-Olav Smørdal Botn",
+      23.5,
+      44.444,
+      9,
+      "4479",
+      "M"
+    ],
+    [
+      "Sebastian Samuelsson",
+      23.5,
+      20.0,
+      9,
+      "1345",
+      "M"
+    ],
+    [
+      "Sturla Holm Lægreid",
+      23.0,
+      33.333,
+      9,
+      "2753",
+      "M"
+    ],
+    [
+      "Campbell Wright",
+      17.3,
+      22.222,
+      9,
+      "4498",
+      "M"
+    ],
+    [
+      "Quentin Fillon Maillet",
+      14.6,
+      7.692,
+      9,
+      "992",
+      "M"
+    ],
+    [
+      "Martin Uldal",
+      14.2,
+      13.333,
+      9,
+      "4612",
+      "M"
+    ],
+    [
+      "Tommaso Giacomel",
+      14.1,
+      20.0,
+      9,
+      "4387",
+      "M"
+    ],
+    [
+      "Isak Leknes Frey",
+      9.9,
+      9.091,
+      9,
+      "4740",
+      "M"
+    ],
+    [
+      "Vetle Sjåstad Christiansen",
+      9.9,
+      25.641,
+      9,
+      "509",
+      "M"
+    ],
+    [
+      "Martin Ponsiluoma",
+      3.5,
+      20.0,
+      9,
+      "1135",
+      "M"
+    ],
+    [
+      "Philipp Horn",
+      3.3,
+      6.25,
+      9,
+      "1707",
+      "M"
+    ],
+    [
+      "Justus Strelow",
+      2.4,
+      6.25,
+      9,
+      "1389",
+      "M"
+    ],
+    [
+      "Emilien Claude",
+      1.6,
+      6.667,
+      9,
+      "1773",
+      "M"
+    ],
+    [
+      "Vitezslav Hornig",
+      1.6,
+      1.25,
+      9,
+      "1786",
+      "M"
+    ],
+    [
+      "Oscar Lombardot",
+      1.5,
+      3.333,
+      9,
+      "4524",
+      "M"
+    ],
+    [
+      "Gaetan Paturel",
+      1.4,
+      4.167,
+      8,
+      "4976",
+      "M"
+    ],
+    [
+      "Roman Rees",
+      1.4,
+      1.0,
+      1,
+      "890",
+      "M"
+    ],
+    [
+      "Tero Seppälä",
+      0.9,
+      1.25,
+      1,
+      "1427",
+      "M"
+    ],
+    [
+      "Fabien Claude",
+      0.8,
+      6.667,
+      9,
+      "1089",
+      "M"
+    ],
+    [
+      "Dmytro Pidruchnyi",
+      0.7,
+      1.25,
+      9,
+      "471",
+      "M"
+    ],
+    [
+      "Michal Krcmar",
+      0.7,
+      0.8,
+      9,
+      "477",
+      "M"
+    ],
+    [
+      "Nicola Romanin",
+      0.6,
+      1.25,
+      7,
+      "1294",
+      "M"
+    ],
+    [
+      "Vitalii Mandzyn",
+      0.6,
+      0.8,
+      9,
+      "4760",
+      "M"
+    ],
+    [
+      "Thierry Langer",
+      0.5,
+      0.667,
+      7,
+      "917",
+      "M"
+    ],
+    [
+      "Victor Brandt",
+      0.5,
+      4.762,
+      9,
+      "3526",
+      "M"
+    ],
+    [
+      "Andrejs Rastorgujevs",
+      0.4,
+      0.667,
+      9,
+      "65",
+      "M"
+    ],
+    [
+      "Jesper Nelin",
+      0.4,
+      1.25,
+      9,
+      "1266",
+      "M"
+    ],
+    [
+      "Sebastian Stalder",
+      0.3,
+      0.667,
+      9,
+      "1873",
+      "M"
+    ],
+    [
+      "Vytautas Strolia",
+      0.3,
+      0.995,
+      2,
+      "1164",
+      "M"
+    ],
+    [
+      "Elia Zeni",
+      0.2,
+      0.769,
+      7,
+      "4787",
+      "M"
+    ],
+    [
+      "Jakov Fak",
+      0.2,
+      1.0,
+      3,
+      "19",
+      "M"
+    ],
+    [
+      "Joscha Burkhalter",
+      0.2,
+      0.667,
+      7,
+      "1401",
+      "M"
+    ],
+    [
+      "Leonhard Pfund",
+      0.2,
+      2.0,
+      1,
+      "5003",
+      "M"
+    ],
+    [
+      "Philip Lindkvist-Fløtten",
+      0.2,
+      1.181,
+      6,
+      "5546",
+      "M"
+    ],
+    [
+      "Tomas Mikyska",
+      0.2,
+      null,
+      0,
+      "3483",
+      "M"
+    ],
+    [
+      "Vladimir Iliev",
+      0.2,
+      0.699,
+      2,
+      "123",
+      "M"
+    ],
+    [
+      "Didier Bionaz",
+      0.1,
+      1.0,
+      3,
+      "4389",
+      "M"
+    ],
+    [
+      "Fabian Müllauer",
+      0.1,
+      0.9,
+      6,
+      "4798",
+      "M"
+    ],
+    [
+      "Florent Claude",
+      0.1,
+      0.699,
+      2,
+      "494",
+      "M"
+    ],
+    [
+      "Konrad Badacz",
+      0.1,
+      0.627,
+      6,
+      "4730",
+      "M"
+    ],
+    [
+      "Maxime Germain",
+      0.1,
+      0.769,
+      7,
+      "4448",
+      "M"
+    ],
+    [
+      "Melker Nordgren",
+      0.1,
+      0.627,
+      6,
+      "5358",
+      "M"
+    ],
+    [
+      "Mikulas Karlik",
+      0.1,
+      null,
+      0,
+      "3124",
+      "M"
+    ],
+    [
+      "Olli Hiidensalo",
+      0.1,
+      0.667,
+      8,
+      "920",
+      "M"
+    ],
+    [
+      "Otto Invenius",
+      0.1,
+      0.718,
+      8,
+      "3486",
+      "M"
+    ],
+    [
+      "Petr Hak",
+      0.1,
+      null,
+      0,
+      "4744",
+      "M"
+    ],
+    [
+      "Simon Kaiser",
+      0.1,
+      1.926,
+      2,
+      "4685",
+      "M"
+    ],
+    [
+      "Tuomas Harjula",
+      0.1,
+      0.769,
+      7,
+      "1768",
+      "M"
+    ],
+    [
+      "Arttu Heikkinen",
+      0.0,
+      0.667,
+      7,
+      "4789",
+      "M"
+    ]
+  ]
+}
