@@ -269,6 +269,14 @@ jobs:
             cp "${{ steps.parameters.outputs.results_root }}/promotion/men_chrono.csv" "$root/men_chrono.csv"
             cp "${{ steps.parameters.outputs.results_root }}/promotion/ladies_chrono.csv" "$root/ladies_chrono.csv"
             cp "${{ steps.parameters.outputs.results_root }}/identity/fis_identity_registry.csv" "$root/fis_identity_registry.csv"
+            qualification_candidate="${{ steps.parameters.outputs.results_root }}/acquisition/qualification_results.json"
+            if [[ -f "$qualification_candidate" ]]; then
+              python3 external/ski/elo/python/ski/polars/cross_country_qualification_results.py \
+                --merge-candidate "$qualification_candidate" \
+                --accepted "$root/qualification_results.json" \
+                --output "${{ steps.parameters.outputs.results_root }}/qualification_merged.json"
+              cp "${{ steps.parameters.outputs.results_root }}/qualification_merged.json" "$root/qualification_results.json"
+            fi
           elif [[ "$status" != "no_changes" ]]; then
             echo "Unexpected results status: $status" >&2
             exit 1
@@ -392,6 +400,7 @@ jobs:
           root="external/ski/elo/python/ski/polars"
           if [[ "$SCHEDULE_CHANGED" == "true" || "$RESULTS_STATUS" == "candidate" || "$TEAM_RESULTS_STATUS" == "candidate" || "$SEASON_CLOSE_STATUS" == "candidate" || "$STANDINGS_CHANGED" == "true" ]]; then
             python3 -m unittest discover -s "$root" -p 'test_cross_country_results_*.py'
+            python3 -m unittest discover -s "$root" -p 'test_cross_country_qualification_results.py'
             python3 -m unittest discover -s "$root" -p 'test_cross_country_team_*.py'
             python3 -m unittest discover -s "$root" -p 'test_*schedule*.py'
             python3 -m unittest discover -s "$root" -p 'test_cross_country_season_close.py'
@@ -405,6 +414,9 @@ jobs:
               elo/python/ski/polars/relay/excel365/men_relay_chrono.csv \
               elo/python/ski/polars/relay/excel365/ladies_relay_chrono.csv \
               elo/python/ski/polars/relay/excel365/team_sprint_chrono.csv
+            if [[ -f "$root/excel365/qualification_results.json" ]]; then
+              git -C external/ski add elo/python/ski/polars/excel365/qualification_results.json
+            fi
             if [[ -f "$root/excel365/fis_identity_registry.csv" ]]; then
               git -C external/ski add -f elo/python/ski/polars/excel365/fis_identity_registry.csv
             fi
@@ -456,6 +468,9 @@ jobs:
             --ladies-relay-history ../external/ski/elo/python/ski/polars/relay/excel365/ladies_relay_chrono.csv \
             --team-sprint-history ../external/ski/elo/python/ski/polars/relay/excel365/team_sprint_chrono.csv \
             --finalized-standings-root ../external/ski/elo/python/ski/polars/excel365/ranking_standings \
+            --qualification-results ../external/ski/elo/python/ski/polars/excel365/qualification_results.json \
+            --identity-translations ../external/ski/elo/python/ski/polars/excel365/qualification_identity_translations.json \
+            --athlete-registry ../external/ski/elo/python/ski/polars/excel365/athlete_registry.csv \
             --season "$SEASON" \
             --as-of "${{ steps.parameters.outputs.run_date }}" \
             --output-root static/python/cross-country/excel365

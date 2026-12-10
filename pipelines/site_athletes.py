@@ -35,6 +35,7 @@ COUNTRY_CODES = {
     "Cyprus": "cyp",
     "Czechia": "cze",
     "Denmark": "den",
+    "Dominica": "dma",
     "East Timor": "tls",
     "Ecuador": "ecu",
     "Egypt": "egy",

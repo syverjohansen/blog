@@ -352,6 +352,9 @@ def write_site_data(
     ladies_relay_history: Path | None = None,
     team_sprint_history: Path | None = None,
     finalized_standings_root: Path | None = None,
+    qualification_results: Path | None = None,
+    athlete_registry: Path | None = None,
+    identity_translations: Path | None = None,
 ) -> None:
     histories = {
         "M": _read_history(men_history, "M"),
@@ -508,6 +511,15 @@ def write_site_data(
                 ),
             )
 
+    from pipelines.site_official_results import write_official_results
+    write_official_results(
+        qualification_results=qualification_results, athlete_registry=athlete_registry,
+        identity_translations=identity_translations,
+        individual_ids={sex: {str(int(float(r['ID']))) for r in rows} for sex, rows in histories.items()},
+        team_rows=[*team_sprint_rows, *(r for p in relay_histories.values() if p for r in read_csv(p, {'TeamMembers', 'MemberIDs'}))],
+        output=output_root / 'official_results.json',
+    )
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -522,6 +534,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--ladies-relay-history", required=True, type=Path)
     parser.add_argument("--team-sprint-history", required=True, type=Path)
     parser.add_argument("--finalized-standings-root", type=Path)
+    parser.add_argument("--qualification-results", type=Path)
+    parser.add_argument("--athlete-registry", type=Path)
+    parser.add_argument("--identity-translations", type=Path)
     return parser.parse_args()
 
 
@@ -539,6 +554,9 @@ def main() -> int:
         ladies_relay_history=args.ladies_relay_history,
         team_sprint_history=args.team_sprint_history,
         finalized_standings_root=args.finalized_standings_root,
+        qualification_results=args.qualification_results,
+        athlete_registry=args.athlete_registry,
+        identity_translations=args.identity_translations,
     )
     return 0
 
