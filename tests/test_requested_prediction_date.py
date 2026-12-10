@@ -40,19 +40,20 @@ class RequestedPredictionDateTests(unittest.TestCase):
         import shutil
         if not shutil.which('Rscript'):
             self.skipTest('Rscript unavailable')
-        source = (ROOT/'content/post/cross-country/drafts/race-picks-team-sprint.R').read_text()
-        function = 'get_today_date <- function() {' + source.split('get_today_date <- function() {',1)[1].split('\n}',1)[0] + '\n}'
-        program = function + '''
-Sys.setenv(NORDIC_LOGICAL_DATE="2026-12-11")
-stopifnot(as.character(get_today_date()) == "2026-12-11")
-Sys.setenv(NORDIC_LOGICAL_DATE="2026-02-30")
-stopifnot(inherits(try(get_today_date(),silent=TRUE),"try-error"))
-Sys.unsetenv("NORDIC_LOGICAL_DATE")
-stopifnot(get_today_date() == as.Date(format(Sys.time(),tz="UTC"),"%Y-%m-%d"))
-'''
-        result=subprocess.run(['Rscript','-e',program],capture_output=True,text=True)
-        self.assertEqual(result.returncode,0,result.stderr)
-
+        for filename in ['race-picks-team-sprint.R','race-picks-relay.R']:
+            with self.subTest(filename=filename):
+                source = (ROOT/'content/post/cross-country/drafts'/filename).read_text()
+                function = 'get_today_date <- function() {' + source.split('get_today_date <- function() {',1)[1].split('\n}',1)[0] + '\n}'
+                program = function + '''
+        Sys.setenv(NORDIC_LOGICAL_DATE="2026-12-11")
+        stopifnot(as.character(get_today_date()) == "2026-12-11")
+        Sys.setenv(NORDIC_LOGICAL_DATE="2026-02-30")
+        stopifnot(inherits(try(get_today_date(),silent=TRUE),"try-error"))
+        Sys.unsetenv("NORDIC_LOGICAL_DATE")
+        stopifnot(get_today_date() == as.Date(format(Sys.time(),tz="UTC"),"%Y-%m-%d"))
+        '''
+                result=subprocess.run(['Rscript','-e',program],capture_output=True,text=True)
+                self.assertEqual(result.returncode,0,result.stderr)
     def test_optional_chain_and_notifications_preserve_defaults(self):
         source=TEAM.read_text()
         self.assertEqual(source.count('if: inputs.continue_prediction_chain != false'),2)

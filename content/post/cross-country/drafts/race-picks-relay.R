@@ -75,6 +75,14 @@ relay_points <- c(200, 160, 120, 100, 90, 80, 72, 64, 58, 52, 48, 44, 40, 36,
 
 # Function to find today's date
 get_today_date <- function() {
+  configured <- Sys.getenv("NORDIC_LOGICAL_DATE", "")
+  if (nzchar(configured)) {
+    day <- as.Date(configured, format = "%Y-%m-%d")
+    if (is.na(day) || format(day, "%Y-%m-%d") != configured) {
+      stop("NORDIC_LOGICAL_DATE must use YYYY-MM-DD")
+    }
+    return(day)
+  }
   current_utc_date <- as.Date(format(Sys.time(), tz = "UTC"), "%Y-%m-%d")
   return(current_utc_date)
 }
