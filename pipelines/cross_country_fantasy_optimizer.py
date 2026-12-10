@@ -197,17 +197,19 @@ def _prune(states: dict[int, _State]) -> dict[int, _State]:
 
 
 def _sex_frontier(
-    rows: list[dict[str, Any]], *, objective_field: str
+    rows: list[dict[str, Any]], *, objective_field: str,
+    athletes_per_sex: int = ATHLETES_PER_SEX, budget: int = BUDGET,
+    at_most: bool = False,
 ) -> dict[int, _State]:
-    states: list[dict[int, _State]] = [{} for _ in range(ATHLETES_PER_SEX + 1)]
+    states: list[dict[int, _State]] = [{} for _ in range(athletes_per_sex + 1)]
     states[0][0] = _State(Decimal(0), ())
     for athlete_index, row in enumerate(rows):
         price = row["price"]
         value = row[objective_field]
-        for count in range(ATHLETES_PER_SEX, 0, -1):
+        for count in range(athletes_per_sex, 0, -1):
             for cost, previous in tuple(states[count - 1].items()):
                 new_cost = cost + price
-                if new_cost > BUDGET:
+                if new_cost > budget:
                     continue
                 candidate = _State(
                     previous.value + value,
@@ -218,7 +220,13 @@ def _sex_frontier(
                     candidate if existing is None else _prefer(existing, candidate)
                 )
             states[count] = _prune(states[count])
-    return states[ATHLETES_PER_SEX]
+    if at_most:
+        combined: dict[int, _State] = {}
+        for level in states:
+            for cost, state in level.items():
+                combined[cost] = _prefer(combined[cost], state) if cost in combined else state
+        return _prune(combined)
+    return states[athletes_per_sex]
 
 
 def _optimize_objective(
