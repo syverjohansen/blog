@@ -410,12 +410,10 @@ class SkiJumpingPredictionShadowTests(unittest.TestCase):
         self.assertNotIn("contents: write", shadow_job)
         self.assertIn("repos/syverjohansen/ski/commits/$SKI_REF", source)
         self.assertIn("ref: ${{ steps.ski.outputs.sha }}", source)
-        self.assertIn("-m pipelines.skijump_prediction_shadow", source)
+        self.assertIn("-m pipelines.skijump_event_predictions run", source)
         self.assertIn("skijump_startlist_acquire.py", source)
         self.assertIn("skijump_startlist_normalize.py", source)
         self.assertIn("/pipelines/requirements-snapshot.txt", source)
-        self.assertIn('--startlist-root "$STARTLIST_CANDIDATE_ROOT"', source)
-        self.assertIn('--startlist-report "$STARTLIST_NORMALIZATION_REPORT"', source)
         sparse_checkout = source.split("sparse-checkout: |", 2)[2].split(
             "\n\n      - name: Prepare", 1
         )[0]
