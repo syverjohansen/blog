@@ -137,3 +137,10 @@ class TeamRegistryIdentityTests(unittest.TestCase):
         a = dict(Sex='M', LocalID='3739', Name='Peter Blom', FIScompetitorID='5559', FIScode='1206389')
         with self.assertRaisesRegex(ValueError, 'conflicting local'):
             build_official_results(document(), [a, {**a, 'FIScompetitorID': '9999'}], {'M': set(), 'L': set()}, [])
+
+    def test_multiple_provider_only_rows_do_not_conflict_or_create_local_profiles(self):
+        rows = [dict(Sex='M', LocalID='', Name='Provider One', FIScompetitorID='111', FIScode='1111'),
+                dict(Sex='M', LocalID='', Name='Provider Two', FIScompetitorID='222', FIScode='2222')]
+        empty = build_official_results(document(), [], {'M': set(), 'L': set()}, [])
+        result = build_official_results(document(), rows, {'M': set(), 'L': set()}, [])
+        self.assertEqual(result, empty)

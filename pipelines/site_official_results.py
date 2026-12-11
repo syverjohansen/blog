@@ -34,6 +34,8 @@ def build_official_results(document, registry, individual_ids, team_rows, transl
             reviewed[key] = pair
     local_registry = {}
     for row in registry:
+        if not row.get('LocalID'):
+            continue
         key = (row['Sex'], row['LocalID'])
         if key in local_registry and local_registry[key] != row:
             raise ValueError('conflicting local registry identity')
