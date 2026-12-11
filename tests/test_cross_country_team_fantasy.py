@@ -46,6 +46,37 @@ class TeamFantasyTests(unittest.TestCase):
         self.assertEqual(tuple(row['game_team_id'] for row in r['rows']),oracle[2])
         self.assertTrue(all(n<=6 for n in r['counts'].values()))
 
+    def test_saved_catalog_placeholders_do_not_block_eligible_teams(self):
+        f=fixture(2);before=recommend(**f)
+        # Literal metadata shapes from the retained1540-row official catalog.
+        f['catalog'] += [
+            {'athlete_id':0,'name':'','gender':'f','active':False,'is_team':False,'price':224},
+            {'athlete_id':-2,'name':'GERMANY II','gender':'mixed','active':False,'is_team':True,'price':1987}]
+        result=recommend(**f)
+        for key in ['rows','total_price','expected_points','counts','eligible_counts','omissions']:
+            self.assertEqual(result[key],before[key])
+        self.assertEqual(len(result['catalog_scope']['ignored_rows']),2)
+        self.assertEqual(result['catalog_scope']['source_rows'],6)
+
+    def test_active_single_sex_invalid_id_and_unknown_gender_still_fail(self):
+        for bad in [0,-2,'100.1',None]:
+            f=fixture(2);f['catalog'].append({'athlete_id':bad,'name':'BAD I',
+                'gender':'m','active':True,'is_team':True,'price':100})
+            with self.assertRaises(ValueError):recommend(**f)
+        f=fixture(2);f['catalog'][0]['gender']='unknown'
+        with self.assertRaises(ValueError):recommend(**f)
+
+    def test_active_mixed_is_explicitly_outside_selection_and_booleans_are_strict(self):
+        f=fixture(2)
+        f['catalog'] += [{'athlete_id':-2,'name':'MIXED I','gender':'mixed',
+            'active':True,'is_team':True,'price':100},
+            {'athlete_id':0,'name':'NOT ACTIVE','gender':'m','active':'true','is_team':True,'price':100},
+            {'athlete_id':0,'name':'NOT TEAM','gender':'m','active':True,'is_team':'true','price':100}]
+        r=recommend(**f);ignored=r['catalog_scope']['ignored_rows']
+        self.assertEqual([x['reason'] for x in ignored],[
+            'mixed teams outside this male/female selection','not active','not a team'])
+        self.assertEqual(r['counts'],{'M':2,'L':2})
+
     def test_six_is_maximum_not_minimum_and_no_zero_price(self):
         f=fixture(2);r=recommend(**f);self.assertEqual(r['counts'],{'M':2,'L':2})
         f['catalog'][0]['price']=0
