@@ -206,6 +206,52 @@ def validate_event_artifacts(data_root: Path, event: TeamEvent) -> tuple[Path, P
     return points, probabilities
 
 
+def validate_team_model_families(receipt: Path, runtime_receipt: Path,
+                                events: tuple[TeamEvent, ...], logical_date: date) -> dict:
+    """Require every scheduled fit and reject a requested boosting fallback."""
+    runtime = json.loads(runtime_receipt.read_text(encoding="utf-8"))
+    if (runtime.get("status") != "PASS" or runtime.get("fixture_only") is not True
+        or runtime.get("method") != "xgbTree" or runtime.get("probabilities_finite") is not True):
+        raise TeamPublicationError("required boosting runtime smoke did not pass")
+    with receipt.open(newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    genders = {event.gender for event in events if event.event_type == "team_sprint"}
+    expected = {(gender, str(leg), target) for gender in genders for leg in (1, 2)
+                for target in ("win", "podium", "top5", "top10")}
+    seen = set()
+    counts = {"xgbTree": 0, "glm": 0}
+    for row in rows:
+        key = (row["gender"], row["leg"], row["target"])
+        if key in seen or key not in expected:
+            raise TeamPublicationError("duplicate or unexpected team model fit")
+        seen.add(key)
+        try:
+            training_rows = int(row["training_rows"])
+        except (ValueError, TypeError) as exc:
+            raise TeamPublicationError("invalid training row count") from exc
+        requested = "xgbTree" if training_rows >= 500 else "glm"
+        if (training_rows <= 0 or row["logical_date"] != logical_date.isoformat()
+            or row["status"] != "complete" or row["error"]
+            or row["requested_method"] != requested or row["fallback"].upper() != "FALSE"):
+            raise TeamPublicationError("team model fit did not satisfy requested family")
+        if (row["caret_version"] != runtime.get("caret_version")
+            or row["xgboost_version"] != runtime.get("xgboost_version")):
+            raise TeamPublicationError("team model runtime differs from the verified smoke")
+        actual = row["actual_method"]
+        if requested == "xgbTree":
+            if actual != "xgbTree" or row["xgb_booster"].upper() != "TRUE":
+                raise TeamPublicationError("requested XGBoost model is not an XGBoost booster")
+        elif actual not in ("glm", "glm.basic"):
+            raise TeamPublicationError("intentional small-data GLM family changed")
+        counts[requested] += 1
+    if seen != expected:
+        raise TeamPublicationError("missing scheduled team model fits")
+    return {"status": "PASS", "logical_date": logical_date.isoformat(),
+            "fits": len(rows), "requested_and_actual_family_counts": counts,
+            "model_receipt_sha256": hashlib.sha256(receipt.read_bytes()).hexdigest(),
+            "runtime_receipt_sha256": hashlib.sha256(runtime_receipt.read_bytes()).hexdigest()}
+
+
 def render_post(logical_date: date, events: tuple[TeamEvent, ...], data_root: Path) -> str:
     if not events:
         raise TeamPublicationError("cannot render a team prediction post without events")
@@ -288,6 +334,8 @@ def parse_args() -> argparse.Namespace:
     build.add_argument("--logical-date", required=True, type=_logical_date)
     build.add_argument("--data-root", required=True, type=Path)
     build.add_argument("--output", required=True, type=Path)
+    build.add_argument("--model-receipt", type=Path)
+    build.add_argument("--boosting-runtime-receipt", type=Path)
     return parser.parse_args()
 
 
@@ -314,6 +362,13 @@ def main() -> int:
         )
         print(json.dumps([str(path) for path in outputs]))
         return 0
+    if (os.getenv("NORDIC_TEAM_REQUIRE_XGBOOST", "false").lower() == "true"
+        and any(event.event_type == "team_sprint" for event in events)):
+        if args.model_receipt is None or args.boosting_runtime_receipt is None:
+            raise TeamPublicationError("required team model/runtime receipts missing")
+        validation = validate_team_model_families(args.model_receipt,
+            args.boosting_runtime_receipt, events, args.logical_date)
+        args.model_receipt.with_suffix(".validated.json").write_text(json.dumps(validation, indent=2)+"\n")
     rendered = render_post(args.logical_date, events, args.data_root)
     write_post(args.output, rendered)
     return 0

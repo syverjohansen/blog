@@ -54,6 +54,7 @@ if (!file.exists(contract_path)) {
   stop(paste("Team prediction contract is missing:", contract_path))
 }
 source(contract_path)
+source(file.path(blog_root, "pipelines", "cross_country_team_boosting.R"))
 
 # Set up logging after loading the environment contract.
 log_dir <- configured_path(
@@ -478,46 +479,24 @@ safe_importance <- function(model) {
 }
 
 # Function to train leg models
-train_leg_models <- function(leg_data, race_info = NULL, technique=NULL) {
+train_leg_models <- function(leg_data, race_info = NULL, technique=NULL, gender = "unspecified") {
   # Get the technique from race info if provided
   technique <- technique
   print(technique)
   # Set up control parameters for cross-validation
-  control <- trainControl(
-    method = "cv",
-    number = 5,
-    classProbs = TRUE,
-    summaryFunction = defaultSummary,
-    savePredictions = "final"
-  )
-  
+  control <- team_training_control()
+
   # Function to safely train a model with fallbacks
-  train_model_safe <- function(formula, data, method = "glm", target_name) {
+  train_model_with_fallback <- function(formula, data, method = "glm", target_name) {
     log_info(paste("Training", target_name, "model using", method))
     
     if (method == "xgbTree") {
       # Try XGBoost first
       tryCatch({
-        xgb_grid <- expand.grid(
-          nrounds = c(50, 100),
-          max_depth = c(3, 4),
-          eta = 0.03,
-          gamma = 0.1,
-          colsample_bytree = 0.8,
-          min_child_weight = 1,
-          subsample = 0.8
-        )
-        
-        model <- train(
-          formula,
-          data = data,
-          method = "xgbTree",
-          trControl = control,
-          tuneGrid = xgb_grid,
-          verbose = FALSE
-        )
+        model <- train_team_xgboost(formula, data, control)
         return(model)
       }, error = function(e) {
+        if (team_requires_xgboost()) stop(paste("Required XGBoost training failed:", e$message))
         log_warn(paste("XGBoost training failed:", e$message, "- falling back to glm"))
         # Fall back to GLM
         tryCatch({
@@ -570,6 +549,18 @@ train_leg_models <- function(leg_data, race_info = NULL, technique=NULL) {
     }
   }
   
+  # Audit requested/actual family. Strict workflow failures never enter GLM fallback.
+  train_model_safe <- function(formula, data, method, target_name) {
+    tryCatch({
+      model <- train_model_with_fallback(formula, data, method, target_name)
+      record_team_model_fit(gender, leg, target_name, method, model, nrow(data))
+      model
+    }, error = function(e) {
+      record_team_model_fit(gender, leg, target_name, method, NULL, nrow(data), "failed", conditionMessage(e))
+      stop(e)
+    })
+  }
+
   # Train models for each leg
   leg_models <- list()
   for(leg in 1:2) {  # Team sprint only has 2 legs
@@ -857,6 +848,11 @@ get_leg_predictions <- function(leg_number, skier_data, leg_models) {
     
     tryCatch({
       probs <- predict(model, newdata = data, type = type)
+      if (team_requires_xgboost()) {
+        values <- if (is.data.frame(probs) && "Yes" %in% names(probs)) probs[, "Yes"] else if (is.numeric(probs)) probs else NULL
+        if (is.null(values) || length(values) != nrow(data) || any(!is.finite(values)) ||
+            any(values < 0 | values > 1)) stop("Required team model produced invalid probabilities")
+      }
       if(is.data.frame(probs) && "Yes" %in% names(probs)) {
         return(probs[,"Yes"])
       } else if(is.numeric(probs)) {
@@ -865,6 +861,7 @@ get_leg_predictions <- function(leg_number, skier_data, leg_models) {
         return(rep(0.25, nrow(data)))
       }
     }, error = function(e) {
+      if (team_requires_xgboost()) stop(e)
       log_warn(paste("Prediction error:", e$message))
       return(rep(0.25, nrow(data)))
     })
@@ -1372,6 +1369,9 @@ run_team_sprint_predictions <- function() {
     return(NULL)
   }
   
+  init_team_model_receipt(file.path(prediction_output_root, format(get_today_date(), "%Y%m%d"),
+    "team_sprint_model_families.csv"), get_today_date())
+
   # Step 2: Load chrono data
   chrono_data <- load_chrono_data()
   
@@ -1405,7 +1405,7 @@ run_team_sprint_predictions <- function() {
     # Step 6: Prepare leg data and train models
     men_leg_data <- prepare_leg_data(men_team_sprint_processed$team_sprints)
     # Train leg models with technique information
-    men_leg_models <- train_leg_models(men_leg_data, race_info$men[1], men_technique)
+    men_leg_models <- train_leg_models(men_leg_data, race_info$men[1], men_technique, gender = "men")
     
     
     # Get current season
@@ -1484,7 +1484,7 @@ run_team_sprint_predictions <- function() {
     ladies_leg_data <- prepare_leg_data(ladies_team_sprint_processed$team_sprints)
     print("Checkpoint 4")
     # Train leg models with technique information
-    ladies_leg_models <- train_leg_models(ladies_leg_data, race_info$ladies[1], ladies_technique)
+    ladies_leg_models <- train_leg_models(ladies_leg_data, race_info$ladies[1], ladies_technique, gender = "ladies")
     print("Checkpoint 5")
     # Get current season
     current_season <- max(chrono_data$ladies_chrono$Season, na.rm = TRUE)
