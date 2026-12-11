@@ -24,6 +24,11 @@ on:
         required: true
         default: main
         type: string
+      project_teams:
+        description: Allow conditional projected teams for missing team lineups (manual only)
+        required: true
+        default: false
+        type: boolean
       publish_predictions:
         description: Publish each passed event independently; blocked events remain pending
         required: true
@@ -62,6 +67,7 @@ jobs:
             /pipelines/skijump_prediction_contract.py
             /pipelines/skijump_prediction_inventory.json
             /pipelines/skijump_event_predictions.py
+            /pipelines/skijump_projected_teams.py
             /pipelines/skijump_prediction_publication.py
             /pipelines/skijump_prediction_shadow.py
             /pipelines/skijump_prediction_history.py
@@ -191,17 +197,24 @@ jobs:
       - name: Run independent publication-disabled event shadows
         id: run_shadow
         continue-on-error: true
+        env:
+          PROJECT_TEAMS_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.project_teams == true }}
         run: |
-          python3 -m pipelines.skijump_event_predictions run \
-            --blog-root "$GITHUB_WORKSPACE" \
-            --ski-root "$GITHUB_WORKSPACE/external/ski" \
-            --output-root "$SHADOW_ROOT/events-run" \
-            --logical-date "$LOGICAL_DATE" \
-            --run-id "$RUN_ID" \
-            --n-simulations "$N_SIMULATIONS" \
-            --random-seed "$RANDOM_SEED" \
-            --blog-commit "$BLOG_SHA" \
+          args=(
+            --blog-root "$GITHUB_WORKSPACE"
+            --ski-root "$GITHUB_WORKSPACE/external/ski"
+            --output-root "$SHADOW_ROOT/events-run"
+            --logical-date "$LOGICAL_DATE"
+            --run-id "$RUN_ID"
+            --n-simulations "$N_SIMULATIONS"
+            --random-seed "$RANDOM_SEED"
+            --blog-commit "$BLOG_SHA"
             --ski-commit "$SKI_SHA"
+          )
+          if [[ "$PROJECT_TEAMS_INPUT" == "true" ]]; then
+            args+=(--project-teams)
+          fi
+          python3 -m pipelines.skijump_event_predictions run "${args[@]}"
 
       - name: Upload complete shadow evidence
         if: always()

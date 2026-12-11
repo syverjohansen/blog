@@ -2,8 +2,9 @@
 
 Projected lineups are an explicit opt-in for a team event whose own official
 lineup is unavailable. They are assumptions about attendance, nations and members.
-They must never be presented as an official entry list. The hosted event workflow
-remains official-only until source/scientific review approves integration.
+They must never be presented as an official entry list. The hosted workflow keeps
+scheduled runs official-only. Manual dispatch can opt in with
+`project_teams=true` after source/scientific review.
 
 `pipelines.skijump_projected_teams` provides the event runner's lazy API:
 
@@ -83,6 +84,33 @@ The event controller owns persistence. It retains an existing accepted forecast
 and its metadata/receipt; this module never replaces it automatically. A later
 explicit official-lineup replacement must preserve the earlier projected receipt
 and artifacts before the controller stages the new official forecast.
+
+## Manual hosted dispatch
+
+After review and merge, use **Actions → Ski-jumping prediction shadow → Run
+workflow** on `main`. Choose the logical date and explicitly enable
+`project_teams`; enable `publish_predictions` only when publication is intended.
+Both booleans default to false. Scheduled runs never pass `--project-teams`.
+The simulation default remains 250, the seed remains 20260210 and the accepted
+Ski source default remains `main`.
+
+Equivalent dispatch for the reviewed December 11 scenario (do not run before
+review and merge):
+
+```bash
+gh workflow run ski-jumping-prediction-shadow.yml --ref main \
+  -f logical_date=2026-12-11 \
+  -F project_teams=true -F publish_predictions=true
+```
+
+The controller checks persisted event identity and receipt before acquisition or
+simulation. The already accepted FIS 7824 women's forecast therefore stays byte
+for byte unchanged, including its original 250 simulations; only missing events
+such as men's FIS 7808 can acquire new forecasts. Opting into projections does not
+rerun, remap or replace the accepted women's event. Own-event official lineups
+remain preferred for missing events, and conditional four-member format labels
+remain visible when projection is used. Shadow and pinned publication checkouts
+both include the projected module.
 
 ## Verification
 
