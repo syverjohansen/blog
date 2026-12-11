@@ -5,12 +5,12 @@
   "prediction_eligible": true,
   "accepted_startlists_modified": false,
   "entry_basis": "projected_lineup",
-  "projection_sha256": "41a8f2ef047066808ce95e0f76c2950e6409d00cea82f4af09947d5fb121b376",
+  "projection_sha256": "d8fc3aace9874937c89ce73f6c15ceea97724eaf5b11396dab020454c0335d63",
   "outputs": {
     "men_team": {
       "file": "candidates/startlist_team_races_men.csv",
       "rows": 2,
-      "sha256": "5e6f389bd5f9035840183bfbff8205bc794379163f7fe5f0b41bf34eef32469b"
+      "sha256": "fed8d1a5e1181b1f8e1874dab5b9c9754bbddbc8500ce04372408abe5038ad27"
     }
   }
 }

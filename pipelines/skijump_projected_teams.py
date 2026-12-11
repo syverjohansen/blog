@@ -16,6 +16,8 @@ from urllib.parse import urlparse, parse_qs
 
 from bs4 import BeautifulSoup
 
+from pipelines.site_athletes import AthleteMetadataError, normalize_nation
+
 ELO_FIELDS = ("Elo", "Small_Elo", "Medium_Elo", "Normal_Elo", "Large_Elo", "Flying_Elo")
 
 
@@ -60,8 +62,42 @@ def race_id(url):
     return q["raceid"][0]
 
 
+def nation_comparison(member, rating):
+    """Compare explicit accepted country representations without changing raw values."""
+
+    def representation(raw):
+        try:
+            name, code = normalize_nation(str(raw), int(member["canonical_athlete_id"]))
+        except AthleteMetadataError as error:
+            raise ValueError(
+                f"unsupported squad nation representation requires review: {raw!r}"
+            ) from error
+        if code == "unknown":
+            raise ValueError(
+                f"unsupported squad nation representation requires review: {raw!r}"
+            )
+        return {"raw": raw, "canonical_name": name, "canonical_code": code.upper()}
+
+    source = representation(member["nation"])
+    identity = representation(member["canonical_nation"])
+    if source["canonical_code"] != identity["canonical_code"]:
+        raise ValueError("squad nation conflict requires review")
+    accepted_rating = representation(rating["Nation"]) if rating else None
+    if (
+        accepted_rating
+        and accepted_rating["canonical_code"] != source["canonical_code"]
+    ):
+        raise ValueError("latest rating nation conflict requires review")
+    return {
+        "resource": "pipelines.site_athletes.normalize_nation",
+        "source": source,
+        "identity": identity,
+        "rating": accepted_rating,
+    }
+
+
 def select_team_members(mapped, ratings, size, rating_field):
-    """Rank strictly mapped, fully rated current squad members, never impute Elo."""
+    """Rank known squad members by actual overall/event Elo, never imputed scores."""
     if size not in (2, 4) or rating_field not in ELO_FIELDS:
         raise ValueError("explicit team size/hill rating required")
     nations = {}
@@ -74,24 +110,23 @@ def select_team_members(mapped, ratings, size, rating_field):
             raise ValueError("duplicate canonical or FIS athlete in squad")
         seen.add(ident)
         fis_seen.add(fis)
-        nation = str(row["nation"])
-        if not nation or nation != row["canonical_nation"]:
-            raise ValueError("squad nation conflict requires review")
         if row["canonical_sex"] != row["sex"] or row["sex"] not in ("M", "L"):
             raise ValueError("squad sex conflict")
-        nations.setdefault(nation, [])
         rating = ratings.get(ident, {})
-        if rating and rating.get("Nation") != nation:
-            raise ValueError("latest rating nation conflict requires review")
+        comparison = nation_comparison(row, rating)
+        nation = comparison["source"]["canonical_code"]
+        nations.setdefault(nation, [])
         try:
-            values = {field: float(rating[field]) for field in ELO_FIELDS}
+            values = {field: float(rating[field]) for field in {"Elo", rating_field}}
             complete = all(math.isfinite(v) for v in values.values())
         except (KeyError, TypeError, ValueError):
             complete = False
         if not complete or ident.startswith("-"):
             excluded.setdefault(nation, []).append(ident)
             continue
-        nations[nation].append((values[rating_field], ident, row))
+        nations[nation].append(
+            (values[rating_field], ident, {**row, "nation_comparison": comparison})
+        )
     selected, omitted = [], []
     for nation, athletes in sorted(nations.items()):
         if len(athletes) < size:
@@ -238,6 +273,12 @@ def projected_normalization(
             sorted({r["team_nation"] for r in selected}).index(member["team_nation"])
             + 1
         )
+    quartiles = normalizer._quartiles(ratings)
+    covariates = {}
+    for member in selected:
+        ident = str(member["canonical_athlete_id"])
+        values = normalizer._rating_values(ratings[ident], quartiles)
+        covariates[ident] = covariate_provenance(ratings[ident], values)
     output_fields, output_rows = normalizer._team_candidates(
         selected,
         ratings if label == "men" else {},
@@ -265,11 +306,23 @@ def projected_normalization(
         "target_race_id": race_id(row["Startlist"]),
         "team_size": config["team_size"],
         "rating_field": config["rating_field"],
+        "selection_fields": sorted({"Elo", config["rating_field"]}),
+        "normalizer_fallback": {
+            "resource": "skijump_startlist_normalize._quartiles/_rating_values",
+            "quartiles": quartiles,
+        },
+        "member_covariates": covariates,
         "format_evidence": config["format_evidence"],
         "squad_url": roster_url,
         "squad_sha256": sha(scope / "squad.html"),
         "members": selected,
         "omitted_nations": omitted,
+        "nation_comparisons": {
+            str(m["canonical_athlete_id"]): nation_comparison(
+                m, ratings.get(str(m["canonical_athlete_id"]), {})
+            )
+            for m in mapped
+        },
         "conditional_on_projected_teams": True,
         "logical_date": day.isoformat(),
         "target_schedule_row": row,
@@ -283,7 +336,7 @@ def projected_normalization(
                 str(m["canonical_athlete_id"]).startswith("-")
                 or not all(
                     _finite(ratings.get(str(m["canonical_athlete_id"]), {}).get(f))
-                    for f in ELO_FIELDS
+                    for f in {"Elo", config["rating_field"]}
                 )
             )
         ],
@@ -327,6 +380,21 @@ def _finite(value):
         return math.isfinite(float(value))
     except (TypeError, ValueError):
         return False
+
+
+def covariate_provenance(rating, values):
+    result = {}
+    for field in ELO_FIELDS:
+        raw = rating.get(field, "")
+        try:
+            float(raw)
+            basis = "accepted_rating"
+        except (TypeError, ValueError):
+            basis = "accepted_normalizer_quartile"
+        if not _finite(values[field]):
+            raise ValueError("accepted normalizer returned nonfinite model covariate")
+        result[field] = {"raw": raw, "value": values[field], "basis": basis}
+    return result
 
 
 def validate_projection(report_path, candidate_root, logical_date, active_categories):
@@ -419,6 +487,23 @@ def validate_projection(report_path, candidate_root, logical_date, active_catego
                 or str(rating["ID"]) != str(member["canonical_athlete_id"])
             ):
                 raise ValueError("projection rating date/identity mismatch")
+    if proof.get("selection_fields") != sorted({"Elo", proof["rating_field"]}):
+        raise ValueError("projected selection must use actual overall/event ratings")
+    fallback = proof["normalizer_fallback"]
+    if fallback.get(
+        "resource"
+    ) != "skijump_startlist_normalize._quartiles/_rating_values" or set(
+        fallback.get("quartiles", {})
+    ) != set(ELO_FIELDS):
+        raise ValueError("accepted normalizer fallback evidence missing")
+    comparisons = {
+        str(m["canonical_athlete_id"]): nation_comparison(
+            m, ratings.get(str(m["canonical_athlete_id"]), {})
+        )
+        for m in pool
+    }
+    if proof.get("nation_comparisons") != comparisons:
+        raise ValueError("projected nation comparison proof differs from raw evidence")
     selected, omitted = select_team_members(
         pool, ratings, proof["team_size"], proof["rating_field"]
     )
@@ -431,6 +516,10 @@ def validate_projection(report_path, candidate_root, logical_date, active_catego
         raise ValueError(
             "projected members/omitted nations differ from rated squad selection"
         )
+    if set(proof["member_covariates"]) != {
+        str(m["canonical_athlete_id"]) for m in selected
+    }:
+        raise ValueError("projected model covariate member set mismatch")
     candidate = candidate_root / f"startlist_team_races_{label}.csv"
     metadata = report["outputs"][category]
     if (
@@ -474,14 +563,31 @@ def validate_projection(report_path, candidate_root, logical_date, active_catego
                 or team[f"Member_{i}_FisCode"] != str(member["fis_code"])
             ):
                 raise ValueError("projected candidate member identity mismatch")
+            expected_values = {}
             for field in ELO_FIELDS:
-                if float(team[f"Member_{i}_{field}"]) != float(ratings[ident][field]):
+                raw = ratings[ident].get(field, "")
+                try:
+                    expected_values[field] = float(raw)
+                except (TypeError, ValueError):
+                    expected_values[field] = float(fallback["quartiles"][field])
+            expected_covariates = covariate_provenance(ratings[ident], expected_values)
+            if proof["member_covariates"].get(ident) != expected_covariates:
+                raise ValueError(
+                    "projected model covariate provenance differs from accepted evidence"
+                )
+            for field in ELO_FIELDS:
+                if (
+                    float(team[f"Member_{i}_{field}"])
+                    != expected_covariates[field]["value"]
+                ):
                     raise ValueError("projected candidate rating mismatch")
         for field in ELO_FIELDS:
-            total = sum(
-                float(ratings[str(m["canonical_athlete_id"])][field])
-                for m in expected[nation]
-            )
+            # Match the accepted normalizer's sequential accumulation exactly.
+            total = 0.0
+            for member in expected[nation]:
+                total += proof["member_covariates"][
+                    str(member["canonical_athlete_id"])
+                ][field]["value"]
             if (
                 float(team[f"Total_{field}"]) != total
                 or float(team[f"Avg_{field}"]) != total / proof["team_size"]
@@ -521,6 +627,8 @@ def projection_label(proof):
         "",
         f"Format assumption: {proof['team_size']} members per team. {proof['format_evidence']['assumption']}",
         "",
+        f"Selection uses actual accepted Elo and {proof['rating_field']}. Ancillary dimensions may use the accepted normalizer's existing quartile fallback; per-member provenance is retained in JSON.",
+        "",
         f"Squad source: [same-weekend individual roster]({proof['squad_url']}).",
         "",
     ]
@@ -542,7 +650,7 @@ def projection_label(proof):
                 "",
                 "Omitted nations: "
                 + ", ".join(
-                    f"{m['nation']} ({m['available']}/{m['required']} fully rated squad members)"
+                    f"{m['nation']} ({m['available']}/{m['required']} eligible squad members)"
                     for m in proof["omitted_nations"]
                 )
                 + ".",
@@ -629,6 +737,7 @@ def validate_projection_histories(proof, normalization_root, history_root):
         ident = str(row["ID"])
         if ident not in latest or key >= latest[ident][0]:
             latest[ident] = (key, row)
+    validate_normalizer_quartiles(proof, latest)
     evidence = proof["evidence"]["ratings.json"]["file"]
     snapshot = json.loads((normalization_root / evidence).read_text())
     if any(
@@ -636,4 +745,29 @@ def validate_projection_histories(proof, normalization_root, history_root):
     ):
         raise ValueError(
             "projected rating snapshot differs from accepted latest ratings"
+        )
+
+
+def validate_normalizer_quartiles(proof, latest):
+    """Verify the existing Ski normalizer's linear first-quartile policy; never generate candidates here."""
+    observed = {}
+    for field in ELO_FIELDS:
+        values = []
+        for _, row in latest.values():
+            try:
+                values.append(float(row.get(field, "")))
+            except (TypeError, ValueError):
+                pass
+        values.sort()
+        if not values:
+            observed[field] = 1300.0
+        else:
+            position = (len(values) - 1) * 0.25
+            lower = int(position)
+            upper = min(lower + 1, len(values) - 1)
+            fraction = position - lower
+            observed[field] = values[lower] * (1 - fraction) + values[upper] * fraction
+    if proof["normalizer_fallback"]["quartiles"] != observed:
+        raise ValueError(
+            "projected fallback differs from accepted normalizer quartiles"
         )

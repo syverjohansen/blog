@@ -68,6 +68,7 @@ jobs:
             /pipelines/skijump_prediction_inventory.json
             /pipelines/skijump_event_predictions.py
             /pipelines/skijump_projected_teams.py
+            /pipelines/site_athletes.py
             /pipelines/skijump_prediction_publication.py
             /pipelines/skijump_prediction_shadow.py
             /pipelines/skijump_prediction_history.py

@@ -161,6 +161,15 @@ class ProjectedTeamsTests(unittest.TestCase):
         normalizer = Mock()
         normalizer._resolve_identities.return_value = (self.pool, [], {})
         normalizer._latest_ratings.return_value = self.ratings
+        normalizer._quartiles.return_value = self.proof["normalizer_fallback"][
+            "quartiles"
+        ]
+        normalizer._rating_values.side_effect = lambda rating, quartiles: {
+            field: item["value"]
+            for field, item in self.proof["member_covariates"][
+                str(rating["ID"])
+            ].items()
+        }
         normalizer._team_candidates.return_value = csv_read(
             self.normalized / "candidates/startlist_team_races_men.csv"
         )
@@ -358,7 +367,7 @@ class ProjectedTeamsTests(unittest.TestCase):
             sheet = workbook.active
             sheet.title = "Men Team"
             sheet.append(TEAM_COLUMNS)
-            for nation in ("AUT", "GER" if wrong_workbook else "NOR"):
+            for nation in ("FRA", "GER" if wrong_workbook else "NOR"):
                 sheet.append([nation, "M", "Team Large", 50, 100, 100, 100, 100])
             workbook.save(output)
             return subprocess.CompletedProcess(command, 0)
@@ -411,6 +420,8 @@ class ProjectedTeamsTests(unittest.TestCase):
             "BUL (0/4",
             "outside the denominator",
             "not official entries",
+            "existing quartile fallback",
+            "actual accepted Elo and Large_Elo",
         ):
             self.assertIn(phrase, body)
         artifact = self.root / "publication" / report["artifacts"][0]["file"]
@@ -461,6 +472,33 @@ class ProjectedTeamsTests(unittest.TestCase):
         dump(artifact, document)
         with self.assertRaisesRegex(SkiJumpPublicationError, "basis/proof"):
             self.publish(shadow, retain_existing=True)
+
+    def test_ancillary_covariates_keep_existing_normalizer_policy(self):
+        proof = self.validate()
+        self.assertEqual(proof["selection_fields"], ["Elo", "Large_Elo"])
+        for ident, fields in proof["member_covariates"].items():
+            for field in ("Elo", "Large_Elo"):
+                self.assertEqual(fields[field]["basis"], "accepted_rating")
+                self.assertEqual(
+                    fields[field]["value"], float(self.ratings[ident][field])
+                )
+            for field in ("Small_Elo", "Medium_Elo"):
+                self.assertEqual(fields[field]["raw"], "")
+                self.assertEqual(fields[field]["basis"], "accepted_normalizer_quartile")
+                self.assertEqual(fields[field]["value"], 1300.0)
+
+    def test_ancillary_source_proof_corruption_is_rejected(self):
+        self.proof["normalizer_fallback"]["quartiles"]["Small_Elo"] += 1
+        self.rehash()
+        with self.assertRaisesRegex(ValueError, "covariate provenance"):
+            self.validate()
+
+    def test_country_comparison_proof_corruption_is_rejected(self):
+        ident = next(iter(self.proof["nation_comparisons"]))
+        self.proof["nation_comparisons"][ident]["source"]["canonical_code"] = "GER"
+        self.rehash()
+        with self.assertRaisesRegex(ValueError, "nation comparison proof"):
+            self.validate()
 
     def test_publication_revalidates_source_after_shadow(self):
         shadow = self.shadow()

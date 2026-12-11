@@ -123,6 +123,7 @@ class ProjectedDispatchTests(unittest.TestCase):
         )
         paths = shadow_checkout["with"]["sparse-checkout"].splitlines()
         self.assertIn("/pipelines/skijump_projected_teams.py", paths)
+        self.assertIn("/pipelines/site_athletes.py", paths)
         publish_steps = self.workflow["jobs"]["publish"]["steps"]
         publication = next(
             step
