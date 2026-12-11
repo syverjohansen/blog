@@ -179,6 +179,31 @@ class ParticipationGateTests(unittest.TestCase):
         self.assertFalse(r["facts"]["global_roster_completeness"])
         self.assertFalse(r["facts"]["unknown_country_or_person_means_absent"])
 
+    def test_reviewed_resolver_versions_pass_full_gate_unknown_versions_reject(self):
+        path = self.roster / 'roster-candidates.json'
+        for version in ('fantasyxc-resolver-v10', 'fantasyxc-resolver-v11',
+                        'fantasyxc-resolver-v12', None):
+            with self.subTest(version=version):
+                path.write_text(json.dumps({'resolver_version': version, 'candidates': []}))
+                self.handoff['inputs']['candidates'] = H(path.read_bytes())
+                self.save()
+                if version in ('fantasyxc-resolver-v10', 'fantasyxc-resolver-v11'):
+                    self.assertEqual(self.call()['status'], 'participation_dependency_validated')
+                else:
+                    with self.assertRaisesRegex(ParticipationGateError, 'current Ski resolver'):
+                        self.call()
+                    self.assertTrue(json.loads(self.out.read_bytes())['public_fantasy_blocked'])
+
+    def test_v11_rehashed_malformed_claims_still_reject(self):
+        path = self.roster / 'roster-candidates.json'
+        path.write_text(json.dumps({'resolver_version': 'fantasyxc-resolver-v11',
+                                    'candidates': [{'candidate_id': 'unaccounted'}]}))
+        self.handoff['inputs']['candidates'] = H(path.read_bytes())
+        self.save()
+        with self.assertRaises(ParticipationGateError):
+            self.call()
+        self.assertTrue(json.loads(self.out.read_bytes())['public_fantasy_blocked'])
+
     def test_failed_stale_unknown_receipts_and_cache_empty_block(self):
         for key, value in [
             ("status", "blocked"),
