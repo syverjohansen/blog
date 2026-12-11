@@ -1,0 +1,100 @@
+# Conditional projected ski-jumping teams
+
+Projected lineups are an explicit opt-in for a team event whose own official
+lineup is unavailable. They are assumptions about attendance, nations and members.
+They must never be presented as an official entry list. The hosted event workflow
+remains official-only until source/scientific review approves integration.
+
+`pipelines.skijump_projected_teams` provides the event runner's lazy API:
+
+```python
+config = projection_for(target_schedule_row, all_schedule_rows)
+report = projected_normalization(
+    acquire, normalizer, target_schedule_row, source_scope,
+    accepted_history_root, aliases_path, config, normalization_root,
+)
+```
+
+The output paths must be new, isolated directories. The caller supplies the
+accepted Ski acquisition and normalization modules and prepared accepted histories.
+The projection calls `_resolve_identities`, `_latest_ratings` and `_team_candidates`;
+it changes no rating, model, GAM, simulation or normalizer fallback calculation.
+
+## Pool and selection
+
+The pool is one scheduled individual event at the same city, country and sex,
+within two calendar days. Choose the nearest event deterministically and fetch
+only that roster. There is no retry chain to other races, venues or championship
+configuration. The retained HTML must identify the selected FIS event, date, venue
+and individual sex; mapped roster identities must match its competitor IDs,
+FIS codes, names, birth years and nations.
+
+This adapts the championship selector's strongest-members-within-squad concept.
+It does not rerun the old configured Olympic squad or reuse its hardcoded size.
+Rank each nation's strictly mapped members by the latest accepted **hill-specific
+Elo strictly before the target date**, descending; break ties by canonical ID.
+The selected hill field is `Normal_Elo`, `Large_Elo` or `Flying_Elo`.
+
+Duplicate canonical/FIS IDs, sex mismatches and conflicts between roster,
+canonical or latest-rating nations block the projection for review. Ambiguous
+identities also block. Unknown provisional identities and athletes without all
+six finite accepted Elo fields are ineligible for projected selection: no 1300,
+zero or quartile rating is manufactured. This additional eligibility requirement
+applies only to projections; the official normalizer's fallback law is unchanged.
+Keep every excluded unrated ID and every omitted nation's available/required
+counts in the proof. At least two complete teams are required.
+
+## Format assumption
+
+`Team Normal/Large/Flying` provisionally means four members; `Super Team
+Normal/Large` means two. Unsupported and mixed formats block. This is an explicit
+conditional assumption, **not source certification of team size**. Changing the
+config's size or hill field without matching schedule evidence is rejected.
+
+For FIS 7808, the accepted December 11, 2026 schedule says men's Team Large on
+HS142. The retained own-event page and program identify a team event, but do not
+explicitly establish two versus four members. A four-person scenario must keep
+its conditional format label until reviewed evidence resolves that uncertainty.
+Its nearest scheduled pool is December 12 individual qualification FIS 7809,
+not a stale championship squad or an automatic fallback to FIS 7811.
+
+## Evidence and publication gates
+
+`report.json` uses `entry_basis=projected_lineup`; `projection.json` records target
+and source schedule rows, format assumption, selection field, members, omitted
+nations, source URL/hash, accepted history/alias hashes and candidate hash.
+`evidence/` retains the roster HTML, mapped full pool and accepted rating snapshot.
+No official acquisition report/status is created for a projected target lineup.
+
+Both shadow and publication recheck the proof hashes, pool scope, selected IDs,
+sex, size, exact candidate member ratings and team aggregates. Shadow binds the
+target to its execution plan and checks the snapshots against the exact accepted
+histories passed to R. Publication repeats the history check against portable
+`runs/<run-id>/model-inputs/individual` files, so these must remain in artifacts.
+Projected workbook countries, sex and format must match the selected denominator.
+
+The public fragment explicitly says **Projected teams**, lists member names and
+IDs, identifies the roster source, states the conditional size assumption and
+lists omitted nations outside the probability denominator. Each projected JSON
+also includes `entry_basis` and the full projection proof. Official publication
+keeps its existing behavior and cannot relabel a projected shadow as official.
+
+The event controller owns persistence. It retains an existing accepted forecast
+and its metadata/receipt; this module never replaces it automatically. A later
+explicit official-lineup replacement must preserve the earlier projected receipt
+and artifacts before the controller stages the new official forecast.
+
+## Verification
+
+```bash
+python -m unittest discover -s tests -p 'test_skijump_projected_teams.py' -q
+python -m unittest discover -s tests -p 'test_skijump_prediction_*.py' -q
+```
+
+The synthetic fixture was generated through the accepted Ski identity resolver,
+latest-rating reader and team candidate builder. Tests consume its actual
+candidate schema through shadow validation, a mocked R command, workbook checks
+and publication. They cover hill versus overall rankings, two/four member
+selection, scoped pools, omissions, unknown/missing/nonfinite ratings, identity
+conflicts, hashes, cutoff dates, target-plan identity and publication basis.
+No real R model, speculative forecast or hosted publication was run for this slice.
