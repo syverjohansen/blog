@@ -13,6 +13,11 @@ on:
         description: Optional results-update run whose identity quarantine kept accepted histories unchanged
         required: false
         type: string
+      send_email:
+        description: Send identity notifications and synchronize review issues
+        required: true
+        default: true
+        type: boolean
       logical_date:
         description: Race date (YYYY-MM-DD); defaults to today UTC
         required: false
@@ -354,7 +359,7 @@ jobs:
 
       - name: Notify identity reviews independently of model success
         id: identity_notification
-        if: always() && steps.plan.outputs.has_work == 'true'
+        if: always() && steps.plan.outputs.has_work == 'true' && (github.event_name != 'workflow_dispatch' || inputs.send_email != false)
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
