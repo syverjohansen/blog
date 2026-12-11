@@ -257,7 +257,7 @@ def build_combined_post(
         sections.append("\n".join(merged).strip())
     expected_sports = expected_sports or []
     missing_sports = _missing_sports(expected_sports, included)
-    if missing_sports:
+    if not sections and missing_sports:
         return {
             "status": "waiting",
             "logical_date": logical_date.isoformat(),
@@ -275,7 +275,12 @@ def build_combined_post(
     visible_time = _safe_publication_time(
         target, publication_time or datetime.now(UTC)
     )
+    pending_notice = ""
+    if missing_sports:
+        labels = {"alpine": "Alpine", "cross-country": "Cross-country", "skijump": "Ski jumping", "nordic-combined": "Nordic combined", "biathlon": "Biathlon"}
+        pending_notice = "**Coverage update:** Available event predictions are shown below. Pending: " + ", ".join(labels.get(sport, sport) for sport in missing_sports) + ". This post will update as forecasts become available.\n\n"
     body = (
+        pending_notice +
         "*See [Race Picks Methodology](/post/methods/race-picks/) for details on how these predictions are generated.*\n\n"
         + "\n\n".join(sections)
         + "\n"
@@ -319,7 +324,8 @@ def build_combined_post(
         "post": str(target.relative_to(repository_root)),
         "fragments": included,
         "expected_sports": expected_sports,
-        "missing_sports": [],
+        "missing_sports": missing_sports,
+        "coverage_status": "partial" if missing_sports else "complete",
         "references": references,
         "removed_legacy_posts": removed,
     }
