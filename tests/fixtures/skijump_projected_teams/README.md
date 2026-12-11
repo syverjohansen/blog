@@ -15,8 +15,20 @@ The accepted sources were retained in the project audit's
 `event-independent-publication-20261211/elo/python/skijump/polars` copy. Runtime
 tests need no external checkout, network or R installation.
 
-NOR and AUT have five rated athletes each. Their overall and Large Elo orderings
+NOR and FRA have five rated athletes each. Their overall and Large Elo orderings
 are deliberately reversed. FIN has one rated athlete; BUL has an unknown
 provisional identity and no rating. Four-person selection therefore includes
-NOR/AUT only and explicitly omits FIN/BUL. The fixture retains input histories,
+NOR/FRA only and explicitly omits FIN/BUL. The fixture retains input histories,
 alias headers, schedule rows and the complete hashed normalization evidence.
+
+Accepted fixture history and canonical identity nations use full names `Norway`
+and `France`; the retained FIS roster uses `NOR` and `FRA`. The projection proof
+retains both raw representations and the shared country resource comparison.
+
+Small/Medium remain empty in the synthetic accepted histories. Candidate ancillary
+values come from the unchanged accepted normalizer; overall/Large selection values
+are actual and finite. The captured_pool.json fixture retains all 65 source
+identities from closed run 48798489555, the 61 known latest-rating snapshots and
+four explicitly unrated provisional identities, plus the actual nine-team candidate
+contract and per-dimension covariate provenance. The original retained roster hash
+and accepted Ski commit identify its source; no new provider reads were used.

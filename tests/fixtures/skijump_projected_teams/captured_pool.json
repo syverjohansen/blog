@@ -1,0 +1,3527 @@
+{
+  "provenance": {
+    "source_run_id": 48798489555,
+    "ski_commit": "290e2cac1721d6ec10c81abf23f59e89d4b2f096",
+    "roster_sha256": "07a172fa7461d41d8b74f2ca7c6ac2b137c1abb115c61e4e15eec3164dd4a88b",
+    "roster_count": 65,
+    "nation_count": 18
+  },
+  "pool": [
+    {
+      "fis_competitor_id": "218366",
+      "fis_code": "8014",
+      "name": "CHERVET Jules",
+      "nation": "FRA",
+      "sex": "M",
+      "canonical_athlete_id": "2571",
+      "canonical_name": "Jules Chervet",
+      "canonical_nation": "France",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "10064",
+      "fis_code": "2025",
+      "name": "CHOI Heung Chul",
+      "nation": "KOR",
+      "sex": "M",
+      "canonical_athlete_id": "73",
+      "canonical_name": "Heung Chul Choi",
+      "canonical_nation": "South Korea",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "239427",
+      "fis_code": "8572",
+      "name": "GARTNER Maximilian",
+      "nation": "ITA",
+      "sex": "M",
+      "canonical_athlete_id": "-239427",
+      "canonical_name": "GARTNER Maximilian",
+      "canonical_nation": "ITA",
+      "canonical_sex": "M",
+      "identity_match_method": "provisional_fis_identity"
+    },
+    {
+      "fis_competitor_id": "252513",
+      "fis_code": "219683",
+      "name": "NAZARENKO Svyatoslav",
+      "nation": "KAZ",
+      "sex": "M",
+      "canonical_athlete_id": "2587",
+      "canonical_name": "Svyatoslav Nazarenko",
+      "canonical_nation": "Kazakhstan",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "279099",
+      "fis_code": "220307",
+      "name": "SARNIAK Szymon",
+      "nation": "POL",
+      "sex": "M",
+      "canonical_athlete_id": "-279099",
+      "canonical_name": "SARNIAK Szymon",
+      "canonical_nation": "POL",
+      "canonical_sex": "M",
+      "identity_match_method": "provisional_fis_identity"
+    },
+    {
+      "fis_competitor_id": "188723",
+      "fis_code": "7155",
+      "name": "ROTH Luca",
+      "nation": "GER",
+      "sex": "M",
+      "canonical_athlete_id": "2397",
+      "canonical_name": "Luca Roth",
+      "canonical_nation": "Germany",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "201641",
+      "fis_code": "7524",
+      "name": "CECON Francesco",
+      "nation": "ITA",
+      "sex": "M",
+      "canonical_athlete_id": "2431",
+      "canonical_name": "Francesco Cecon",
+      "canonical_nation": "Italy",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "203240",
+      "fis_code": "7586",
+      "name": "TURSUNZHANOV Nurshat",
+      "nation": "KAZ",
+      "sex": "M",
+      "canonical_athlete_id": "2448",
+      "canonical_name": "Nurshat Tursunzhanov",
+      "canonical_nation": "Kazakhstan",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "228547",
+      "fis_code": "8252",
+      "name": "REPELLIN Ari",
+      "nation": "FRA",
+      "sex": "M",
+      "canonical_athlete_id": "-228547",
+      "canonical_name": "REPELLIN Ari",
+      "canonical_nation": "FRA",
+      "canonical_sex": "M",
+      "identity_match_method": "provisional_fis_identity"
+    },
+    {
+      "fis_competitor_id": "175089",
+      "fis_code": "6758",
+      "name": "INSAM Alex",
+      "nation": "ITA",
+      "sex": "M",
+      "canonical_athlete_id": "915",
+      "canonical_name": "Alex Insam",
+      "canonical_nation": "Italy",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "229687",
+      "fis_code": "8289",
+      "name": "JONIAK Klemens",
+      "nation": "POL",
+      "sex": "M",
+      "canonical_athlete_id": "2568",
+      "canonical_name": "Klemens Joniak",
+      "canonical_nation": "Poland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "166436",
+      "fis_code": "6552",
+      "name": "HOFFMANN Felix",
+      "nation": "GER",
+      "sex": "M",
+      "canonical_athlete_id": "1893",
+      "canonical_name": "Felix Hoffmann",
+      "canonical_nation": "Germany",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "239926",
+      "fis_code": "8612",
+      "name": "MIZERNYKH Ilya",
+      "nation": "KAZ",
+      "sex": "M",
+      "canonical_athlete_id": "2685",
+      "canonical_name": "Ilya Mizernykh",
+      "canonical_nation": "Kazakhstan",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "271294",
+      "fis_code": "220096",
+      "name": "WASZEK Kamil",
+      "nation": "POL",
+      "sex": "M",
+      "canonical_athlete_id": "2773",
+      "canonical_name": "Kamil Waszek",
+      "canonical_nation": "Poland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "195981",
+      "fis_code": "7333",
+      "name": "BRESADOLA Giovanni",
+      "nation": "ITA",
+      "sex": "M",
+      "canonical_athlete_id": "2277",
+      "canonical_name": "Giovanni Bresadola",
+      "canonical_nation": "Italy",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "212624",
+      "fis_code": "7873",
+      "name": "VALTO Kasperi",
+      "nation": "FIN",
+      "sex": "M",
+      "canonical_athlete_id": "2513",
+      "canonical_name": "Kasperi Valto",
+      "canonical_nation": "Finland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "218365",
+      "fis_code": "8013",
+      "name": "MILESI Enzo",
+      "nation": "FRA",
+      "sex": "M",
+      "canonical_athlete_id": "2507",
+      "canonical_name": "Enzo Milesi",
+      "canonical_nation": "France",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "190011",
+      "fis_code": "7230",
+      "name": "MARUSIAK Yevhen",
+      "nation": "UKR",
+      "sex": "M",
+      "canonical_athlete_id": "2089",
+      "canonical_name": "Yevhen Marusiak",
+      "canonical_nation": "Ukraine",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "275007",
+      "fis_code": "220202",
+      "name": "SIMNIC Urban",
+      "nation": "SLO",
+      "sex": "M",
+      "canonical_athlete_id": "-275007",
+      "canonical_name": "SIMNIC Urban",
+      "canonical_nation": "SLO",
+      "canonical_sex": "M",
+      "identity_match_method": "provisional_fis_identity"
+    },
+    {
+      "fis_competitor_id": "274961",
+      "fis_code": "220199",
+      "name": "VANWIEREN Tarik",
+      "nation": "CAN",
+      "sex": "M",
+      "canonical_athlete_id": "2681",
+      "canonical_name": "Tarik Vanwieren",
+      "canonical_nation": "Canada",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "128621",
+      "fis_code": "5567",
+      "name": "GEIGER Karl",
+      "nation": "GER",
+      "sex": "M",
+      "canonical_athlete_id": "554",
+      "canonical_name": "Karl Geiger",
+      "canonical_nation": "Germany",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "196315",
+      "fis_code": "7354",
+      "name": "NOUSIAINEN Eetu",
+      "nation": "FIN",
+      "sex": "M",
+      "canonical_athlete_id": "1869",
+      "canonical_name": "Eetu Nousiainen",
+      "canonical_nation": "Finland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "229759",
+      "fis_code": "8309",
+      "name": "KESSELI Juri",
+      "nation": "SUI",
+      "sex": "M",
+      "canonical_athlete_id": "2585",
+      "canonical_name": "Juri Kesseli",
+      "canonical_nation": "Switzerland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "237825",
+      "fis_code": "8533",
+      "name": "NAKAMURA Yuto",
+      "nation": "JPN",
+      "sex": "M",
+      "canonical_athlete_id": "2491",
+      "canonical_name": "Yuto Nakamura",
+      "canonical_nation": "Japan",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "128281",
+      "fis_code": "5494",
+      "name": "ZNISZCZOL Aleksander",
+      "nation": "POL",
+      "sex": "M",
+      "canonical_athlete_id": "277",
+      "canonical_name": "Aleksander Zniszczol",
+      "canonical_nation": "Poland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "180889",
+      "fis_code": "6912",
+      "name": "KYTOSAHO Niko",
+      "nation": "FIN",
+      "sex": "M",
+      "canonical_athlete_id": "1830",
+      "canonical_name": "Niko Kyt\u00f6saho",
+      "canonical_nation": "Finland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "238368",
+      "fis_code": "8546",
+      "name": "VAGUL Kaimar",
+      "nation": "EST",
+      "sex": "M",
+      "canonical_athlete_id": "2626",
+      "canonical_name": "Kaimar Vagul",
+      "canonical_nation": "Estonia",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "153777",
+      "fis_code": "6235",
+      "name": "PEIER Killian",
+      "nation": "SUI",
+      "sex": "M",
+      "canonical_athlete_id": "882",
+      "canonical_name": "Killian Peier",
+      "canonical_nation": "Switzerland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "149215",
+      "fis_code": "6151",
+      "name": "SATO Yukiya",
+      "nation": "JPN",
+      "sex": "M",
+      "canonical_athlete_id": "881",
+      "canonical_name": "Yukiya Sato",
+      "canonical_nation": "Japan",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "201761",
+      "fis_code": "7537",
+      "name": "OBLAK Rok",
+      "nation": "SLO",
+      "sex": "M",
+      "canonical_athlete_id": "2576",
+      "canonical_name": "Rok Oblak",
+      "canonical_nation": "Slovenia",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "147549",
+      "fis_code": "6100",
+      "name": "FORFANG Johann Andre",
+      "nation": "NOR",
+      "sex": "M",
+      "canonical_athlete_id": "902",
+      "canonical_name": "Johann Forfang",
+      "canonical_nation": "Norway",
+      "canonical_sex": "M",
+      "identity_match_method": "reviewed_alias"
+    },
+    {
+      "fis_competitor_id": "261496",
+      "fis_code": "219795",
+      "name": "COLBY Jason",
+      "nation": "USA",
+      "sex": "M",
+      "canonical_athlete_id": "2679",
+      "canonical_name": "Jason Colby",
+      "canonical_nation": "USA",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "173399",
+      "fis_code": "6671",
+      "name": "BICKNER Kevin",
+      "nation": "USA",
+      "sex": "M",
+      "canonical_athlete_id": "1644",
+      "canonical_name": "Kevin Bickner",
+      "canonical_nation": "USA",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "213180",
+      "fis_code": "7888",
+      "name": "VASSILYEV Danil",
+      "nation": "KAZ",
+      "sex": "M",
+      "canonical_athlete_id": "2476",
+      "canonical_name": "Danil Vassilyev",
+      "canonical_nation": "Kazakhstan",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "111930",
+      "fis_code": "5168",
+      "name": "ZOGRAFSKI Vladimir",
+      "nation": "BUL",
+      "sex": "M",
+      "canonical_athlete_id": "61",
+      "canonical_name": "Vladimir Zografski",
+      "canonical_nation": "Bulgaria",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "182407",
+      "fis_code": "6987",
+      "name": "WASEK Pawel",
+      "nation": "POL",
+      "sex": "M",
+      "canonical_athlete_id": "2189",
+      "canonical_name": "Pawel Wasek",
+      "canonical_nation": "Poland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "104161",
+      "fis_code": "4801",
+      "name": "KOUDELKA Roman",
+      "nation": "CZE",
+      "sex": "M",
+      "canonical_athlete_id": "24",
+      "canonical_name": "Roman Koudelka",
+      "canonical_nation": "Czechia",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "274243",
+      "fis_code": "220183",
+      "name": "FRANTZ Tate",
+      "nation": "USA",
+      "sex": "M",
+      "canonical_athlete_id": "2628",
+      "canonical_name": "Tate Frantz",
+      "canonical_nation": "USA",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "196090",
+      "fis_code": "7349",
+      "name": "RAIMUND Philipp",
+      "nation": "GER",
+      "sex": "M",
+      "canonical_athlete_id": "2401",
+      "canonical_name": "Philipp Raimund",
+      "canonical_nation": "Germany",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "188590",
+      "fis_code": "7147",
+      "name": "ZAJC Timi",
+      "nation": "SLO",
+      "sex": "M",
+      "canonical_athlete_id": "2106",
+      "canonical_name": "Timi Zajc",
+      "canonical_nation": "Slovenia",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "174244",
+      "fis_code": "6696",
+      "name": "WELLINGER Andreas",
+      "nation": "GER",
+      "sex": "M",
+      "canonical_athlete_id": "553",
+      "canonical_name": "Andreas Wellinger",
+      "canonical_nation": "Germany",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "280175",
+      "fis_code": "220341",
+      "name": "LOHER Henry",
+      "nation": "USA",
+      "sex": "M",
+      "canonical_athlete_id": "2746",
+      "canonical_name": "Henry Loher",
+      "canonical_nation": "USA",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "128286",
+      "fis_code": "5497",
+      "name": "KRAFT Stefan",
+      "nation": "AUT",
+      "sex": "M",
+      "canonical_athlete_id": "432",
+      "canonical_name": "Stefan Kraft",
+      "canonical_nation": "Austria",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "212387",
+      "fis_code": "7856",
+      "name": "FOUBERT Valentin",
+      "nation": "FRA",
+      "sex": "M",
+      "canonical_athlete_id": "2423",
+      "canonical_name": "Valentin Foubert",
+      "canonical_nation": "France",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "182547",
+      "fis_code": "6996",
+      "name": "AALTO Antti",
+      "nation": "FIN",
+      "sex": "M",
+      "canonical_athlete_id": "924",
+      "canonical_name": "Antti Aalto",
+      "canonical_nation": "Finland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "204197",
+      "fis_code": "7657",
+      "name": "IMHOF Remo",
+      "nation": "SUI",
+      "sex": "M",
+      "canonical_athlete_id": "2569",
+      "canonical_name": "Remo Imhof",
+      "canonical_nation": "Switzerland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "99976",
+      "fis_code": "2171",
+      "name": "PASCHKE Pius",
+      "nation": "GER",
+      "sex": "M",
+      "canonical_athlete_id": "1556",
+      "canonical_name": "Pius Paschke",
+      "canonical_nation": "Germany",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "181027",
+      "fis_code": "6918",
+      "name": "AIGRO Artti",
+      "nation": "EST",
+      "sex": "M",
+      "canonical_athlete_id": "1871",
+      "canonical_name": "Artti Aigro",
+      "canonical_nation": "Estonia",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "160506",
+      "fis_code": "6392",
+      "name": "NAKAMURA Naoki",
+      "nation": "JPN",
+      "sex": "M",
+      "canonical_athlete_id": "1845",
+      "canonical_name": "Naoki Nakamura",
+      "canonical_nation": "Japan",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "239625",
+      "fis_code": "8585",
+      "name": "TOMASIAK Kacper",
+      "nation": "POL",
+      "sex": "M",
+      "canonical_athlete_id": "2673",
+      "canonical_name": "Kacper Tomasiak",
+      "canonical_nation": "Poland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "124118",
+      "fis_code": "5435",
+      "name": "DESCHWANDEN Gregor",
+      "nation": "SUI",
+      "sex": "M",
+      "canonical_athlete_id": "273",
+      "canonical_name": "Gregor Deschwanden",
+      "canonical_nation": "Switzerland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "155620",
+      "fis_code": "6288",
+      "name": "KOBAYASHI Ryoyu",
+      "nation": "JPN",
+      "sex": "M",
+      "canonical_athlete_id": "1637",
+      "canonical_name": "Ryoyu Kobayashi",
+      "canonical_nation": "Japan",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "128447",
+      "fis_code": "5518",
+      "name": "AIGNER Clemens",
+      "nation": "AUT",
+      "sex": "M",
+      "canonical_athlete_id": "1827",
+      "canonical_name": "Clemens Aigner",
+      "canonical_nation": "Austria",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "196759",
+      "fis_code": "7395",
+      "name": "TSCHOFENIG Daniel",
+      "nation": "AUT",
+      "sex": "M",
+      "canonical_athlete_id": "2542",
+      "canonical_name": "Daniel Tschofenig",
+      "canonical_nation": "Austria",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "182595",
+      "fis_code": "6999",
+      "name": "HAUSWIRTH Sandro",
+      "nation": "SUI",
+      "sex": "M",
+      "canonical_athlete_id": "2116",
+      "canonical_name": "Sandro Hauswirth",
+      "canonical_nation": "Switzerland",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "180709",
+      "fis_code": "6880",
+      "name": "GRANERUD Halvor Egner",
+      "nation": "NOR",
+      "sex": "M",
+      "canonical_athlete_id": "1828",
+      "canonical_name": "Halvor Egner Granerud",
+      "canonical_nation": "Norway",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "194909",
+      "fis_code": "7305",
+      "name": "NIKAIDO Ren",
+      "nation": "JPN",
+      "sex": "M",
+      "canonical_athlete_id": "2283",
+      "canonical_name": "Ren Nikaido",
+      "canonical_nation": "Japan",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "174872",
+      "fis_code": "6734",
+      "name": "LINDVIK Marius",
+      "nation": "NOR",
+      "sex": "M",
+      "canonical_athlete_id": "1920",
+      "canonical_name": "Marius Lindvik",
+      "canonical_nation": "Norway",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "253455",
+      "fis_code": "219702",
+      "name": "LANGMO Isak Andreas",
+      "nation": "NOR",
+      "sex": "M",
+      "canonical_athlete_id": "2677",
+      "canonical_name": "Isak Andreas Langmo",
+      "canonical_nation": "Norway",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "162711",
+      "fis_code": "6437",
+      "name": "LANISEK Anze",
+      "nation": "SLO",
+      "sex": "M",
+      "canonical_athlete_id": "1166",
+      "canonical_name": "Anze Lanisek",
+      "canonical_nation": "Slovenia",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "219184",
+      "fis_code": "8021",
+      "name": "SUNDAL Kristoffer Eriksen",
+      "nation": "NOR",
+      "sex": "M",
+      "canonical_athlete_id": "2575",
+      "canonical_name": "Kristoffer Eriksen Sundal",
+      "canonical_nation": "Norway",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "204073",
+      "fis_code": "7617",
+      "name": "ZIMMERMANN Raffael",
+      "nation": "AUT",
+      "sex": "M",
+      "canonical_athlete_id": "2612",
+      "canonical_name": "Raffael Zimmermann",
+      "canonical_nation": "Austria",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "209633",
+      "fis_code": "7763",
+      "name": "ORTNER Maximilian",
+      "nation": "AUT",
+      "sex": "M",
+      "canonical_athlete_id": "2556",
+      "canonical_name": "Maximilian Ortner",
+      "canonical_nation": "Austria",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    },
+    {
+      "fis_competitor_id": "197640",
+      "fis_code": "7450",
+      "name": "HOERL Jan",
+      "nation": "AUT",
+      "sex": "M",
+      "canonical_athlete_id": "2416",
+      "canonical_name": "Jan H\u00f6rl",
+      "canonical_nation": "Austria",
+      "canonical_sex": "M",
+      "identity_match_method": "reviewed_alias"
+    },
+    {
+      "fis_competitor_id": "229566",
+      "fis_code": "8281",
+      "name": "EMBACHER Stephan",
+      "nation": "AUT",
+      "sex": "M",
+      "canonical_athlete_id": "2638",
+      "canonical_name": "Stephan Embacher",
+      "canonical_nation": "Austria",
+      "canonical_sex": "M",
+      "identity_match_method": "unique_normalized_name"
+    }
+  ],
+  "ratings": {
+    "2571": {
+      "ID": "2571",
+      "Date": "2026-11-21",
+      "Race": "2",
+      "Skier": "Jules Chervet",
+      "Nation": "France",
+      "Elo": "1155.7690080775155",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1191.2513342890643",
+      "Large_Elo": "1161.0997863339005",
+      "Flying_Elo": "1286.2244866231697"
+    },
+    "73": {
+      "ID": "73",
+      "Date": "2020-05-01",
+      "Race": "0",
+      "Skier": "Heung Chul Choi",
+      "Nation": "South Korea",
+      "Elo": "1170.142092895398",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1217.2429261769657",
+      "Large_Elo": "1199.1175536516153",
+      "Flying_Elo": "1176.5443455145753"
+    },
+    "-239427": {},
+    "2587": {
+      "ID": "2587",
+      "Date": "2026-05-01",
+      "Race": "0",
+      "Skier": "Svyatoslav Nazarenko",
+      "Nation": "Kazakhstan",
+      "Elo": "1253.354104122249",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "",
+      "Large_Elo": "1258.6633005217225",
+      "Flying_Elo": "1285.1773096358822"
+    },
+    "-279099": {},
+    "2397": {
+      "ID": "2397",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Luca Roth",
+      "Nation": "Germany",
+      "Elo": "1215.5181384517796",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1292.9716661854077",
+      "Large_Elo": "1221.919950914801",
+      "Flying_Elo": "1252.016396425701"
+    },
+    "2431": {
+      "ID": "2431",
+      "Date": "2026-11-22",
+      "Race": "3",
+      "Skier": "Francesco Cecon",
+      "Nation": "Italy",
+      "Elo": "1113.4623648208535",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1161.4121704686272",
+      "Large_Elo": "1119.5567888374708",
+      "Flying_Elo": "1286.4426619931585"
+    },
+    "2448": {
+      "ID": "2448",
+      "Date": "2026-05-01",
+      "Race": "0",
+      "Skier": "Nurshat Tursunzhanov",
+      "Nation": "Kazakhstan",
+      "Elo": "1259.0753793690726",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "",
+      "Large_Elo": "1259.1623126481863",
+      "Flying_Elo": "1294.9100128630787"
+    },
+    "-228547": {},
+    "915": {
+      "ID": "915",
+      "Date": "2026-05-01",
+      "Race": "0",
+      "Skier": "Alex Insam",
+      "Nation": "Italy",
+      "Elo": "1227.4206351652801",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1169.7661638173147",
+      "Large_Elo": "1236.1705474238115",
+      "Flying_Elo": "1245.3078779048378"
+    },
+    "2568": {
+      "ID": "2568",
+      "Date": "2026-11-29",
+      "Race": "5",
+      "Skier": "Klemens Joniak",
+      "Nation": "Poland",
+      "Elo": "1156.2554343591084",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "",
+      "Large_Elo": "1158.517214403477",
+      "Flying_Elo": ""
+    },
+    "1893": {
+      "ID": "1893",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Felix Hoffmann",
+      "Nation": "Germany",
+      "Elo": "1199.0998441358934",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1415.6691310171805",
+      "Large_Elo": "1207.2567163126407",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2685": {
+      "ID": "2685",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Ilya Mizernykh",
+      "Nation": "Kazakhstan",
+      "Elo": "1150.5726882769613",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1196.6711094487077",
+      "Large_Elo": "1158.7263174175803",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2773": {
+      "ID": "2773",
+      "Date": "2026-12-05",
+      "Race": "6",
+      "Skier": "Kamil Waszek",
+      "Nation": "Poland",
+      "Elo": "1223.8342332274437",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "",
+      "Large_Elo": "1226.882945300209",
+      "Flying_Elo": ""
+    },
+    "2277": {
+      "ID": "2277",
+      "Date": "2026-11-29",
+      "Race": "5",
+      "Skier": "Giovanni Bresadola",
+      "Nation": "Italy",
+      "Elo": "1130.2965611638062",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1249.8949519357093",
+      "Large_Elo": "1123.0663211313183",
+      "Flying_Elo": "1268.9901509272302"
+    },
+    "2513": {
+      "ID": "2513",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Kasperi Valto",
+      "Nation": "Finland",
+      "Elo": "1137.1886408033834",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1254.4635776212726",
+      "Large_Elo": "1134.3879724592434",
+      "Flying_Elo": "1257.5397472084026"
+    },
+    "2507": {
+      "ID": "2507",
+      "Date": "2026-05-01",
+      "Race": "0",
+      "Skier": "Enzo Milesi",
+      "Nation": "France",
+      "Elo": "1155.2104832409798",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1257.1681454086524",
+      "Large_Elo": "1151.9771872108124",
+      "Flying_Elo": "1279.4431166671025"
+    },
+    "2089": {
+      "ID": "2089",
+      "Date": "2026-11-22",
+      "Race": "3",
+      "Skier": "Yevhen Marusiak",
+      "Nation": "Ukraine",
+      "Elo": "1173.7528060800926",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1452.040423718543",
+      "Large_Elo": "1176.8183030439807",
+      "Flying_Elo": "1367.6130249651394"
+    },
+    "-275007": {},
+    "2681": {
+      "ID": "2681",
+      "Date": "2026-05-01",
+      "Race": "0",
+      "Skier": "Tarik Vanwieren",
+      "Nation": "Canada",
+      "Elo": "1300.301522456519",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "",
+      "Large_Elo": "1300.3271279404908",
+      "Flying_Elo": ""
+    },
+    "554": {
+      "ID": "554",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Karl Geiger",
+      "Nation": "Germany",
+      "Elo": "1325.4370879662672",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1328.235269794733",
+      "Large_Elo": "1302.043724289489",
+      "Flying_Elo": "1407.7395208773733"
+    },
+    "1869": {
+      "ID": "1869",
+      "Date": "2026-12-05",
+      "Race": "6",
+      "Skier": "Eetu Nousiainen",
+      "Nation": "Finland",
+      "Elo": "1166.0841019372167",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1508.3711212443247",
+      "Large_Elo": "1183.0817365376813",
+      "Flying_Elo": "1429.2302993053354"
+    },
+    "2585": {
+      "ID": "2585",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Juri Kesseli",
+      "Nation": "Switzerland",
+      "Elo": "1138.4234290513787",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1229.5306695429904",
+      "Large_Elo": "1141.359007280467",
+      "Flying_Elo": ""
+    },
+    "2491": {
+      "ID": "2491",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Yuto Nakamura",
+      "Nation": "Japan",
+      "Elo": "1212.8767607924915",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "",
+      "Large_Elo": "1215.627309817773",
+      "Flying_Elo": ""
+    },
+    "277": {
+      "ID": "277",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Aleksander Zniszczol",
+      "Nation": "Poland",
+      "Elo": "1270.8070863559808",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1291.2299748219118",
+      "Large_Elo": "1271.3312719790774",
+      "Flying_Elo": "1307.9689524841401"
+    },
+    "1830": {
+      "ID": "1830",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Niko Kyt\u00f6saho",
+      "Nation": "Finland",
+      "Elo": "1277.2770616294613",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1268.038867111665",
+      "Large_Elo": "1278.0303271322437",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2626": {
+      "ID": "2626",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Kaimar Vagul",
+      "Nation": "Estonia",
+      "Elo": "1186.9172627153512",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1214.166206476455",
+      "Large_Elo": "1189.0446917874303",
+      "Flying_Elo": ""
+    },
+    "882": {
+      "ID": "882",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Killian Peier",
+      "Nation": "Switzerland",
+      "Elo": "1252.2440802156887",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1260.1816773186513",
+      "Large_Elo": "1251.0701647937076",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "881": {
+      "ID": "881",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Yukiya Sato",
+      "Nation": "Japan",
+      "Elo": "1135.8116693893512",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1311.360603444596",
+      "Large_Elo": "1141.1475663007034",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2576": {
+      "ID": "2576",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Rok Oblak",
+      "Nation": "Slovenia",
+      "Elo": "1270.003716974285",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1332.1316796440003",
+      "Large_Elo": "1269.6821453082755",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "902": {
+      "ID": "902",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Johann Forfang",
+      "Nation": "Norway",
+      "Elo": "1230.4680749886177",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1463.2525552769675",
+      "Large_Elo": "1225.1564966692158",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2679": {
+      "ID": "2679",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Jason Colby",
+      "Nation": "USA",
+      "Elo": "1298.9029717019241",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1306.014850694499",
+      "Large_Elo": "1297.809954311102",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "1644": {
+      "ID": "1644",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Kevin Bickner",
+      "Nation": "USA",
+      "Elo": "1317.483238831889",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1452.040423718543",
+      "Large_Elo": "1313.667290826551",
+      "Flying_Elo": "1367.6130249651394"
+    },
+    "2476": {
+      "ID": "2476",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Danil Vassilyev",
+      "Nation": "Kazakhstan",
+      "Elo": "1258.325246016026",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1162.7443341268308",
+      "Large_Elo": "1257.9736795946042",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "61": {
+      "ID": "61",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Vladimir Zografski",
+      "Nation": "Bulgaria",
+      "Elo": "1366.767365012811",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1367.4147127001152",
+      "Large_Elo": "1368.4530241527107",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2189": {
+      "ID": "2189",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Pawel Wasek",
+      "Nation": "Poland",
+      "Elo": "1334.072806797214",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1508.3711212443247",
+      "Large_Elo": "1337.8315570006573",
+      "Flying_Elo": "1429.2302993053354"
+    },
+    "24": {
+      "ID": "24",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Roman Koudelka",
+      "Nation": "Czechia",
+      "Elo": "1347.2072191763095",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1248.5586264003941",
+      "Large_Elo": "1341.2369259611066",
+      "Flying_Elo": "1260.4017072526865"
+    },
+    "2628": {
+      "ID": "2628",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Tate Frantz",
+      "Nation": "USA",
+      "Elo": "1365.1025694353548",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1326.7702789831467",
+      "Large_Elo": "1360.2280023971587",
+      "Flying_Elo": "1299.787281944606"
+    },
+    "2401": {
+      "ID": "2401",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Philipp Raimund",
+      "Nation": "Germany",
+      "Elo": "1297.9985166366705",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1538.1842488811997",
+      "Large_Elo": "1304.6523889350483",
+      "Flying_Elo": "1317.173255006802"
+    },
+    "2106": {
+      "ID": "2106",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Timi Zajc",
+      "Nation": "Slovenia",
+      "Elo": "1317.1731043000682",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1340.0779376417433",
+      "Large_Elo": "1318.2584452817666",
+      "Flying_Elo": "1408.259760163147"
+    },
+    "553": {
+      "ID": "553",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Andreas Wellinger",
+      "Nation": "Germany",
+      "Elo": "1418.1300721594773",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1452.040423718543",
+      "Large_Elo": "1404.9936004964102",
+      "Flying_Elo": "1367.6130249651394"
+    },
+    "2746": {
+      "ID": "2746",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Henry Loher",
+      "Nation": "USA",
+      "Elo": "1357.1245177679093",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "",
+      "Large_Elo": "1354.837604283426",
+      "Flying_Elo": ""
+    },
+    "432": {
+      "ID": "432",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Stefan Kraft",
+      "Nation": "Austria",
+      "Elo": "1463.2652386921961",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1494.980693364786",
+      "Large_Elo": "1460.416753324415",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2423": {
+      "ID": "2423",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Valentin Foubert",
+      "Nation": "France",
+      "Elo": "1351.5506057742846",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1343.8140055856027",
+      "Large_Elo": "1346.1251344043203",
+      "Flying_Elo": "1293.6351812814548"
+    },
+    "924": {
+      "ID": "924",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Antti Aalto",
+      "Nation": "Finland",
+      "Elo": "1443.0531720201386",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1345.4488496612476",
+      "Large_Elo": "1434.45976284755",
+      "Flying_Elo": "1343.9938034977909"
+    },
+    "2569": {
+      "ID": "2569",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Remo Imhof",
+      "Nation": "Switzerland",
+      "Elo": "1483.5648977660348",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1286.789020167099",
+      "Large_Elo": "1476.0001677671971",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "1556": {
+      "ID": "1556",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Pius Paschke",
+      "Nation": "Germany",
+      "Elo": "1456.3056609224336",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1383.8979198519935",
+      "Large_Elo": "1454.126670153529",
+      "Flying_Elo": "1312.336764288303"
+    },
+    "1871": {
+      "ID": "1871",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Artti Aigro",
+      "Nation": "Estonia",
+      "Elo": "1499.3615047852297",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1298.9505776501176",
+      "Large_Elo": "1491.7310866776254",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "1845": {
+      "ID": "1845",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Naoki Nakamura",
+      "Nation": "Japan",
+      "Elo": "1462.7506006463364",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1408.0941045948994",
+      "Large_Elo": "1455.037199064153",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2673": {
+      "ID": "2673",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Kacper Tomasiak",
+      "Nation": "Poland",
+      "Elo": "1538.2237469013612",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1449.1506945560436",
+      "Large_Elo": "1527.9982782848347",
+      "Flying_Elo": ""
+    },
+    "273": {
+      "ID": "273",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Gregor Deschwanden",
+      "Nation": "Switzerland",
+      "Elo": "1530.4021627618056",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1469.206661603878",
+      "Large_Elo": "1523.4998181692547",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "1637": {
+      "ID": "1637",
+      "Date": "2026-12-05",
+      "Race": "6",
+      "Skier": "Ryoyu Kobayashi",
+      "Nation": "Japan",
+      "Elo": "1632.901499947184",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1532.2294745020615",
+      "Large_Elo": "1631.1064672463158",
+      "Flying_Elo": "1457.0302663096431"
+    },
+    "1827": {
+      "ID": "1827",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Clemens Aigner",
+      "Nation": "Austria",
+      "Elo": "1622.520533825345",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1390.4990299141027",
+      "Large_Elo": "1614.9949210639293",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2542": {
+      "ID": "2542",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Daniel Tschofenig",
+      "Nation": "Austria",
+      "Elo": "1637.7460562776114",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1464.6731510462844",
+      "Large_Elo": "1638.2116434449533",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2116": {
+      "ID": "2116",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Sandro Hauswirth",
+      "Nation": "Switzerland",
+      "Elo": "1608.6574142192123",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1266.1810582426258",
+      "Large_Elo": "1595.7988446747552",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "1828": {
+      "ID": "1828",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Halvor Egner Granerud",
+      "Nation": "Norway",
+      "Elo": "1512.8888890083276",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1392.7011945569113",
+      "Large_Elo": "1512.646273546956",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2283": {
+      "ID": "2283",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Ren Nikaido",
+      "Nation": "Japan",
+      "Elo": "1688.1339025320294",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1454.9739265585865",
+      "Large_Elo": "1678.3014637623367",
+      "Flying_Elo": "1364.3999423116072"
+    },
+    "1920": {
+      "ID": "1920",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Marius Lindvik",
+      "Nation": "Norway",
+      "Elo": "1702.30970258909",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1508.3711212443247",
+      "Large_Elo": "1685.7048246710876",
+      "Flying_Elo": "1429.2302993053354"
+    },
+    "2677": {
+      "ID": "2677",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Isak Andreas Langmo",
+      "Nation": "Norway",
+      "Elo": "1637.3060282769109",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "",
+      "Large_Elo": "1624.5575107780835",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "1166": {
+      "ID": "1166",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Anze Lanisek",
+      "Nation": "Slovenia",
+      "Elo": "1692.0435951206784",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1458.5192512391714",
+      "Large_Elo": "1684.5262634623605",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2575": {
+      "ID": "2575",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Kristoffer Eriksen Sundal",
+      "Nation": "Norway",
+      "Elo": "1597.8725438198587",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1380.0812984334727",
+      "Large_Elo": "1602.614794206434",
+      "Flying_Elo": "1286.5627824830153"
+    },
+    "2612": {
+      "ID": "2612",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Raffael Zimmermann",
+      "Nation": "Austria",
+      "Elo": "1653.6580371825767",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "",
+      "Large_Elo": "1642.6610072065619",
+      "Flying_Elo": ""
+    },
+    "2556": {
+      "ID": "2556",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Maximilian Ortner",
+      "Nation": "Austria",
+      "Elo": "1711.561498975351",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1361.634457488515",
+      "Large_Elo": "1703.9200238150106",
+      "Flying_Elo": "1324.1992231754646"
+    },
+    "2416": {
+      "ID": "2416",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Jan H\u00f6rl",
+      "Nation": "Austria",
+      "Elo": "1765.057661772402",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1528.4126042195974",
+      "Large_Elo": "1756.2621162339121",
+      "Flying_Elo": "1410.9483343448953"
+    },
+    "2638": {
+      "ID": "2638",
+      "Date": "2026-12-06",
+      "Race": "7",
+      "Skier": "Stephan Embacher",
+      "Nation": "Austria",
+      "Elo": "1800.5806662297762",
+      "Small_Elo": "",
+      "Medium_Elo": "",
+      "Normal_Elo": "1452.040423718543",
+      "Large_Elo": "1781.7346010251015",
+      "Flying_Elo": "1324.1992231754646"
+    }
+  },
+  "candidate_fields": [
+    "Team_Name",
+    "Nation",
+    "Team_Rank",
+    "Race_Date",
+    "City",
+    "Country",
+    "Race_Type",
+    "Hill_Size",
+    "Is_Present",
+    "Race1_Prob",
+    "Team_Points",
+    "Total_Elo",
+    "Avg_Elo",
+    "Total_Small_Elo",
+    "Avg_Small_Elo",
+    "Total_Medium_Elo",
+    "Avg_Medium_Elo",
+    "Total_Normal_Elo",
+    "Avg_Normal_Elo",
+    "Total_Large_Elo",
+    "Avg_Large_Elo",
+    "Total_Flying_Elo",
+    "Avg_Flying_Elo",
+    "Member_1",
+    "Member_1_ID",
+    "Member_1_FisCode",
+    "Member_1_Year",
+    "Member_1_Length1",
+    "Member_1_Length2",
+    "Member_1_Points",
+    "Member_1_Elo",
+    "Member_1_Small_Elo",
+    "Member_1_Medium_Elo",
+    "Member_1_Normal_Elo",
+    "Member_1_Large_Elo",
+    "Member_1_Flying_Elo",
+    "Member_2",
+    "Member_2_ID",
+    "Member_2_FisCode",
+    "Member_2_Year",
+    "Member_2_Length1",
+    "Member_2_Length2",
+    "Member_2_Points",
+    "Member_2_Elo",
+    "Member_2_Small_Elo",
+    "Member_2_Medium_Elo",
+    "Member_2_Normal_Elo",
+    "Member_2_Large_Elo",
+    "Member_2_Flying_Elo",
+    "Member_3",
+    "Member_3_ID",
+    "Member_3_FisCode",
+    "Member_3_Year",
+    "Member_3_Length1",
+    "Member_3_Length2",
+    "Member_3_Points",
+    "Member_3_Elo",
+    "Member_3_Small_Elo",
+    "Member_3_Medium_Elo",
+    "Member_3_Normal_Elo",
+    "Member_3_Large_Elo",
+    "Member_3_Flying_Elo",
+    "Member_4",
+    "Member_4_ID",
+    "Member_4_FisCode",
+    "Member_4_Year",
+    "Member_4_Length1",
+    "Member_4_Length2",
+    "Member_4_Points",
+    "Member_4_Elo",
+    "Member_4_Small_Elo",
+    "Member_4_Medium_Elo",
+    "Member_4_Normal_Elo",
+    "Member_4_Large_Elo",
+    "Member_4_Flying_Elo"
+  ],
+  "candidate_rows": [
+    {
+      "Team_Name": "AUT",
+      "Nation": "AUT",
+      "Team_Rank": "1",
+      "Race_Date": "12/11/2026",
+      "City": "Titisee-Neustadt",
+      "Country": "Germany",
+      "Race_Type": "Team Large",
+      "Hill_Size": "142",
+      "Is_Present": "True",
+      "Race1_Prob": "1.0",
+      "Team_Points": "",
+      "Total_Elo": "6930.857864160106",
+      "Avg_Elo": "1732.7144660400265",
+      "Total_Small_Elo": "5192.35",
+      "Avg_Small_Elo": "1298.0875",
+      "Total_Medium_Elo": "5170.798304902278",
+      "Avg_Medium_Elo": "1292.6995762255694",
+      "Total_Normal_Elo": "5605.583531475009",
+      "Avg_Normal_Elo": "1401.3958828687523",
+      "Total_Large_Elo": "6884.577748280586",
+      "Avg_Large_Elo": "1721.1444370701465",
+      "Total_Flying_Elo": "5319.714544031975",
+      "Avg_Flying_Elo": "1329.9286360079936",
+      "Member_1": "Stephan Embacher",
+      "Member_1_ID": "2638",
+      "Member_1_FisCode": "8281",
+      "Member_1_Year": "2006",
+      "Member_1_Length1": "",
+      "Member_1_Length2": "",
+      "Member_1_Points": "",
+      "Member_1_Elo": "1800.5806662297762",
+      "Member_1_Small_Elo": "1298.0875",
+      "Member_1_Medium_Elo": "1292.6995762255694",
+      "Member_1_Normal_Elo": "1452.040423718543",
+      "Member_1_Large_Elo": "1781.7346010251015",
+      "Member_1_Flying_Elo": "1324.1992231754646",
+      "Member_2": "Jan H\u00f6rl",
+      "Member_2_ID": "2416",
+      "Member_2_FisCode": "7450",
+      "Member_2_Year": "1998",
+      "Member_2_Length1": "",
+      "Member_2_Length2": "",
+      "Member_2_Points": "",
+      "Member_2_Elo": "1765.057661772402",
+      "Member_2_Small_Elo": "1298.0875",
+      "Member_2_Medium_Elo": "1292.6995762255694",
+      "Member_2_Normal_Elo": "1528.4126042195974",
+      "Member_2_Large_Elo": "1756.2621162339121",
+      "Member_2_Flying_Elo": "1410.9483343448953",
+      "Member_3": "Maximilian Ortner",
+      "Member_3_ID": "2556",
+      "Member_3_FisCode": "7763",
+      "Member_3_Year": "2002",
+      "Member_3_Length1": "",
+      "Member_3_Length2": "",
+      "Member_3_Points": "",
+      "Member_3_Elo": "1711.561498975351",
+      "Member_3_Small_Elo": "1298.0875",
+      "Member_3_Medium_Elo": "1292.6995762255694",
+      "Member_3_Normal_Elo": "1361.634457488515",
+      "Member_3_Large_Elo": "1703.9200238150106",
+      "Member_3_Flying_Elo": "1324.1992231754646",
+      "Member_4": "Raffael Zimmermann",
+      "Member_4_ID": "2612",
+      "Member_4_FisCode": "7617",
+      "Member_4_Year": "2003",
+      "Member_4_Length1": "",
+      "Member_4_Length2": "",
+      "Member_4_Points": "",
+      "Member_4_Elo": "1653.6580371825767",
+      "Member_4_Small_Elo": "1298.0875",
+      "Member_4_Medium_Elo": "1292.6995762255694",
+      "Member_4_Normal_Elo": "1263.4960460483533",
+      "Member_4_Large_Elo": "1642.6610072065619",
+      "Member_4_Flying_Elo": "1260.3677633361501"
+    },
+    {
+      "Team_Name": "FIN",
+      "Nation": "FIN",
+      "Team_Rank": "2",
+      "Race_Date": "12/11/2026",
+      "City": "Titisee-Neustadt",
+      "Country": "Germany",
+      "Race_Type": "Team Large",
+      "Hill_Size": "142",
+      "Is_Present": "True",
+      "Race1_Prob": "1.0",
+      "Team_Points": "",
+      "Total_Elo": "5023.6029763902",
+      "Avg_Elo": "1255.90074409755",
+      "Total_Small_Elo": "5192.35",
+      "Avg_Small_Elo": "1298.0875",
+      "Total_Medium_Elo": "5170.798304902278",
+      "Avg_Medium_Elo": "1292.6995762255694",
+      "Total_Normal_Elo": "5376.32241563851",
+      "Avg_Normal_Elo": "1344.0806039096276",
+      "Total_Large_Elo": "5029.959798976719",
+      "Avg_Large_Elo": "1257.4899497441797",
+      "Total_Flying_Elo": "5354.963073186993",
+      "Avg_Flying_Elo": "1338.7407682967482",
+      "Member_1": "Antti Aalto",
+      "Member_1_ID": "924",
+      "Member_1_FisCode": "6996",
+      "Member_1_Year": "1995",
+      "Member_1_Length1": "",
+      "Member_1_Length2": "",
+      "Member_1_Points": "",
+      "Member_1_Elo": "1443.0531720201386",
+      "Member_1_Small_Elo": "1298.0875",
+      "Member_1_Medium_Elo": "1292.6995762255694",
+      "Member_1_Normal_Elo": "1345.4488496612476",
+      "Member_1_Large_Elo": "1434.45976284755",
+      "Member_1_Flying_Elo": "1343.9938034977909",
+      "Member_2": "Niko Kyt\u00f6saho",
+      "Member_2_ID": "1830",
+      "Member_2_FisCode": "6912",
+      "Member_2_Year": "1999",
+      "Member_2_Length1": "",
+      "Member_2_Length2": "",
+      "Member_2_Points": "",
+      "Member_2_Elo": "1277.2770616294613",
+      "Member_2_Small_Elo": "1298.0875",
+      "Member_2_Medium_Elo": "1292.6995762255694",
+      "Member_2_Normal_Elo": "1268.038867111665",
+      "Member_2_Large_Elo": "1278.0303271322437",
+      "Member_2_Flying_Elo": "1324.1992231754646",
+      "Member_3": "Eetu Nousiainen",
+      "Member_3_ID": "1869",
+      "Member_3_FisCode": "7354",
+      "Member_3_Year": "1997",
+      "Member_3_Length1": "",
+      "Member_3_Length2": "",
+      "Member_3_Points": "",
+      "Member_3_Elo": "1166.0841019372167",
+      "Member_3_Small_Elo": "1298.0875",
+      "Member_3_Medium_Elo": "1292.6995762255694",
+      "Member_3_Normal_Elo": "1508.3711212443247",
+      "Member_3_Large_Elo": "1183.0817365376813",
+      "Member_3_Flying_Elo": "1429.2302993053354",
+      "Member_4": "Kasperi Valto",
+      "Member_4_ID": "2513",
+      "Member_4_FisCode": "7873",
+      "Member_4_Year": "2003",
+      "Member_4_Length1": "",
+      "Member_4_Length2": "",
+      "Member_4_Points": "",
+      "Member_4_Elo": "1137.1886408033834",
+      "Member_4_Small_Elo": "1298.0875",
+      "Member_4_Medium_Elo": "1292.6995762255694",
+      "Member_4_Normal_Elo": "1254.4635776212726",
+      "Member_4_Large_Elo": "1134.3879724592434",
+      "Member_4_Flying_Elo": "1257.5397472084026"
+    },
+    {
+      "Team_Name": "GER",
+      "Nation": "GER",
+      "Team_Rank": "3",
+      "Race_Date": "12/11/2026",
+      "City": "Titisee-Neustadt",
+      "Country": "Germany",
+      "Race_Type": "Team Large",
+      "Hill_Size": "142",
+      "Is_Present": "True",
+      "Race1_Prob": "1.0",
+      "Team_Points": "",
+      "Total_Elo": "5497.871337684849",
+      "Avg_Elo": "1374.4678344212123",
+      "Total_Small_Elo": "5192.35",
+      "Avg_Small_Elo": "1298.0875",
+      "Total_Medium_Elo": "5170.798304902278",
+      "Avg_Medium_Elo": "1292.6995762255694",
+      "Total_Normal_Elo": "5702.35786224647",
+      "Avg_Normal_Elo": "1425.5894655616175",
+      "Total_Large_Elo": "5465.816383874477",
+      "Avg_Large_Elo": "1366.4540959686192",
+      "Total_Flying_Elo": "5404.862565137618",
+      "Avg_Flying_Elo": "1351.2156412844045",
+      "Member_1": "Pius Paschke",
+      "Member_1_ID": "1556",
+      "Member_1_FisCode": "2171",
+      "Member_1_Year": "1990",
+      "Member_1_Length1": "",
+      "Member_1_Length2": "",
+      "Member_1_Points": "",
+      "Member_1_Elo": "1456.3056609224336",
+      "Member_1_Small_Elo": "1298.0875",
+      "Member_1_Medium_Elo": "1292.6995762255694",
+      "Member_1_Normal_Elo": "1383.8979198519935",
+      "Member_1_Large_Elo": "1454.126670153529",
+      "Member_1_Flying_Elo": "1312.336764288303",
+      "Member_2": "Andreas Wellinger",
+      "Member_2_ID": "553",
+      "Member_2_FisCode": "6696",
+      "Member_2_Year": "1995",
+      "Member_2_Length1": "",
+      "Member_2_Length2": "",
+      "Member_2_Points": "",
+      "Member_2_Elo": "1418.1300721594773",
+      "Member_2_Small_Elo": "1298.0875",
+      "Member_2_Medium_Elo": "1292.6995762255694",
+      "Member_2_Normal_Elo": "1452.040423718543",
+      "Member_2_Large_Elo": "1404.9936004964102",
+      "Member_2_Flying_Elo": "1367.6130249651394",
+      "Member_3": "Philipp Raimund",
+      "Member_3_ID": "2401",
+      "Member_3_FisCode": "7349",
+      "Member_3_Year": "2000",
+      "Member_3_Length1": "",
+      "Member_3_Length2": "",
+      "Member_3_Points": "",
+      "Member_3_Elo": "1297.9985166366705",
+      "Member_3_Small_Elo": "1298.0875",
+      "Member_3_Medium_Elo": "1292.6995762255694",
+      "Member_3_Normal_Elo": "1538.1842488811997",
+      "Member_3_Large_Elo": "1304.6523889350483",
+      "Member_3_Flying_Elo": "1317.173255006802",
+      "Member_4": "Karl Geiger",
+      "Member_4_ID": "554",
+      "Member_4_FisCode": "5567",
+      "Member_4_Year": "1993",
+      "Member_4_Length1": "",
+      "Member_4_Length2": "",
+      "Member_4_Points": "",
+      "Member_4_Elo": "1325.4370879662672",
+      "Member_4_Small_Elo": "1298.0875",
+      "Member_4_Medium_Elo": "1292.6995762255694",
+      "Member_4_Normal_Elo": "1328.235269794733",
+      "Member_4_Large_Elo": "1302.043724289489",
+      "Member_4_Flying_Elo": "1407.7395208773733"
+    },
+    {
+      "Team_Name": "JPN",
+      "Nation": "JPN",
+      "Team_Rank": "4",
+      "Race_Date": "12/11/2026",
+      "City": "Titisee-Neustadt",
+      "Country": "Germany",
+      "Race_Type": "Team Large",
+      "Hill_Size": "142",
+      "Is_Present": "True",
+      "Race1_Prob": "1.0",
+      "Team_Points": "",
+      "Total_Elo": "5996.662763918041",
+      "Avg_Elo": "1499.1656909795101",
+      "Total_Small_Elo": "5192.35",
+      "Avg_Small_Elo": "1298.0875",
+      "Total_Medium_Elo": "5170.798304902278",
+      "Avg_Medium_Elo": "1292.6995762255694",
+      "Total_Normal_Elo": "5658.793551703901",
+      "Avg_Normal_Elo": "1414.6983879259753",
+      "Total_Large_Elo": "5980.072439890579",
+      "Avg_Large_Elo": "1495.0181099726447",
+      "Total_Flying_Elo": "5405.997195132865",
+      "Avg_Flying_Elo": "1351.4992987832163",
+      "Member_1": "Ren Nikaido",
+      "Member_1_ID": "2283",
+      "Member_1_FisCode": "7305",
+      "Member_1_Year": "2001",
+      "Member_1_Length1": "",
+      "Member_1_Length2": "",
+      "Member_1_Points": "",
+      "Member_1_Elo": "1688.1339025320294",
+      "Member_1_Small_Elo": "1298.0875",
+      "Member_1_Medium_Elo": "1292.6995762255694",
+      "Member_1_Normal_Elo": "1454.9739265585865",
+      "Member_1_Large_Elo": "1678.3014637623367",
+      "Member_1_Flying_Elo": "1364.3999423116072",
+      "Member_2": "Ryoyu Kobayashi",
+      "Member_2_ID": "1637",
+      "Member_2_FisCode": "6288",
+      "Member_2_Year": "1996",
+      "Member_2_Length1": "",
+      "Member_2_Length2": "",
+      "Member_2_Points": "",
+      "Member_2_Elo": "1632.901499947184",
+      "Member_2_Small_Elo": "1298.0875",
+      "Member_2_Medium_Elo": "1292.6995762255694",
+      "Member_2_Normal_Elo": "1532.2294745020615",
+      "Member_2_Large_Elo": "1631.1064672463158",
+      "Member_2_Flying_Elo": "1457.0302663096431",
+      "Member_3": "Naoki Nakamura",
+      "Member_3_ID": "1845",
+      "Member_3_FisCode": "6392",
+      "Member_3_Year": "1996",
+      "Member_3_Length1": "",
+      "Member_3_Length2": "",
+      "Member_3_Points": "",
+      "Member_3_Elo": "1462.7506006463364",
+      "Member_3_Small_Elo": "1298.0875",
+      "Member_3_Medium_Elo": "1292.6995762255694",
+      "Member_3_Normal_Elo": "1408.0941045948994",
+      "Member_3_Large_Elo": "1455.037199064153",
+      "Member_3_Flying_Elo": "1324.1992231754646",
+      "Member_4": "Yuto Nakamura",
+      "Member_4_ID": "2491",
+      "Member_4_FisCode": "8533",
+      "Member_4_Year": "1997",
+      "Member_4_Length1": "",
+      "Member_4_Length2": "",
+      "Member_4_Points": "",
+      "Member_4_Elo": "1212.8767607924915",
+      "Member_4_Small_Elo": "1298.0875",
+      "Member_4_Medium_Elo": "1292.6995762255694",
+      "Member_4_Normal_Elo": "1263.4960460483533",
+      "Member_4_Large_Elo": "1215.627309817773",
+      "Member_4_Flying_Elo": "1260.3677633361501"
+    },
+    {
+      "Team_Name": "KAZ",
+      "Nation": "KAZ",
+      "Team_Rank": "5",
+      "Race_Date": "12/11/2026",
+      "City": "Titisee-Neustadt",
+      "Country": "Germany",
+      "Race_Type": "Team Large",
+      "Hill_Size": "142",
+      "Is_Present": "True",
+      "Race1_Prob": "1.0",
+      "Team_Points": "",
+      "Total_Elo": "4921.327417784309",
+      "Avg_Elo": "1230.3318544460772",
+      "Total_Small_Elo": "5192.35",
+      "Avg_Small_Elo": "1298.0875",
+      "Total_Medium_Elo": "5170.798304902278",
+      "Avg_Medium_Elo": "1292.6995762255694",
+      "Total_Normal_Elo": "4886.407535672245",
+      "Avg_Normal_Elo": "1221.6018839180613",
+      "Total_Large_Elo": "4934.525610182093",
+      "Avg_Large_Elo": "1233.6314025455233",
+      "Total_Flying_Elo": "5228.4857688498905",
+      "Avg_Flying_Elo": "1307.1214422124726",
+      "Member_1": "Nurshat Tursunzhanov",
+      "Member_1_ID": "2448",
+      "Member_1_FisCode": "7586",
+      "Member_1_Year": "2003",
+      "Member_1_Length1": "",
+      "Member_1_Length2": "",
+      "Member_1_Points": "",
+      "Member_1_Elo": "1259.0753793690726",
+      "Member_1_Small_Elo": "1298.0875",
+      "Member_1_Medium_Elo": "1292.6995762255694",
+      "Member_1_Normal_Elo": "1263.4960460483533",
+      "Member_1_Large_Elo": "1259.1623126481863",
+      "Member_1_Flying_Elo": "1294.9100128630787",
+      "Member_2": "Svyatoslav Nazarenko",
+      "Member_2_ID": "2587",
+      "Member_2_FisCode": "219683",
+      "Member_2_Year": "2004",
+      "Member_2_Length1": "",
+      "Member_2_Length2": "",
+      "Member_2_Points": "",
+      "Member_2_Elo": "1253.354104122249",
+      "Member_2_Small_Elo": "1298.0875",
+      "Member_2_Medium_Elo": "1292.6995762255694",
+      "Member_2_Normal_Elo": "1263.4960460483533",
+      "Member_2_Large_Elo": "1258.6633005217225",
+      "Member_2_Flying_Elo": "1285.1773096358822",
+      "Member_3": "Danil Vassilyev",
+      "Member_3_ID": "2476",
+      "Member_3_FisCode": "7888",
+      "Member_3_Year": "2004",
+      "Member_3_Length1": "",
+      "Member_3_Length2": "",
+      "Member_3_Points": "",
+      "Member_3_Elo": "1258.325246016026",
+      "Member_3_Small_Elo": "1298.0875",
+      "Member_3_Medium_Elo": "1292.6995762255694",
+      "Member_3_Normal_Elo": "1162.7443341268308",
+      "Member_3_Large_Elo": "1257.9736795946042",
+      "Member_3_Flying_Elo": "1324.1992231754646",
+      "Member_4": "Ilya Mizernykh",
+      "Member_4_ID": "2685",
+      "Member_4_FisCode": "8612",
+      "Member_4_Year": "2007",
+      "Member_4_Length1": "",
+      "Member_4_Length2": "",
+      "Member_4_Points": "",
+      "Member_4_Elo": "1150.5726882769613",
+      "Member_4_Small_Elo": "1298.0875",
+      "Member_4_Medium_Elo": "1292.6995762255694",
+      "Member_4_Normal_Elo": "1196.6711094487077",
+      "Member_4_Large_Elo": "1158.7263174175803",
+      "Member_4_Flying_Elo": "1324.1992231754646"
+    },
+    {
+      "Team_Name": "NOR",
+      "Nation": "NOR",
+      "Team_Rank": "6",
+      "Race_Date": "12/11/2026",
+      "City": "Titisee-Neustadt",
+      "Country": "Germany",
+      "Race_Type": "Team Large",
+      "Hill_Size": "142",
+      "Is_Present": "True",
+      "Race1_Prob": "1.0",
+      "Team_Points": "",
+      "Total_Elo": "6450.377163694187",
+      "Avg_Elo": "1612.5942909235469",
+      "Total_Small_Elo": "5192.35",
+      "Avg_Small_Elo": "1298.0875",
+      "Total_Medium_Elo": "5170.798304902278",
+      "Avg_Medium_Elo": "1292.6995762255694",
+      "Total_Normal_Elo": "5544.649660283062",
+      "Avg_Normal_Elo": "1386.1624150707655",
+      "Total_Large_Elo": "6425.523403202561",
+      "Avg_Large_Elo": "1606.3808508006402",
+      "Total_Flying_Elo": "5364.19152813928",
+      "Avg_Flying_Elo": "1341.04788203482",
+      "Member_1": "Marius Lindvik",
+      "Member_1_ID": "1920",
+      "Member_1_FisCode": "6734",
+      "Member_1_Year": "1998",
+      "Member_1_Length1": "",
+      "Member_1_Length2": "",
+      "Member_1_Points": "",
+      "Member_1_Elo": "1702.30970258909",
+      "Member_1_Small_Elo": "1298.0875",
+      "Member_1_Medium_Elo": "1292.6995762255694",
+      "Member_1_Normal_Elo": "1508.3711212443247",
+      "Member_1_Large_Elo": "1685.7048246710876",
+      "Member_1_Flying_Elo": "1429.2302993053354",
+      "Member_2": "Isak Andreas Langmo",
+      "Member_2_ID": "2677",
+      "Member_2_FisCode": "219702",
+      "Member_2_Year": "2004",
+      "Member_2_Length1": "",
+      "Member_2_Length2": "",
+      "Member_2_Points": "",
+      "Member_2_Elo": "1637.3060282769109",
+      "Member_2_Small_Elo": "1298.0875",
+      "Member_2_Medium_Elo": "1292.6995762255694",
+      "Member_2_Normal_Elo": "1263.4960460483533",
+      "Member_2_Large_Elo": "1624.5575107780835",
+      "Member_2_Flying_Elo": "1324.1992231754646",
+      "Member_3": "Kristoffer Eriksen Sundal",
+      "Member_3_ID": "2575",
+      "Member_3_FisCode": "8021",
+      "Member_3_Year": "2001",
+      "Member_3_Length1": "",
+      "Member_3_Length2": "",
+      "Member_3_Points": "",
+      "Member_3_Elo": "1597.8725438198587",
+      "Member_3_Small_Elo": "1298.0875",
+      "Member_3_Medium_Elo": "1292.6995762255694",
+      "Member_3_Normal_Elo": "1380.0812984334727",
+      "Member_3_Large_Elo": "1602.614794206434",
+      "Member_3_Flying_Elo": "1286.5627824830153",
+      "Member_4": "Halvor Egner Granerud",
+      "Member_4_ID": "1828",
+      "Member_4_FisCode": "6880",
+      "Member_4_Year": "1996",
+      "Member_4_Length1": "",
+      "Member_4_Length2": "",
+      "Member_4_Points": "",
+      "Member_4_Elo": "1512.8888890083276",
+      "Member_4_Small_Elo": "1298.0875",
+      "Member_4_Medium_Elo": "1292.6995762255694",
+      "Member_4_Normal_Elo": "1392.7011945569113",
+      "Member_4_Large_Elo": "1512.646273546956",
+      "Member_4_Flying_Elo": "1324.1992231754646"
+    },
+    {
+      "Team_Name": "POL",
+      "Nation": "POL",
+      "Team_Rank": "7",
+      "Race_Date": "12/11/2026",
+      "City": "Titisee-Neustadt",
+      "Country": "Germany",
+      "Race_Type": "Team Large",
+      "Hill_Size": "142",
+      "Is_Present": "True",
+      "Race1_Prob": "1.0",
+      "Team_Points": "",
+      "Total_Elo": "5366.9378732820005",
+      "Avg_Elo": "1341.7344683205001",
+      "Total_Small_Elo": "5192.35",
+      "Avg_Small_Elo": "1298.0875",
+      "Total_Medium_Elo": "5170.798304902278",
+      "Avg_Medium_Elo": "1292.6995762255694",
+      "Total_Normal_Elo": "5512.247836670634",
+      "Avg_Normal_Elo": "1378.0619591676584",
+      "Total_Large_Elo": "5364.044052564778",
+      "Avg_Large_Elo": "1341.0110131411946",
+      "Total_Flying_Elo": "5257.934778461776",
+      "Avg_Flying_Elo": "1314.483694615444",
+      "Member_1": "Kacper Tomasiak",
+      "Member_1_ID": "2673",
+      "Member_1_FisCode": "8585",
+      "Member_1_Year": "2007",
+      "Member_1_Length1": "",
+      "Member_1_Length2": "",
+      "Member_1_Points": "",
+      "Member_1_Elo": "1538.2237469013612",
+      "Member_1_Small_Elo": "1298.0875",
+      "Member_1_Medium_Elo": "1292.6995762255694",
+      "Member_1_Normal_Elo": "1449.1506945560436",
+      "Member_1_Large_Elo": "1527.9982782848347",
+      "Member_1_Flying_Elo": "1260.3677633361501",
+      "Member_2": "Pawel Wasek",
+      "Member_2_ID": "2189",
+      "Member_2_FisCode": "6987",
+      "Member_2_Year": "1999",
+      "Member_2_Length1": "",
+      "Member_2_Length2": "",
+      "Member_2_Points": "",
+      "Member_2_Elo": "1334.072806797214",
+      "Member_2_Small_Elo": "1298.0875",
+      "Member_2_Medium_Elo": "1292.6995762255694",
+      "Member_2_Normal_Elo": "1508.3711212443247",
+      "Member_2_Large_Elo": "1337.8315570006573",
+      "Member_2_Flying_Elo": "1429.2302993053354",
+      "Member_3": "Aleksander Zniszczol",
+      "Member_3_ID": "277",
+      "Member_3_FisCode": "5494",
+      "Member_3_Year": "1994",
+      "Member_3_Length1": "",
+      "Member_3_Length2": "",
+      "Member_3_Points": "",
+      "Member_3_Elo": "1270.8070863559808",
+      "Member_3_Small_Elo": "1298.0875",
+      "Member_3_Medium_Elo": "1292.6995762255694",
+      "Member_3_Normal_Elo": "1291.2299748219118",
+      "Member_3_Large_Elo": "1271.3312719790774",
+      "Member_3_Flying_Elo": "1307.9689524841401",
+      "Member_4": "Kamil Waszek",
+      "Member_4_ID": "2773",
+      "Member_4_FisCode": "220096",
+      "Member_4_Year": "2006",
+      "Member_4_Length1": "",
+      "Member_4_Length2": "",
+      "Member_4_Points": "",
+      "Member_4_Elo": "1223.8342332274437",
+      "Member_4_Small_Elo": "1298.0875",
+      "Member_4_Medium_Elo": "1292.6995762255694",
+      "Member_4_Normal_Elo": "1263.4960460483533",
+      "Member_4_Large_Elo": "1226.882945300209",
+      "Member_4_Flying_Elo": "1260.3677633361501"
+    },
+    {
+      "Team_Name": "SUI",
+      "Nation": "SUI",
+      "Team_Rank": "8",
+      "Race_Date": "12/11/2026",
+      "City": "Titisee-Neustadt",
+      "Country": "Germany",
+      "Race_Type": "Team Large",
+      "Hill_Size": "142",
+      "Is_Present": "True",
+      "Race1_Prob": "1.0",
+      "Team_Points": "",
+      "Total_Elo": "5874.868554962742",
+      "Avg_Elo": "1468.7171387406854",
+      "Total_Small_Elo": "5192.35",
+      "Avg_Small_Elo": "1298.0875",
+      "Total_Medium_Elo": "5170.798304902278",
+      "Avg_Medium_Elo": "1292.6995762255694",
+      "Total_Normal_Elo": "5282.358417332254",
+      "Avg_Normal_Elo": "1320.5896043330636",
+      "Total_Large_Elo": "5846.368995404915",
+      "Avg_Large_Elo": "1461.5922488512288",
+      "Total_Flying_Elo": "5296.796892701858",
+      "Avg_Flying_Elo": "1324.1992231754646",
+      "Member_1": "Sandro Hauswirth",
+      "Member_1_ID": "2116",
+      "Member_1_FisCode": "6999",
+      "Member_1_Year": "2000",
+      "Member_1_Length1": "",
+      "Member_1_Length2": "",
+      "Member_1_Points": "",
+      "Member_1_Elo": "1608.6574142192123",
+      "Member_1_Small_Elo": "1298.0875",
+      "Member_1_Medium_Elo": "1292.6995762255694",
+      "Member_1_Normal_Elo": "1266.1810582426258",
+      "Member_1_Large_Elo": "1595.7988446747552",
+      "Member_1_Flying_Elo": "1324.1992231754646",
+      "Member_2": "Gregor Deschwanden",
+      "Member_2_ID": "273",
+      "Member_2_FisCode": "5435",
+      "Member_2_Year": "1991",
+      "Member_2_Length1": "",
+      "Member_2_Length2": "",
+      "Member_2_Points": "",
+      "Member_2_Elo": "1530.4021627618056",
+      "Member_2_Small_Elo": "1298.0875",
+      "Member_2_Medium_Elo": "1292.6995762255694",
+      "Member_2_Normal_Elo": "1469.206661603878",
+      "Member_2_Large_Elo": "1523.4998181692547",
+      "Member_2_Flying_Elo": "1324.1992231754646",
+      "Member_3": "Remo Imhof",
+      "Member_3_ID": "2569",
+      "Member_3_FisCode": "7657",
+      "Member_3_Year": "2003",
+      "Member_3_Length1": "",
+      "Member_3_Length2": "",
+      "Member_3_Points": "",
+      "Member_3_Elo": "1483.5648977660348",
+      "Member_3_Small_Elo": "1298.0875",
+      "Member_3_Medium_Elo": "1292.6995762255694",
+      "Member_3_Normal_Elo": "1286.789020167099",
+      "Member_3_Large_Elo": "1476.0001677671971",
+      "Member_3_Flying_Elo": "1324.1992231754646",
+      "Member_4": "Killian Peier",
+      "Member_4_ID": "882",
+      "Member_4_FisCode": "6235",
+      "Member_4_Year": "1995",
+      "Member_4_Length1": "",
+      "Member_4_Length2": "",
+      "Member_4_Points": "",
+      "Member_4_Elo": "1252.2440802156887",
+      "Member_4_Small_Elo": "1298.0875",
+      "Member_4_Medium_Elo": "1292.6995762255694",
+      "Member_4_Normal_Elo": "1260.1816773186513",
+      "Member_4_Large_Elo": "1251.0701647937076",
+      "Member_4_Flying_Elo": "1324.1992231754646"
+    },
+    {
+      "Team_Name": "USA",
+      "Nation": "USA",
+      "Team_Rank": "9",
+      "Race_Date": "12/11/2026",
+      "City": "Titisee-Neustadt",
+      "Country": "Germany",
+      "Race_Type": "Team Large",
+      "Hill_Size": "142",
+      "Is_Present": "True",
+      "Race1_Prob": "1.0",
+      "Team_Points": "",
+      "Total_Elo": "5338.613297737077",
+      "Avg_Elo": "1334.6533244342693",
+      "Total_Small_Elo": "5192.35",
+      "Avg_Small_Elo": "1298.0875",
+      "Total_Medium_Elo": "5170.798304902278",
+      "Avg_Medium_Elo": "1292.6995762255694",
+      "Total_Normal_Elo": "5348.321599444542",
+      "Avg_Normal_Elo": "1337.0803998611354",
+      "Total_Large_Elo": "5326.542851818238",
+      "Avg_Large_Elo": "1331.6357129545595",
+      "Total_Flying_Elo": "5251.96729342136",
+      "Avg_Flying_Elo": "1312.99182335534",
+      "Member_1": "Tate Frantz",
+      "Member_1_ID": "2628",
+      "Member_1_FisCode": "220183",
+      "Member_1_Year": "2005",
+      "Member_1_Length1": "",
+      "Member_1_Length2": "",
+      "Member_1_Points": "",
+      "Member_1_Elo": "1365.1025694353548",
+      "Member_1_Small_Elo": "1298.0875",
+      "Member_1_Medium_Elo": "1292.6995762255694",
+      "Member_1_Normal_Elo": "1326.7702789831467",
+      "Member_1_Large_Elo": "1360.2280023971587",
+      "Member_1_Flying_Elo": "1299.787281944606",
+      "Member_2": "Henry Loher",
+      "Member_2_ID": "2746",
+      "Member_2_FisCode": "220341",
+      "Member_2_Year": "2008",
+      "Member_2_Length1": "",
+      "Member_2_Length2": "",
+      "Member_2_Points": "",
+      "Member_2_Elo": "1357.1245177679093",
+      "Member_2_Small_Elo": "1298.0875",
+      "Member_2_Medium_Elo": "1292.6995762255694",
+      "Member_2_Normal_Elo": "1263.4960460483533",
+      "Member_2_Large_Elo": "1354.837604283426",
+      "Member_2_Flying_Elo": "1260.3677633361501",
+      "Member_3": "Kevin Bickner",
+      "Member_3_ID": "1644",
+      "Member_3_FisCode": "6671",
+      "Member_3_Year": "1996",
+      "Member_3_Length1": "",
+      "Member_3_Length2": "",
+      "Member_3_Points": "",
+      "Member_3_Elo": "1317.483238831889",
+      "Member_3_Small_Elo": "1298.0875",
+      "Member_3_Medium_Elo": "1292.6995762255694",
+      "Member_3_Normal_Elo": "1452.040423718543",
+      "Member_3_Large_Elo": "1313.667290826551",
+      "Member_3_Flying_Elo": "1367.6130249651394",
+      "Member_4": "Jason Colby",
+      "Member_4_ID": "2679",
+      "Member_4_FisCode": "219795",
+      "Member_4_Year": "2006",
+      "Member_4_Length1": "",
+      "Member_4_Length2": "",
+      "Member_4_Points": "",
+      "Member_4_Elo": "1298.9029717019241",
+      "Member_4_Small_Elo": "1298.0875",
+      "Member_4_Medium_Elo": "1292.6995762255694",
+      "Member_4_Normal_Elo": "1306.014850694499",
+      "Member_4_Large_Elo": "1297.809954311102",
+      "Member_4_Flying_Elo": "1324.1992231754646"
+    }
+  ],
+  "member_covariates": {
+    "2638": {
+      "Elo": {
+        "raw": "1800.5806662297762",
+        "value": 1800.5806662297762,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1452.040423718543",
+        "value": 1452.040423718543,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1781.7346010251015",
+        "value": 1781.7346010251015,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    },
+    "2416": {
+      "Elo": {
+        "raw": "1765.057661772402",
+        "value": 1765.057661772402,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1528.4126042195974",
+        "value": 1528.4126042195974,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1756.2621162339121",
+        "value": 1756.2621162339121,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1410.9483343448953",
+        "value": 1410.9483343448953,
+        "basis": "accepted_rating"
+      }
+    },
+    "2556": {
+      "Elo": {
+        "raw": "1711.561498975351",
+        "value": 1711.561498975351,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1361.634457488515",
+        "value": 1361.634457488515,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1703.9200238150106",
+        "value": 1703.9200238150106,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    },
+    "2612": {
+      "Elo": {
+        "raw": "1653.6580371825767",
+        "value": 1653.6580371825767,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "",
+        "value": 1263.4960460483533,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Large_Elo": {
+        "raw": "1642.6610072065619",
+        "value": 1642.6610072065619,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "",
+        "value": 1260.3677633361501,
+        "basis": "accepted_normalizer_quartile"
+      }
+    },
+    "924": {
+      "Elo": {
+        "raw": "1443.0531720201386",
+        "value": 1443.0531720201386,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1345.4488496612476",
+        "value": 1345.4488496612476,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1434.45976284755",
+        "value": 1434.45976284755,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1343.9938034977909",
+        "value": 1343.9938034977909,
+        "basis": "accepted_rating"
+      }
+    },
+    "1830": {
+      "Elo": {
+        "raw": "1277.2770616294613",
+        "value": 1277.2770616294613,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1268.038867111665",
+        "value": 1268.038867111665,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1278.0303271322437",
+        "value": 1278.0303271322437,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    },
+    "1869": {
+      "Elo": {
+        "raw": "1166.0841019372167",
+        "value": 1166.0841019372167,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1508.3711212443247",
+        "value": 1508.3711212443247,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1183.0817365376813",
+        "value": 1183.0817365376813,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1429.2302993053354",
+        "value": 1429.2302993053354,
+        "basis": "accepted_rating"
+      }
+    },
+    "2513": {
+      "Elo": {
+        "raw": "1137.1886408033834",
+        "value": 1137.1886408033834,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1254.4635776212726",
+        "value": 1254.4635776212726,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1134.3879724592434",
+        "value": 1134.3879724592434,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1257.5397472084026",
+        "value": 1257.5397472084026,
+        "basis": "accepted_rating"
+      }
+    },
+    "1556": {
+      "Elo": {
+        "raw": "1456.3056609224336",
+        "value": 1456.3056609224336,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1383.8979198519935",
+        "value": 1383.8979198519935,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1454.126670153529",
+        "value": 1454.126670153529,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1312.336764288303",
+        "value": 1312.336764288303,
+        "basis": "accepted_rating"
+      }
+    },
+    "553": {
+      "Elo": {
+        "raw": "1418.1300721594773",
+        "value": 1418.1300721594773,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1452.040423718543",
+        "value": 1452.040423718543,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1404.9936004964102",
+        "value": 1404.9936004964102,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1367.6130249651394",
+        "value": 1367.6130249651394,
+        "basis": "accepted_rating"
+      }
+    },
+    "2401": {
+      "Elo": {
+        "raw": "1297.9985166366705",
+        "value": 1297.9985166366705,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1538.1842488811997",
+        "value": 1538.1842488811997,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1304.6523889350483",
+        "value": 1304.6523889350483,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1317.173255006802",
+        "value": 1317.173255006802,
+        "basis": "accepted_rating"
+      }
+    },
+    "554": {
+      "Elo": {
+        "raw": "1325.4370879662672",
+        "value": 1325.4370879662672,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1328.235269794733",
+        "value": 1328.235269794733,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1302.043724289489",
+        "value": 1302.043724289489,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1407.7395208773733",
+        "value": 1407.7395208773733,
+        "basis": "accepted_rating"
+      }
+    },
+    "2283": {
+      "Elo": {
+        "raw": "1688.1339025320294",
+        "value": 1688.1339025320294,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1454.9739265585865",
+        "value": 1454.9739265585865,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1678.3014637623367",
+        "value": 1678.3014637623367,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1364.3999423116072",
+        "value": 1364.3999423116072,
+        "basis": "accepted_rating"
+      }
+    },
+    "1637": {
+      "Elo": {
+        "raw": "1632.901499947184",
+        "value": 1632.901499947184,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1532.2294745020615",
+        "value": 1532.2294745020615,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1631.1064672463158",
+        "value": 1631.1064672463158,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1457.0302663096431",
+        "value": 1457.0302663096431,
+        "basis": "accepted_rating"
+      }
+    },
+    "1845": {
+      "Elo": {
+        "raw": "1462.7506006463364",
+        "value": 1462.7506006463364,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1408.0941045948994",
+        "value": 1408.0941045948994,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1455.037199064153",
+        "value": 1455.037199064153,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    },
+    "2491": {
+      "Elo": {
+        "raw": "1212.8767607924915",
+        "value": 1212.8767607924915,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "",
+        "value": 1263.4960460483533,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Large_Elo": {
+        "raw": "1215.627309817773",
+        "value": 1215.627309817773,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "",
+        "value": 1260.3677633361501,
+        "basis": "accepted_normalizer_quartile"
+      }
+    },
+    "2448": {
+      "Elo": {
+        "raw": "1259.0753793690726",
+        "value": 1259.0753793690726,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "",
+        "value": 1263.4960460483533,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Large_Elo": {
+        "raw": "1259.1623126481863",
+        "value": 1259.1623126481863,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1294.9100128630787",
+        "value": 1294.9100128630787,
+        "basis": "accepted_rating"
+      }
+    },
+    "2587": {
+      "Elo": {
+        "raw": "1253.354104122249",
+        "value": 1253.354104122249,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "",
+        "value": 1263.4960460483533,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Large_Elo": {
+        "raw": "1258.6633005217225",
+        "value": 1258.6633005217225,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1285.1773096358822",
+        "value": 1285.1773096358822,
+        "basis": "accepted_rating"
+      }
+    },
+    "2476": {
+      "Elo": {
+        "raw": "1258.325246016026",
+        "value": 1258.325246016026,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1162.7443341268308",
+        "value": 1162.7443341268308,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1257.9736795946042",
+        "value": 1257.9736795946042,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    },
+    "2685": {
+      "Elo": {
+        "raw": "1150.5726882769613",
+        "value": 1150.5726882769613,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1196.6711094487077",
+        "value": 1196.6711094487077,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1158.7263174175803",
+        "value": 1158.7263174175803,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    },
+    "1920": {
+      "Elo": {
+        "raw": "1702.30970258909",
+        "value": 1702.30970258909,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1508.3711212443247",
+        "value": 1508.3711212443247,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1685.7048246710876",
+        "value": 1685.7048246710876,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1429.2302993053354",
+        "value": 1429.2302993053354,
+        "basis": "accepted_rating"
+      }
+    },
+    "2677": {
+      "Elo": {
+        "raw": "1637.3060282769109",
+        "value": 1637.3060282769109,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "",
+        "value": 1263.4960460483533,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Large_Elo": {
+        "raw": "1624.5575107780835",
+        "value": 1624.5575107780835,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    },
+    "2575": {
+      "Elo": {
+        "raw": "1597.8725438198587",
+        "value": 1597.8725438198587,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1380.0812984334727",
+        "value": 1380.0812984334727,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1602.614794206434",
+        "value": 1602.614794206434,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1286.5627824830153",
+        "value": 1286.5627824830153,
+        "basis": "accepted_rating"
+      }
+    },
+    "1828": {
+      "Elo": {
+        "raw": "1512.8888890083276",
+        "value": 1512.8888890083276,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1392.7011945569113",
+        "value": 1392.7011945569113,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1512.646273546956",
+        "value": 1512.646273546956,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    },
+    "2673": {
+      "Elo": {
+        "raw": "1538.2237469013612",
+        "value": 1538.2237469013612,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1449.1506945560436",
+        "value": 1449.1506945560436,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1527.9982782848347",
+        "value": 1527.9982782848347,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "",
+        "value": 1260.3677633361501,
+        "basis": "accepted_normalizer_quartile"
+      }
+    },
+    "2189": {
+      "Elo": {
+        "raw": "1334.072806797214",
+        "value": 1334.072806797214,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1508.3711212443247",
+        "value": 1508.3711212443247,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1337.8315570006573",
+        "value": 1337.8315570006573,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1429.2302993053354",
+        "value": 1429.2302993053354,
+        "basis": "accepted_rating"
+      }
+    },
+    "277": {
+      "Elo": {
+        "raw": "1270.8070863559808",
+        "value": 1270.8070863559808,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1291.2299748219118",
+        "value": 1291.2299748219118,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1271.3312719790774",
+        "value": 1271.3312719790774,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1307.9689524841401",
+        "value": 1307.9689524841401,
+        "basis": "accepted_rating"
+      }
+    },
+    "2773": {
+      "Elo": {
+        "raw": "1223.8342332274437",
+        "value": 1223.8342332274437,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "",
+        "value": 1263.4960460483533,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Large_Elo": {
+        "raw": "1226.882945300209",
+        "value": 1226.882945300209,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "",
+        "value": 1260.3677633361501,
+        "basis": "accepted_normalizer_quartile"
+      }
+    },
+    "2116": {
+      "Elo": {
+        "raw": "1608.6574142192123",
+        "value": 1608.6574142192123,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1266.1810582426258",
+        "value": 1266.1810582426258,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1595.7988446747552",
+        "value": 1595.7988446747552,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    },
+    "273": {
+      "Elo": {
+        "raw": "1530.4021627618056",
+        "value": 1530.4021627618056,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1469.206661603878",
+        "value": 1469.206661603878,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1523.4998181692547",
+        "value": 1523.4998181692547,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    },
+    "2569": {
+      "Elo": {
+        "raw": "1483.5648977660348",
+        "value": 1483.5648977660348,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1286.789020167099",
+        "value": 1286.789020167099,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1476.0001677671971",
+        "value": 1476.0001677671971,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    },
+    "882": {
+      "Elo": {
+        "raw": "1252.2440802156887",
+        "value": 1252.2440802156887,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1260.1816773186513",
+        "value": 1260.1816773186513,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1251.0701647937076",
+        "value": 1251.0701647937076,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    },
+    "2628": {
+      "Elo": {
+        "raw": "1365.1025694353548",
+        "value": 1365.1025694353548,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1326.7702789831467",
+        "value": 1326.7702789831467,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1360.2280023971587",
+        "value": 1360.2280023971587,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1299.787281944606",
+        "value": 1299.787281944606,
+        "basis": "accepted_rating"
+      }
+    },
+    "2746": {
+      "Elo": {
+        "raw": "1357.1245177679093",
+        "value": 1357.1245177679093,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "",
+        "value": 1263.4960460483533,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Large_Elo": {
+        "raw": "1354.837604283426",
+        "value": 1354.837604283426,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "",
+        "value": 1260.3677633361501,
+        "basis": "accepted_normalizer_quartile"
+      }
+    },
+    "1644": {
+      "Elo": {
+        "raw": "1317.483238831889",
+        "value": 1317.483238831889,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1452.040423718543",
+        "value": 1452.040423718543,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1313.667290826551",
+        "value": 1313.667290826551,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1367.6130249651394",
+        "value": 1367.6130249651394,
+        "basis": "accepted_rating"
+      }
+    },
+    "2679": {
+      "Elo": {
+        "raw": "1298.9029717019241",
+        "value": 1298.9029717019241,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1298.0875,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1292.6995762255694,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1306.014850694499",
+        "value": 1306.014850694499,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1297.809954311102",
+        "value": 1297.809954311102,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1324.1992231754646",
+        "value": 1324.1992231754646,
+        "basis": "accepted_rating"
+      }
+    }
+  },
+  "normalizer_fallback": {
+    "resource": "skijump_startlist_normalize._quartiles/_rating_values",
+    "quartiles": {
+      "Elo": 1245.5422901138156,
+      "Small_Elo": 1298.0875,
+      "Medium_Elo": 1292.6995762255694,
+      "Normal_Elo": 1263.4960460483533,
+      "Large_Elo": 1237.8031031668663,
+      "Flying_Elo": 1260.3677633361501
+    }
+  }
+}

@@ -38,10 +38,21 @@ The selected hill field is `Normal_Elo`, `Large_Elo` or `Flying_Elo`.
 
 Duplicate canonical/FIS IDs, sex mismatches and conflicts between roster,
 canonical or latest-rating nations block the projection for review. Ambiguous
-identities also block. Unknown provisional identities and athletes without all
-six finite accepted Elo fields are ineligible for projected selection: no 1300,
-zero or quartile rating is manufactured. This additional eligibility requirement
-applies only to projections; the official normalizer's fallback law is unchanged.
+identities also block. Country comparisons reuse the existing accepted
+`pipelines.site_athletes.normalize_nation` resource: explicit codes and full
+names such as FRA/France and NOR/Norway compare equally, while unknown values and
+true country changes still block. The proof preserves each raw source, identity
+and rating nation plus its canonical comparison; it never rewrites history.
+
+Selection requires a known canonical athlete with real finite accepted **overall
+Elo and the event-specific hill Elo**. Provisional/no-history identities and
+missing selection scores are excluded. These scores are never imputed. Ancillary
+model covariates may use only the unchanged accepted Ski normalizer's existing
+quartile fallback. `member_covariates` distinguishes each raw value, actual model
+value and `accepted_rating` versus `accepted_normalizer_quartile` basis. Both gates
+verify the fallback against exact accepted histories. The all-six-real gate was
+incorrect: Small/Medium are unavailable for this current Large-hill roster and
+are not required selection scores. No normalizer, rating or model math changes.
 Keep every excluded unrated ID and every omitted nation's available/required
 counts in the proof. At least two complete teams are required.
 
@@ -68,8 +79,8 @@ nations, source URL/hash, accepted history/alias hashes and candidate hash.
 No official acquisition report/status is created for a projected target lineup.
 
 Both shadow and publication recheck the proof hashes, pool scope, selected IDs,
-sex, size, exact candidate member ratings and team aggregates. Shadow binds the
-target to its execution plan and checks the snapshots against the exact accepted
+sex, size, exact candidate selection scores, model covariates and team aggregates.
+Shadow binds the target to its execution plan and checks the snapshots against the exact accepted
 histories passed to R. Publication repeats the history check against portable
 `runs/<run-id>/model-inputs/individual` files, so these must remain in artifacts.
 Projected workbook countries, sex and format must match the selected denominator.
@@ -126,3 +137,9 @@ and publication. They cover hill versus overall rankings, two/four member
 selection, scoped pools, omissions, unknown/missing/nonfinite ratings, identity
 conflicts, hashes, cutoff dates, target-plan identity and publication basis.
 No real R model, speculative forecast or hosted publication was run for this slice.
+
+The captured 65-person/18-nation fixture from production run 48798489555 also
+exercises actual full-name history nations, four provisional identities, ancillary
+missing dimensions and the normalizer-generated nine-team/36-member candidate schema. Offline
+source-to-identity-to-candidate/history validation uses the retained roster and
+accepted commit 290e2cac; it makes no provider requests or real R/model calls.

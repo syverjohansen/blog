@@ -3,24 +3,297 @@
   "target_race_id": "7808",
   "team_size": 4,
   "rating_field": "Large_Elo",
+  "selection_fields": [
+    "Elo",
+    "Large_Elo"
+  ],
+  "normalizer_fallback": {
+    "resource": "skijump_startlist_normalize._quartiles/_rating_values",
+    "quartiles": {
+      "Elo": 1400.0,
+      "Small_Elo": 1300.0,
+      "Medium_Elo": 1300.0,
+      "Normal_Elo": 1550.0,
+      "Large_Elo": 1550.0,
+      "Flying_Elo": 1550.0
+    }
+  },
+  "member_covariates": {
+    "15": {
+      "Elo": {
+        "raw": "1300",
+        "value": 1300.0,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1900",
+        "value": 1900.0,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1900",
+        "value": 1900.0,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1900",
+        "value": 1900.0,
+        "basis": "accepted_rating"
+      }
+    },
+    "14": {
+      "Elo": {
+        "raw": "1400",
+        "value": 1400.0,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1800",
+        "value": 1800.0,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1800",
+        "value": 1800.0,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1800",
+        "value": 1800.0,
+        "basis": "accepted_rating"
+      }
+    },
+    "13": {
+      "Elo": {
+        "raw": "1500",
+        "value": 1500.0,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1700",
+        "value": 1700.0,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1700",
+        "value": 1700.0,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1700",
+        "value": 1700.0,
+        "basis": "accepted_rating"
+      }
+    },
+    "12": {
+      "Elo": {
+        "raw": "1600",
+        "value": 1600.0,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1600",
+        "value": 1600.0,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1600",
+        "value": 1600.0,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1600",
+        "value": 1600.0,
+        "basis": "accepted_rating"
+      }
+    },
+    "5": {
+      "Elo": {
+        "raw": "1300",
+        "value": 1300.0,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1900",
+        "value": 1900.0,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1900",
+        "value": 1900.0,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1900",
+        "value": 1900.0,
+        "basis": "accepted_rating"
+      }
+    },
+    "4": {
+      "Elo": {
+        "raw": "1400",
+        "value": 1400.0,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1800",
+        "value": 1800.0,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1800",
+        "value": 1800.0,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1800",
+        "value": 1800.0,
+        "basis": "accepted_rating"
+      }
+    },
+    "3": {
+      "Elo": {
+        "raw": "1500",
+        "value": 1500.0,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1700",
+        "value": 1700.0,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1700",
+        "value": 1700.0,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1700",
+        "value": 1700.0,
+        "basis": "accepted_rating"
+      }
+    },
+    "2": {
+      "Elo": {
+        "raw": "1600",
+        "value": 1600.0,
+        "basis": "accepted_rating"
+      },
+      "Small_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Medium_Elo": {
+        "raw": "",
+        "value": 1300.0,
+        "basis": "accepted_normalizer_quartile"
+      },
+      "Normal_Elo": {
+        "raw": "1600",
+        "value": 1600.0,
+        "basis": "accepted_rating"
+      },
+      "Large_Elo": {
+        "raw": "1600",
+        "value": 1600.0,
+        "basis": "accepted_rating"
+      },
+      "Flying_Elo": {
+        "raw": "1600",
+        "value": 1600.0,
+        "basis": "accepted_rating"
+      }
+    }
+  },
   "format_evidence": {
     "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7808",
     "scheduled_race_type": "Team Large",
     "assumption": "standard Team=4, Super Team=2; projected format until official lineup confirms"
   },
   "squad_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7809",
-  "squad_sha256": "f3581f108c342a545941a234260ea7d6f7a6b4c2c9082b066e426b97299c3821",
+  "squad_sha256": "b78fbf259d21422b10c12f5a7347a7901770bedec3d64c19246aefefab8686c9",
   "members": [
     {
       "source_order": 1,
-      "team_name": "AUT",
-      "team_nation": "AUT",
+      "team_name": "FRA",
+      "team_nation": "FRA",
       "member_order": 1,
       "fis_competitor_id": "1015",
       "fis_code": "2015",
-      "name": "AUT Jumper 5",
+      "name": "FRA Jumper 5",
       "birth_year": "2000",
-      "nation": "AUT",
+      "nation": "FRA",
       "logical_date": "2026-12-11",
       "sex": "M",
       "event_kind": "team",
@@ -30,23 +303,41 @@
       "hill_size": "142",
       "race_type": "Team Large",
       "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7809",
-      "source_sha256": "f3581f108c342a545941a234260ea7d6f7a6b4c2c9082b066e426b97299c3821",
+      "source_sha256": "b78fbf259d21422b10c12f5a7347a7901770bedec3d64c19246aefefab8686c9",
       "canonical_athlete_id": "15",
-      "canonical_name": "AUT Jumper 5",
-      "canonical_nation": "AUT",
+      "canonical_name": "FRA Jumper 5",
+      "canonical_nation": "France",
       "canonical_sex": "M",
-      "identity_match_method": "unique_normalized_name"
+      "identity_match_method": "unique_normalized_name",
+      "nation_comparison": {
+        "resource": "pipelines.site_athletes.normalize_nation",
+        "source": {
+          "raw": "FRA",
+          "canonical_name": "France",
+          "canonical_code": "FRA"
+        },
+        "identity": {
+          "raw": "France",
+          "canonical_name": "France",
+          "canonical_code": "FRA"
+        },
+        "rating": {
+          "raw": "France",
+          "canonical_name": "France",
+          "canonical_code": "FRA"
+        }
+      }
     },
     {
       "source_order": 1,
-      "team_name": "AUT",
-      "team_nation": "AUT",
+      "team_name": "FRA",
+      "team_nation": "FRA",
       "member_order": 2,
       "fis_competitor_id": "1014",
       "fis_code": "2014",
-      "name": "AUT Jumper 4",
+      "name": "FRA Jumper 4",
       "birth_year": "2000",
-      "nation": "AUT",
+      "nation": "FRA",
       "logical_date": "2026-12-11",
       "sex": "M",
       "event_kind": "team",
@@ -56,23 +347,41 @@
       "hill_size": "142",
       "race_type": "Team Large",
       "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7809",
-      "source_sha256": "f3581f108c342a545941a234260ea7d6f7a6b4c2c9082b066e426b97299c3821",
+      "source_sha256": "b78fbf259d21422b10c12f5a7347a7901770bedec3d64c19246aefefab8686c9",
       "canonical_athlete_id": "14",
-      "canonical_name": "AUT Jumper 4",
-      "canonical_nation": "AUT",
+      "canonical_name": "FRA Jumper 4",
+      "canonical_nation": "France",
       "canonical_sex": "M",
-      "identity_match_method": "unique_normalized_name"
+      "identity_match_method": "unique_normalized_name",
+      "nation_comparison": {
+        "resource": "pipelines.site_athletes.normalize_nation",
+        "source": {
+          "raw": "FRA",
+          "canonical_name": "France",
+          "canonical_code": "FRA"
+        },
+        "identity": {
+          "raw": "France",
+          "canonical_name": "France",
+          "canonical_code": "FRA"
+        },
+        "rating": {
+          "raw": "France",
+          "canonical_name": "France",
+          "canonical_code": "FRA"
+        }
+      }
     },
     {
       "source_order": 1,
-      "team_name": "AUT",
-      "team_nation": "AUT",
+      "team_name": "FRA",
+      "team_nation": "FRA",
       "member_order": 3,
       "fis_competitor_id": "1013",
       "fis_code": "2013",
-      "name": "AUT Jumper 3",
+      "name": "FRA Jumper 3",
       "birth_year": "2000",
-      "nation": "AUT",
+      "nation": "FRA",
       "logical_date": "2026-12-11",
       "sex": "M",
       "event_kind": "team",
@@ -82,23 +391,41 @@
       "hill_size": "142",
       "race_type": "Team Large",
       "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7809",
-      "source_sha256": "f3581f108c342a545941a234260ea7d6f7a6b4c2c9082b066e426b97299c3821",
+      "source_sha256": "b78fbf259d21422b10c12f5a7347a7901770bedec3d64c19246aefefab8686c9",
       "canonical_athlete_id": "13",
-      "canonical_name": "AUT Jumper 3",
-      "canonical_nation": "AUT",
+      "canonical_name": "FRA Jumper 3",
+      "canonical_nation": "France",
       "canonical_sex": "M",
-      "identity_match_method": "unique_normalized_name"
+      "identity_match_method": "unique_normalized_name",
+      "nation_comparison": {
+        "resource": "pipelines.site_athletes.normalize_nation",
+        "source": {
+          "raw": "FRA",
+          "canonical_name": "France",
+          "canonical_code": "FRA"
+        },
+        "identity": {
+          "raw": "France",
+          "canonical_name": "France",
+          "canonical_code": "FRA"
+        },
+        "rating": {
+          "raw": "France",
+          "canonical_name": "France",
+          "canonical_code": "FRA"
+        }
+      }
     },
     {
       "source_order": 1,
-      "team_name": "AUT",
-      "team_nation": "AUT",
+      "team_name": "FRA",
+      "team_nation": "FRA",
       "member_order": 4,
       "fis_competitor_id": "1012",
       "fis_code": "2012",
-      "name": "AUT Jumper 2",
+      "name": "FRA Jumper 2",
       "birth_year": "2000",
-      "nation": "AUT",
+      "nation": "FRA",
       "logical_date": "2026-12-11",
       "sex": "M",
       "event_kind": "team",
@@ -108,12 +435,30 @@
       "hill_size": "142",
       "race_type": "Team Large",
       "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7809",
-      "source_sha256": "f3581f108c342a545941a234260ea7d6f7a6b4c2c9082b066e426b97299c3821",
+      "source_sha256": "b78fbf259d21422b10c12f5a7347a7901770bedec3d64c19246aefefab8686c9",
       "canonical_athlete_id": "12",
-      "canonical_name": "AUT Jumper 2",
-      "canonical_nation": "AUT",
+      "canonical_name": "FRA Jumper 2",
+      "canonical_nation": "France",
       "canonical_sex": "M",
-      "identity_match_method": "unique_normalized_name"
+      "identity_match_method": "unique_normalized_name",
+      "nation_comparison": {
+        "resource": "pipelines.site_athletes.normalize_nation",
+        "source": {
+          "raw": "FRA",
+          "canonical_name": "France",
+          "canonical_code": "FRA"
+        },
+        "identity": {
+          "raw": "France",
+          "canonical_name": "France",
+          "canonical_code": "FRA"
+        },
+        "rating": {
+          "raw": "France",
+          "canonical_name": "France",
+          "canonical_code": "FRA"
+        }
+      }
     },
     {
       "source_order": 2,
@@ -134,12 +479,30 @@
       "hill_size": "142",
       "race_type": "Team Large",
       "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7809",
-      "source_sha256": "f3581f108c342a545941a234260ea7d6f7a6b4c2c9082b066e426b97299c3821",
+      "source_sha256": "b78fbf259d21422b10c12f5a7347a7901770bedec3d64c19246aefefab8686c9",
       "canonical_athlete_id": "5",
       "canonical_name": "NOR Jumper 5",
-      "canonical_nation": "NOR",
+      "canonical_nation": "Norway",
       "canonical_sex": "M",
-      "identity_match_method": "unique_normalized_name"
+      "identity_match_method": "unique_normalized_name",
+      "nation_comparison": {
+        "resource": "pipelines.site_athletes.normalize_nation",
+        "source": {
+          "raw": "NOR",
+          "canonical_name": "Norway",
+          "canonical_code": "NOR"
+        },
+        "identity": {
+          "raw": "Norway",
+          "canonical_name": "Norway",
+          "canonical_code": "NOR"
+        },
+        "rating": {
+          "raw": "Norway",
+          "canonical_name": "Norway",
+          "canonical_code": "NOR"
+        }
+      }
     },
     {
       "source_order": 2,
@@ -160,12 +523,30 @@
       "hill_size": "142",
       "race_type": "Team Large",
       "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7809",
-      "source_sha256": "f3581f108c342a545941a234260ea7d6f7a6b4c2c9082b066e426b97299c3821",
+      "source_sha256": "b78fbf259d21422b10c12f5a7347a7901770bedec3d64c19246aefefab8686c9",
       "canonical_athlete_id": "4",
       "canonical_name": "NOR Jumper 4",
-      "canonical_nation": "NOR",
+      "canonical_nation": "Norway",
       "canonical_sex": "M",
-      "identity_match_method": "unique_normalized_name"
+      "identity_match_method": "unique_normalized_name",
+      "nation_comparison": {
+        "resource": "pipelines.site_athletes.normalize_nation",
+        "source": {
+          "raw": "NOR",
+          "canonical_name": "Norway",
+          "canonical_code": "NOR"
+        },
+        "identity": {
+          "raw": "Norway",
+          "canonical_name": "Norway",
+          "canonical_code": "NOR"
+        },
+        "rating": {
+          "raw": "Norway",
+          "canonical_name": "Norway",
+          "canonical_code": "NOR"
+        }
+      }
     },
     {
       "source_order": 2,
@@ -186,12 +567,30 @@
       "hill_size": "142",
       "race_type": "Team Large",
       "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7809",
-      "source_sha256": "f3581f108c342a545941a234260ea7d6f7a6b4c2c9082b066e426b97299c3821",
+      "source_sha256": "b78fbf259d21422b10c12f5a7347a7901770bedec3d64c19246aefefab8686c9",
       "canonical_athlete_id": "3",
       "canonical_name": "NOR Jumper 3",
-      "canonical_nation": "NOR",
+      "canonical_nation": "Norway",
       "canonical_sex": "M",
-      "identity_match_method": "unique_normalized_name"
+      "identity_match_method": "unique_normalized_name",
+      "nation_comparison": {
+        "resource": "pipelines.site_athletes.normalize_nation",
+        "source": {
+          "raw": "NOR",
+          "canonical_name": "Norway",
+          "canonical_code": "NOR"
+        },
+        "identity": {
+          "raw": "Norway",
+          "canonical_name": "Norway",
+          "canonical_code": "NOR"
+        },
+        "rating": {
+          "raw": "Norway",
+          "canonical_name": "Norway",
+          "canonical_code": "NOR"
+        }
+      }
     },
     {
       "source_order": 2,
@@ -212,12 +611,30 @@
       "hill_size": "142",
       "race_type": "Team Large",
       "source_url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7809",
-      "source_sha256": "f3581f108c342a545941a234260ea7d6f7a6b4c2c9082b066e426b97299c3821",
+      "source_sha256": "b78fbf259d21422b10c12f5a7347a7901770bedec3d64c19246aefefab8686c9",
       "canonical_athlete_id": "2",
       "canonical_name": "NOR Jumper 2",
-      "canonical_nation": "NOR",
+      "canonical_nation": "Norway",
       "canonical_sex": "M",
-      "identity_match_method": "unique_normalized_name"
+      "identity_match_method": "unique_normalized_name",
+      "nation_comparison": {
+        "resource": "pipelines.site_athletes.normalize_nation",
+        "source": {
+          "raw": "NOR",
+          "canonical_name": "Norway",
+          "canonical_code": "NOR"
+        },
+        "identity": {
+          "raw": "Norway",
+          "canonical_name": "Norway",
+          "canonical_code": "NOR"
+        },
+        "rating": {
+          "raw": "Norway",
+          "canonical_name": "Norway",
+          "canonical_code": "NOR"
+        }
+      }
     }
   ],
   "omitted_nations": [
@@ -238,6 +655,220 @@
       "unrated_or_incomplete_ids": []
     }
   ],
+  "nation_comparisons": {
+    "1": {
+      "resource": "pipelines.site_athletes.normalize_nation",
+      "source": {
+        "raw": "NOR",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      },
+      "identity": {
+        "raw": "Norway",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      },
+      "rating": {
+        "raw": "Norway",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      }
+    },
+    "2": {
+      "resource": "pipelines.site_athletes.normalize_nation",
+      "source": {
+        "raw": "NOR",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      },
+      "identity": {
+        "raw": "Norway",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      },
+      "rating": {
+        "raw": "Norway",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      }
+    },
+    "3": {
+      "resource": "pipelines.site_athletes.normalize_nation",
+      "source": {
+        "raw": "NOR",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      },
+      "identity": {
+        "raw": "Norway",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      },
+      "rating": {
+        "raw": "Norway",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      }
+    },
+    "4": {
+      "resource": "pipelines.site_athletes.normalize_nation",
+      "source": {
+        "raw": "NOR",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      },
+      "identity": {
+        "raw": "Norway",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      },
+      "rating": {
+        "raw": "Norway",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      }
+    },
+    "5": {
+      "resource": "pipelines.site_athletes.normalize_nation",
+      "source": {
+        "raw": "NOR",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      },
+      "identity": {
+        "raw": "Norway",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      },
+      "rating": {
+        "raw": "Norway",
+        "canonical_name": "Norway",
+        "canonical_code": "NOR"
+      }
+    },
+    "11": {
+      "resource": "pipelines.site_athletes.normalize_nation",
+      "source": {
+        "raw": "FRA",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      },
+      "identity": {
+        "raw": "France",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      },
+      "rating": {
+        "raw": "France",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      }
+    },
+    "12": {
+      "resource": "pipelines.site_athletes.normalize_nation",
+      "source": {
+        "raw": "FRA",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      },
+      "identity": {
+        "raw": "France",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      },
+      "rating": {
+        "raw": "France",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      }
+    },
+    "13": {
+      "resource": "pipelines.site_athletes.normalize_nation",
+      "source": {
+        "raw": "FRA",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      },
+      "identity": {
+        "raw": "France",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      },
+      "rating": {
+        "raw": "France",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      }
+    },
+    "14": {
+      "resource": "pipelines.site_athletes.normalize_nation",
+      "source": {
+        "raw": "FRA",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      },
+      "identity": {
+        "raw": "France",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      },
+      "rating": {
+        "raw": "France",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      }
+    },
+    "15": {
+      "resource": "pipelines.site_athletes.normalize_nation",
+      "source": {
+        "raw": "FRA",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      },
+      "identity": {
+        "raw": "France",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      },
+      "rating": {
+        "raw": "France",
+        "canonical_name": "France",
+        "canonical_code": "FRA"
+      }
+    },
+    "21": {
+      "resource": "pipelines.site_athletes.normalize_nation",
+      "source": {
+        "raw": "FIN",
+        "canonical_name": "Finland",
+        "canonical_code": "FIN"
+      },
+      "identity": {
+        "raw": "Finland",
+        "canonical_name": "Finland",
+        "canonical_code": "FIN"
+      },
+      "rating": {
+        "raw": "Finland",
+        "canonical_name": "Finland",
+        "canonical_code": "FIN"
+      }
+    },
+    "-1031": {
+      "resource": "pipelines.site_athletes.normalize_nation",
+      "source": {
+        "raw": "BUL",
+        "canonical_name": "Bulgaria",
+        "canonical_code": "BUL"
+      },
+      "identity": {
+        "raw": "BUL",
+        "canonical_name": "Bulgaria",
+        "canonical_code": "BUL"
+      },
+      "rating": null
+    }
+  },
   "conditional_on_projected_teams": true,
   "logical_date": "2026-12-11",
   "target_schedule_row": {
@@ -268,21 +899,21 @@
   "evidence": {
     "squad.html": {
       "file": "evidence/squad.html",
-      "sha256": "f3581f108c342a545941a234260ea7d6f7a6b4c2c9082b066e426b97299c3821"
+      "sha256": "b78fbf259d21422b10c12f5a7347a7901770bedec3d64c19246aefefab8686c9"
     },
     "pool.json": {
       "file": "evidence/pool.json",
-      "sha256": "e2f5c98903e74cbb3b69678c8125fb802c8e515b2f3827af2f0f98d2f481375d"
+      "sha256": "09991e893df9d3add07a5930a95e83da2f0eb20e2ca127336c6ef5629d5121fb"
     },
     "ratings.json": {
       "file": "evidence/ratings.json",
-      "sha256": "22ac6e460dc16c5e8a5adada12cfb8996421efd772fcbea4b462e29db607d8a6"
+      "sha256": "7b37981e39c83fa5bd285e34ce13332e8f996a48d8621214462f9a7b79569028"
     }
   },
   "accepted_input_sha256": {
-    "men_chrono_elevation.csv": "d25a59f1fcca5b3f5ab205779f2404a0c7ff76b67c7e7f6846f245d7dae989dd",
+    "men_chrono_elevation.csv": "7b9cbc9f9773ac38c94ce2305e117444bf4b7ade462ef65aa07a9cd12d5a96fc",
     "ladies_chrono_elevation.csv": "b5fec4f854f2731c0c90c40e3cb4ad9bc2ca0fc87123b802d35011eb0752e437",
     "fis_identity_aliases.csv": "396b08661ce93626a764884f563bbb899a1004ca365699e2851374f35ebfd196"
   },
-  "candidate_sha256": "5e6f389bd5f9035840183bfbff8205bc794379163f7fe5f0b41bf34eef32469b"
+  "candidate_sha256": "fed8d1a5e1181b1f8e1874dab5b9c9754bbddbc8500ce04372408abe5038ad27"
 }
