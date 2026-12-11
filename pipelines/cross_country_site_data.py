@@ -1,10 +1,23 @@
 #!/usr/bin/env python3
-"""Build current XC Elo and archives from latest actual season ratings."""
+"""Build current XC Elo and archives from latest actual season ratings.
+
+Optional bounded refresh mode uses the same export once. Add --refresh-source-root
+and --refresh-source-ref (an available exact Ski commit), --published-root,
+--change-plan and repeated --allow-change relative.json paths to the normal CLI.
+Inputs must match that commit. The JSON plan records changed allowed paths,
+held drift and expected published hashes; --stage-changes creates a fresh directory
+containing only those changes after checking the current target preimages.
+This prepares a normal data PR; it does not push, deploy or recalculate ratings.
+"""
 
 from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import os
+import re
+import subprocess
 import json
 import tempfile
 from collections import defaultdict
@@ -521,6 +534,96 @@ def write_site_data(
     )
 
 
+def _file_digest(path: Path) -> str | None:
+    if not path.exists():
+        return None
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"not a regular artifact/input: {path}")
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1048576), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_refresh_inputs(source_root: Path, source_ref: str, paths: list[Path]) -> list[dict]:
+    """Bind the existing CLI's input bytes to one local immutable Ski commit; never fetch."""
+    if not re.fullmatch(r"[0-9a-f]{40}", source_ref):
+        raise ValueError("refresh source must be an exact Git commit")
+    root = source_root.resolve()
+    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1", "GIT_ALLOW_PROTOCOL": ""}
+    def git(*args):
+        return subprocess.check_output(["git", "--no-replace-objects", "-C", str(root),
+                                        "-c", "protocol.allow=never", *args], env=env).decode().strip()
+    if git("rev-parse", source_ref + "^{commit}") != source_ref:
+        raise ValueError("not an available immutable source commit")
+    records = []
+    for path in paths:
+        if path.is_symlink():
+            raise ValueError("symlink input is not a pinned file")
+        relative = path.resolve().relative_to(root).as_posix()
+        expected = git("rev-parse", source_ref + ":" + relative)
+        digest = hashlib.sha1(f"blob {path.stat().st_size}\0".encode())
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1048576), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != expected:
+            raise ValueError(f"input differs from pinned source: {relative}")
+        records.append({"path": relative, "blob": expected, "sha256": _file_digest(path)})
+    return records
+
+
+def plan_refresh(generated: Path, published: Path, allowed_paths: list[str], source_ref: str) -> dict:
+    """Return a bounded publish-ready delta; unapproved drift is held, never copied."""
+    generated, published = generated.resolve(), published.resolve()
+    if generated == published or generated in published.parents or published in generated.parents:
+        raise ValueError("generation and published roots must be separate")
+    allowed = set(allowed_paths)
+    for path in allowed:
+        if Path(path).is_absolute() or ".." in Path(path).parts or not path.endswith(".json"):
+            raise ValueError("allowed changes must be relative JSON paths")
+    changed, held = [], []
+    for path in sorted(generated.rglob("*.json")):
+        relative = path.relative_to(generated).as_posix()
+        if path.is_symlink():
+            raise ValueError("symlink artifact is not publishable")
+        old = published / relative
+        before = _file_digest(old)
+        after = _file_digest(path)
+        if before == after:
+            continue
+        # Formatting-only changes are no-ops; avoid noisy large JSON publications.
+        if before is not None and json.loads(old.read_bytes()) == json.loads(path.read_bytes()):
+            continue
+        entry = {"path": relative, "before_sha256": before, "after_sha256": after,
+                 "bytes": path.stat().st_size}
+        (changed if relative in allowed else held).append(entry)
+    return {"source_ref": source_ref, "changed": changed, "held": held}
+
+
+def stage_refresh(plan: dict, generated: Path, fresh_published: Path, stage: Path) -> None:
+    """Stage only the planned paths after checking every fresh target preimage."""
+    stage_resolved = stage.resolve()
+    for root in (generated.resolve(), fresh_published.resolve()):
+        if stage_resolved == root or root in stage_resolved.parents or stage_resolved in root.parents:
+            raise ValueError("refresh stage must be separate from generated and published roots")
+    if stage.exists():
+        raise ValueError("refresh stage must be fresh")
+    for entry in plan["changed"]:
+        relative = Path(entry["path"])
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("unsafe changed path")
+        if (_file_digest(fresh_published / relative) != entry["before_sha256"]
+                or _file_digest(generated / relative) != entry["after_sha256"]):
+            raise ValueError(f"refresh preimage changed: {relative}")
+    stage.mkdir(parents=True)
+    for entry in plan["changed"]:
+        relative = Path(entry["path"])
+        destination = stage / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes((generated / relative).read_bytes())
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--men-history", required=True, type=Path)
@@ -537,11 +640,36 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--qualification-results", type=Path)
     parser.add_argument("--athlete-registry", type=Path)
     parser.add_argument("--identity-translations", type=Path)
-    return parser.parse_args()
+    parser.add_argument("--refresh-source-root", type=Path)
+    parser.add_argument("--refresh-source-ref")
+    parser.add_argument("--published-root", type=Path)
+    parser.add_argument("--change-plan", type=Path)
+    parser.add_argument("--allow-change", action="append", default=[])
+    parser.add_argument("--stage-changes", type=Path)
+    args = parser.parse_args()
+    refresh = [args.refresh_source_root, args.refresh_source_ref, args.published_root, args.change_plan]
+    if any(refresh) and (not all(refresh) or not args.allow_change):
+        parser.error("refresh requires source root/ref, published root, change plan and explicit allowed paths")
+    if args.allow_change and not all(refresh):
+        parser.error("--allow-change requires refresh mode")
+    if args.stage_changes and not all(refresh):
+        parser.error("--stage-changes requires refresh mode")
+    return args
 
 
 def main() -> int:
     args = parse_args()
+    inputs = [value for key, value in vars(args).items() if isinstance(value, Path)
+              and (key.endswith("_history") or key in {"qualification_results", "athlete_registry", "identity_translations"})]
+    if args.finalized_standings_root and args.finalized_standings_root.exists():
+        inputs.extend(sorted(args.finalized_standings_root.rglob("*.csv")))
+    pinned = verify_refresh_inputs(args.refresh_source_root, args.refresh_source_ref, inputs) if args.change_plan else []
+    if args.change_plan:
+        generated, published = args.output_root.resolve(), args.published_root.resolve()
+        if generated == published or generated in published.parents or published in generated.parents:
+            raise ValueError("generation and published roots must be separate")
+        if args.output_root.exists():
+            raise ValueError("refresh output root must be fresh")
     write_site_data(
         men_history=args.men_history,
         ladies_history=args.ladies_history,
@@ -558,6 +686,14 @@ def main() -> int:
         athlete_registry=args.athlete_registry,
         identity_translations=args.identity_translations,
     )
+    if args.change_plan:
+        if verify_refresh_inputs(args.refresh_source_root, args.refresh_source_ref, inputs) != pinned:
+            raise ValueError("source inputs changed during export")
+        plan = plan_refresh(args.output_root, args.published_root, args.allow_change, args.refresh_source_ref)
+        plan["inputs"] = pinned
+        if args.stage_changes:
+            stage_refresh(plan, args.output_root, args.published_root, args.stage_changes)
+        _atomic_text(args.change_plan, json.dumps(plan, indent=2) + "\n")
     return 0
 
 

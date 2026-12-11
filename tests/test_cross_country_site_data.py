@@ -338,5 +338,66 @@ class CrossCountrySiteDataTests(unittest.TestCase):
             self.assertEqual(race_lookup["2027_1"]["distance"], "10")
 
 
+class RefreshPlanTests(unittest.TestCase):
+    def test_noop_and_changed_paths_preserve_unrelated_fresh_files(self):
+        from pipelines.cross_country_site_data import plan_refresh, stage_refresh
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); generated = root / 'generated'; published = root / 'published'
+            generated.mkdir(); published.mkdir()
+            (generated / 'same.json').write_text('{"n":1}')
+            (published / 'same.json').write_text('{"n": 1}\n')
+            (generated / 'changed.json').write_text('[2]')
+            (published / 'changed.json').write_text('[1]')
+            (generated / 'held.json').write_text('[3]')
+            (published / 'held.json').write_text('[1]')
+            plan = plan_refresh(generated, published, ['changed.json'], 'a'*40)
+            self.assertEqual([r['path'] for r in plan['changed']], ['changed.json'])
+            self.assertEqual([r['path'] for r in plan['held']], ['held.json'])
+            (published / 'new-forecast.json').write_text('[99]')
+            stage = root / 'stage'; stage_refresh(plan, generated, published, stage)
+            self.assertEqual([p.name for p in stage.iterdir()], ['changed.json'])
+            self.assertEqual((published / 'new-forecast.json').read_text(), '[99]')
+            self.assertEqual((published / 'changed.json').read_text(), '[1]')
+            self.assertFalse(plan_refresh(generated, generated.parent / 'empty', [], 'a'*40)['changed'])
+
+    def test_changed_target_and_unsafe_scope_rejected_before_staging(self):
+        from pipelines.cross_country_site_data import plan_refresh, stage_refresh
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory); generated=root/'generated'; published=root/'published'
+            generated.mkdir(); published.mkdir()
+            (generated/'x.json').write_text('[2]'); (published/'x.json').write_text('[1]')
+            with self.assertRaises(ValueError): plan_refresh(generated,published,['../x.json'],'a'*40)
+            plan=plan_refresh(generated,published,['x.json'],'a'*40)
+            (published/'x.json').write_text('[3]')
+            with self.assertRaisesRegex(ValueError,'preimage'): stage_refresh(plan,generated,published,root/'stage')
+            self.assertFalse((root/'stage').exists())
+
+    def test_exact_local_source_ref_and_input_bytes_are_required(self):
+        import subprocess
+        from pipelines.cross_country_site_data import verify_refresh_inputs
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory); subprocess.run(['git','init','-q',str(root)],check=True)
+            source=root/'history.csv'; source.write_text('ID,Name\n1,Fictional\n')
+            subprocess.run(['git','-C',str(root),'add','history.csv'],check=True)
+            subprocess.run(['git','-C',str(root),'-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','fixture'],check=True)
+            ref=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD']).decode().strip()
+            self.assertEqual(verify_refresh_inputs(root,ref,[source])[0]['path'],'history.csv')
+            source.write_text('different')
+            with self.assertRaisesRegex(ValueError,'differs'): verify_refresh_inputs(root,ref,[source])
+            with self.assertRaises(ValueError): verify_refresh_inputs(root,'HEAD',[source])
+
+    def test_stage_cannot_mutate_generated_or_published_roots(self):
+        from pipelines.cross_country_site_data import stage_refresh
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            generated, published = root / 'generated', root / 'published'
+            generated.mkdir(); published.mkdir()
+            for stage in (generated / 'stage', published / 'stage', root):
+                with self.assertRaisesRegex(ValueError, 'separate'):
+                    stage_refresh({'changed': []}, generated, published, stage)
+            self.assertEqual(list(generated.iterdir()), [])
+            self.assertEqual(list(published.iterdir()), [])
+
+
 if __name__ == "__main__":
     unittest.main()
