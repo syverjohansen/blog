@@ -84,6 +84,9 @@ def _category(row: dict[str, str]) -> str:
 def build_plan(schedule: Path, logical_date: date) -> dict[str, Any]:
     with schedule.open(newline="", encoding="utf-8-sig") as handle:
         selected = [row for row in csv.DictReader(handle) if _source_date(row["Date"]) == logical_date]
+    from pipelines.biathlon_pursuit_readiness import classify_target
+    if classify_target(selected, target=logical_date)["unsupported_events"]:
+        raise BiathlonShadowError("unsupported_pursuit_starting_gaps: no certified starting-gap model")
     counts = {category: 0 for category in CATEGORIES}
     for row in selected:
         counts[_category(row)] += 1
