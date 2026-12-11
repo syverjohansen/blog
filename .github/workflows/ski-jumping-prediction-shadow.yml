@@ -25,7 +25,7 @@ on:
         default: main
         type: string
       publish_predictions:
-        description: Publish only after the complete shadow and Hugo gates pass
+        description: Publish each passed event independently; blocked events remain pending
         required: true
         default: false
         type: boolean
@@ -54,11 +54,15 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/ski-jumping-prediction-shadow.yml
+            /race-picks/fragments/
+            /data/skijump/drafts/race-picks/
             /pipelines/__init__.py
             /pipelines/requirements-integration.txt
             /pipelines/requirements-snapshot.txt
             /pipelines/skijump_prediction_contract.py
             /pipelines/skijump_prediction_inventory.json
+            /pipelines/skijump_event_predictions.py
+            /pipelines/skijump_prediction_publication.py
             /pipelines/skijump_prediction_shadow.py
             /pipelines/skijump_prediction_history.py
             /content/post/skijump/drafts/race-picks-simulation.R
@@ -127,8 +131,6 @@ jobs:
           fi
           run_id="github-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           shadow_root="$RUNNER_TEMP/ski-jumping-prediction-shadow"
-          acquisition_root="$shadow_root/startlists/acquired"
-          normalization_root="$shadow_root/startlists/normalized"
           mkdir -p "$shadow_root"
           {
             echo "LOGICAL_DATE=$logical_date"
@@ -138,33 +140,24 @@ jobs:
             echo "SKI_SHA=$SKI_SHA"
             echo "RUN_ID=$run_id"
             echo "SHADOW_ROOT=$shadow_root"
-            echo "STARTLIST_ACQUISITION_ROOT=$acquisition_root"
-            echo "STARTLIST_NORMALIZATION_ROOT=$normalization_root"
-            echo "STARTLIST_CANDIDATE_ROOT=$normalization_root/candidates"
-            echo "STARTLIST_NORMALIZATION_REPORT=$normalization_root/report.json"
-            echo "REPORT_PATH=$shadow_root/runs/$run_id/reports/shadow-report.json"
           } >> "$GITHUB_ENV"
           echo "artifact_name=ski-jumping-prediction-shadow-${logical_date}-${GITHUB_RUN_ID}" \
             >> "$GITHUB_OUTPUT"
           echo "logical_date=$logical_date" >> "$GITHUB_OUTPUT"
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
 
-      - name: Build publication-disabled execution plan
+      - name: Plan independent event work
         id: plan
         run: |
-          python3 -m pipelines.skijump_prediction_contract \
-            --schedule external/ski/elo/python/skijump/polars/excel365/races.csv \
-            --logical-date "$LOGICAL_DATE" \
-            --output "$SHADOW_ROOT/preflight-plan.json"
-          status=$(python3 -c \
-            'import json,sys; print(json.load(open(sys.argv[1]))["status"])' \
-            "$SHADOW_ROOT/preflight-plan.json")
-          if [[ "$status" == "ready_for_shadow_implementation" ]]; then
-            echo "has_work=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_work=false" >> "$GITHUB_OUTPUT"
-          fi
-          echo "status=$status" >> "$GITHUB_OUTPUT"
+          python3 - <<'PYPLAN'
+          from datetime import date
+          import os
+          from pathlib import Path
+          from pipelines.skijump_prediction_contract import read_events
+          events = read_events(Path("external/ski/elo/python/skijump/polars/excel365/races.csv"), date.fromisoformat(os.environ["LOGICAL_DATE"]))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+              handle.write(f"has_work={str(bool(events)).lower()}\n")
+          PYPLAN
 
       - name: Set up Python validation runtime
         uses: actions/setup-python@v5
@@ -175,41 +168,6 @@ jobs:
 
       - name: Install workbook validation dependencies
         run: python3 -m pip install -r pipelines/requirements-integration.txt
-
-      - name: Acquire exact-date official FIS startlists
-        if: steps.plan.outputs.has_work == 'true'
-        run: |
-          python3 external/ski/elo/python/skijump/polars/skijump_startlist_acquire.py \
-            --schedule external/ski/elo/python/skijump/polars/excel365/races.csv \
-            --logical-date "$LOGICAL_DATE" \
-            --output-dir "$STARTLIST_ACQUISITION_ROOT" \
-            --allow-network \
-            --fail-if-waiting
-
-      - name: Prepare current accepted prediction histories
-        if: steps.plan.outputs.has_work == 'true'
-        run: |
-          python3 - <<'PY'
-          import os
-          from datetime import date
-          from pathlib import Path
-          from pipelines.skijump_prediction_history import prepare_histories
-          prepare_histories(Path("external/ski"), Path(os.environ["SHADOW_ROOT"]) / "accepted-history",
-                            date.fromisoformat(os.environ["LOGICAL_DATE"]))
-          PY
-
-      - name: Normalize official startlists for the model
-        if: steps.plan.outputs.has_work == 'true'
-        run: |
-          python3 external/ski/elo/python/skijump/polars/skijump_startlist_normalize.py \
-            --acquired-startlists "$STARTLIST_ACQUISITION_ROOT/startlists.csv" \
-            --acquisition-report "$STARTLIST_ACQUISITION_ROOT/report.json" \
-            --men-history "$SHADOW_ROOT/accepted-history/men_chrono_elevation.csv" \
-            --ladies-history "$SHADOW_ROOT/accepted-history/ladies_chrono_elevation.csv" \
-            --aliases external/ski/elo/python/skijump/polars/excel365/fis_identity_aliases.csv \
-            --logical-date "$LOGICAL_DATE" \
-            --output-dir "$STARTLIST_NORMALIZATION_ROOT" \
-            --fail-on-unresolved
 
       - name: Set up R
         if: steps.plan.outputs.has_work == 'true'
@@ -230,23 +188,20 @@ jobs:
             any::logger
             any::lubridate
 
-      - name: Run publication-disabled prediction shadow
+      - name: Run independent publication-disabled event shadows
         id: run_shadow
         continue-on-error: true
         run: |
-          python3 -m pipelines.skijump_prediction_shadow \
+          python3 -m pipelines.skijump_event_predictions run \
             --blog-root "$GITHUB_WORKSPACE" \
             --ski-root "$GITHUB_WORKSPACE/external/ski" \
-            --output-root "$SHADOW_ROOT" \
+            --output-root "$SHADOW_ROOT/events-run" \
             --logical-date "$LOGICAL_DATE" \
             --run-id "$RUN_ID" \
             --n-simulations "$N_SIMULATIONS" \
             --random-seed "$RANDOM_SEED" \
             --blog-commit "$BLOG_SHA" \
-            --ski-commit "$SKI_SHA" \
-            --startlist-root "$STARTLIST_CANDIDATE_ROOT" \
-            --startlist-report "$STARTLIST_NORMALIZATION_REPORT" \
-            --history-root "$SHADOW_ROOT/accepted-history"
+            --ski-commit "$SKI_SHA"
 
       - name: Upload complete shadow evidence
         if: always()
@@ -267,20 +222,15 @@ jobs:
           import os
           from pathlib import Path
 
-          report_path = Path(os.environ["REPORT_PATH"])
+          report_path = Path(os.environ["SHADOW_ROOT"]) / "events-run/events.json"
           if not report_path.is_file():
-              raise SystemExit(f"shadow report is missing: {report_path}")
-          report = json.loads(report_path.read_text(encoding="utf-8"))
-          if report.get("publication") != {
-              "reason": "shadow runs retain evidence and cannot create or publish posts",
-              "status": "disabled",
-          }:
-              raise SystemExit("shadow publication lock was not retained")
+              raise SystemExit("per-event completion report is missing")
+          report = json.loads(report_path.read_text())
+          if report.get("publication") != {"status": "disabled"}:
+              raise SystemExit("event runner publication lock missing")
           if os.environ["RUNNER_OUTCOME"] != "success":
-              raise SystemExit(f"shadow runner failed: {report.get('error')}")
-          if report.get("status") not in {"passed", "skipped"}:
-              raise SystemExit(f"unexpected shadow status: {report.get('status')}")
-          print(f"Ski-jumping prediction shadow status={report['status']}")
+              raise SystemExit("event runner failed before completion")
+          print(f"Passed events: {report['passed']}; pending events: {report['pending']}")
           PY
 
   publish:
@@ -302,6 +252,15 @@ jobs:
         with:
           ref: main
           fetch-depth: 1
+
+      - name: Check out pinned publication runtime
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: publication-runtime
+          persist-credentials: false
+          sparse-checkout: |
+            pipelines
 
       - name: Download exact passed shadow evidence
         uses: actions/download-artifact@v4
@@ -326,18 +285,18 @@ jobs:
           RUN_ID: ${{ needs.shadow.outputs.run_id }}
         run: |
           artifact_root="$RUNNER_TEMP/ski-jumping-shadow-artifact"
-          run_root="$artifact_root/runs/$RUN_ID"
           date_key="${LOGICAL_DATE//-/}"
           report="$RUNNER_TEMP/ski-jumping-publication-report.json"
-          python3 -m pipelines.skijump_prediction_publication \
-            --shadow-report "$run_root/reports/shadow-report.json" \
-            --normalization-report "$artifact_root/startlists/normalized/report.json" \
-            --workbook-root "$run_root/workbooks/$date_key" \
-            --repository-root "$GITHUB_WORKSPACE" \
-            --report "$report" --retain-existing
+          cd publication-runtime
+          python3 -m pipelines.skijump_event_predictions stage \
+            --artifact "$artifact_root/events-run" \
+            --repository "$GITHUB_WORKSPACE" \
+            --report "$report"
+          cd "$GITHUB_WORKSPACE"
           if [[ -z "$(git status --porcelain -- \
             "data/skijump/drafts/race-picks/$date_key" \
-            "race-picks/fragments/$date_key/ski-jumping.md")" ]]; then
+            "race-picks/fragments/$date_key/ski-jumping.md" \
+            "race-picks/fragments/$date_key/ski-jumping-events")" ]]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -355,7 +314,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add \
             "data/skijump/drafts/race-picks/$DATE_KEY" \
-            "race-picks/fragments/$DATE_KEY/ski-jumping.md"
+            "race-picks/fragments/$DATE_KEY/ski-jumping.md" \
+            "race-picks/fragments/$DATE_KEY/ski-jumping-events"
           git commit -m "Publish ski-jumping race picks for $LOGICAL_DATE" \
             -m "Validated shadow run: $RUN_ID"
           git pull --rebase origin main
