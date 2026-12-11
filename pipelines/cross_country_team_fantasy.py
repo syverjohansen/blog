@@ -14,6 +14,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from pipelines.cross_country_fantasy_optimizer import _sex_frontier
+from pipelines.cross_country_team_fantasy_display import render_lineup
 
 BUDGET = 100_000  # FantasyXC public /info/rules; validated against retained text.
 
@@ -189,21 +190,7 @@ def main():
     result['generated_at'] = now.isoformat()
     result['inputs'] = {k: {'path': str(v.resolve()), 'sha256': hashlib.sha256(v.read_bytes()).hexdigest(),
         'bytes': v.stat().st_size} for k,v in vars(args).items() if isinstance(v,Path) and k != 'output_dir'}
-    lines = ['### FantasyXC — Friday Team Sprint', '',
-        'Production-model expected points with fresh FantasyXC team prices. '+
-        f'Budget: {BUDGET:,}; up to six national teams per sex. No account selections submitted.', '',
-        '| Sex | Team | Members | Price | Expected points |','|---|---|---|---:|---:|']
-    for row in result['rows']:
-        cells = [row['sex'],row['team'],' / '.join(row['members']),str(row['price']),f"{row['expected_points']:.2f}"]
-        if any('|' in c or '\n' in c or '<' in c for c in cells):
-            raise ValueError('unsafe display text')
-        lines.append('| '+' | '.join(cells)+' |')
-    lines += ['',f"Total price: {result['total_price']:,}. Expected points: {result['expected_points']:.2f}.",
-        '',f"Game selection {result['selection_id']}; closes {result['trading_close']}. "+
-        'Conditional on the modeled official team field. Uses the existing model’s grouped-position expected-points estimate; forecasts are uncertain.',
-        '',f"Eligible priced teams: M {result['eligible_counts']['M']}, L {result['eligible_counts']['L']}; "+
-        f"unavailable/unmatched game entries: {len(result['omissions'])}.",
-        '', '[FantasyXC game and rules](https://www.fantasyxc.se/info/rules).']
+    lines = [render_lineup(result)]
     args.output_dir.mkdir(parents=True)
     (args.output_dir/'team-fantasy.json').write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')
     (args.output_dir/'team-fantasy.md').write_text('\n'.join(lines)+'\n')
