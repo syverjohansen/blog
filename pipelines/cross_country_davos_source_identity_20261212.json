@@ -1,0 +1,547 @@
+{
+  "schema_version": "nordicnumbers.xc-current-source-curation/v1",
+  "logical_date": "2026-12-12",
+  "authority_kind": "root_source_corrob",
+  "root_review_sha256": "13a20830ae6e8ab374830d777a129cb65d10eeb084808853c861e5b269b42db6",
+  "source_data_sha256": "d4125bf06883620f6e6e36c4530dafc1f911ecf60f458f672d412562dac21ab9",
+  "entries": [
+    {
+      "record": {
+        "case_id": "exception:e1a43b7c49e3bdbdb65cc4bc56ffd2efb33e9e454f9a29c32683bd7901e5063f",
+        "raw_literal": "Gabriele Matli",
+        "canonical_id_proposed_for_current_scope": "3290955",
+        "authority_kind": "root_source_corrob",
+        "root_review_sha256": "13a20830ae6e8ab374830d777a129cb65d10eeb084808853c861e5b269b42db6",
+        "source_claim": {
+          "url": "https://x.com/FantasyXC/status/2130289953661653081",
+          "status_id": "2130289953661653081",
+          "published_at": "2026-12-08T13:14:38Z",
+          "sex_context": {
+            "value": "M",
+            "basis": "Exact own literal occurs once under same-post explicit Men/Women section"
+          },
+          "event_scope": {
+            "logical_date": "2026-12-12",
+            "venue": "Davos",
+            "weekend": "2026-12-12/2026-12-13",
+            "qualifier_id": "52103",
+            "final_id": "52105",
+            "individual_entry_status": "announced/provisional; not an official startlist"
+          },
+          "raw_and_normalized_pointers": {
+            "description_html": "<p>The Italian 🇮🇹 squad to Davos contain<br />Men:<br />Elia Barp<br />Davide Graz<br />Simone Mocellini<br />Martino Carollo<br />Gabriele Matli<br />Simone Daprà<br />Giovanni Ticcò<br />MIchael Hellweger<br /><br />Women:<br />Caterina Ganz<br />Nicole Monsorno<br />Iris De Martin Pinter<br />Federica Cassol<br />Virginia Cena<br />Nadine Laurent<br />Beatrice Laurent</p>",
+            "raw_parent_replying_to": null,
+            "parent_context": []
+          }
+        },
+        "native_witnesses": [
+          {
+            "fis_competitor_id": "265468",
+            "fis_code": "3290955",
+            "name": "MATLI Gabriele",
+            "sex": "M",
+            "nation": "ITA",
+            "source_url": "https://www.fis-ski.com/DB/fis_athletes/ajax/athletessearchfunctions/load_athleteslist.html?lastname=&firstname=&sectorcode=CC&gendercode=&birthyear=&skiclub=&skis=&nationcode=&fiscode=&status=&search=true&limit=1000&offset=34000",
+            "source_sha256": "1f41fb3d9240b277d20bd671a69628cb4e8e3977943c8d96ec3193cbb7b865a1"
+          }
+        ],
+        "canonical_evidence_rows": [
+          {
+            "ID": "3290955",
+            "witness_row": {
+              "metadata": {
+                "Skier": "MATLI Gabriele",
+                "Nation": "ITA",
+                "Sex": "M",
+                "FirstSkiSportID": ""
+              }
+            }
+          }
+        ],
+        "prediction_disposition": "existing_accepted_prediction_history_identity",
+        "historical_merge": false,
+        "prediction_history_permission": false,
+        "new_state_permission": false,
+        "global_alias_permission": false
+      },
+      "identity": {
+        "namespace": "legacy_cross_country_canonical_id",
+        "canonical_athlete_id": "3290955",
+        "fis_competitor_id": "265468",
+        "fis_code": "3290955",
+        "sex": "M",
+        "nation": "ITA"
+      },
+      "decision_object_sha256": "f757d4173859fc6a61259d8eaef8efb33e593a102828c426291de2afc4438215"
+    },
+    {
+      "record": {
+        "case_id": "exception:7eefddcd486e75ca3d97bb43dd2ceceea7feff46def84cdabe160ddeae0b353e",
+        "raw_literal": "Savelii Korostelev",
+        "canonical_id_proposed_for_current_scope": "13188",
+        "authority_kind": "root_source_corrob",
+        "root_review_sha256": "13a20830ae6e8ab374830d777a129cb65d10eeb084808853c861e5b269b42db6",
+        "source_claim": {
+          "url": "https://x.com/FantasyXC/status/2130952107389849956",
+          "status_id": "2130952107389849956",
+          "published_at": "2026-12-10T09:05:48Z",
+          "sex_context": {
+            "value": "M",
+            "basis": "Exact own literal occurs once under same-post explicit Men/Women section"
+          },
+          "event_scope": {
+            "logical_date": "2026-12-12",
+            "venue": "Davos",
+            "weekend": "2026-12-12/2026-12-13",
+            "qualifier_id": "52103",
+            "final_id": "52105",
+            "individual_entry_status": "announced/provisional; not an official startlist"
+          },
+          "raw_and_normalized_pointers": {
+            "description_html": "<p>Men:<br />Savelii Korostelev<br />Danila Karpasyuk<br />Vladislav Osipov<br />Sergey Volkov<br />Nikita Rodionov<br />Ivan Yakimushkin<br /><br />Women:<br />Evgeniya Krupitskaya<br />Natalia Terenteva<br />Alina Pekletsova<br />Ekaterina Nikitina<br />Daria Nepryaeva<br />Elizaveta Maslakova<br />Sources:<br />https://www.langrenn.com/langrenn-allround/lekket-informasjon-russere-far-delta-i-verdenscupen/<br />https://skisport.ru/news/cross-country/122520/</p>",
+            "raw_parent_replying_to": {
+              "status": "2130950612997034099"
+            },
+            "parent_context": [
+              {
+                "status_id": "2130950612997034099",
+                "source_url": "https://x.com/FantasyXC/status/2130950612997034099",
+                "published_at": "2026-12-10T08:59:51Z",
+                "description_html": "<p>In Trondheim last week all Russian nationals were banned from traveling to Norway for racing. It&#x27;s been known that they may enter Switzerland and this is the list of athletes with neutral status who have been signed up for the Davos competitions:</p>"
+              }
+            ]
+          }
+        },
+        "native_witnesses": [
+          {
+            "fis_competitor_id": "240750",
+            "fis_code": "3484079",
+            "name": "KOROSTELEV Savelii",
+            "sex": "M",
+            "nation": "RUS",
+            "source_url": "https://www.fis-ski.com/DB/fis_athletes/ajax/athletessearchfunctions/load_athleteslist.html?lastname=&firstname=&sectorcode=CC&gendercode=&birthyear=&skiclub=&skis=&nationcode=&fiscode=&status=&search=true&limit=1000&offset=27000",
+            "source_sha256": "471f2ed172e5557c7c9c535eeaa19633c5b97f5f540099e64327e3adef02e7db"
+          }
+        ],
+        "canonical_evidence_rows": [
+          {
+            "ID": "13188",
+            "witness_row": {
+              "metadata": {
+                "Skier": "Saveliy Korostelev",
+                "Nation": "Russia",
+                "Sex": "M",
+                "FirstSkiSportID": "13188"
+              }
+            }
+          }
+        ],
+        "prediction_disposition": "existing_accepted_prediction_history_identity",
+        "historical_merge": false,
+        "prediction_history_permission": false,
+        "new_state_permission": false,
+        "global_alias_permission": false
+      },
+      "identity": {
+        "namespace": "legacy_cross_country_canonical_id",
+        "canonical_athlete_id": "13188",
+        "fis_competitor_id": "240750",
+        "fis_code": "3484079",
+        "sex": "M",
+        "nation": "RUS"
+      },
+      "decision_object_sha256": "78e75415ab7de77ad773abf59fb130de7783d214ce6c5f89fb2f11b70937ae4d"
+    },
+    {
+      "record": {
+        "case_id": "exception:985f0605176e955a3418e5927fe3fcf29d220f75f3336c6d9c7fadfdfdcea13c",
+        "raw_literal": "Vladislav Osipov",
+        "canonical_id_proposed_for_current_scope": "-110925",
+        "authority_kind": "root_source_corrob",
+        "root_review_sha256": "13a20830ae6e8ab374830d777a129cb65d10eeb084808853c861e5b269b42db6",
+        "source_claim": {
+          "url": "https://x.com/FantasyXC/status/2130952107389849956",
+          "status_id": "2130952107389849956",
+          "published_at": "2026-12-10T09:05:48Z",
+          "sex_context": {
+            "value": "M",
+            "basis": "Exact own literal occurs once under same-post explicit Men/Women section"
+          },
+          "event_scope": {
+            "logical_date": "2026-12-12",
+            "venue": "Davos",
+            "weekend": "2026-12-12/2026-12-13",
+            "qualifier_id": "52103",
+            "final_id": "52105",
+            "individual_entry_status": "announced/provisional; not an official startlist"
+          },
+          "raw_and_normalized_pointers": {
+            "description_html": "<p>Men:<br />Savelii Korostelev<br />Danila Karpasyuk<br />Vladislav Osipov<br />Sergey Volkov<br />Nikita Rodionov<br />Ivan Yakimushkin<br /><br />Women:<br />Evgeniya Krupitskaya<br />Natalia Terenteva<br />Alina Pekletsova<br />Ekaterina Nikitina<br />Daria Nepryaeva<br />Elizaveta Maslakova<br />Sources:<br />https://www.langrenn.com/langrenn-allround/lekket-informasjon-russere-far-delta-i-verdenscupen/<br />https://skisport.ru/news/cross-country/122520/</p>",
+            "raw_parent_replying_to": {
+              "status": "2130950612997034099"
+            },
+            "parent_context": [
+              {
+                "status_id": "2130950612997034099",
+                "source_url": "https://x.com/FantasyXC/status/2130950612997034099",
+                "published_at": "2026-12-10T08:59:51Z",
+                "description_html": "<p>In Trondheim last week all Russian nationals were banned from traveling to Norway for racing. It&#x27;s been known that they may enter Switzerland and this is the list of athletes with neutral status who have been signed up for the Davos competitions:</p>"
+              }
+            ]
+          }
+        },
+        "native_witnesses": [
+          {
+            "fis_competitor_id": "262949",
+            "fis_code": "3484643",
+            "name": "OSIPOV Vladislav",
+            "sex": "M",
+            "nation": "RUS",
+            "source_url": "https://www.fis-ski.com/DB/fis_athletes/ajax/athletessearchfunctions/load_athleteslist.html?lastname=&firstname=&sectorcode=CC&gendercode=&birthyear=&skiclub=&skis=&nationcode=&fiscode=&status=&search=true&limit=1000&offset=40000",
+            "source_sha256": "8d61c10ae1514d17994634cb1b06fbdbcbf305d37aeedae423f561173f7af6a7"
+          }
+        ],
+        "canonical_evidence_rows": [
+          {
+            "ID": "-110925",
+            "witness_row": {
+              "metadata": {
+                "Skier": "Vladislav Osipov",
+                "Nation": "Russia",
+                "Sex": "M",
+                "FirstSkiSportID": ""
+              }
+            }
+          }
+        ],
+        "prediction_disposition": "known_identity_no_accepted_prediction_history",
+        "historical_merge": false,
+        "prediction_history_permission": false,
+        "new_state_permission": false,
+        "global_alias_permission": false
+      },
+      "identity": {
+        "namespace": "legacy_cross_country_canonical_id",
+        "canonical_athlete_id": "-110925",
+        "fis_competitor_id": "262949",
+        "fis_code": "3484643",
+        "sex": "M",
+        "nation": "RUS"
+      },
+      "decision_object_sha256": "d21109eaa45c225353a839367e6cb5ab025d92557124517d023b528b2414cef4"
+    },
+    {
+      "record": {
+        "case_id": "exception:f202eb7041a9f12daee80723423e77fc164d630cbd1a98cfd792eaeaef84cba4",
+        "raw_literal": "Natalia Terenteva",
+        "canonical_id_proposed_for_current_scope": "571",
+        "authority_kind": "root_source_corrob",
+        "root_review_sha256": "13a20830ae6e8ab374830d777a129cb65d10eeb084808853c861e5b269b42db6",
+        "source_claim": {
+          "url": "https://x.com/FantasyXC/status/2130952107389849956",
+          "status_id": "2130952107389849956",
+          "published_at": "2026-12-10T09:05:48Z",
+          "sex_context": {
+            "value": "L",
+            "basis": "Exact own literal occurs once under same-post explicit Men/Women section"
+          },
+          "event_scope": {
+            "logical_date": "2026-12-12",
+            "venue": "Davos",
+            "weekend": "2026-12-12/2026-12-13",
+            "qualifier_id": "52102",
+            "final_id": "52104",
+            "individual_entry_status": "announced/provisional; not an official startlist"
+          },
+          "raw_and_normalized_pointers": {
+            "description_html": "<p>Men:<br />Savelii Korostelev<br />Danila Karpasyuk<br />Vladislav Osipov<br />Sergey Volkov<br />Nikita Rodionov<br />Ivan Yakimushkin<br /><br />Women:<br />Evgeniya Krupitskaya<br />Natalia Terenteva<br />Alina Pekletsova<br />Ekaterina Nikitina<br />Daria Nepryaeva<br />Elizaveta Maslakova<br />Sources:<br />https://www.langrenn.com/langrenn-allround/lekket-informasjon-russere-far-delta-i-verdenscupen/<br />https://skisport.ru/news/cross-country/122520/</p>",
+            "raw_parent_replying_to": {
+              "status": "2130950612997034099"
+            },
+            "parent_context": [
+              {
+                "status_id": "2130950612997034099",
+                "source_url": "https://x.com/FantasyXC/status/2130950612997034099",
+                "published_at": "2026-12-10T08:59:51Z",
+                "description_html": "<p>In Trondheim last week all Russian nationals were banned from traveling to Norway for racing. It&#x27;s been known that they may enter Switzerland and this is the list of athletes with neutral status who have been signed up for the Davos competitions:</p>"
+              }
+            ]
+          }
+        },
+        "native_witnesses": [
+          {
+            "fis_competitor_id": "167480",
+            "fis_code": "3486010",
+            "name": "TERENTEVA Natalia",
+            "sex": "L",
+            "nation": "RUS",
+            "source_url": "https://www.fis-ski.com/DB/fis_athletes/ajax/athletessearchfunctions/load_athleteslist.html?lastname=&firstname=&sectorcode=CC&gendercode=&birthyear=&skiclub=&skis=&nationcode=&fiscode=&status=&search=true&limit=1000&offset=54000",
+            "source_sha256": "8097d7d4f11d5ffaae3677865be4d7424361300dd3518f93d8ee2d9dcea6aaa2"
+          }
+        ],
+        "canonical_evidence_rows": [
+          {
+            "ID": "571",
+            "witness_row": {
+              "metadata": {
+                "Skier": "Natalia Nepryaeva",
+                "Nation": "Russia",
+                "Sex": "L",
+                "FirstSkiSportID": "571"
+              }
+            }
+          }
+        ],
+        "prediction_disposition": "existing_accepted_prediction_history_identity",
+        "historical_merge": false,
+        "prediction_history_permission": false,
+        "new_state_permission": false,
+        "global_alias_permission": false
+      },
+      "identity": {
+        "namespace": "legacy_cross_country_canonical_id",
+        "canonical_athlete_id": "571",
+        "fis_competitor_id": "167480",
+        "fis_code": "3486010",
+        "sex": "L",
+        "nation": "RUS"
+      },
+      "decision_object_sha256": "1d35d438215c5b817f6f58eb33288177ad8d8cd328718dc456a7984e3ebedfbe"
+    },
+    {
+      "record": {
+        "case_id": "exception:d3d4c97140d254e13eea68b13f50c7330f839995b5b6dbdefcf301a840e35c22",
+        "raw_literal": "Alina Pekletsova",
+        "canonical_id_proposed_for_current_scope": "-205937",
+        "authority_kind": "root_source_corrob",
+        "root_review_sha256": "13a20830ae6e8ab374830d777a129cb65d10eeb084808853c861e5b269b42db6",
+        "source_claim": {
+          "url": "https://x.com/FantasyXC/status/2130952107389849956",
+          "status_id": "2130952107389849956",
+          "published_at": "2026-12-10T09:05:48Z",
+          "sex_context": {
+            "value": "L",
+            "basis": "Exact own literal occurs once under same-post explicit Men/Women section"
+          },
+          "event_scope": {
+            "logical_date": "2026-12-12",
+            "venue": "Davos",
+            "weekend": "2026-12-12/2026-12-13",
+            "qualifier_id": "52102",
+            "final_id": "52104",
+            "individual_entry_status": "announced/provisional; not an official startlist"
+          },
+          "raw_and_normalized_pointers": {
+            "description_html": "<p>Men:<br />Savelii Korostelev<br />Danila Karpasyuk<br />Vladislav Osipov<br />Sergey Volkov<br />Nikita Rodionov<br />Ivan Yakimushkin<br /><br />Women:<br />Evgeniya Krupitskaya<br />Natalia Terenteva<br />Alina Pekletsova<br />Ekaterina Nikitina<br />Daria Nepryaeva<br />Elizaveta Maslakova<br />Sources:<br />https://www.langrenn.com/langrenn-allround/lekket-informasjon-russere-far-delta-i-verdenscupen/<br />https://skisport.ru/news/cross-country/122520/</p>",
+            "raw_parent_replying_to": {
+              "status": "2130950612997034099"
+            },
+            "parent_context": [
+              {
+                "status_id": "2130950612997034099",
+                "source_url": "https://x.com/FantasyXC/status/2130950612997034099",
+                "published_at": "2026-12-10T08:59:51Z",
+                "description_html": "<p>In Trondheim last week all Russian nationals were banned from traveling to Norway for racing. It&#x27;s been known that they may enter Switzerland and this is the list of athletes with neutral status who have been signed up for the Davos competitions:</p>"
+              }
+            ]
+          }
+        },
+        "native_witnesses": [
+          {
+            "fis_competitor_id": "266129",
+            "fis_code": "3487806",
+            "name": "PEKLETSOVA Alina",
+            "sex": "L",
+            "nation": "RUS",
+            "source_url": "https://www.fis-ski.com/DB/fis_athletes/ajax/athletessearchfunctions/load_athleteslist.html?lastname=&firstname=&sectorcode=CC&gendercode=&birthyear=&skiclub=&skis=&nationcode=&fiscode=&status=&search=true&limit=1000&offset=41000",
+            "source_sha256": "a19be8d86dd9d3d12bf1f97d103caaf18e7b7c8b30d9cfd3fb00fd11fb644f97"
+          }
+        ],
+        "canonical_evidence_rows": [
+          {
+            "ID": "-205937",
+            "witness_row": {
+              "metadata": {
+                "Skier": "Alina Pekletsova",
+                "Nation": "Russia",
+                "Sex": "L",
+                "FirstSkiSportID": ""
+              }
+            }
+          }
+        ],
+        "prediction_disposition": "known_identity_no_accepted_prediction_history",
+        "historical_merge": false,
+        "prediction_history_permission": false,
+        "new_state_permission": false,
+        "global_alias_permission": false
+      },
+      "identity": {
+        "namespace": "legacy_cross_country_canonical_id",
+        "canonical_athlete_id": "-205937",
+        "fis_competitor_id": "266129",
+        "fis_code": "3487806",
+        "sex": "L",
+        "nation": "RUS"
+      },
+      "decision_object_sha256": "49a9a2b98f030f670f0e73b1539c3381736bf6409a3c42c3a4193a1ac1678ab4"
+    },
+    {
+      "record": {
+        "case_id": "exception:2ff13764d994eef56000ad49137152847651da968fabae172e009be95ebae312",
+        "raw_literal": "Ekaterina Nikitina",
+        "canonical_id_proposed_for_current_scope": "-205064",
+        "authority_kind": "root_source_corrob",
+        "root_review_sha256": "13a20830ae6e8ab374830d777a129cb65d10eeb084808853c861e5b269b42db6",
+        "source_claim": {
+          "url": "https://x.com/FantasyXC/status/2130952107389849956",
+          "status_id": "2130952107389849956",
+          "published_at": "2026-12-10T09:05:48Z",
+          "sex_context": {
+            "value": "L",
+            "basis": "Exact own literal occurs once under same-post explicit Men/Women section"
+          },
+          "event_scope": {
+            "logical_date": "2026-12-12",
+            "venue": "Davos",
+            "weekend": "2026-12-12/2026-12-13",
+            "qualifier_id": "52102",
+            "final_id": "52104",
+            "individual_entry_status": "announced/provisional; not an official startlist"
+          },
+          "raw_and_normalized_pointers": {
+            "description_html": "<p>Men:<br />Savelii Korostelev<br />Danila Karpasyuk<br />Vladislav Osipov<br />Sergey Volkov<br />Nikita Rodionov<br />Ivan Yakimushkin<br /><br />Women:<br />Evgeniya Krupitskaya<br />Natalia Terenteva<br />Alina Pekletsova<br />Ekaterina Nikitina<br />Daria Nepryaeva<br />Elizaveta Maslakova<br />Sources:<br />https://www.langrenn.com/langrenn-allround/lekket-informasjon-russere-far-delta-i-verdenscupen/<br />https://skisport.ru/news/cross-country/122520/</p>",
+            "raw_parent_replying_to": {
+              "status": "2130950612997034099"
+            },
+            "parent_context": [
+              {
+                "status_id": "2130950612997034099",
+                "source_url": "https://x.com/FantasyXC/status/2130950612997034099",
+                "published_at": "2026-12-10T08:59:51Z",
+                "description_html": "<p>In Trondheim last week all Russian nationals were banned from traveling to Norway for racing. It&#x27;s been known that they may enter Switzerland and this is the list of athletes with neutral status who have been signed up for the Davos competitions:</p>"
+              }
+            ]
+          }
+        },
+        "native_witnesses": [
+          {
+            "fis_competitor_id": "261853",
+            "fis_code": "3487665",
+            "name": "NIKITINA Ekaterina",
+            "sex": "L",
+            "nation": "RUS",
+            "source_url": "https://www.fis-ski.com/DB/fis_athletes/ajax/athletessearchfunctions/load_athleteslist.html?lastname=&firstname=&sectorcode=CC&gendercode=&birthyear=&skiclub=&skis=&nationcode=&fiscode=&status=&search=true&limit=1000&offset=37000",
+            "source_sha256": "1d313ac0a58e7e22fd6386a5c5dd28984193c9d97b28ce4b0c2949e6be4e1a34"
+          }
+        ],
+        "canonical_evidence_rows": [
+          {
+            "ID": "-205064",
+            "witness_row": {
+              "metadata": {
+                "Skier": "Ekaterina Nikitina",
+                "Nation": "Russia",
+                "Sex": "L",
+                "FirstSkiSportID": ""
+              }
+            }
+          }
+        ],
+        "prediction_disposition": "known_identity_no_accepted_prediction_history",
+        "historical_merge": false,
+        "prediction_history_permission": false,
+        "new_state_permission": false,
+        "global_alias_permission": false
+      },
+      "identity": {
+        "namespace": "legacy_cross_country_canonical_id",
+        "canonical_athlete_id": "-205064",
+        "fis_competitor_id": "261853",
+        "fis_code": "3487665",
+        "sex": "L",
+        "nation": "RUS"
+      },
+      "decision_object_sha256": "3fed823629c4f3b637be60b7e9ec5905edc79f63120c1574db3613ddd5ea6441"
+    },
+    {
+      "record": {
+        "case_id": "exception:d94c89d148acbe2ad04ab075740670334132da9aab59ff003851f502400af6d6",
+        "raw_literal": "Daria Nepryaeva",
+        "canonical_id_proposed_for_current_scope": "6555",
+        "authority_kind": "root_source_corrob",
+        "root_review_sha256": "13a20830ae6e8ab374830d777a129cb65d10eeb084808853c861e5b269b42db6",
+        "source_claim": {
+          "url": "https://x.com/FantasyXC/status/2130952107389849956",
+          "status_id": "2130952107389849956",
+          "published_at": "2026-12-10T09:05:48Z",
+          "sex_context": {
+            "value": "L",
+            "basis": "Exact own literal occurs once under same-post explicit Men/Women section"
+          },
+          "event_scope": {
+            "logical_date": "2026-12-12",
+            "venue": "Davos",
+            "weekend": "2026-12-12/2026-12-13",
+            "qualifier_id": "52102",
+            "final_id": "52104",
+            "individual_entry_status": "announced/provisional; not an official startlist"
+          },
+          "raw_and_normalized_pointers": {
+            "description_html": "<p>Men:<br />Savelii Korostelev<br />Danila Karpasyuk<br />Vladislav Osipov<br />Sergey Volkov<br />Nikita Rodionov<br />Ivan Yakimushkin<br /><br />Women:<br />Evgeniya Krupitskaya<br />Natalia Terenteva<br />Alina Pekletsova<br />Ekaterina Nikitina<br />Daria Nepryaeva<br />Elizaveta Maslakova<br />Sources:<br />https://www.langrenn.com/langrenn-allround/lekket-informasjon-russere-far-delta-i-verdenscupen/<br />https://skisport.ru/news/cross-country/122520/</p>",
+            "raw_parent_replying_to": {
+              "status": "2130950612997034099"
+            },
+            "parent_context": [
+              {
+                "status_id": "2130950612997034099",
+                "source_url": "https://x.com/FantasyXC/status/2130950612997034099",
+                "published_at": "2026-12-10T08:59:51Z",
+                "description_html": "<p>In Trondheim last week all Russian nationals were banned from traveling to Norway for racing. It&#x27;s been known that they may enter Switzerland and this is the list of athletes with neutral status who have been signed up for the Davos competitions:</p>"
+              }
+            ]
+          }
+        },
+        "native_witnesses": [
+          {
+            "fis_competitor_id": "224783",
+            "fis_code": "3487048",
+            "name": "NEPRYAEVA Dariya",
+            "sex": "L",
+            "nation": "RUS",
+            "source_url": "https://www.fis-ski.com/DB/fis_athletes/ajax/athletessearchfunctions/load_athleteslist.html?lastname=&firstname=&sectorcode=CC&gendercode=&birthyear=&skiclub=&skis=&nationcode=&fiscode=&status=&search=true&limit=1000&offset=37000",
+            "source_sha256": "1d313ac0a58e7e22fd6386a5c5dd28984193c9d97b28ce4b0c2949e6be4e1a34"
+          }
+        ],
+        "canonical_evidence_rows": [
+          {
+            "ID": "6555",
+            "witness_row": {
+              "metadata": {
+                "Skier": "Dariya Nepryaeva",
+                "Nation": "Russia",
+                "Sex": "L",
+                "FirstSkiSportID": "6555"
+              }
+            }
+          }
+        ],
+        "prediction_disposition": "existing_accepted_prediction_history_identity",
+        "historical_merge": false,
+        "prediction_history_permission": false,
+        "new_state_permission": false,
+        "global_alias_permission": false
+      },
+      "identity": {
+        "namespace": "legacy_cross_country_canonical_id",
+        "canonical_athlete_id": "6555",
+        "fis_competitor_id": "224783",
+        "fis_code": "3487048",
+        "sex": "L",
+        "nation": "RUS"
+      },
+      "decision_object_sha256": "c7ecc41bda0071e5bbeb9101693c6c2e7a57e367d595939119f1d097e04febd0"
+    }
+  ],
+  "scope": "Exact retained Davos posts only; no old Matli proposal/global alias/history transfer/game-ID allocation."
+}

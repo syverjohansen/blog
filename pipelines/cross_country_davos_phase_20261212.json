@@ -1,0 +1,62 @@
+{
+  "schema_version": "nordicnumbers.xc-official-phase-authority/v1",
+  "logical_date": "2026-12-12",
+  "meeting": "Davos",
+  "meeting_id": "63004",
+  "scope": "Official native phase identity/timing only, not source participant authority or a heat model",
+  "source_pins": [
+    {
+      "url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=CC&raceid=52106",
+      "sha256": "f6bd675e4329f57d6f319337749e53aaa5a6f06661e04a28b07ac4f62f775980",
+      "kind": "retained official same-meeting event selector",
+      "literal_options": [
+        {
+          "native_id": "52103",
+          "literal": "12.12.2026 - Men's 1.2km Sprint Qualification Free | SPWQ"
+        },
+        {
+          "native_id": "52102",
+          "literal": "12.12.2026 - Women's 1.2km Sprint Qualification Free | SPWQ"
+        },
+        {
+          "native_id": "52105",
+          "literal": "12.12.2026 - Men's 1.2km Sprint Final Free | WC"
+        },
+        {
+          "native_id": "52104",
+          "literal": "12.12.2026 - Women's 1.2km Sprint Final Free | WC"
+        }
+      ]
+    },
+    {
+      "url": "https://www.fis-ski.com/DB/v2/download/competition-attachment/7068491f-28df-4668-a7ac-0ab4ecdff387.pdf",
+      "sha256": "caa150302a6d4b7904f893756fd465d1c4294a1680f1305386c1e03e5a1ffc9e",
+      "captured_at": "2026-12-11T16:00:32.803399+00:00",
+      "kind": "official program, page2, LOC times Europe/Zurich interpretation",
+      "qualification_literal": "14:30",
+      "final_literal": "17:00"
+    }
+  ],
+  "families": [
+    {
+      "sex": "L",
+      "race_date": "2026-12-12",
+      "meeting": "Davos",
+      "qualification_roster_native_id": "52102",
+      "final_native_id": "52104",
+      "earliest_phase_utc": "2026-12-12T13:30:00Z",
+      "distance": "Sprint",
+      "technique": "F"
+    },
+    {
+      "sex": "M",
+      "race_date": "2026-12-12",
+      "meeting": "Davos",
+      "qualification_roster_native_id": "52103",
+      "final_native_id": "52105",
+      "earliest_phase_utc": "2026-12-12T13:30:00Z",
+      "distance": "Sprint",
+      "technique": "F"
+    }
+  ]
+}

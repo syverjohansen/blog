@@ -75,6 +75,8 @@ jobs:
             /pipelines/cross_country_native_reply.py
             /pipelines/cross_country_source_identity_curation.py
             /pipelines/cross_country_source_identity_proposals.json
+            /pipelines/cross_country_davos_source_identity_20261212.json
+            /pipelines/cross_country_prediction_eligibility.py
             /pipelines/cross_country_source_identity_decisions.json
             /pipelines/cross_country_matli_contextual_proposal.json
             /.github/workflows/cross-country-weekend-shadow.yml
@@ -84,6 +86,9 @@ jobs:
             /pipelines/cross_country_fantasy_prices.py
             /pipelines/cross_country_weekend_publication.py
             /pipelines/cross_country_weekend_shadow.py
+            /pipelines/cross_country_weekend_race_export.py
+            /pipelines/cross_country_weekend_race_export.R
+            /pipelines/cross_country_davos_phase_20261212.json
             /pipelines/requirements-integration.txt
             /pipelines/requirements-snapshot.txt
             /content/post/cross-country/drafts/weekly-picks-simulation.R
@@ -117,6 +122,9 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /elo/python/ski/polars/cross_country_announced_rosters.py
+            /elo/python/ski/polars/cross_country_athlete_registry.py
+            /elo/python/ski/polars/cross_country_prediction_sources.py
+            /elo/python/ski/polars/cross_country_prediction_eligibility.py
             /elo/python/ski/polars/cross_country_prediction_elo_policy.json
             /elo/python/ski/polars/cross_country_prediction_elo_shadow.py
             /elo/python/ski/polars/cross_country_results_elo_replay.py
@@ -127,6 +135,7 @@ jobs:
             /elo/python/ski/polars/cross_country_fantasyxc_review.py
             /elo/python/ski/polars/cross_country_source_identity_curation.py
             /elo/python/ski/polars/cross_country_source_identity_proposals.json
+            /elo/python/ski/polars/cross_country_davos_source_identity_20261212.json
             /elo/python/ski/polars/cross_country_source_identity_decisions.json
             /elo/python/ski/polars/cross_country_matli_contextual_proposal.json
             /elo/python/ski/polars/cross_country_results_identity.py
