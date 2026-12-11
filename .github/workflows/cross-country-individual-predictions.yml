@@ -3,6 +3,10 @@ name: Cross-country individual predictions
 on:
   workflow_dispatch:
     inputs:
+      logical_date:
+        description: Optional race date (YYYY-MM-DD); defaults to today UTC
+        required: false
+        type: string
       ski_ref:
         description: Ski branch, tag, or commit to use
         required: true
@@ -38,11 +42,14 @@ jobs:
     steps:
       - name: Resolve logical date and retain unknown-scope attempt
         id: parameters
+        env:
+          REQUESTED_LOGICAL_DATE: ${{ inputs.logical_date || '' }}
         run: |
           python3 - <<'PYPREFLIGHT'
           import hashlib,json,os,tempfile
           from pathlib import Path
-          from datetime import datetime,timezone
+          from datetime import date,datetime,timezone
+          import re
           # runner context is unavailable in job-level env. Derive the paths
           # from the runner's shell environment before any source/network work.
           paths={
@@ -62,13 +69,23 @@ jobs:
                   json.dump(value,out);out.flush();os.fsync(out.fileno())
               os.replace(tmp,root/name)
           now=datetime.now(timezone.utc)
-          identity={"run_id":os.environ["MODEL_EVIDENCE_RUN_ID"],"logical_date":now.date().isoformat(),"generated_at":{"value":now.isoformat(),"status":"producer_clock"},"source_resolution":{"status":"pending","blog_revision":None,"ski_revision":None},"independent_retention":None}
+          requested=os.environ.get('REQUESTED_LOGICAL_DATE','')
+          logical_date=now.date().isoformat()
+          if requested:
+              try:
+                  if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}',requested) or date.fromisoformat(requested).isoformat()!=requested:
+                      raise ValueError('strict ISO date required')
+                  logical_date=requested
+              except ValueError:
+                  atomic('attempt-ledger.json',{'run_id':os.environ['MODEL_EVIDENCE_RUN_ID'],'state':'failed_parameter_validation','requested_logical_date':requested,'logical_date':None,'plan_scope':'unknown','attempts':[],'errors':['invalid_logical_date'],'export_ready':False})
+                  raise
+          identity={"run_id":os.environ["MODEL_EVIDENCE_RUN_ID"],"logical_date":logical_date,"generated_at":{"value":now.isoformat(),"status":"producer_clock"},"source_resolution":{"status":"pending","blog_revision":None,"ski_revision":None},"independent_retention":None}
           # This unknown-scope record precedes ALL network/source/checkout work.
           atomic('attempt-ledger.json',{**identity,"state":"pending_source_resolution","plan_scope":"unknown","attempts":[],"errors":[],"export_ready":False})
           atomic('bootstrap-receipt.json',identity)
           atomic('artifact-index.json',{"run_id":identity['run_id'],"export_ready":False,"files":[{"path":x.name,"sha256":hashlib.sha256(x.read_bytes()).hexdigest()} for x in sorted(root.iterdir()) if x.is_file() and x.name!='artifact-index.json']})
           for name in ('NORDIC_PREDICTION_OUTPUT_ROOT','NORDIC_LOG_ROOT'):Path(os.environ[name]).mkdir(parents=True,exist_ok=True)
-          with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('logical_date='+identity['logical_date']+'\ndate_key='+now.strftime('%Y%m%d')+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('logical_date='+identity['logical_date']+'\ndate_key='+logical_date.replace('-','')+'\n')
           PYPREFLIGHT
 
       - name: Retain bootstrap evidence before any source network or checkout
