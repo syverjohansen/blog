@@ -75,31 +75,6 @@ jobs:
             /elo/python/biathlon/polars/relay/excel365/mixed_relay_chrono.csv
             /elo/python/biathlon/polars/relay/excel365/single_mixed_relay_chrono.csv
 
-      - name: Select one exact upcoming race date and certify model support
-        id: target
-        env:
-          REQUESTED_DATE: ${{ inputs.logical_date || '' }}
-        run: |
-          python3 - <<'PY'
-          import json, os
-          from datetime import datetime, UTC
-          from pathlib import Path
-          from pipelines.biathlon_pursuit_readiness import select_and_classify
-          report = select_and_classify(
-              Path("external/ski/elo/python/biathlon/polars/excel365/races.csv"),
-              requested=os.environ.get("REQUESTED_DATE", "").strip(),
-              today=datetime.now(UTC).date(), repository_root=Path.cwd())
-          root = Path(os.environ["RUNNER_TEMP"]) / "biathlon-predictions"
-          root.mkdir(parents=True, exist_ok=True)
-          (root / "model-readiness.json").write_text(json.dumps(report, indent=2) + "\n")
-          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as handle:
-              handle.write(f"has_work={str(report['has_work']).lower()}\n")
-              if report["logical_date"]:
-                  handle.write(f"logical_date={report['logical_date']}\n")
-                  handle.write(f"date_key={report['logical_date'].replace('-', '')}\n")
-          print(json.dumps(report, indent=2))
-          PY
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -108,8 +83,52 @@ jobs:
           cache-dependency-path: pipelines/requirements-integration.txt
 
       - name: Install validation dependencies
-        if: steps.target.outputs.has_work == 'true'
         run: python3 -m pip install -r pipelines/requirements-integration.txt certifi==2026.11.20
+
+      - name: Select one exact upcoming race date
+        id: target
+        env:
+          REQUESTED_DATE: ${{ inputs.logical_date || '' }}
+        run: |
+          python3 - <<'PY'
+          import csv
+          import os
+          from datetime import UTC, date, datetime, timedelta
+          from pathlib import Path
+
+          schedule = Path("external/ski/elo/python/biathlon/polars/excel365/races.csv")
+          requested = os.environ.get("REQUESTED_DATE", "").strip()
+          with schedule.open(newline="", encoding="utf-8-sig") as handle:
+              rows = list(csv.DictReader(handle))
+          def parse(value):
+              for pattern in ("%m/%d/%Y", "%m/%d/%y", "%Y-%m-%d"):
+                  try:
+                      return datetime.strptime(value.strip(), pattern).date()
+                  except ValueError:
+                      pass
+              raise SystemExit(f"Unsupported schedule date: {value!r}")
+          available = sorted({parse(row["Date"]) for row in rows})
+          if requested:
+              target = date.fromisoformat(requested)
+              if target not in available:
+                  raise SystemExit(f"No Biathlon race is scheduled for {target}")
+          else:
+              today = datetime.now(UTC).date()
+              candidates = [value for value in available if today <= value <= today + timedelta(days=2)]
+              unpublished = [
+                  value for value in candidates
+                  if not Path(
+                      f"race-picks/fragments/{value.strftime('%Y%m%d')}/biathlon.md"
+                  ).is_file()
+              ]
+              target = unpublished[0] if unpublished else None
+          output = Path(os.environ["GITHUB_OUTPUT"])
+          with output.open("a", encoding="utf-8") as handle:
+              handle.write(f"has_work={'true' if target else 'false'}\n")
+              if target:
+                  handle.write(f"logical_date={target.isoformat()}\n")
+                  handle.write(f"date_key={target.strftime('%Y%m%d')}\n")
+          PY
 
       - name: Prepare isolated run paths
         id: runtime
@@ -219,7 +238,7 @@ jobs:
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Retain prediction evidence
-        if: always() && steps.target.outcome == 'success'
+        if: always() && steps.target.outputs.has_work == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: biathlon-predictions-${{ github.run_id }}-${{ github.run_attempt }}
