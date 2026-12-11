@@ -139,6 +139,18 @@ def validate_normalized_startlists(
         raise PredictionShadowError(
             f"startlist normalization is not prediction eligible: {observed_header}"
         )
+    basis = report.get("entry_basis", "official")
+    if basis not in {"official", "projected_lineup"}:
+        raise PredictionShadowError("unknown entry basis")
+    if basis == "projected_lineup":
+        from pipelines.skijump_projected_teams import validate_projection
+
+        try:
+            validate_projection(
+                report_path, candidate_root, logical_date, active_categories
+            )
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise PredictionShadowError(f"invalid projected lineup: {error}") from error
     outputs = report.get("outputs")
     if not isinstance(outputs, dict) or set(outputs) != active_categories:
         raise PredictionShadowError(
@@ -184,7 +196,9 @@ def validate_normalized_startlists(
                 "bytes": candidate.stat().st_size,
                 "rows": rows,
                 "sha256": observed_sha,
-                "source": "normalized_official_fis",
+                "source": "normalized_projected_team"
+                if basis == "projected_lineup"
+                else "normalized_official_fis",
             }
         )
     return records
@@ -442,7 +456,36 @@ def run_shadow(
                     {"file": str(path), "sha256": sha256(path)}
                     for path in sorted(history_root.glob("*_chrono_elevation.csv"))
                 ]
-            report["startlist_source"] = "normalized_official_fis"
+            normalization_basis = json.loads(startlist_report.read_text()).get(
+                "entry_basis", "official"
+            )
+            report["startlist_source"] = (
+                "normalized_projected_team"
+                if normalization_basis == "projected_lineup"
+                else "normalized_official_fis"
+            )
+            if normalization_basis == "projected_lineup":
+                from pipelines.skijump_projected_teams import (
+                    validate_projection,
+                    validate_projection_plan,
+                    validate_projection_histories,
+                )
+
+                try:
+                    proof = validate_projection(
+                        startlist_report, startlist_root, target_date, active_categories
+                    )
+                    validate_projection_plan(proof, plan)
+                    validate_projection_histories(
+                        proof, startlist_report.parent, individual_input_root
+                    )
+                except (OSError, ValueError, KeyError, TypeError) as error:
+                    raise PredictionShadowError(
+                        f"invalid projected lineup: {error}"
+                    ) from error
+                report["projection_sha256"] = sha256(
+                    startlist_report.parent / "projection.json"
+                )
             report["startlist_normalization_report"] = {
                 "file": str(startlist_report),
                 "sha256": sha256(startlist_report),

@@ -206,7 +206,10 @@ def prepare_publication(
         raise SkiJumpPublicationError("only a passed ski-jumping shadow can publish")
     if shadow.get("publication", {}).get("status") != "disabled":
         raise SkiJumpPublicationError("shadow publication lock was not retained")
-    if shadow.get("startlist_source") != "normalized_official_fis":
+    if shadow.get("startlist_source") not in {
+        "normalized_official_fis",
+        "normalized_projected_team",
+    }:
         raise SkiJumpPublicationError(
             "shadow did not use normalized official FIS startlists"
         )
@@ -229,6 +232,9 @@ def prepare_publication(
             "normalization evidence does not match the shadow"
         )
 
+    projected = shadow.get("startlist_source") == "normalized_projected_team"
+    if projected != (normalization.get("entry_basis") == "projected_lineup"):
+        raise SkiJumpPublicationError("entry basis differs between model and normalization")
     run_root = shadow_report_path.resolve().parents[1]
     plan = _load_json(run_root / str(shadow.get("plan", "")), "execution plan")
     if (
@@ -241,6 +247,34 @@ def prepare_publication(
         for category, count in plan.get("categories", {}).items()
         if int(count) > 0
     }
+    if projected:
+        from pipelines.skijump_projected_teams import (
+            validate_projection,
+            validate_projection_plan,
+            validate_projection_histories,
+        )
+
+        try:
+            proof = validate_projection(
+                normalization_report_path,
+                normalization_report_path.parent / "candidates",
+                logical_date,
+                active_categories,
+            )
+            validate_projection_plan(proof, plan)
+            validate_projection_histories(
+                proof,
+                normalization_report_path.parent,
+                run_root / "model-inputs/individual",
+            )
+            if shadow.get("projection_sha256") != _sha256(
+                normalization_report_path.parent / "projection.json"
+            ):
+                raise ValueError("projection differs from model evidence")
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise SkiJumpPublicationError(
+                f"invalid projected lineup: {error}"
+            ) from error
     expected_workbooks = {
         str(CATEGORY_CONTRACTS[category]["workbook"]): category
         for category in active_categories
@@ -270,6 +304,22 @@ def prepare_publication(
         for document in documents:
             _validate_document(document, category)
             output_name = _output_name(workbook, document["sheet_name"], len(documents))
+            if projected:
+                nations = {m["team_nation"] for m in proof["members"]}
+                if (
+                    {r[0] for r in document["rows"]} != nations
+                    or len(document["rows"]) != len(nations)
+                    or any(
+                        r[1] != proof["target_schedule_row"]["Sex"]
+                        or r[2] != proof["target_schedule_row"]["RaceType"]
+                        for r in document["rows"]
+                    )
+                ):
+                    raise SkiJumpPublicationError(
+                        "projected workbook teams/sex/format differ from selected lineup"
+                    )
+                document["entry_basis"] = "projected_lineup"
+                document["projection"] = proof
             payload = _json_bytes(document)
             target = target_data_root / output_name
             planned_files.append((target, payload))
@@ -290,20 +340,36 @@ def prepare_publication(
         / date_key
         / "ski-jumping.md"
     )
-    planned_files.append((post_path, _render_post(logical_date, artifacts)))
+    fragment_payload = _render_post(logical_date, artifacts)
+    if projected:
+        from pipelines.skijump_projected_teams import projection_label
+
+        fragment_payload = fragment_payload.replace(
+            b"## Ski Jumping\n",
+            ("## Ski Jumping\n\n" + projection_label(proof) + "\n").encode(),
+            1,
+        )
+    planned_files.append((post_path, fragment_payload))
     if retain_existing and all(target.is_file() for target, _ in planned_files):
         # Preserve the first validated forecast, including after the race has run.
         # Validate the complete existing publication before calling it retained.
         expected_paths = {repository_root / item["file"] for item in artifacts}
         if set(target_data_root.glob("*.json")) != expected_paths:
             raise SkiJumpPublicationError("existing publication file set does not match the complete candidate")
-        if post_path.read_bytes() != _render_post(logical_date, artifacts):
+        if post_path.read_bytes() != fragment_payload:
             raise SkiJumpPublicationError("existing publication fragment does not match its data references")
         retained = []
         for item in artifacts:
             target = repository_root / item["file"]
             document = _load_json(target, "existing publication")
             _validate_document(document, item["category"])
+            if projected and (
+                document.get("entry_basis") != "projected_lineup"
+                or document.get("projection") != proof
+            ):
+                raise SkiJumpPublicationError(
+                    "existing projected publication basis/proof differs"
+                )
             if document.get("sheet_name") != item["sheet_name"]:
                 raise SkiJumpPublicationError("existing publication sheet does not match its data reference")
             retained.append({"file": item["file"], "sha256": _sha256(target), "rows": len(document["rows"])})
@@ -344,7 +410,8 @@ def prepare_publication(
             "workbook_hashes": "passed",
             "sheet_parity": "passed",
             "json_semantics": "passed",
-            "official_startlists": "passed",
+            **({"entry_basis": "projected_lineup"} if projected else {}),
+            "official_startlists": "not_applicable_projected" if projected else "passed",
         },
         "artifacts": artifacts,
         "files": states,

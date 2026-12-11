@@ -1,0 +1,16 @@
+{
+  "schema_version": "nordicnumbers.skijump-startlist-normalization/v1",
+  "logical_date": "2026-12-11",
+  "status": "ready",
+  "prediction_eligible": true,
+  "accepted_startlists_modified": false,
+  "entry_basis": "projected_lineup",
+  "projection_sha256": "41a8f2ef047066808ce95e0f76c2950e6409d00cea82f4af09947d5fb121b376",
+  "outputs": {
+    "men_team": {
+      "file": "candidates/startlist_team_races_men.csv",
+      "rows": 2,
+      "sha256": "5e6f389bd5f9035840183bfbff8205bc794379163f7fe5f0b41bf34eef32469b"
+    }
+  }
+}
