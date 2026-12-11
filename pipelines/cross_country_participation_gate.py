@@ -264,7 +264,9 @@ def validate_participation(
             candidates = decode_document(consumed["candidates"])
             feed_items = decode_document(consumed["feed_items"])
             require(
-                candidates.get("resolver_version") == "fantasyxc-resolver-v10",
+                candidates.get("resolver_version") in {
+                    "fantasyxc-resolver-v10", "fantasyxc-resolver-v11"
+                },
                 "closed-subset correction requires the current Ski resolver",
             )
             from pipelines.cross_country_source_identity_curation import (
