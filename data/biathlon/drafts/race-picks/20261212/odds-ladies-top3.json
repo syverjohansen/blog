@@ -1,0 +1,356 @@
+{
+  "headers": [
+    "Skier",
+    "Model probability (%)",
+    "Market implied (%)",
+    "Bookmakers",
+    "ID",
+    "Sex"
+  ],
+  "rows": [
+    [
+      "Julia Simon",
+      55.2,
+      29.437,
+      10,
+      "1300",
+      "L"
+    ],
+    [
+      "Lou Jeanmonnot",
+      50.6,
+      13.514,
+      10,
+      "1769",
+      "L"
+    ],
+    [
+      "Lisa Vittozzi",
+      50.0,
+      71.429,
+      10,
+      "1292",
+      "L"
+    ],
+    [
+      "Suvi Minkkinen",
+      33.5,
+      2.167,
+      2,
+      "1233",
+      "L"
+    ],
+    [
+      "Elvira Öberg",
+      19.6,
+      78.433,
+      10,
+      "2266",
+      "L"
+    ],
+    [
+      "Karoline Offigstad Knotten",
+      15.0,
+      40.0,
+      10,
+      "1275",
+      "L"
+    ],
+    [
+      "Maren Kirkeeide",
+      14.3,
+      45.478,
+      10,
+      "2898",
+      "L"
+    ],
+    [
+      "Oceane Michelon",
+      12.1,
+      29.437,
+      10,
+      "2736",
+      "L"
+    ],
+    [
+      "Janina Hettich-Walz",
+      10.0,
+      1.176,
+      2,
+      "1579",
+      "L"
+    ],
+    [
+      "Justine Braisaz-Bouchet",
+      9.3,
+      0.8,
+      9,
+      "1217",
+      "L"
+    ],
+    [
+      "Marthe Kråkstad Johansen",
+      3.0,
+      3.333,
+      10,
+      "1802",
+      "L"
+    ],
+    [
+      "Ingrid Landmark Tandrevold",
+      2.1,
+      0.833,
+      9,
+      "1553",
+      "L"
+    ],
+    [
+      "Amy Baserga",
+      1.9,
+      3.333,
+      10,
+      "2261",
+      "L"
+    ],
+    [
+      "Julia Tannheimer",
+      1.7,
+      1.0,
+      1,
+      "2896",
+      "L"
+    ],
+    [
+      "Ella Halvarsson",
+      1.6,
+      1.0,
+      1,
+      "2456",
+      "L"
+    ],
+    [
+      "Tereza Vobornikova",
+      1.6,
+      1.538,
+      9,
+      "2442",
+      "L"
+    ],
+    [
+      "Gilonne Guigonnat",
+      1.5,
+      3.333,
+      10,
+      "1805",
+      "L"
+    ],
+    [
+      "Dunja Zdouc",
+      1.4,
+      2.5,
+      10,
+      "1080",
+      "L"
+    ],
+    [
+      "Anna-Karin Heijdenberg",
+      1.1,
+      1.0,
+      1,
+      "2635",
+      "L"
+    ],
+    [
+      "Anna Gandler",
+      0.9,
+      5.263,
+      10,
+      "2264",
+      "L"
+    ],
+    [
+      "Lea Meier",
+      0.8,
+      1.056,
+      10,
+      "2505",
+      "L"
+    ],
+    [
+      "Sonja Leinamo",
+      0.8,
+      4.167,
+      10,
+      "2793",
+      "L"
+    ],
+    [
+      "Milena Todorova",
+      0.7,
+      1.429,
+      10,
+      "1598",
+      "L"
+    ],
+    [
+      "Lena Häcki-Gross",
+      0.6,
+      0.758,
+      1,
+      "1238",
+      "L"
+    ],
+    [
+      "Marlene Fichtner",
+      0.6,
+      2.98,
+      2,
+      "2697",
+      "L"
+    ],
+    [
+      "Jessica Jislova",
+      0.5,
+      1.674,
+      2,
+      "958",
+      "L"
+    ],
+    [
+      "Sara Andersson",
+      0.5,
+      1.0,
+      1,
+      "2547",
+      "L"
+    ],
+    [
+      "Aita Gasparin",
+      0.4,
+      2.111,
+      10,
+      "1003",
+      "L"
+    ],
+    [
+      "Johanna Nordqvist",
+      0.4,
+      1.0,
+      1,
+      "2566",
+      "L"
+    ],
+    [
+      "Lotte Lie",
+      0.4,
+      1.923,
+      1,
+      "1237",
+      "L"
+    ],
+    [
+      "Regina Ermits",
+      0.4,
+      5.0,
+      1,
+      "1314",
+      "L"
+    ],
+    [
+      "Anna Andexer",
+      0.3,
+      0.667,
+      8,
+      "2690",
+      "L"
+    ],
+    [
+      "Baiba Bendika",
+      0.3,
+      0.817,
+      10,
+      "531",
+      "L"
+    ],
+    [
+      "Guro Ytterhus",
+      0.3,
+      1.0,
+      1,
+      "3085",
+      "L"
+    ],
+    [
+      "Joanna Jakiela",
+      0.3,
+      0.8,
+      9,
+      "1612",
+      "L"
+    ],
+    [
+      "Juni Arnekleiv",
+      0.3,
+      3.333,
+      10,
+      "2384",
+      "L"
+    ],
+    [
+      "Kamila Zuk",
+      0.3,
+      0.833,
+      9,
+      "1554",
+      "L"
+    ],
+    [
+      "Lora Hristova",
+      0.2,
+      2.5,
+      10,
+      "2569",
+      "L"
+    ],
+    [
+      "Anastasiya Kuzmina",
+      0.1,
+      0.758,
+      1,
+      "12",
+      "L"
+    ],
+    [
+      "Deedra Irwin",
+      0.1,
+      0.758,
+      1,
+      "2437",
+      "L"
+    ],
+    [
+      "Julia Kink",
+      0.1,
+      5.882,
+      10,
+      "2917",
+      "L"
+    ],
+    [
+      "Tuuli Tomingas",
+      0.1,
+      0.667,
+      9,
+      "1245",
+      "L"
+    ],
+    [
+      "Zuzana Remenova",
+      0.1,
+      0.758,
+      1,
+      "2428",
+      "L"
+    ]
+  ]
+}
