@@ -10,7 +10,7 @@ import csv
 import hashlib
 import json
 from datetime import date, datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from pipelines.cross_country_fantasy_optimizer import _sex_frontier
@@ -22,7 +22,10 @@ def positive_int(value):
     if isinstance(value, bool):
         raise ValueError('boolean integer')
     # pandas may serialize an optional integer Team_API_ID as "123.0".
-    literal = Decimal(str(value))
+    try:
+        literal = Decimal(str(value))
+    except InvalidOperation:
+        raise ValueError('expected positive integral game ID/price') from None
     if not literal.is_finite() or literal <= 0 or literal != literal.to_integral_value():
         raise ValueError('expected positive integral game ID/price')
     return int(literal)
@@ -51,7 +54,21 @@ def recommend(*, selection, catalog, pools, logical_date, now):
     ):
         raise ValueError('event/date/sex/selection mismatch')
     prices = {}
-    for row in catalog:
+    ignored_catalog_rows = []
+    for index, row in enumerate(catalog):
+        reason = None
+        if row.get('active') is not True:
+            reason = 'not active'
+        elif row.get('is_team') is not True:
+            reason = 'not a team'
+        elif row.get('gender') == 'mixed':
+            reason = 'mixed teams outside this male/female selection'
+        elif row.get('gender') not in ('m', 'f'):
+            raise ValueError('active team has unsupported gender code')
+        if reason is not None:
+            ignored_catalog_rows.append({'source_index': index, 'athlete_id': row.get('athlete_id'),
+                'name': row.get('name'), 'gender': row.get('gender'), 'reason': reason})
+            continue
         key = positive_int(row['athlete_id'])
         if key in prices:
             raise ValueError('duplicate game identity')
@@ -126,7 +143,10 @@ def recommend(*, selection, catalog, pools, logical_date, now):
         'total_price': best[0][1], 'expected_points': float(-best[0][0]),
         'counts': {s: sum(r['sex'] == s for r in rows) for s in eligible},
         'eligible_counts': {s: len(eligible[s]) for s in eligible}, 'rows': rows,
-        'omissions': omissions, 'publication': {'status': 'disabled'}}
+        'omissions': omissions,
+        'catalog_scope': {'source_rows': len(catalog), 'active_single_sex_teams': len(prices),
+                          'ignored_rows': ignored_catalog_rows},
+        'publication': {'status': 'disabled'}}
 
 
 def workbook_rows(path):
