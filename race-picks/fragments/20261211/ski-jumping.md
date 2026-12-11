@@ -5,7 +5,15 @@ draft: false
 
 ## Ski Jumping
 
-Pending events: FIS 7808: awaiting an entry list or usable forecast inputs.
+### Titisee-Neustadt — FIS 7808
+
+Final scheduled: 2026-12-11. [Official event](https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7808).
+
+### Men Team
+
+#### Position Probabilities
+
+{{< skijump/datatable "skijump/drafts/race-picks/20261211/fis-7808-men_team_position_probabilities" >}}
 
 ### Titisee-Neustadt — FIS 7824
 
