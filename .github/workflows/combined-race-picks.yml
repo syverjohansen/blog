@@ -73,7 +73,7 @@ jobs:
             python3 -c 'import json,os; print(json.load(open(os.environ["REPORT"]))["status"])')
           if [ "$status" = "waiting" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Race Picks are waiting for the remaining scheduled sports." >> "$GITHUB_STEP_SUMMARY"
+            echo "No validated event forecasts are available yet." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi

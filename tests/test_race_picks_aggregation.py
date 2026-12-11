@@ -75,7 +75,7 @@ class RacePicksAggregationTest(unittest.TestCase):
 
             self.assertEqual(expected, ["alpine", "cross-country", "biathlon"])
 
-    def test_waits_without_modifying_post_when_scheduled_sport_is_missing(self) -> None:
+    def test_publishes_available_sport_and_discloses_pending_sport(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             fragment(root, "biathlon", "Biathlon", "biathlon", "biathlon/picks")
@@ -89,9 +89,37 @@ class RacePicksAggregationTest(unittest.TestCase):
                 expected_sports=["cross-country", "biathlon"],
             )
 
-            self.assertEqual(report["status"], "waiting")
+            self.assertEqual(report["status"], "prepared")
             self.assertEqual(report["missing_sports"], ["cross-country"])
-            self.assertEqual(post.read_text(encoding="utf-8"), "existing post")
+            self.assertEqual(report["coverage_status"], "partial")
+            self.assertIn("Pending: Cross-country", post.read_text())
+            self.assertIn("biathlon/picks", post.read_text())
+
+            fragment(root, "cross-country-team", "Cross-Country", "cross-country", "cross-country/picks")
+            updated = build_combined_post(root, LOGICAL_DATE, expected_sports=["cross-country", "biathlon"])
+            self.assertEqual(updated["missing_sports"], [])
+            self.assertEqual(updated["coverage_status"], "complete")
+            self.assertNotIn("Pending:", post.read_text())
+            self.assertIn("biathlon/picks", post.read_text())
+
+    def test_no_ready_forecasts_preserves_existing_post(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            post = root / "content/post/race-picks/20261127.md"
+            post.parent.mkdir(parents=True)
+            post.write_text("existing post")
+            report = build_combined_post(root, LOGICAL_DATE, expected_sports=["skijump"])
+            self.assertEqual(report["status"], "waiting")
+            self.assertEqual(post.read_text(), "existing post")
+
+    def test_partial_publication_still_rejects_invalid_ready_data(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fragment(root, "biathlon", "Biathlon", "biathlon", "biathlon/picks")
+            (root / "data/biathlon/picks.json").write_text("{}")
+            with self.assertRaises(RacePicksAggregationError):
+                build_combined_post(root, LOGICAL_DATE, expected_sports=["biathlon", "skijump"])
+            self.assertFalse((root / "content/post/race-picks/20261127.md").exists())
 
     def test_builds_once_every_scheduled_sport_has_a_fragment(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
