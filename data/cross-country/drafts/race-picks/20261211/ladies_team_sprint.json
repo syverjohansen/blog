@@ -1,0 +1,179 @@
+{
+  "sheet_name": "Sheet 1",
+  "headers": [
+    "Team",
+    "Leg 1",
+    "Leg 2",
+    "Expected Points"
+  ],
+  "rows": [
+    [
+      "SWEDEN I",
+      "Maja Dahlqvist",
+      "Linn Svahn",
+      174.683497587051
+    ],
+    [
+      "SWEDEN II",
+      "Moa Ilar",
+      "Johanna Hagström",
+      109.279415766933
+    ],
+    [
+      "ITALY I",
+      "Caterina Ganz",
+      "Iris De Martin Pinter",
+      82.4784733680939
+    ],
+    [
+      "GERMANY I",
+      "Laura Gimmler",
+      "Coletta Rydzek",
+      78.8821661810879
+    ],
+    [
+      "NORWAY I",
+      "Kristin Austgulen Fosnæs",
+      "Milla Grosberghaugen Andreassen",
+      78.2129300240912
+    ],
+    [
+      "FINLAND I",
+      "Hilla Niemelä",
+      "Jasmi Joensuu",
+      54.6264605095722
+    ],
+    [
+      "FINLAND II",
+      "Tiia Olkkonen",
+      "Jasmin Kähärä",
+      40.5283777501536
+    ],
+    [
+      "SWITZERLAND I",
+      "Anja Weber",
+      "Alina Meier",
+      36.3234439649758
+    ],
+    [
+      "CANADA I",
+      "Liliane Gagnon",
+      "Sonjaa Schmidt",
+      29.292402337488
+    ],
+    [
+      "GERMANY II",
+      "Helen Hoffmann",
+      "Theresa Fürstenberg",
+      25.8724682962855
+    ],
+    [
+      "NORWAY II",
+      "Hedda Østberg Amundsen",
+      "Helene Ekrheim Haugen",
+      24.8018374307555
+    ],
+    [
+      "ITALY II",
+      "Beatrice Laurent",
+      "Federica Cassol",
+      22.4784125616704
+    ],
+    [
+      "CZECH REPUBLIC I",
+      "Lucie Tumova",
+      "Katerina Janatova",
+      18.6062312872302
+    ],
+    [
+      "FRANCE I",
+      "Julie Pierrel",
+      "Lena Quintin",
+      17.8184788137319
+    ],
+    [
+      "AUSTRIA I",
+      "Heidi Bucher",
+      "Magdalena Scherz",
+      8.62712283971502
+    ],
+    [
+      "UNITED STATES OF AMERICA I",
+      "Lauren Jortberg",
+      "Julia Kern",
+      8.03404892543541
+    ],
+    [
+      "POLAND I",
+      "Zuzanna Fujak",
+      "Monika Skinder",
+      4.73184104166443
+    ],
+    [
+      "GREAT BRITAIN I",
+      "Amelia Wells",
+      "Anna Pryce",
+      3.63197148248794
+    ],
+    [
+      "AUSTRALIA I",
+      "Phoebe Cridland",
+      "Rosie Fordham",
+      3.46185638215493
+    ],
+    [
+      "UNITED STATES OF AMERICA II",
+      "Kendall Kramer",
+      "Emma Albrecht",
+      3.11751419161294
+    ],
+    [
+      "SWITZERLAND II",
+      "Marina Kälin",
+      "Fabienne Alder",
+      1.75438393897392
+    ],
+    [
+      "FRANCE II",
+      "Agathe Margreither",
+      "Clemence Didierlaurent",
+      1.0764164562333
+    ],
+    [
+      "CZECH REPUBLIC II",
+      "Anna Milerska",
+      "Katerina Duskova",
+      0.89928435373801
+    ],
+    [
+      "ESTONIA I",
+      "Mariel Merlii Pulles",
+      "Keidy Kaasiku",
+      0.821038057856143
+    ],
+    [
+      "CANADA II",
+      "Kathrine Stewart-Jones",
+      "Ruby Serrouya",
+      0.474878822954366
+    ],
+    [
+      "KAZAKHSTAN II",
+      "Kseniya Shalygina",
+      "Nadezhda Stepashkina",
+      0.126329298916602
+    ],
+    [
+      "UKRAINE I",
+      "Sofiia Shkatula",
+      "Anastasiia Nikon",
+      0.102856940116785
+    ],
+    [
+      "KAZAKHSTAN I",
+      "KOVALYOVA Darya",
+      "Anna Melnik",
+      0.014412469373323
+    ]
+  ]
+}

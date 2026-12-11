@@ -1,0 +1,266 @@
+{
+  "sheet_name": "Sheet 1",
+  "headers": [
+    "Team",
+    "Leg 1",
+    "Leg 2",
+    "Win",
+    "Podium",
+    "Top 5",
+    "Top 10"
+  ],
+  "rows": [
+    [
+      "SWEDEN I",
+      "Maja Dahlqvist",
+      "Linn Svahn",
+      0.630243720063355,
+      0.994747130956003,
+      1.0,
+      1.0
+    ],
+    [
+      "SWEDEN II",
+      "Moa Ilar",
+      "Johanna Hagström",
+      0.000281747452989136,
+      0.681895870006932,
+      1.0,
+      1.0
+    ],
+    [
+      "GERMANY I",
+      "Laura Gimmler",
+      "Coletta Rydzek",
+      0.368806951689149,
+      0.368806951689149,
+      0.456673641251304,
+      0.564746395721715
+    ],
+    [
+      "NORWAY I",
+      "Kristin Austgulen Fosnæs",
+      "Milla Grosberghaugen Andreassen",
+      0.0,
+      0.325117828869367,
+      0.534221780712209,
+      0.995185304860521
+    ],
+    [
+      "ITALY I",
+      "Caterina Ganz",
+      "Iris De Martin Pinter",
+      0.000186746398670195,
+      0.200812842695621,
+      0.62189189171157,
+      0.995185304860521
+    ],
+    [
+      "FINLAND I",
+      "Hilla Niemelä",
+      "Jasmi Joensuu",
+      0.0,
+      0.0655937594643151,
+      0.312649455546533,
+      0.94040680084324
+    ],
+    [
+      "SWITZERLAND I",
+      "Anja Weber",
+      "Alina Meier",
+      0.0,
+      0.0573465119944749,
+      0.230572056069372,
+      0.606383027557908
+    ],
+    [
+      "AUSTRALIA I",
+      "Phoebe Cridland",
+      "Rosie Fordham",
+      0.0,
+      0.0559832689581404,
+      0.057112042080327,
+      0.057112042080327
+    ],
+    [
+      "FINLAND II",
+      "Tiia Olkkonen",
+      "Jasmin Kähärä",
+      0.000237266208881689,
+      0.0464981130772219,
+      0.135852646198889,
+      0.740062366872924
+    ],
+    [
+      "ITALY II",
+      "Beatrice Laurent",
+      "Federica Cassol",
+      2.57248367465313e-05,
+      0.0327128818075629,
+      0.0951839653556703,
+      0.397486286375912
+    ],
+    [
+      "CANADA I",
+      "Liliane Gagnon",
+      "Sonjaa Schmidt",
+      0.00020627870878578,
+      0.0267906727461426,
+      0.114237323162077,
+      0.532492346227926
+    ],
+    [
+      "CZECH REPUBLIC I",
+      "Lucie Tumova",
+      "Katerina Janatova",
+      0.0,
+      0.0265142046379152,
+      0.0767502703547694,
+      0.330302493218186
+    ],
+    [
+      "GERMANY II",
+      "Helen Hoffmann",
+      "Theresa Fürstenberg",
+      0.0,
+      0.0233045044837233,
+      0.0929216229929359,
+      0.474297659263909
+    ],
+    [
+      "UNITED STATES OF AMERICA I",
+      "Lauren Jortberg",
+      "Julia Kern",
+      0.0,
+      0.0200647689214716,
+      0.0459376401325964,
+      0.131356334137895
+    ],
+    [
+      "FRANCE I",
+      "Julie Pierrel",
+      "Lena Quintin",
+      1.15646414220992e-05,
+      0.0187743876270534,
+      0.059072759065028,
+      0.326925144587586
+    ],
+    [
+      "NORWAY II",
+      "Hedda Østberg Amundsen",
+      "Helene Ekrheim Haugen",
+      0.0,
+      0.00954165489510236,
+      0.0576836197687619,
+      0.476722204475776
+    ],
+    [
+      "UNITED STATES OF AMERICA II",
+      "Kendall Kramer",
+      "Emma Albrecht",
+      0.0,
+      0.00927762122642928,
+      0.0125858358957568,
+      0.0522270481430825
+    ],
+    [
+      "GREAT BRITAIN I",
+      "Amelia Wells",
+      "Anna Pryce",
+      0.0,
+      0.00889928274914297,
+      0.0211439853954672,
+      0.0593369475075138
+    ],
+    [
+      "SWITZERLAND II",
+      "Marina Kälin",
+      "Fabienne Alder",
+      0.0,
+      0.00641241387498326,
+      0.0133316201292113,
+      0.0259083136389156
+    ],
+    [
+      "AUSTRIA I",
+      "Heidi Bucher",
+      "Magdalena Scherz",
+      0.0,
+      0.00499926552341729,
+      0.0205334253208525,
+      0.164498929519155
+    ],
+    [
+      "POLAND I",
+      "Zuzanna Fujak",
+      "Monika Skinder",
+      0.0,
+      0.00496914004088976,
+      0.0151124378243306,
+      0.0870808836376004
+    ],
+    [
+      "ESTONIA I",
+      "Mariel Merlii Pulles",
+      "Keidy Kaasiku",
+      0.0,
+      0.00408970265306683,
+      0.00792919452203162,
+      0.010670390719759
+    ],
+    [
+      "CANADA II",
+      "Kathrine Stewart-Jones",
+      "Ruby Serrouya",
+      0.0,
+      0.00285061235892639,
+      0.00313466120672976,
+      0.00647099863587166
+    ],
+    [
+      "CZECH REPUBLIC II",
+      "Anna Milerska",
+      "Katerina Duskova",
+      0.0,
+      0.00214449133261155,
+      0.00523514962809782,
+      0.0147314874017019
+    ],
+    [
+      "FRANCE II",
+      "Agathe Margreither",
+      "Clemence Didierlaurent",
+      0.0,
+      0.00207648217600797,
+      0.00782320901463578,
+      0.0172919809053402
+    ],
+    [
+      "KAZAKHSTAN II",
+      "Kseniya Shalygina",
+      "Nadezhda Stepashkina",
+      0.0,
+      0.00087333302126263,
+      0.00108541446033226,
+      0.00153643056176166
+    ],
+    [
+      "UKRAINE I",
+      "Sofiia Shkatula",
+      "Anastasiia Nikon",
+      0.0,
+      0.000733232171453496,
+      0.00101522592313625,
+      0.00117960766673143
+    ],
+    [
+      "KAZAKHSTAN I",
+      "KOVALYOVA Darya",
+      "Anna Melnik",
+      0.0,
+      0.000106364661351388,
+      0.00030912627737434,
+      0.00030912627737434
+    ]
+  ]
+}

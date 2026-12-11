@@ -1,0 +1,215 @@
+{
+  "sheet_name": "Sheet 1",
+  "headers": [
+    "Team",
+    "Leg 1",
+    "Leg 2",
+    "Expected Points"
+  ],
+  "rows": [
+    [
+      "NORWAY I",
+      "Lars Heggen",
+      "Johannes Høsflot Klæbo",
+      153.350553378937
+    ],
+    [
+      "SWITZERLAND I",
+      "Janik Riebli",
+      "Valerio Grond",
+      66.104747221916
+    ],
+    [
+      "FRANCE I",
+      "Remi Bourdin",
+      "Jules Chappaz",
+      47.3014004424697
+    ],
+    [
+      "UNITED STATES OF AMERICA I",
+      "James Clinton Schoonmaker",
+      "Gus Schumacher",
+      43.539530542981
+    ],
+    [
+      "ITALY I",
+      "Davide Graz",
+      "Elia Barp",
+      43.224205804837
+    ],
+    [
+      "ITALY II",
+      "Simone Dapra",
+      "Martino Carollo",
+      41.8261942995611
+    ],
+    [
+      "SWITZERLAND II",
+      "Roman Alder",
+      "Noe Näff",
+      36.8055732612556
+    ],
+    [
+      "SWEDEN I",
+      "Emil Danielsson",
+      "Anton Grahn",
+      34.1093599812853
+    ],
+    [
+      "SPAIN I",
+      "Marc Colell Pantebre",
+      "Jaume Pueyo",
+      30.8556981312038
+    ],
+    [
+      "NORWAY II",
+      "Karsten Andre Vestad",
+      "Filip Skari",
+      29.7190616203886
+    ],
+    [
+      "SWEDEN II",
+      "Oskar Algotsson",
+      "George Ersson",
+      29.4965582955897
+    ],
+    [
+      "AUSTRIA I",
+      "Lukas Mrkonjic",
+      "Benjamin Moser",
+      28.5803330081875
+    ],
+    [
+      "GERMANY I",
+      "Jakob Elias Moch",
+      "Jan Stölben",
+      28.3224644196788
+    ],
+    [
+      "FINLAND I",
+      "Emil Liekari",
+      "Lauri Vuorinen",
+      26.5159008341672
+    ],
+    [
+      "CZECH REPUBLIC I",
+      "Matyas Bauer",
+      "Jiri Tuz",
+      26.3660277982642
+    ],
+    [
+      "FRANCE II",
+      "Theo Schely",
+      "Matteo Correia",
+      23.769902637767
+    ],
+    [
+      "FINLAND II",
+      "Niilo Moilanen",
+      "Joni Mäki",
+      20.9329292941561
+    ],
+    [
+      "CANADA I",
+      "Antoine Cyr",
+      "Pierre Grall-Johnson",
+      20.2182575217148
+    ],
+    [
+      "GREAT BRITAIN I",
+      "Andrew Young",
+      "James Clugnet",
+      10.9142751852424
+    ],
+    [
+      "SLOVENIA I",
+      "Nejc Stern",
+      "Vili Crv",
+      7.48497341821277
+    ],
+    [
+      "AUSTRIA II",
+      "Erik Engel",
+      "Michael Föttinger",
+      7.30749885080697
+    ],
+    [
+      "POLAND I",
+      "Dominik Bury",
+      "Kamil Bury",
+      6.08710960598256
+    ],
+    [
+      "AUSTRALIA I",
+      "Lars Young Vik",
+      "Seve De Campo",
+      4.37992068253952
+    ],
+    [
+      "POLAND II",
+      "Przemyslaw Legierski",
+      "Dawid Pilch",
+      3.75728663844289
+    ],
+    [
+      "ESTONIA I",
+      "Martin Himma",
+      "Karl Sebastian Dremljuga",
+      3.48908285487288
+    ],
+    [
+      "SLOVENIA II",
+      "Miha Simenc",
+      "Tine Sporn",
+      3.15758126953091
+    ],
+    [
+      "UNITED STATES OF AMERICA II",
+      "Zachary Jayne",
+      "Zak Ketterson",
+      3.0232159486108
+    ],
+    [
+      "CANADA II",
+      "Graham Ritchie",
+      "Finn Redman",
+      2.18175764581874
+    ],
+    [
+      "LATVIA I",
+      "Lauris Kaparkalejs",
+      "Davis Kalnins",
+      1.51797394043744
+    ],
+    [
+      "UKRAINE I",
+      "Oleksandr Lisohor",
+      "Dmytro Romanchenko",
+      1.30769108953749
+    ],
+    [
+      "KAZAKHSTAN II",
+      "Amirgali Muratbekov",
+      "Nartay Turlybekuly",
+      0.60871324275907
+    ],
+    [
+      "ESTONIA II",
+      "Henri Roos",
+      "Albert Unn",
+      0.536173731306608
+    ],
+    [
+      "KAZAKHSTAN I",
+      "Yernar Nursbekov",
+      "Olzhas Klimin",
+      0.424014553194081
+    ],
+    [
+      "CZECH REPUBLIC II",
+      "Jakub Stvrtecky",
+      "David Pesta",
+      0.0
+    ]
+  ]
+}
