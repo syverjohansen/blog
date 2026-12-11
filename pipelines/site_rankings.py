@@ -149,6 +149,18 @@ def _biathlon_race_type(row: dict[str, str]) -> str:
     return "individual"
 
 
+def _xc_tour_overall(row: dict[str, str]) -> bool:
+    # Accepted XC source: Distance=0 is the separate overall aggregate.
+    # The last physical climb has a real distance and remains a WC stage.
+    return row.get("Event", "").strip() == "Tour de Ski" and str(row.get("Distance", "")).strip() == "0"
+
+
+def _sj_four_hills_overall(row: dict[str, str]) -> bool:
+    # Accepted historical ranking source, distinct from all four hill races.
+    return all(row.get(field, "").strip() == "4 Hill Tournament"
+               for field in ("Event", "City", "RaceType"))
+
+
 def _race_category_and_points(
     row: dict[str, str], *, sport: str
 ) -> tuple[str, float]:
@@ -174,7 +186,7 @@ def _race_category_and_points(
             )
         if event == "World Championship":
             return "WSC", _podium_points(place, f"sj_wsc_{race_type}")
-        if event == "4 Hill Tournament" or row.get("City") == "4 Hill Tournament":
+        if _sj_four_hills_overall(row):
             return "FourHills", _podium_points(
                 place, f"sj_four_hills_{race_type}"
             )
@@ -209,7 +221,7 @@ def _race_category_and_points(
         return "Olympics", _podium_points(place, f"xc_olympics_{race_type}")
     if event == "World Championship":
         return "WSC", _podium_points(place, f"xc_wsc_{race_type}")
-    if event == "Tour de Ski":
+    if _xc_tour_overall(row):
         return "Tour", _podium_points(place, f"xc_tour_{race_type}")
     return "WC", _podium_points(place, f"xc_wc_{race_type}")
 
@@ -266,10 +278,16 @@ def build_rankings(
     seasons: dict[str, set[int]] = defaultdict(set)
     identity: dict[str, dict[str, str]] = {}
 
+    four_hills_overalls: set[tuple[int, str]] = set()
     for row in history_rows:
         athlete_id = str(_integer(row, "ID", "accepted history"))
         identity[athlete_id] = row
         season = _integer(row, "Season", "accepted history")
+        if sport == "ski-jumping" and _sj_four_hills_overall(row):
+            key = (season, athlete_id)
+            if key in four_hills_overalls:
+                raise RankingDataError(f"duplicate Four Hills overall result: {key}")
+            four_hills_overalls.add(key)
         if row["Event"] != "Offseason":
             seasons[athlete_id].add(season)
         category, score = _race_category_and_points(row, sport=sport)
@@ -297,8 +315,12 @@ def build_rankings(
         athlete_id = str(_integer(row, "ID", "historical ranking history"))
         if athlete_id not in identity or not identity[athlete_id].get("Birthday", "").strip():
             identity[athlete_id] = row
-        if sport == "ski-jumping" and row["Event"] == "4 Hill Tournament":
+        if sport == "ski-jumping" and _sj_four_hills_overall(row):
             season = _integer(row, "Season", "historical Four Hills result")
+            key = (season, athlete_id)
+            if key in four_hills_overalls:
+                raise RankingDataError(f"duplicate Four Hills overall result: {key}")
+            four_hills_overalls.add(key)
             category, score = _race_category_and_points(row, sport=sport)
             points[athlete_id][category] += score
             seasons[athlete_id].add(season)

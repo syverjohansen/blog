@@ -8,6 +8,10 @@ from datetime import datetime, timezone
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
+def is_tour_overall(row):
+    return row['Event'] == "Tour de Ski" and str(row['Distance']).strip() == "0"
+
+
 def calculate_points(row):
     """Calculate points based on event type and placement"""
     event = row['Event']
@@ -61,7 +65,7 @@ def calculate_points(row):
         event_type = 'Olympic Winter Games'
     elif event == "World Championship":
         event_type = 'World Championship'
-    elif city == "Tour de Ski":
+    elif is_tour_overall(row):
         event_type = 'Tour de Ski'
     else:
         # Everything else that's not Standings is World Cup
@@ -136,11 +140,11 @@ def process_rankings(gender='M'):
                     'ID': latest_record['ID'],
                     'Olympics': float(skier_data[skier_data['Event'].str.lower().str.contains('olympic', na=False)]['Points'].sum()),
                     'WSC': float(skier_data[skier_data['Event'] == 'World Championship']['Points'].sum()),
-                    'Tour': float(skier_data[skier_data['City'] == 'Tour de Ski']['Points'].sum()),
+                    'Tour': float(skier_data[skier_data.apply(is_tour_overall, axis=1)]['Points'].sum()),
                     'WC': float(skier_data[
                         (~skier_data['Event'].str.lower().str.contains('olympic', na=False)) &
                         (skier_data['Event'] != 'World Championship') &
-                        (skier_data['City'] != 'Tour de Ski') &
+                        (~skier_data.apply(is_tour_overall, axis=1)) &
                         (skier_data['Event'] != 'Standings')
                     ]['Points'].sum()),
                     'Table': float(skier_data[skier_data['Event'] == 'Standings']['Points'].sum()),

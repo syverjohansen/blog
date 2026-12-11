@@ -8,6 +8,11 @@ from datetime import datetime, timezone
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
+def is_four_hills_overall(row):
+    return all(row.get(field, '') == "4 Hill Tournament"
+               for field in ('Event', 'City', 'RaceType'))
+
+
 def calculate_points(row):
     """Calculate points based on event type and placement"""
     event = row['Event']
@@ -59,7 +64,7 @@ def calculate_points(row):
         event_type = 'Olympic Winter Games'
     elif event == "World Championship":
         event_type = 'World Championship'
-    elif city == "4 Hill Tournament":
+    elif is_four_hills_overall(row):
         event_type = '4 Hills Tournament'
     elif event == "Ski Flying World Championship":
         event_type = 'Ski Flying World Championship'
@@ -136,9 +141,13 @@ def process_rankings(gender='M'):
                     'ID': latest_record['ID'],
                     'Olympics': float(skier_data[skier_data['Event'].str.lower().str.contains('olympic', na=False)]['Points'].sum()),
                     'WSC': float(skier_data[skier_data['Event'] == 'World Championship']['Points'].sum()),
-                    '4 Hills': float(skier_data[skier_data['City'] == '4 Hill Tournament']['Points'].sum()),
+                    '4 Hills': float(skier_data[skier_data.apply(is_four_hills_overall, axis=1)]['Points'].sum()),
                     'Ski Flying WC': float(skier_data[skier_data['Event'] == 'Ski Flying World Championship']['Points'].sum()),
-                    'World Cup': float(skier_data[skier_data['Event'] == 'World Cup']['Points'].sum()),
+                    'World Cup': float(skier_data[
+                        (skier_data['Event'] == 'World Cup') |
+                        ((skier_data['Event'] == '4 Hill Tournament') &
+                         ~skier_data.apply(is_four_hills_overall, axis=1))
+                    ]['Points'].sum()),
                     'Table': float(skier_data[skier_data['Event'] == 'Standings']['Points'].sum()),
                     'Total': float(total_points),
                     'From': from_season,

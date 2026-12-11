@@ -4,7 +4,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from pipelines.site_rankings import RankingDataError, _age, build_rankings, write_rankings
+from pipelines.site_rankings import RankingDataError, _age, _race_category_and_points, build_rankings, write_rankings
 
 
 def race(
@@ -111,7 +111,7 @@ class SiteRankingsTest(unittest.TestCase):
 
     def test_cross_country_scores_tour_relay_and_team_sprint_members(self) -> None:
         history = [
-            race(athlete_id=1, name="Skier One", event="Tour de Ski", place=1, season=2027),
+            race(athlete_id=1, name="Skier One", event="Tour de Ski", place=1, season=2027, distance="0", city="Tour de Ski"),
             race(athlete_id=2, name="Skier Two", event="World Cup", place=2, season=2027),
         ]
         team_rows = [
@@ -248,6 +248,69 @@ class SiteRankingsTest(unittest.TestCase):
             write_rankings(output, "M", rows)
             self.assertEqual(json.loads((output / "M/ranks.json").read_text()), rows)
             self.assertIn("Skier,Nation,ID,Olympics", (output / "M/ranks.csv").read_text())
+
+
+class TourStagePointsTest(unittest.TestCase):
+    def score(self, event, place, *, distance="10", city="Oslo", race_type="Large", sport="cross-country"):
+        return _race_category_and_points(race(athlete_id=1,name="Skier",event=event,place=place,season=2026,distance=distance,city=city,race_type=race_type),sport=sport)
+
+    def test_wc_and_all_tour_physical_stages_use_8_4_4(self):
+        for place, points in [(1,8.0),(2,4.0),(3,4.0)]:
+            self.assertEqual(self.score("World Cup",place),("WC",points))
+            for distance,city in [("Sprint","Toblach"),("15","Oberstdorf"),("9","Val di Fiemme"),("10","Val di Fiemme"),("10","Tour de Ski")]:
+                with self.subTest(place=place,distance=distance,city=city):
+                    self.assertEqual(self.score("Tour de Ski",place,distance=distance,city=city),("WC",points))
+
+    def test_only_separate_tour_overall_uses_20_10_5(self):
+        for place,points in [(1,20.0),(2,10.0),(3,5.0)]:
+            self.assertEqual(self.score("Tour de Ski",place,distance="0",city="Tour de Ski"),("Tour",points))
+        self.assertEqual(self.score("World Cup",1,distance="0",city="Tour de Ski"),("WC",8.0))
+
+    def test_final_climb_and_overall_are_scored_separately(self):
+        final=race(athlete_id=1,name="Winner",event="Tour de Ski",place=1,season=2026,distance="10",city="Val di Fiemme")
+        overall=dict(final,Distance="0",City="Tour de Ski")
+        result=build_rankings(sport="cross-country",history_rows=[final,overall],historical_ranking_rows=[],target_season=2027,as_of=date(2026,12,11))[0]
+        self.assertEqual((result['WC'],result['Tour'],result['Total']),(8.0,20.0,28.0))
+
+    def test_four_hills_all_four_stages_including_final_are_wc(self):
+        for city in ["Oberstdorf","Garmisch","Garmisch-Partenkirchen","Innsbruck","Bischofshofen"]:
+            for event in ["World Cup","4 Hill Tournament"]:
+                for place,points in [(1,8.0),(2,4.0),(3,4.0)]:
+                    self.assertEqual(self.score(event,place,city=city,sport="ski-jumping"),("WC",points))
+        for place,points in [(1,20.0),(2,10.0),(3,5.0)]:
+            self.assertEqual(self.score("4 Hill Tournament",place,city="4 Hill Tournament",race_type="4 Hill Tournament",sport="ski-jumping"),("FourHills",points))
+
+    def test_four_hills_overall_cannot_be_added_from_both_inputs(self):
+        overall=race(athlete_id=1,name="Winner",event="4 Hill Tournament",place=1,season=2026,city="4 Hill Tournament",race_type="4 Hill Tournament")
+        with self.assertRaisesRegex(RankingDataError,"duplicate Four Hills overall"):
+            build_rankings(sport="ski-jumping",history_rows=[overall],historical_ranking_rows=[overall],target_season=2027,as_of=date(2026,12,11))
+
+    def test_historical_four_hills_stage_is_not_a_second_race(self):
+        final=race(athlete_id=1,name="Winner",event="World Cup",place=1,season=2026,city="Bischofshofen")
+        mislabeled=dict(final,Event="4 Hill Tournament")
+        result=build_rankings(sport="ski-jumping",history_rows=[final],historical_ranking_rows=[mislabeled],target_season=2027,as_of=date(2026,12,11))[0]
+        self.assertEqual((result['World Cup'],result['4 Hills'],result['Total']),(8.0,0.0,8.0))
+
+    def test_other_major_schedules_unchanged(self):
+        for sport,event,expected in [("cross-country","Olympic Winter Games",80.0),("cross-country","World Championship",40.0),("ski-jumping","Olympic Winter Games",80.0),("ski-jumping","World Championship",40.0),("ski-jumping","Ski Flying World Championship",20.0)]:
+            self.assertEqual(self.score(event,1,sport=sport)[1],expected)
+
+    def test_legacy_xc_mirror_agrees_without_importing_runner(self):
+        import ast
+        path=Path(__file__).parents[1]/"static/python/cross-country/ranks.py"
+        tree=ast.parse(path.read_text());nodes=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in ['is_tour_overall','calculate_points']];ns={};exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+        for distance,city,points in [('Sprint','Toblach',8),('9','Val di Fiemme',8),('10','Tour de Ski',8),('0','Tour de Ski',20)]:
+            row=race(athlete_id=1,name="Winner",event="Tour de Ski",place=1,season=2026,distance=distance,city=city);row['Place']=1
+            self.assertEqual(ns['calculate_points'](row),points)
+
+
+    def test_legacy_four_hills_mirror_separates_last_hill_and_overall(self):
+        import ast
+        path=Path(__file__).parents[1]/"static/python/skijump/ranks.py"
+        tree=ast.parse(path.read_text());nodes=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in ['is_four_hills_overall','calculate_points']];ns={};exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+        for city,race_type,points in [('Oberstdorf','Large',8),('Garmisch','Large',8),('Innsbruck','Large',8),('Bischofshofen','Large',8),('4 Hill Tournament','4 Hill Tournament',20)]:
+            row=race(athlete_id=1,name="Winner",event="4 Hill Tournament",place=1,season=2026,city=city,race_type=race_type);row['Place']=1
+            self.assertEqual(ns['calculate_points'](row),points)
 
 
 if __name__ == "__main__":
