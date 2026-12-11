@@ -3,6 +3,15 @@ name: Cross-country team predictions
 on:
   workflow_dispatch:
     inputs:
+      logical_date:
+        description: Optional race date (YYYY-MM-DD); defaults to today in UTC
+        required: false
+        type: string
+      continue_prediction_chain:
+        description: Continue with weekend, Tour, and weekly recap workflows
+        required: true
+        default: true
+        type: boolean
       ski_ref:
         description: Ski branch, tag, or commit to use
         required: true
@@ -64,11 +73,23 @@ jobs:
 
       - name: Isolate nested checkout and resolve logical date
         id: parameters
+        env:
+          LOGICAL_DATE_INPUT: ${{ inputs.logical_date || '' }}
         run: |
           echo "NORDIC_PREDICTION_OUTPUT_ROOT=$RUNNER_TEMP/cross-country-team-predictions" >> "$GITHUB_ENV"
           echo "NORDIC_LOG_ROOT=$RUNNER_TEMP/cross-country-team-logs" >> "$GITHUB_ENV"
-          echo "logical_date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-          echo "date_key=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+          python3 - <<'PYDATE'
+          import os
+          from datetime import date, datetime, timezone
+          raw = os.environ["LOGICAL_DATE_INPUT"]
+          day = date.fromisoformat(raw) if raw else datetime.now(timezone.utc).date()
+          if raw and raw != day.isoformat():
+              raise SystemExit("logical_date must use YYYY-MM-DD")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"logical_date={day.isoformat()}\ndate_key={day:%Y%m%d}\n")
+          with open(os.environ["GITHUB_ENV"], "a") as output:
+              output.write(f"NORDIC_LOGICAL_DATE={day.isoformat()}\n")
+          PYDATE
 
       - name: Detect today's team events
         id: detect
@@ -221,6 +242,7 @@ jobs:
             -f logical_date="$LOGICAL_DATE"
 
       - name: Continue with weekend and Tour predictions
+        if: inputs.continue_prediction_chain != false
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -234,6 +256,7 @@ jobs:
             -f ski_ref=main
 
       - name: Continue with Monday weekly recap
+        if: inputs.continue_prediction_chain != false
         env:
           GH_TOKEN: ${{ github.token }}
           LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
@@ -255,3 +278,7 @@ jobs:
             ${{ runner.temp }}/cross-country-team-predictions/
             ${{ runner.temp }}/cross-country-team-logs/
             ${{ runner.temp }}/team-event-inputs/
+            ${{ github.workspace }}/external/ski/elo/python/ski/polars/relay/excel365/startlist_team_sprint_races_teams_men.csv
+            ${{ github.workspace }}/external/ski/elo/python/ski/polars/relay/excel365/startlist_team_sprint_races_teams_ladies.csv
+            ${{ github.workspace }}/external/ski/elo/python/ski/polars/relay/excel365/startlist_team_sprint_races_individuals_men.csv
+            ${{ github.workspace }}/external/ski/elo/python/ski/polars/relay/excel365/startlist_team_sprint_races_individuals_ladies.csv

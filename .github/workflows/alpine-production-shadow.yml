@@ -29,6 +29,11 @@ on:
         required: true
         default: main
         type: string
+      send_email:
+        description: Send identity notifications and synchronize review issues
+        required: true
+        default: true
+        type: boolean
       publish_predictions:
         description: Publish validated prediction content directly to main
         required: true
@@ -273,7 +278,7 @@ jobs:
             2>&1 | tee "$OUTPUT_ROOT/runner.log"
 
       - name: Retain identity review queue and notify independently
-        if: always()
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.send_email != false)
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
