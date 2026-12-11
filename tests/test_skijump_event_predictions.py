@@ -412,6 +412,13 @@ class EventTests(unittest.TestCase):
         self.assertEqual(result["events"][1]["status"], "blocked")
         self.assertEqual(self.calls.count("7824"), 1)
 
+    def test_runner_checkout_includes_forecast_files_for_retention_proof(self):
+        source = (Path(__file__).resolve().parents[1] / ".github/workflows/ski-jumping-prediction-shadow.yml").read_text()
+        shadow_job = source.split("  shadow:\n", 1)[1].split("\n  publish:\n", 1)[0]
+        checkout = shadow_job.split("sparse-checkout: |", 1)[1].split("\n\n      - name:", 1)[0]
+        self.assertIn("/race-picks/fragments/", checkout)
+        self.assertIn("/data/skijump/drafts/race-picks/", checkout)
+
     def test_no_work_avoids_imports_histories_and_model_reads(self):
         self.rows = []
         self.write_schedule()

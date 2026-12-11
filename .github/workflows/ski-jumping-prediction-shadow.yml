@@ -55,6 +55,7 @@ jobs:
           sparse-checkout: |
             /.github/workflows/ski-jumping-prediction-shadow.yml
             /race-picks/fragments/
+            /data/skijump/drafts/race-picks/
             /pipelines/__init__.py
             /pipelines/requirements-integration.txt
             /pipelines/requirements-snapshot.txt

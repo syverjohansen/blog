@@ -121,6 +121,9 @@ class PackagedPredictionRuntimeTests(unittest.TestCase):
                 for relative in paths:
                     source = repo / relative
                     target = checkout / relative
+                    if relative.rstrip("/") == "data/skijump/drafts/race-picks" and not source.exists():
+                        # Generated forecasts legitimately do not exist before first publication.
+                        continue
                     target.parent.mkdir(parents=True, exist_ok=True)
                     if source.is_dir():
                         shutil.copytree(source, target)
