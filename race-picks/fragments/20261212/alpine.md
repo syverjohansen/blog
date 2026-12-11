@@ -11,6 +11,8 @@ tags: ["predictions", "skiing", "race-picks"]
 
 Men · Giant Slalom (FIS 131706): 61 of 67 official-source athletes modeled; 6 omitted with unresolved identities. Probabilities are conditional on the identified pool. Omitted athletes have unknown probabilities; they are not marked out or assigned zero.
 
+Women's Beaver Creek Downhill (FIS 131602) is pending a verified startlist; no forecast is included for that event.
+
 ### Men
 
 #### Position Probabilities
