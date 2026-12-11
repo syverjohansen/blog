@@ -1,0 +1,27 @@
+{
+  "schema_version": "nordicnumbers.skijump-events/v1",
+  "identity": {
+    "category": "men",
+    "sex": "M",
+    "race_type": "Large",
+    "city": "Titisee-Neustadt",
+    "country": "Germany",
+    "hill_size": "142",
+    "race": 8,
+    "startlist": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7809",
+    "race_id": "7809",
+    "logical_date": "2026-12-12",
+    "final_date": "2026-12-12"
+  },
+  "entry_basis": "official",
+  "source_run_id": "github-48880788235-1",
+  "source_commits": {
+    "blog_commit": "0ad23eba5d418e8ac590587ec9f6417da6703d37",
+    "ski_commit": "38e72c572e55579e73e01186bf2b01ae80f8b267"
+  },
+  "model_sha256": "83e6dad54c69bd19084c61d1133128e79a7b36a975884bd1be6818c16e866f59",
+  "files": {
+    "data/skijump/drafts/race-picks/20261212/fis-7809-men_position_probabilities.json": "c240fe57d6f4e57932e27486f8e138453d74206cdb41bc9ad9b41ea51a64562f",
+    "race-picks/fragments/20261212/ski-jumping-events/7809.md": "59c215e2aa62300fcc7f2ed01ff6099b5dd82cd50b3aded431371b14b18e50a5"
+  }
+}
