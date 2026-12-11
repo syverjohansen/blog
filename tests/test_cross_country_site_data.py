@@ -338,10 +338,6 @@ class CrossCountrySiteDataTests(unittest.TestCase):
             self.assertEqual(race_lookup["2027_1"]["distance"], "10")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RefreshPlanTests(unittest.TestCase):
     def test_noop_and_changed_paths_preserve_unrelated_fresh_files(self):
         from pipelines.cross_country_site_data import plan_refresh, stage_refresh
@@ -389,3 +385,19 @@ class RefreshPlanTests(unittest.TestCase):
             source.write_text('different')
             with self.assertRaisesRegex(ValueError,'differs'): verify_refresh_inputs(root,ref,[source])
             with self.assertRaises(ValueError): verify_refresh_inputs(root,'HEAD',[source])
+
+    def test_stage_cannot_mutate_generated_or_published_roots(self):
+        from pipelines.cross_country_site_data import stage_refresh
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            generated, published = root / 'generated', root / 'published'
+            generated.mkdir(); published.mkdir()
+            for stage in (generated / 'stage', published / 'stage', root):
+                with self.assertRaisesRegex(ValueError, 'separate'):
+                    stage_refresh({'changed': []}, generated, published, stage)
+            self.assertEqual(list(generated.iterdir()), [])
+            self.assertEqual(list(published.iterdir()), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

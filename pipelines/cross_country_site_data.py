@@ -603,6 +603,10 @@ def plan_refresh(generated: Path, published: Path, allowed_paths: list[str], sou
 
 def stage_refresh(plan: dict, generated: Path, fresh_published: Path, stage: Path) -> None:
     """Stage only the planned paths after checking every fresh target preimage."""
+    stage_resolved = stage.resolve()
+    for root in (generated.resolve(), fresh_published.resolve()):
+        if stage_resolved == root or root in stage_resolved.parents or stage_resolved in root.parents:
+            raise ValueError("refresh stage must be separate from generated and published roots")
     if stage.exists():
         raise ValueError("refresh stage must be fresh")
     for entry in plan["changed"]:
