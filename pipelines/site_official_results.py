@@ -32,7 +32,14 @@ def build_official_results(document, registry, individual_ids, team_rows, transl
             if key in reviewed or pair['Sex'] not in ('M', 'L') or not local_id(pair['LocalID']):
                 raise ValueError('invalid or duplicate reviewed qualification identity')
             reviewed[key] = pair
-    local_registry = {(r['Sex'], r['LocalID']): r for r in registry}
+    local_registry = {}
+    for row in registry:
+        if not row.get('LocalID'):
+            continue
+        key = (row['Sex'], row['LocalID'])
+        if key in local_registry and local_registry[key] != row:
+            raise ValueError('conflicting local registry identity')
+        local_registry[key] = row
     bindings = {}
     for row in registry:
         native, local, sex = row.get('FIScompetitorID', ''), row.get('LocalID', ''), row.get('Sex', '')
@@ -111,8 +118,10 @@ def build_official_results(document, registry, individual_ids, team_rows, transl
                 raise ValueError('invalid team member local ID')
             if local in individual_ids[row['Sex']]:
                 continue
+            identity = local_registry.get((row['Sex'], local), {})
             profile = output['profiles'].setdefault(f'{row["Sex"]}:{local}', {
-                'sex': row['Sex'], 'id': local, 'fis_competitor_id': None,
+                'sex': row['Sex'], 'id': local,
+                'fis_competitor_id': identity.get('FIScompetitorID') or None,
                 'skier': name, 'nation': row['Nation'], 'has_rated_individual_history': False,
                 'qualifications': [], 'team_appearances': []})
             appearance = {k: row[k] for k in ('Date', 'Season', 'Race', 'Distance', 'Nation', 'Place')}

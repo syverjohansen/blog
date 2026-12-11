@@ -112,3 +112,35 @@ class OfficialResultsTests(unittest.TestCase):
             build_official_results(source, [binding], {'M': set(), 'L': set()}, [], broken)
         with self.assertRaisesRegex(ValueError, 'existing registry'):
             build_official_results(source, [], {'M': set(), 'L': set()}, [], review)
+
+
+class TeamRegistryIdentityTests(unittest.TestCase):
+    def test_team_profile_uses_exact_sex_local_binding_without_individual_ratings(self):
+        team = dict(Date='2025-03-05', Season='2025', Race='32', Distance='Ts', Event='World Championship',
+                    Sex='M', Nation='Colombia', Place='40', MemberIDs='20921', TeamMembers='Raw Source Name')
+        binding = dict(Sex='M', LocalID='20921', Name='Samuel Jaramillo',
+                       FIScompetitorID='281546', FIScode='3640018')
+        result = build_official_results(document(), [binding], {'M': set(), 'L': set()}, [team, team])
+        person = result['profiles']['M:20921']
+        self.assertEqual((person['skier'], person['fis_competitor_id']), ('Raw Source Name', '281546'))
+        self.assertEqual(person['nation'], 'Colombia')
+        self.assertEqual(len(person['team_appearances']), 1)
+        self.assertFalse(person['has_rated_individual_history'])
+        self.assertEqual(person['qualifications'], [])
+        self.assertFalse(any('elo' in k.lower() or k == 'A-tier' for k in person))
+        opposite_sex = {**binding, 'Sex': 'L'}
+        other = build_official_results(document(), [opposite_sex], {'M': set(), 'L': set()}, [team])
+        self.assertEqual(other['profiles']['M:20921']['skier'], 'Raw Source Name')
+        self.assertIsNone(other['profiles']['M:20921']['fis_competitor_id'])
+
+    def test_conflicting_same_local_identity_rejected(self):
+        a = dict(Sex='M', LocalID='3739', Name='Peter Blom', FIScompetitorID='5559', FIScode='1206389')
+        with self.assertRaisesRegex(ValueError, 'conflicting local'):
+            build_official_results(document(), [a, {**a, 'FIScompetitorID': '9999'}], {'M': set(), 'L': set()}, [])
+
+    def test_multiple_provider_only_rows_do_not_conflict_or_create_local_profiles(self):
+        rows = [dict(Sex='M', LocalID='', Name='Provider One', FIScompetitorID='111', FIScode='1111'),
+                dict(Sex='M', LocalID='', Name='Provider Two', FIScompetitorID='222', FIScode='2222')]
+        empty = build_official_results(document(), [], {'M': set(), 'L': set()}, [])
+        result = build_official_results(document(), rows, {'M': set(), 'L': set()}, [])
+        self.assertEqual(result, empty)
