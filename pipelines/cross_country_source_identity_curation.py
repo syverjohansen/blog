@@ -60,7 +60,48 @@ def _load(name, expected):
     )
 
 
-def bindings():
+DAVOS_SHA256 = "9660220660fcd526328f0e2655404ec46062b856de921fb19209199d40fd86b2"
+
+
+def _davos_bindings():
+    resource = _load("cross_country_davos_source_identity_20261212.json", DAVOS_SHA256)
+    if (resource.get("logical_date") != "2026-12-12" or resource.get("authority_kind") != "root_source_corrob"
+            or len(resource.get("entries", [])) != 7):
+        raise SourceCurationError("Davos fixed resource scope mismatch")
+    result = []
+    seen = set()
+    for entry in resource["entries"]:
+        record, identity = entry["record"], entry["identity"]
+        claim = record["source_claim"]
+        key = (claim["sex_context"]["value"], identity["canonical_athlete_id"])
+        if (key in seen or _hash(_canonical(record)) != entry["decision_object_sha256"]
+                or record["canonical_id_proposed_for_current_scope"] != key[1]
+                or identity["sex"] != key[0] or identity["namespace"] != NAMESPACE
+                or record["authority_kind"] != "root_source_corrob"
+                or record["root_review_sha256"] != resource["root_review_sha256"]
+                or claim["event_scope"]["logical_date"] != "2026-12-12"
+                or claim["event_scope"]["venue"] != "Davos"
+                or any(record[x] is not False for x in ("historical_merge", "prediction_history_permission", "new_state_permission", "global_alias_permission"))):
+            raise SourceCurationError("Davos fixed decision/identity binding mismatch")
+        seen.add(key)
+        witnesses = [w for w in record["native_witnesses"] if w["fis_competitor_id"] == identity["fis_competitor_id"]
+                     and w["fis_code"] == identity["fis_code"] and w["sex"] == key[0] and w["nation"] == identity["nation"]]
+        metadata = [w["witness_row"]["metadata"] for w in record["canonical_evidence_rows"] if w["ID"] == key[1]]
+        if len(witnesses) != 1 or len(metadata) != 1 or metadata[0]["Sex"] != key[0]:
+            raise SourceCurationError("Davos native/canonical witnesses are not unique")
+        result.append({"record":record, "identity":identity, "canonical_name":metadata[0]["Skier"],
+            "canonical_nation":metadata[0]["Nation"], "method":METHOD,
+            "decision_object_sha256":entry["decision_object_sha256"],
+            "authority_kind":"root_source_corrob", "decisions_sha256":DAVOS_SHA256,
+            "prediction_disposition":record["prediction_disposition"], "completeness":None})
+    return result
+
+
+def bindings(logical_date=None):
+    if logical_date == date(2026, 12, 12):
+        return _davos_bindings()
+    if logical_date not in (None, date(2026, 12, 4)):
+        return []
     proposals = _load(
         "cross_country_source_identity_proposals.json",
         "66d6df0e28f963710bdd7e45ac51c229fa2a3113cda6ae43efebe08f3c68f471",
@@ -216,7 +257,7 @@ def _proof(binding):
         "schema_version": "nordicnumbers.xc-source-identity-curation/v1",
         "phase": "source_identity_resolution_only",
         "authority_kind": binding["authority_kind"],
-        "decisions_sha256": DECISIONS_SHA256,
+        "decisions_sha256": binding.get("decisions_sha256", DECISIONS_SHA256),
         "decision_object_sha256": binding["decision_object_sha256"],
         "identity": binding["identity"],
         "raw_literal": record["raw_literal"],
@@ -238,11 +279,11 @@ def _proof(binding):
 
 
 def match_source(loaded, *, item, by_status, line, sex, logical_date, athletes):
-    if logical_date != date(2026, 12, 4):
-        return None
     for binding in loaded:
         record = binding["record"]
         claim = record["source_claim"]
+        if logical_date.isoformat() != claim["event_scope"].get("logical_date", "2026-12-04"):
+            continue
         if item.get("status_id") != claim["status_id"] or line != record["raw_literal"]:
             continue
         if (
@@ -414,7 +455,7 @@ def _claim_signature(row, status_field):
     return tuple(row[field] for field in fields) + (tuple(races),)
 
 
-def validate_overlay(loaded, candidates, announced):
+def validate_overlay(loaded, candidates, announced, *, eligible_keys=None):
     """Bind the actual final consumed rows to complete candidate transformations."""
     rows = candidate_rows(candidates)
     if type(announced) is not dict or type(announced.get("entries")) is not list:
@@ -460,9 +501,52 @@ def validate_overlay(loaded, candidates, announced):
                 raise SourceCurationError("announced canonical nation mismatch")
         elif entry.get("source_identity_curation") is not None:
             raise SourceCurationError("unbound curation proof on generic announced row")
-    if supplied != set(expected):
-        raise SourceCurationError("announced roster omits complete candidate claims")
+    missing = set(expected) - supplied
+    if missing:
+        if eligible_keys is None:
+            raise SourceCurationError("announced roster omits complete candidate claims")
+        omitted = {}
+        for row in announced.get("unresolved", []):
+            if row.get("kind") == "candidate_not_automatically_eligible":
+                ident = row.get("candidate_id")
+                if ident in omitted:
+                    raise SourceCurationError("duplicate omitted candidate claim")
+                omitted[ident] = row
+        if set(omitted) != {expected[k]["candidate_id"] for k in missing}:
+            raise SourceCurationError("omitted claim partition is incomplete or extra")
+        for signature in missing:
+            candidate = expected[signature]
+            row = omitted[candidate["candidate_id"]]
+            curated = candidate.get("identity_match_method") in {METHOD, CONTEXT_METHOD} or is_scoped_claim(loaded, candidate)
+            binding = check_claim(loaded, candidate) if curated else None
+            allowed_curated = binding is not None and binding.get("prediction_disposition") == "known_identity_no_accepted_prediction_history"
+            expected_reason = ("resolved source identity lacks supplied prediction chronology or validated ledger route"
+                               if allowed_curated else "candidate is not present in accepted prediction history")
+            if ((not allowed_curated and candidate.get("identity_match_method") != "exact_full_history_name_tokens")
+                    or candidate.get("confidence") != "high"
+                    or (curated and not allowed_curated)
+                    or (candidate["sex"], candidate["canonical_athlete_id"]) in eligible_keys
+                    or row.get("reason") != expected_reason
+                    or _claim_signature(row, "suggested_status") != signature
+                    or row.get("evidence_text") != candidate.get("evidence_text")):
+                raise SourceCurationError("omitted claim lacks independently verified normal ineligibility")
     return len(supplied)
+
+
+def claim_partition(candidates, announced):
+    """Summarize source claims without turning an omission into a DNS/zero."""
+    count = len(candidate_rows(candidates))
+    accepted = len(announced["entries"])
+    omissions = [row for row in announced.get("unresolved", [])
+                 if row.get("kind") == "candidate_not_automatically_eligible"]
+    exceptions = [row for row in candidates.get("review_exceptions", [])
+                  if row.get("relevance") != "informational"]
+    return {"candidate_claims": count, "accepted_entries": accepted,
+            "certified_no_prediction_history_omissions": len(omissions),
+            "omission_claims": omissions, "true_unresolved_claims": exceptions,
+            "true_unresolved_count": len(exceptions),
+            "candidate_partition_complete": count == accepted + len(omissions),
+            "global_field_completeness_certified": False}
 
 
 SOURCE_INSPECTION_SCHEMA = 'nordicnumbers.xc-announced-identity-inspection/v1'

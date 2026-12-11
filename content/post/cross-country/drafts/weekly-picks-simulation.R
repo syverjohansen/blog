@@ -1649,6 +1649,19 @@ manifest <- c(
 )
 writeLines(manifest, manifest_file, useBytes = TRUE)
 
+# Optional export of the already-computed per-race matrices. Existing weekly
+# products and random state are untouched; admission was validated before R.
+if (nzchar(Sys.getenv("NORDIC_WEEKEND_RACE_EXPORT_ROOT", ""))) {
+  source(file.path(BLOG_ROOT, "pipelines/cross_country_weekend_race_export.R"))
+  nn_export_existing_weekend_races(
+    results_by_sex = list(M = men_results, L = ladies_results),
+    startlists_by_sex = list(M = men_startlist, L = ladies_startlist),
+    source_schedule = next_weekend_races,
+    plan_file = Sys.getenv("NORDIC_WEEKEND_RACE_EXPORT_PLAN", ""),
+    output_root = Sys.getenv("NORDIC_WEEKEND_RACE_EXPORT_ROOT"),
+    n_simulations = N_SIMULATIONS, random_seed = RANDOM_SEED)
+}
+
 # Print summary
 cat("\n========================================\n")
 cat("WEEKLY CROSS-COUNTRY PICKS (SHADOW SIMULATION)\n")

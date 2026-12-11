@@ -93,6 +93,7 @@ def validate_participation(
     output: Path,
     now=None,
     participation_only: bool = False,
+    accepted_ski_repository: Path | None = None,
 ):
     paths = [
         bundle_report,
@@ -270,13 +271,33 @@ def validate_participation(
                 bindings as source_identity_bindings, replay_curations, validate_overlay,
             )
             try:
-                identity_bindings = source_identity_bindings()
+                identity_bindings = source_identity_bindings(date.fromisoformat(run["logical_date"]))
                 curated_count = replay_curations(identity_bindings, candidates, feed_items,
                                                  date.fromisoformat(run['logical_date']))
                 announced = decode_document(consumed['announced_roster'])
                 validate_inspection_markers(handoff,participation_only)
                 validate_inspection_announcement(announced,participation_only)
-                overlay_count = validate_overlay(identity_bindings, candidates, announced)
+                eligible_keys = None
+                eligibility_proof = None
+                if len(announced["entries"]) != len(candidates["candidates"]):
+                    # Structural partition first; actual eligibility is checked below.
+                    validate_overlay(identity_bindings, candidates, announced, eligible_keys=frozenset())
+                    from pipelines.cross_country_prediction_eligibility import normal_prefix_eligibility
+                    eligible_keys, eligibility_proof = normal_prefix_eligibility(
+                        source_schedule, roster_root.parent / "history-preparation.json",
+                        date.fromisoformat(run['logical_date']),
+                        source_revision=run['ski_commit'], source_repository=accepted_ski_repository)
+                    require(eligibility_proof == handoff["facts"].get("prediction_history_eligibility"),
+                            "independent accepted-history eligibility proof differs")
+                    for gender, item in eligibility_proof["histories"].items():
+                        require(bundle["input_sha256"].get(gender + "_chrono_elevation.csv") == item["runtime_sha256"],
+                                "bundle uses a different eligibility history prefix")
+                overlay_count = validate_overlay(identity_bindings, candidates, announced, eligible_keys=eligible_keys)
+                from pipelines.cross_country_source_identity_curation import claim_partition
+                partition = claim_partition(candidates, announced)
+                require(not partition["true_unresolved_claims"], "unresolved target-weekend roster evidence")
+                if eligible_keys is not None:
+                    require(partition == handoff["facts"].get("claim_partition"), "source claim partition differs")
             except (KeyError, ValueError, TypeError) as exc:
                 raise ParticipationGateError('curated identity source replay: '+str(exc)) from exc
             contexts = feed_items.get("source", {}).get("reply_contexts", [])
@@ -358,6 +379,8 @@ def validate_participation(
                 "native_source_replay": replay,
                 "source_identity_claims_replayed": curated_count,
                 "announced_claims_bound_to_candidates": overlay_count,
+                "claim_partition": partition,
+                "prediction_history_eligibility": eligibility_proof,
                 "unknown_country_or_person_means_absent": False,
                 "global_roster_completeness": False,
                 "actual_full_field_history_or_feature_coverage_certified": False,
@@ -505,6 +528,7 @@ def main():
     ):
         parser.add_argument("--" + flag, required=True, type=Path)
     parser.add_argument("--runtime-root", type=Path)
+    parser.add_argument("--accepted-ski-repository", type=Path)
     parser.add_argument("--participation-only",action="store_true")
     parser.add_argument("--inspect-source-bundle",action="store_true")
     args = parser.parse_args()
