@@ -268,7 +268,7 @@ class SkiJumpPredictionPublicationTests(unittest.TestCase):
             "gh workflow run ski-jumping-prediction-shadow.yml", site_data_source
         )
         self.assertIn("-f publish_predictions=true", site_data_source)
-        self.assertIn("pipelines.skijump_prediction_publication", source)
+        self.assertIn("pipelines.skijump_event_predictions stage", source)
         self.assertIn("contents: write", source)
         self.assertIn("gh workflow run combined-race-picks.yml", source)
         self.assertIn("actions: write", source)

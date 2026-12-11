@@ -77,14 +77,17 @@ class CurrentPredictionHistoryTests(unittest.TestCase):
             Path(__file__).parents[1]
             / ".github/workflows/ski-jumping-prediction-shadow.yml"
         ).read_text()
+        self.assertIn("pipelines.skijump_event_predictions run", source)
+        controller = (
+            Path(__file__).parents[1] / "pipelines/skijump_event_predictions.py"
+        ).read_text()
         self.assertLess(
-            source.index("- name: Prepare current accepted prediction histories"),
-            source.index("- name: Normalize official startlists"),
+            controller.index("prepare_histories(ski_root, history"),
+            controller.index("normalizer.normalize_startlists("),
         )
-        self.assertIn('--history-root "$SHADOW_ROOT/accepted-history"', source)
+        self.assertIn("history_root=history", controller)
         self.assertIn(
-            '--ladies-history "$SHADOW_ROOT/accepted-history/ladies_chrono_elevation.csv"',
-            source,
+            'ladies_history=history / "ladies_chrono_elevation.csv"', controller
         )
         self.assertIn(
             "/elo/python/skijump/polars/relay/excel365/ladies_chrono.csv", source
@@ -95,7 +98,7 @@ class PackagedPredictionRuntimeTests(unittest.TestCase):
     def test_exact_workflow_checkouts_import_history_helper_and_runner(self):
         repo = Path(__file__).resolve().parents[1]
         for workflow_name, module in (
-            ("ski-jumping-prediction-shadow.yml", "skijump_prediction_shadow"),
+            ("ski-jumping-prediction-shadow.yml", "skijump_event_predictions"),
             (
                 "nordic-combined-prediction-shadow.yml",
                 "nordic_combined_prediction_shadow",
@@ -118,14 +121,20 @@ class PackagedPredictionRuntimeTests(unittest.TestCase):
                 for relative in paths:
                     source = repo / relative
                     target = checkout / relative
+                    if relative.rstrip("/") == "data/skijump/drafts/race-picks" and not source.exists():
+                        # Generated forecasts legitimately do not exist before first publication.
+                        continue
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(source, target)
+                    if source.is_dir():
+                        shutil.copytree(source, target)
+                    else:
+                        shutil.copyfile(source, target)
                 result = subprocess.run(
                     [
                         sys.executable,
                         "-c",
                         "from pipelines.skijump_prediction_history import prepare_histories; "
-                        f"from pipelines.{module} import run_shadow",
+                        f"import pipelines.{module}",
                     ],
                     cwd=checkout,
                     env={**os.environ, "PYTHONPATH": ""},
