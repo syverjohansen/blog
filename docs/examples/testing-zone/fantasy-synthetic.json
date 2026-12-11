@@ -27,7 +27,7 @@
       },
       {
         "path": "pipelines/cross_country_fantasy_optimizer.py",
-        "sha256": "6e3466a7db4171ccc927c6d067620151498e73fdb46e922826722b7305e657c1"
+        "sha256": "485b7b29bad8eab4a5cf6f5717f004e28e775883a147a46145361045cd7db94d"
       },
       {
         "path": "pipelines/cross_country_fantasy_contract.py",

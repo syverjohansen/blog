@@ -1,0 +1,11 @@
+# Friday FantasyXC team selection
+
+`python -m pipelines.cross_country_team_fantasy` reads two saved production team-points workbooks and their retained official processed team CSVs. It joins the CSV's game `Team_API_ID` to a fresh public FantasyXC athlete catalog. Names, sex, members, date and complete modeled team-field membership must agree. Unavailable game IDs are explicit omissions; no fuzzy matching or zero-score substitutes are used.
+
+The public selection must be an open, budget-enforced, unranked Team Sprint selection with two same-date fields and a six-team maximum per sex. The retained public rules must supply the existing 100,000 fantasy-dollar budget. The optimizer reuses the individual optimizer's dynamic-programming frontier with explicit maximum-six parameters; individual defaults remain exact eight per sex.
+
+The objective is the sum of the **saved production model's grouped-position expected-points estimates**. This does not recompute an exact full-rank Nations Cup expectation, add new simulations, or invent safe/upside objectives. Game prices establish purchasability, not entry; the processed official roster and exact member joins establish the eligible field. Mixed-nationality/non-game teams remain in the forecast field but cannot be purchased.
+
+Required flags: `--logical-date`, `--selection`, `--catalog`, `--rules`, `--men-points`, `--ladies-points`, `--men-roster`, `--ladies-roster`, and a fresh `--output-dir`. Workbooks are read with worksheet dimensions reset, accommodating the production R writer's A1 dimension metadata. Output JSON records all input byte hashes, eligible counts, omissions, deadline, costs and selected game IDs. The companion Markdown is ready for reviewed publication; the command sends no requests, submits no account selections, and publishes nothing itself.
+
+Use retained outputs from a single normal production run. Do not rerun a model for optimization. The dated workflow must retain the four explicit team-sprint team/individual CSVs alongside the points workbooks. Verify source hashes, current price capture and official roster evidence before the one saved-only invocation. Publication must preserve the other Race Picks sections and any odds comparison.
