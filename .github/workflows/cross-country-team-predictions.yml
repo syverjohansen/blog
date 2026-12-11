@@ -122,6 +122,22 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Prepare complete event-specific schedule inputs
+        if: steps.detect.outputs.has_team_event == 'true'
+        working-directory: blog
+        run: |
+          python3 -m pipelines.cross_country_team_publication prepare \
+            --schedule "$NORDIC_SKI_DATA_ROOT/races.csv" \
+            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
+            --output-root "$RUNNER_TEMP/team-event-inputs"
+
+          python3 -m pipelines.cross_country_team_publication prepare-runtime \
+            --schedule "$NORDIC_SKI_DATA_ROOT/races.csv" \
+            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
+            --data-root "$NORDIC_SKI_DATA_ROOT" \
+            --team-data-root "$NORDIC_TEAM_DATA_ROOT" \
+            --receipt "$RUNNER_TEMP/team-event-inputs/runtime-preparation.json"
+
       - uses: astral-sh/setup-uv@v6
         if: steps.detect.outputs.has_team_event == 'true'
 
@@ -155,15 +171,6 @@ jobs:
             any::ROI
             any::ROI.plugin.glpk
             any::tidyr
-
-      - name: Prepare complete event-specific schedule inputs
-        if: steps.detect.outputs.has_team_event == 'true'
-        working-directory: blog
-        run: |
-          python3 -m pipelines.cross_country_team_publication prepare \
-            --schedule "$NORDIC_SKI_DATA_ROOT/races.csv" \
-            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
-            --output-root "$RUNNER_TEMP/team-event-inputs"
 
       - name: Build, validate, and predict team events
         if: steps.detect.outputs.has_team_event == 'true'

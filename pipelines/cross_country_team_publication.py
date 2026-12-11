@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import os
 import tempfile
@@ -96,6 +97,67 @@ def materialize_event_inputs(
         temporary.replace(output)
         outputs.append(output)
     return tuple(outputs)
+
+
+def _file_digest(path: Path) -> dict:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        before = os.fstat(handle.fileno())
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+        after = os.fstat(handle.fileno())
+    if (before.st_ino, before.st_size, before.st_mtime_ns) != (after.st_ino, after.st_size, after.st_mtime_ns):
+        raise TeamPublicationError(f"runtime input changed while hashing: {path}")
+    return {"bytes": after.st_size, "sha256": digest.hexdigest()}
+
+
+def prepare_team_runtime(data_root: Path, team_data_root: Path, receipt: Path) -> dict:
+    """Supply the same accepted-primary byte copies used by individual preparation.
+
+    This creates derived scraper inputs only: no rating computation, filtering,
+    elevation conversion, source rewrite or model-policy change.
+    """
+    receipt.unlink(missing_ok=True)
+    required = [(data_root / f"{gender}_chrono.csv", "individual")
+                for gender in ("men", "ladies")]
+    required += [(team_data_root / f"{gender}_chrono.csv", "team")
+                 for gender in ("men", "ladies")]
+    if any(not path.is_file() or path.stat().st_size == 0 for path, _ in required):
+        raise TeamPublicationError("missing or empty accepted individual/team history")
+    sources = []
+    for path, role in required:
+        sources.append({"role": role, "file": str(path), **_file_digest(path)})
+    copies = []
+    for gender in ("men", "ladies"):
+        source = data_root / f"{gender}_chrono.csv"
+        target = data_root / f"{gender}_chrono_pred.csv"
+        with tempfile.NamedTemporaryFile(dir=data_root, delete=False) as handle:
+            temporary = Path(handle.name)
+            try:
+                with source.open("rb") as original:
+                    for chunk in iter(lambda: original.read(1024 * 1024), b""):
+                        handle.write(chunk)
+                handle.flush()
+                os.fsync(handle.fileno())
+            except BaseException:
+                temporary.unlink(missing_ok=True)
+                raise
+        try:
+            expected = next(row for row in sources if row["file"] == str(source))
+            actual = _file_digest(temporary)
+            if actual != {k: expected[k] for k in ("bytes", "sha256")} or _file_digest(source) != actual:
+                raise TeamPublicationError("accepted-primary copy changed")
+            temporary.replace(target)
+            copies.append({"file": str(target), **actual})
+        finally:
+            temporary.unlink(missing_ok=True)
+    document = {"schema_version": "nordicnumbers.xc-team-runtime-inputs/v1",
+                "policy": "byte-identical accepted-primary copies; individual runtime convention",
+                "sources": sources, "derived_copies": copies,
+                "ratings_computed": False, "accepted_history_modified": False}
+    receipt.parent.mkdir(parents=True, exist_ok=True)
+    receipt.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    return document
 
 
 def _load_json(path: Path) -> dict:
@@ -215,6 +277,12 @@ def parse_args() -> argparse.Namespace:
     prepare.add_argument("--schedule", required=True, type=Path)
     prepare.add_argument("--logical-date", required=True, type=_logical_date)
     prepare.add_argument("--output-root", required=True, type=Path)
+    runtime = subparsers.add_parser("prepare-runtime")
+    runtime.add_argument("--schedule", required=True, type=Path)
+    runtime.add_argument("--logical-date", required=True, type=_logical_date)
+    runtime.add_argument("--data-root", required=True, type=Path)
+    runtime.add_argument("--team-data-root", required=True, type=Path)
+    runtime.add_argument("--receipt", required=True, type=Path)
     build = subparsers.add_parser("build")
     build.add_argument("--schedule", required=True, type=Path)
     build.add_argument("--logical-date", required=True, type=_logical_date)
@@ -234,6 +302,11 @@ def main() -> int:
         }
         _write_github_output(values)
         print(json.dumps(values, sort_keys=True))
+        return 0
+    if args.command == "prepare-runtime":
+        if not events:
+            raise TeamPublicationError("no scheduled team event for runtime preparation")
+        print(json.dumps(prepare_team_runtime(args.data_root, args.team_data_root, args.receipt), sort_keys=True))
         return 0
     if args.command == "prepare":
         outputs = materialize_event_inputs(
