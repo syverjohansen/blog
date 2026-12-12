@@ -1,3 +1,8 @@
+# BEGIN SHARED PREDICTION CSV CONTRACT
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/prediction_csv.R"))
+# END SHARED PREDICTION CSV CONTRACT
+
 # Load required libraries
 # library(arrow)  # no longer needed for CSV files
 library(readxl) # for reading Excel files
@@ -48,9 +53,9 @@ get_output_dir <- function() {
 
 
 # Read the CSV files
-men_chrono <- read_csv(men_chrono_path)
+men_chrono <- read_prediction_readr_csv(men_chrono_path)
 
-ladies_chrono <- read_csv(ladies_chrono_path)
+ladies_chrono <- read_prediction_readr_csv(ladies_chrono_path)
 
 
 
@@ -1150,8 +1155,8 @@ get_race_history <- function(skier_id, race_type, predictions_list, points_type 
     complete_recap_history(real_results, predicted_score, fallback, n_required,
                            max_points, paste(gender, skier_id, race_type, points_type))
 }
-standings_df <- read_csv(file.path(DATA_ROOT, "men_standings.csv"))
-ladies_standings_df <- read_csv(file.path(DATA_ROOT, "ladies_standings.csv"))
+standings_df <- read_prediction_readr_csv(file.path(DATA_ROOT, "men_standings.csv"))
+ladies_standings_df <- read_prediction_readr_csv(file.path(DATA_ROOT, "ladies_standings.csv"))
 
 
 
@@ -1272,8 +1277,8 @@ loaded_packages <- (.packages())
 
 
 # Load standings for both genders
-standings_df <- read_csv(file.path(DATA_ROOT, "men_standings.csv"))
-ladies_standings_df <- read_csv(file.path(DATA_ROOT, "ladies_standings.csv"))
+standings_df <- read_prediction_readr_csv(file.path(DATA_ROOT, "men_standings.csv"))
+ladies_standings_df <- read_prediction_readr_csv(file.path(DATA_ROOT, "ladies_standings.csv"))
 
 # Set up logging
 log_file <- file.path(get_output_dir(), "simulation_log.log")
@@ -1401,7 +1406,7 @@ simulated_points <- create_race_distribution(fake_data, n_simulations = 1)
 # Corrected function to count unique race types for season simulation
 calculate_remaining_races <- function(races_file) {
   # Read races file
-  races <- read.csv(races_file, stringsAsFactors = FALSE)
+  races <- read_prediction_csv(races_file, stringsAsFactors = FALSE)
   
   # Convert dates to Date objects (assuming MM/DD/YYYY format)
   races$Date <- as.Date(races$Date, format = "%m/%d/%Y")

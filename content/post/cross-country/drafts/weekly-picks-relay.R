@@ -1,3 +1,8 @@
+# BEGIN SHARED PREDICTION CSV CONTRACT
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/prediction_csv.R"))
+# END SHARED PREDICTION CSV CONTRACT
+
 
 # Load required packages
 library(dplyr)
@@ -71,7 +76,7 @@ load_upcoming_races <- function() {
     "~/ski/elo/python/ski/polars/excel365/weekends.csv"
   }
   log_info(paste("Reading weekends from:", weekends_path))
-  weekends <- read.csv(weekends_path, stringsAsFactors = FALSE) %>%
+  weekends <- read_prediction_csv(weekends_path, stringsAsFactors = FALSE) %>%
     mutate(Date = mdy(Date))
   
   # Find tomorrow's date
@@ -133,10 +138,10 @@ load_chrono_data <- function() {
   ladies_chrono_path <- "~/ski/elo/python/ski/polars/relay/excel365/ladies_chrono.csv"
   
   # Load data
-  men_chrono <- read.csv(men_chrono_path, stringsAsFactors = FALSE) %>%
+  men_chrono <- read_prediction_csv(men_chrono_path, stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date))
   
-  ladies_chrono <- read.csv(ladies_chrono_path, stringsAsFactors = FALSE) %>%
+  ladies_chrono <- read_prediction_csv(ladies_chrono_path, stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date))
   
   log_info(paste("Loaded men's chrono with", nrow(men_chrono), "rows and", 
@@ -827,8 +832,8 @@ load_relay_startlists <- function(gender) {
   individuals_path <- sprintf("~/ski/elo/python/ski/polars/relay/excel365/startlist_relay_individuals_%s.csv", gender_prefix)
   
   # Load data
-  teams <- read.csv(teams_path, stringsAsFactors = FALSE)
-  individuals <- read.csv(individuals_path, stringsAsFactors = FALSE)
+  teams <- read_prediction_csv(teams_path, stringsAsFactors = FALSE)
+  individuals <- read_prediction_csv(individuals_path, stringsAsFactors = FALSE)
   if(gender=="men"){
     teams$Sex = "M"
     individuals$Sex = "M"
@@ -1457,14 +1462,14 @@ build_optimized_teams <- function(current_skiers, leg_predictions, leg_models, g
   
   # Read the files if they exist
   individuals_data <- tryCatch({
-    read.csv(individuals_file, stringsAsFactors = FALSE)
+    read_prediction_csv(individuals_file, stringsAsFactors = FALSE)
   }, error = function(e) {
     log_warn(paste("Could not read individuals file:", e$message))
     return(NULL)
   })
   
   teams_data <- tryCatch({
-    read.csv(teams_file, stringsAsFactors = FALSE)
+    read_prediction_csv(teams_file, stringsAsFactors = FALSE)
   }, error = function(e) {
     log_warn(paste("Could not read teams file:", e$message))
     return(NULL)

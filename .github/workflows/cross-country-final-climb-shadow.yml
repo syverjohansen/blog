@@ -49,6 +49,7 @@ jobs:
           fetch-depth: 1
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /content/post/shared/prediction_csv.R
             /.github/workflows/cross-country-final-climb-shadow.yml
             /pipelines/__init__.py
             /pipelines/cross_country_tour_shadow.py

@@ -150,7 +150,7 @@ class XCDailyFieldTests(unittest.TestCase):
         if executable is None:self.skipTest('Rscript unavailable; separate owned base-R receipt required')
         source=Path(__file__).resolve().parents[1]/'content/post/cross-country/drafts/race-picks-simulation.R'
         control=self.root/'actual-declaration.R'
-        control.write_text('''args<-commandArgs(TRUE); expr<-parse(args[[1]]); stopifnot(identical(expr[[1]][[2]],as.name("nn_daily_event_field")));eval(expr[[1]])
+        control.write_text('''args<-commandArgs(TRUE); expr<-parse(args[[1]]); definitions<-Filter(function(e)is.call(e)&&identical(e[[1]],as.name("<-"))&&identical(e[[2]],as.name("nn_daily_event_field")),as.list(expr));stopifnot(length(definitions)==1L);eval(definitions[[1]])
 Sys.setenv(NORDIC_DAILY_STRICT_FIELD="true")
 pool<-data.frame(ID=c(1,2),Race1_Prob=c(1,0),Race2_Prob=c(0,1))
 sex<-c("L","M","L","M")

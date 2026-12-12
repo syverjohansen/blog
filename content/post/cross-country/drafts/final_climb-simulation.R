@@ -1,3 +1,8 @@
+# BEGIN SHARED PREDICTION CSV CONTRACT
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/prediction_csv.R"))
+# END SHARED PREDICTION CSV CONTRACT
+
 # Final Climb Predictions: Monte Carlo Simulation Approach
 #
 # Simpler simulation approach that:
@@ -113,13 +118,13 @@ log_info("=== LOADING DATA ===")
 
 # Read chronological data
 log_info("Reading chronological data...")
-men_chrono <- read.csv(ski_data_path("men_chrono_elevation.csv"),
+men_chrono <- read_prediction_csv(ski_data_path("men_chrono_elevation.csv"),
                        stringsAsFactors = FALSE) %>%
   mutate(Date = as.Date(Date)) %>%
   filter(Date < LOGICAL_DATE) %>%
   filter(Distance != "Ts", Distance != "Rel", Event != "Offseason")
 
-ladies_chrono <- read.csv(ski_data_path("ladies_chrono_elevation.csv"),
+ladies_chrono <- read_prediction_csv(ski_data_path("ladies_chrono_elevation.csv"),
                           stringsAsFactors = FALSE) %>%
   mutate(Date = as.Date(Date)) %>%
   filter(Date < LOGICAL_DATE) %>%
@@ -129,11 +134,11 @@ log_info(paste("Loaded", nrow(men_chrono), "men's and", nrow(ladies_chrono), "la
 
 # Read Final Climb startlists (using race startlists)
 log_info("Reading Final Climb startlists...")
-men_startlist <- read.csv(runtime_path("startlist_final_climb_men.csv"),
+men_startlist <- read_prediction_csv(runtime_path("startlist_final_climb_men.csv"),
                           stringsAsFactors = FALSE) %>%
   mutate(Sex = "M")
 
-ladies_startlist <- read.csv(runtime_path("startlist_final_climb_ladies.csv"),
+ladies_startlist <- read_prediction_csv(runtime_path("startlist_final_climb_ladies.csv"),
                              stringsAsFactors = FALSE) %>%
   mutate(Sex = "L")
 

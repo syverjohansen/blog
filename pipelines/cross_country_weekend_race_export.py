@@ -155,7 +155,10 @@ def finalize(args):
     public=args.output/'publication';public.mkdir()
     partition=gate['facts'].get('claim_partition') or {}
     omitted=partition.get('certified_no_prediction_history_omissions',0)
-    fragment=[f'## Cross-country — {args.logical_date}', '',
+    fragment=['---', f'title: "Cross-country Race Picks for {args.logical_date}"',
+        f'date: {args.logical_date}T00:00:00+00:00', 'draft: false',
+        'source_basis: "qualified-announcements-and-historical-participation"', '---', '',
+        f'## Cross-country — {args.logical_date}', '',
         'These forecasts use qualified FantasyXC announcements plus the existing historical participation estimates where an announcement is unknown. They are conditional on the projected positive-participation candidate pool, not a confirmed full official start list.', '',
         f'{omitted} known source claims lack eligible accepted prediction history and are omitted from the modeled field; they are not classified as DNS or assigned zero finish probabilities. Participation estimates are separate from the conditional finish probabilities.','']
     outputs=[]
@@ -168,11 +171,14 @@ def finalize(args):
             f"Native final {event['final_native_id']}; qualifier-roster source {event['source_race_id']}. {len(table)} modeled candidates; {run['n_simulations']} simulations.",'',
             '{{< cross-country/datatable "cross-country/drafts/race-picks/'+args.logical_date.replace('-','')+'/'+stem.removesuffix('.json')+'" >}}','']
         outputs.append({'event':event,'csv_sha256':digest(path),'json_file':stem,'json_sha256':digest(target),'rows':len(table)})
-    (public/'cross-country.md').write_text('\n'.join(fragment)+'\n')
+    fragment_name='cross-country-individual.md'
+    (public/fragment_name).write_text('\n'.join(fragment)+'\n')
     receipt={**before,'status':'validated_publication_candidate','outputs':outputs,
         'completed_at':datetime.now(timezone.utc).isoformat(),'model_calls':0,
         'semantics':'conditional projected q>0 pool; participation not multiplied into finish probabilities',
-        'publication':{'status':'candidate_only_no_remote_write'}}
+        'publication':{'status':'candidate_only_no_remote_write',
+            'fragment_file':fragment_name,
+            'fragment_destination':'race-picks/fragments/'+args.logical_date.replace('-','')+'/'+fragment_name}}
     (args.output/'completion.json').write_text(json.dumps(receipt,indent=2)+'\n')
     return receipt
 

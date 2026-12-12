@@ -1,3 +1,8 @@
+# BEGIN SHARED PREDICTION CSV CONTRACT
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/prediction_csv.R"))
+# END SHARED PREDICTION CSV CONTRACT
+
 # Race Day Team Sprint Predictions
 library(dplyr)
 library(tidyr)
@@ -108,7 +113,7 @@ load_today_team_sprint_races <- function() {
     file.path(ski_data_root, "races.csv")
   }
   log_info(paste("Reading races from:", races_path))
-  races <- read.csv(races_path, stringsAsFactors = FALSE) %>%
+  races <- read_prediction_csv(races_path, stringsAsFactors = FALSE) %>%
     mutate(Date = mdy(Date))
   
   # Find today's date
@@ -154,10 +159,10 @@ load_chrono_data <- function() {
   ladies_chrono_path <- file.path(team_data_root, "ladies_chrono.csv")
   
   # Load data
-  men_chrono <- read.csv(men_chrono_path, stringsAsFactors = FALSE) %>%
+  men_chrono <- read_prediction_csv(men_chrono_path, stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date))
   
-  ladies_chrono <- read.csv(ladies_chrono_path, stringsAsFactors = FALSE) %>%
+  ladies_chrono <- read_prediction_csv(ladies_chrono_path, stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date))
   
   log_info(paste("Loaded men's chrono with", nrow(men_chrono), "rows and", 
@@ -631,8 +636,8 @@ load_team_sprint_startlists <- function(gender) {
   individuals_path <- file.path(team_data_root, sprintf("startlist_team_sprint_races_individuals_%s.csv", gender_prefix))
   
   # Load data
-  teams <- read.csv(teams_path, stringsAsFactors = FALSE)
-  individuals <- read.csv(individuals_path, stringsAsFactors = FALSE)
+  teams <- read_prediction_csv(teams_path, stringsAsFactors = FALSE)
+  individuals <- read_prediction_csv(individuals_path, stringsAsFactors = FALSE)
   
   log_info(paste("Loaded", gender_prefix, "team sprint teams startlist with", nrow(teams), "rows"))
   log_info(paste("Loaded", gender_prefix, "team sprint individuals startlist with", nrow(individuals), "rows"))

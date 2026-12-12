@@ -48,6 +48,10 @@ class RaceExportTests(unittest.TestCase):
         begin=current.index('# Optional export of the already-computed per-race matrices.')
         end=current.index('# Print summary',begin)
         original=current[:begin]+current[end:]
+        shared_begin=original.index('# BEGIN SHARED PREDICTION CSV CONTRACT')
+        shared_end=original.index('# END SHARED PREDICTION CSV CONTRACT',shared_begin)+len('# END SHARED PREDICTION CSV CONTRACT\n\n')
+        original=original[:shared_begin]+original[shared_end:]
+        original=original.replace('read_prediction_csv(', 'read.csv(')
         start=original.index('# BEGIN WEEKEND SCHEDULE TYPE CONTRACT')
         stop=original.index('# END WEEKEND SCHEDULE TYPE CONTRACT',start)+len('# END WEEKEND SCHEDULE TYPE CONTRACT\n\n')
         original=original[:start]+original[stop:]
@@ -55,6 +59,17 @@ class RaceExportTests(unittest.TestCase):
             'weekends <- read.csv(weekends_file, stringsAsFactors = FALSE)')
         original=original.replace("validated_weekend_routes <- validate_weekend_routes(next_weekend_races)\nlog_info(paste('Validated all individual model routes before fitting:',\n               paste(validated_weekend_routes, collapse = ', ')))\n",'')
         self.assertEqual(hashlib.sha256(original.encode()).hexdigest(),'9a3f96529f046e3da4db4109d9a3f1016b92b90f677bb2801c4d6053e4c27be5')
+
+    def test_shared_prediction_CSV_categorical_contract(self):
+        import shutil, subprocess
+        executable=shutil.which('Rscript')
+        if executable is None:
+            self.skipTest('Rscript is not installed in this Python-only environment')
+        available=subprocess.run([executable,'-e',"quit(status=if(requireNamespace('readr',quietly=TRUE))0 else 1)"],capture_output=True,timeout=30)
+        if available.returncode:
+            self.skipTest('Dedicated CSV contract CI job requires readr; this Python-only job does not')
+        result=subprocess.run([executable,'tests/test_prediction_csv.R'],capture_output=True,text=True,timeout=30)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_actual_R_schedule_csv_to_all_four_routes_before_fitting(self):
         import shutil, subprocess
@@ -91,8 +106,30 @@ class RaceExportTests(unittest.TestCase):
             self.assertEqual(result['status'],'validated_publication_candidate')
             document=json.loads((output/'publication/52105-men-position-probabilities.json').read_bytes())
             self.assertEqual(document['rows'][1][4:7],[20,40,100])
-            text=(output/'publication/cross-country.md').read_text()
+            text=(output/'publication/cross-country-individual.md').read_text()
             self.assertIn('16 known source claims',text);self.assertIn('not a confirmed full official start list',text)
             self.assertIn('cross-country/datatable',text);self.assertNotIn('Fantasy recommendations',text)
+            self.assertTrue(text.startswith('---\n'))
+            self.assertFalse((output/'publication/cross-country.md').exists())
+            self.assertEqual(result['publication']['fragment_destination'],
+                'race-picks/fragments/20261212/cross-country-individual.md')
+            # Exercise the real next consumer, including its filename and
+            # front-matter contract, rather than stopping at flat output files.
+            import shutil
+            from datetime import date
+            from pipelines.race_picks_aggregation import build_combined_post
+            site=root/'site'
+            destination=site/result['publication']['fragment_destination']
+            destination.parent.mkdir(parents=True)
+            shutil.copyfile(output/'publication/cross-country-individual.md',destination)
+            data=site/'data/cross-country/drafts/race-picks/20261212'
+            data.mkdir(parents=True)
+            for event in plan:
+                name=event['output_file'].replace('.csv','.json')
+                shutil.copyfile(output/'publication'/name,data/name)
+            combined=build_combined_post(site,date(2026,12,12),expected_sports=['cross-country'])
+            self.assertEqual(combined['fragments'],['cross-country-individual'])
+            self.assertEqual(combined['coverage_status'],'complete')
+            self.assertEqual(len(combined['references']),2)
 
 if __name__=='__main__':unittest.main()

@@ -1,3 +1,8 @@
+# BEGIN SHARED PREDICTION CSV CONTRACT
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/prediction_csv.R"))
+# END SHARED PREDICTION CSV CONTRACT
+
 # Tour de Ski Predictions: Points and Probability Modeling
 # Based on weekly-picks2.R structure with TdS-predictions.Rmd methodology
 options(rstudio.viewer.max.columns = 0)
@@ -66,13 +71,13 @@ log_info("=== DATA GATHERING ===")
 
 # Read chronological data for both genders
 log_info("Reading chronological data...")
-men_chrono <- read.csv("~/ski/elo/python/ski/polars/excel365/men_chrono_elevation.csv", 
+men_chrono <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/men_chrono_elevation.csv", 
                        stringsAsFactors = FALSE) %>%
   mutate(Date = as.Date(Date)) %>%
   filter(Distance != "Ts", Distance != "Rel",  # Exclude team events
          Event != "Offseason")  # Exclude offseason events
 
-ladies_chrono <- read.csv("~/ski/elo/python/ski/polars/excel365/ladies_chrono_elevation.csv", 
+ladies_chrono <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/ladies_chrono_elevation.csv", 
                          stringsAsFactors = FALSE) %>%
   mutate(Date = as.Date(Date)) %>%
   filter(Distance != "Ts", Distance != "Rel",  # Exclude team events
@@ -83,11 +88,11 @@ log_info(paste("Loaded", nrow(ladies_chrono), "ladies' race records"))
 
 # Read TdS startlists
 log_info("Reading Tour de Ski startlists...")
-men_startlist <- read.csv("~/ski/elo/python/ski/polars/excel365/startlist_tds_men.csv", 
+men_startlist <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_tds_men.csv", 
                          stringsAsFactors = FALSE)
 men_startlist$Sex = "M"
 
-ladies_startlist <- read.csv("~/ski/elo/python/ski/polars/excel365/startlist_tds_ladies.csv", 
+ladies_startlist <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_tds_ladies.csv", 
                             stringsAsFactors = FALSE)
 ladies_startlist$Sex = "L"
 
@@ -149,7 +154,7 @@ ladies_df <- ladies_df %>%
 
 # Read race schedule information for TdS races
 log_info("Reading race schedule for Tour de Ski...")
-weekends <- read.csv("~/ski/elo/python/ski/polars/excel365/weekends.csv", 
+weekends <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/weekends.csv", 
                      stringsAsFactors = FALSE) %>%
   mutate(Date = mdy(Date))
 
