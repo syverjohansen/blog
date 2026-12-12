@@ -1,0 +1,292 @@
+{
+  "headers": [
+    "Skier",
+    "Model probability (%)",
+    "Market implied (%)",
+    "Bookmakers",
+    "ID",
+    "Sex"
+  ],
+  "rows": [
+    [
+      "Jonna Sundling",
+      26.1,
+      30.415,
+      12,
+      "1486",
+      "L"
+    ],
+    [
+      "Linn Svahn",
+      20.8,
+      66.667,
+      12,
+      "3190",
+      "L"
+    ],
+    [
+      "Kristine Stavås Skistad",
+      12.9,
+      7.692,
+      12,
+      "3207",
+      "L"
+    ],
+    [
+      "Maja Dahlqvist",
+      8.6,
+      7.692,
+      12,
+      "1673",
+      "L"
+    ],
+    [
+      "Tiril Udnes Weng",
+      6.0,
+      0.58,
+      12,
+      "1668",
+      "L"
+    ],
+    [
+      "Coletta Rydzek",
+      5.9,
+      2.817,
+      12,
+      "3254",
+      "L"
+    ],
+    [
+      "Johanna Hagström",
+      4.1,
+      2.941,
+      12,
+      "3212",
+      "L"
+    ],
+    [
+      "Lotta Udnes Weng",
+      2.6,
+      0.794,
+      3,
+      "1671",
+      "L"
+    ],
+    [
+      "Jasmi Joensuu",
+      1.8,
+      1.235,
+      9,
+      "1675",
+      "L"
+    ],
+    [
+      "Gina del Rio",
+      1.5,
+      4.762,
+      12,
+      "10313",
+      "L"
+    ],
+    [
+      "Iris De Martin Pinter",
+      1.4,
+      1.235,
+      12,
+      "7422",
+      "L"
+    ],
+    [
+      "Emma Ribom",
+      1.0,
+      0.794,
+      9,
+      "1844",
+      "L"
+    ],
+    [
+      "Anja Weber",
+      0.4,
+      1.117,
+      12,
+      "6338",
+      "L"
+    ],
+    [
+      "Victoria Carl",
+      0.4,
+      0.498,
+      12,
+      "1489",
+      "L"
+    ],
+    [
+      "Ingrid Bergene Aabrekk",
+      0.3,
+      0.794,
+      12,
+      "6828",
+      "L"
+    ],
+    [
+      "Laura Gimmler",
+      0.3,
+      1.235,
+      10,
+      "1495",
+      "L"
+    ],
+    [
+      "Milla Grosberghaugen Andreassen",
+      0.3,
+      2.439,
+      12,
+      "10424",
+      "L"
+    ],
+    [
+      "Julia Kern",
+      0.2,
+      0.398,
+      3,
+      "1846",
+      "L"
+    ],
+    [
+      "Federica Cassol",
+      0.1,
+      0.794,
+      12,
+      "9082",
+      "L"
+    ],
+    [
+      "Hedda Østberg Amundsen",
+      0.1,
+      0.794,
+      12,
+      "2364",
+      "L"
+    ],
+    [
+      "Jasmin Kähärä",
+      0.1,
+      0.498,
+      12,
+      "3528",
+      "L"
+    ],
+    [
+      "Sonjaa Schmidt",
+      0.1,
+      0.332,
+      7,
+      "7874",
+      "L"
+    ],
+    [
+      "Theresa Fürstenberg",
+      0.1,
+      0.99,
+      7,
+      "6801",
+      "L"
+    ],
+    [
+      "Helene Ekrheim Haugen",
+      0.0,
+      1.235,
+      12,
+      "10438",
+      "L"
+    ],
+    [
+      "Hilla Niemelä",
+      0.0,
+      0.332,
+      7,
+      "6296",
+      "L"
+    ],
+    [
+      "Julie Bjervig Drivenes",
+      0.0,
+      0.794,
+      3,
+      "3357",
+      "L"
+    ],
+    [
+      "Katerina Janatova",
+      0.0,
+      0.332,
+      3,
+      "3198",
+      "L"
+    ],
+    [
+      "Lena Quintin",
+      0.0,
+      0.332,
+      12,
+      "3252",
+      "L"
+    ],
+    [
+      "Liliane Gagnon",
+      0.0,
+      0.498,
+      10,
+      "7427",
+      "L"
+    ],
+    [
+      "Magdalena Scherz",
+      0.0,
+      0.332,
+      10,
+      "6707",
+      "L"
+    ],
+    [
+      "Moa Ilar",
+      0.0,
+      0.794,
+      12,
+      "1866",
+      "L"
+    ],
+    [
+      "Nadine Laurent",
+      0.0,
+      0.332,
+      7,
+      "9319",
+      "L"
+    ],
+    [
+      "Nicole Monsorno",
+      0.0,
+      0.332,
+      10,
+      "6631",
+      "L"
+    ],
+    [
+      "Patricijia Eiduka",
+      0.0,
+      0.332,
+      3,
+      "3240",
+      "L"
+    ],
+    [
+      "Pia Fink",
+      0.0,
+      0.332,
+      10,
+      "4004",
+      "L"
+    ]
+  ]
+}
