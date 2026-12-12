@@ -2,8 +2,8 @@
   "schema_version": "nordicnumbers.internal-model-lab/fixture-v1",
   "experiment_id": "synthetic-condition-mean-ablation-v1",
   "visibility": "internal_only",
-  "source_revision": "4fd85475f28744c8c12207be2c722978baef761c",
-  "source_sha256": "5c93ae0cac7b7951aec0407b537fadcb4adc4e9871e9d66635856065d9b5f284",
+  "source_revision": "102fe5976cc10ec55ba14f62faaaaafcfb8a208f",
+  "source_sha256": "0c41b006ccf58a66abd24d82c58aa36729a1ccb98a9887662ffddb17fe7edbc3",
   "parameter_sha256": "92081cd33d1a63f10ae06b68b18c9fe555e80c6e9aba7b73a43ad3fb8b925408",
   "adapter": "production-xc-declarations-v1",
   "scope": {

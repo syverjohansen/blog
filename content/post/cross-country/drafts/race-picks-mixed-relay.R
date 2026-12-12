@@ -1,3 +1,8 @@
+# BEGIN SHARED PREDICTION CSV CONTRACT
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/prediction_csv.R"))
+# END SHARED PREDICTION CSV CONTRACT
+
 # Race Day Mixed Relay Predictions
 library(dplyr)
 library(tidyr)
@@ -70,7 +75,7 @@ load_today_mixed_relay_races <- function() {
     "~/ski/elo/python/ski/polars/excel365/races.csv"
   }
   log_info(paste("Reading races from:", races_path))
-  races <- read.csv(races_path, stringsAsFactors = FALSE) %>%
+  races <- read_prediction_csv(races_path, stringsAsFactors = FALSE) %>%
     mutate(Date = mdy(Date))
   
   # Find today's date
@@ -107,11 +112,11 @@ load_chrono_data <- function() {
   ladies_chrono_path <- "~/ski/elo/python/ski/polars/relay/excel365/ladies_chrono.csv"
   
   # Load data
-  men_chrono <- read.csv(men_chrono_path, stringsAsFactors = FALSE) %>%
+  men_chrono <- read_prediction_csv(men_chrono_path, stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date)) %>%
     mutate(Sex = "M")  # Add gender column
   
-  ladies_chrono <- read.csv(ladies_chrono_path, stringsAsFactors = FALSE) %>%
+  ladies_chrono <- read_prediction_csv(ladies_chrono_path, stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date)) %>%
     # Add 100000 to ladies' ID numbers to avoid confusion with men's IDs
     mutate(ID = ID + 100000) %>%
@@ -574,14 +579,14 @@ load_mixed_relay_startlists <- function() {
   
   # Load data - with error handling
   teams <- tryCatch({
-    read.csv(teams_path, stringsAsFactors = FALSE)
+    read_prediction_csv(teams_path, stringsAsFactors = FALSE)
   }, error = function(e) {
     log_warn(paste("Could not read teams file:", e$message))
     return(data.frame())
   })
   
   individuals <- tryCatch({
-    read.csv(individuals_path, stringsAsFactors = FALSE)
+    read_prediction_csv(individuals_path, stringsAsFactors = FALSE)
   }, error = function(e) {
     log_warn(paste("Could not read individuals file:", e$message))
     return(data.frame())

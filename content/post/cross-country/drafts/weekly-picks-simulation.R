@@ -1,3 +1,8 @@
+# BEGIN SHARED PREDICTION CSV CONTRACT
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/prediction_csv.R"))
+# END SHARED PREDICTION CSV CONTRACT
+
 # Weekly Cross-Country Predictions: Monte Carlo Simulation Approach
 #
 # This script predicts aggregate points for a logical weekend using an isolated
@@ -1432,7 +1437,7 @@ predict_races_simulation <- function(gender, races, startlist, chrono_data, week
 
 # BEGIN WEEKEND SCHEDULE TYPE CONTRACT
 read_weekend_schedule <- function(path) {
-  schedule <- read.csv(path, stringsAsFactors = FALSE,
+  schedule <- read_prediction_csv(path, stringsAsFactors = FALSE,
     colClasses = c(Date = 'character', Race_Date = 'character',
                    Sex = 'character', Distance = 'character', Technique = 'character'))
   required <- c('Date', 'Race_Date', 'Sex', 'Distance', 'Technique', 'MS')
@@ -1503,17 +1508,17 @@ if (nrow(men_races) == 0 && nrow(ladies_races) == 0) {
 
 # Read startlists
 log_info("Reading startlists")
-men_startlist <- read.csv(runtime_path("startlist_weekend_men.csv"),
+men_startlist <- read_prediction_csv(runtime_path("startlist_weekend_men.csv"),
                           stringsAsFactors = FALSE)
-ladies_startlist <- read.csv(runtime_path("startlist_weekend_ladies.csv"),
+ladies_startlist <- read_prediction_csv(runtime_path("startlist_weekend_ladies.csv"),
                              stringsAsFactors = FALSE)
 
 # Read chrono data
 log_info("Reading chronological data")
-men_chrono <- read.csv(ski_data_path("men_chrono_elevation.csv"),
+men_chrono <- read_prediction_csv(ski_data_path("men_chrono_elevation.csv"),
                        stringsAsFactors = FALSE) %>%
   mutate(Date = as.Date(Date))
-ladies_chrono <- read.csv(ski_data_path("ladies_chrono_elevation.csv"),
+ladies_chrono <- read_prediction_csv(ski_data_path("ladies_chrono_elevation.csv"),
                           stringsAsFactors = FALSE) %>%
   mutate(Date = as.Date(Date))
 

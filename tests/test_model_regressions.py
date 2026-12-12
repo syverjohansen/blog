@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(shutil.which('Rscript'), 'Rscript required')
 class ModelRegressionTests(unittest.TestCase):
     def run_r(self, script):
-        script = 'source("content/post/shared/recap_history.R");\n' + script
+        script = 'source("content/post/shared/recap_history.R"); source("content/post/shared/prediction_csv.R");\n' + script
         result = subprocess.run(['Rscript', '-e', script], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 

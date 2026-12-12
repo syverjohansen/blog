@@ -208,6 +208,7 @@ class CaptureSafetyTests(unittest.TestCase):
             "pipelines/model_run_evidence.py",
             "pipelines/model_run_evidence.schema.json",
             "content/post/shared/sport_params.R",
+            "content/post/shared/prediction_csv.R",
             "pipelines/xc_model_capture.py",
             "pipelines/model_capture_crypto.py",
             ".github/model-capture-recipient.pem",
@@ -252,6 +253,7 @@ class CaptureSafetyTests(unittest.TestCase):
         names = {x["logical_name"] for x in context["inputs"]}
         self.assertIn("invoked_workflow/" + workflow, names)
         self.assertIn("code/pipelines/xc_model_capture.py", names)
+        self.assertIn("code/content/post/shared/prediction_csv.R", names)
         self.assertNotIn("invoked_workflow/" + capture.evidence.WORKFLOW, names)
         with mock.patch.object(
             capture.evidence.subprocess, "check_output", return_value=b"wrong workflow"

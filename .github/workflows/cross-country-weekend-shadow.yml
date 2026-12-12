@@ -68,6 +68,7 @@ jobs:
           fetch-depth: 1
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /content/post/shared/prediction_csv.R
             /pipelines/cross_country_individual_publication.py
             /pipelines/cross_country_weekend_consumer.py
             /pipelines/cross_country_provider_ledger.py

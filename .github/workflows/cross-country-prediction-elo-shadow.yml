@@ -43,6 +43,7 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /content/post/shared/prediction_csv.R
             /pipelines/cross_country_prediction_elo_comparison.py
             /pipelines/cross_country_weekend_consumer.py
             /pipelines/cross_country_weekend_shadow.py

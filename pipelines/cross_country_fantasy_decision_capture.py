@@ -39,6 +39,7 @@ SOURCE_FILES = (
     'pipelines/cross_country_participation_gate.py',
     'content/post/cross-country/drafts/weekly-picks-simulation.R',
     'content/post/shared/sport_params.R',
+    'content/post/shared/prediction_csv.R',
 )
 
 
