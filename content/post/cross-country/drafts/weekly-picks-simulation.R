@@ -1430,11 +1430,38 @@ predict_races_simulation <- function(gender, races, startlist, chrono_data, week
 # MAIN EXECUTION
 # ============================================================================
 
+# BEGIN WEEKEND SCHEDULE TYPE CONTRACT
+read_weekend_schedule <- function(path) {
+  schedule <- read.csv(path, stringsAsFactors = FALSE,
+    colClasses = c(Date = 'character', Race_Date = 'character',
+                   Sex = 'character', Distance = 'character', Technique = 'character'))
+  required <- c('Date', 'Race_Date', 'Sex', 'Distance', 'Technique', 'MS')
+  if (!all(required %in% names(schedule))) stop('Weekend schedule columns missing')
+  schedule
+}
+
+validate_weekend_routes <- function(schedule) {
+  if (!is.character(schedule$Technique) || !is.character(schedule$Sex) ||
+      !is.character(schedule$Distance)) stop('Weekend categorical columns require literal strings')
+  individual <- schedule[!schedule$Distance %in% c('Rel', 'Ts'), , drop = FALSE]
+  if (!nrow(individual)) return(character())
+  if (anyNA(individual[, c('Sex', 'Distance', 'Technique', 'MS')]) ||
+      any(!individual$Sex %in% c('M', 'L')) ||
+      any(!individual$Technique %in% c('C', 'F', 'P')) ||
+      any(!individual$MS %in% c(0, 1))) stop('Unsupported weekend sex/technique/start format before fitting')
+  routes <- vapply(seq_len(nrow(individual)), function(i)
+    determine_race_type_key(individual$Distance[i], individual$Technique[i], individual$MS[i]), character(1))
+  if (anyNA(routes) || any(!routes %in% names(race_types)))
+    stop('Unsupported weekend model route before fitting')
+  routes
+}
+# END WEEKEND SCHEDULE TYPE CONTRACT
+
 log_info("Reading weekend schedule")
 
 weekends_file <- runtime_path("weekends.csv")
 
-weekends <- read.csv(weekends_file, stringsAsFactors = FALSE) %>%
+weekends <- read_weekend_schedule(weekends_file) %>%
   mutate(Date = mdy(Date))
 
 next_weekend_date <- LOGICAL_DATE
@@ -1448,6 +1475,9 @@ if (nrow(next_weekend_races) == 0) {
 }
 
 print(next_weekend_races)
+validated_weekend_routes <- validate_weekend_routes(next_weekend_races)
+log_info(paste('Validated all individual model routes before fitting:',
+               paste(validated_weekend_routes, collapse = ', ')))
 
 # Check for individual races only
 men_races <- next_weekend_races %>%

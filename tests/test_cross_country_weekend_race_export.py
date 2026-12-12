@@ -48,7 +48,23 @@ class RaceExportTests(unittest.TestCase):
         begin=current.index('# Optional export of the already-computed per-race matrices.')
         end=current.index('# Print summary',begin)
         original=current[:begin]+current[end:]
+        start=original.index('# BEGIN WEEKEND SCHEDULE TYPE CONTRACT')
+        stop=original.index('# END WEEKEND SCHEDULE TYPE CONTRACT',start)+len('# END WEEKEND SCHEDULE TYPE CONTRACT\n\n')
+        original=original[:start]+original[stop:]
+        original=original.replace('weekends <- read_weekend_schedule(weekends_file)',
+            'weekends <- read.csv(weekends_file, stringsAsFactors = FALSE)')
+        original=original.replace("validated_weekend_routes <- validate_weekend_routes(next_weekend_races)\nlog_info(paste('Validated all individual model routes before fitting:',\n               paste(validated_weekend_routes, collapse = ', ')))\n",'')
         self.assertEqual(hashlib.sha256(original.encode()).hexdigest(),'9a3f96529f046e3da4db4109d9a3f1016b92b90f677bb2801c4d6053e4c27be5')
+
+    def test_actual_R_schedule_csv_to_all_four_routes_before_fitting(self):
+        import shutil, subprocess
+        executable=shutil.which('Rscript')
+        if executable is None:
+            self.skipTest('Rscript is not installed in this Python-only environment')
+        result=subprocess.run([executable,'tests/test_cross_country_weekend_schedule.R',
+            'content/post/cross-country/drafts/weekly-picks-simulation.R'],
+            capture_output=True,text=True,timeout=30)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_closed_matrix_to_public_json_without_q_scaling(self):
         import csv,tempfile
