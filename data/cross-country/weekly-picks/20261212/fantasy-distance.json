@@ -1,0 +1,124 @@
+{
+  "headers": [
+    "Skier",
+    "Nation",
+    "Sex",
+    "Price",
+    "Projected Points"
+  ],
+  "objective": "distance",
+  "rows": [
+    [
+      "Mika Vermeulen",
+      "Austria",
+      "M",
+      2446,
+      82.86
+    ],
+    [
+      "Hugo Lapalus",
+      "France",
+      "M",
+      3236,
+      57.0
+    ],
+    [
+      "Friedrich Moch",
+      "Germany",
+      "M",
+      1108,
+      58.2
+    ],
+    [
+      "Emil Iversen",
+      "Norway",
+      "M",
+      7775,
+      70.92
+    ],
+    [
+      "Johannes H\u00f8sflot Kl\u00e6bo",
+      "Norway",
+      "M",
+      21590,
+      78.48
+    ],
+    [
+      "Harald \u00d8stberg Amundsen",
+      "Norway",
+      "M",
+      12290,
+      97.23
+    ],
+    [
+      "Ivan Yakimushkin",
+      "Russia",
+      "M",
+      984,
+      57.07
+    ],
+    [
+      "Saveliy Korostelev",
+      "Russia",
+      "M",
+      3841,
+      63.95
+    ],
+    [
+      "Teresa Stadlober",
+      "Austria",
+      "L",
+      4385,
+      60.94
+    ],
+    [
+      "Delphine Claudel",
+      "France",
+      "L",
+      512,
+      59.57
+    ],
+    [
+      "Victoria Carl",
+      "Germany",
+      "L",
+      6162,
+      57.69
+    ],
+    [
+      "Karoline Gr\u00f8tting",
+      "Norway",
+      "L",
+      2386,
+      75.39
+    ],
+    [
+      "Eva Ingebrigtsen",
+      "Norway",
+      "L",
+      2525,
+      59.25
+    ],
+    [
+      "Dariya Nepryaeva",
+      "Russia",
+      "L",
+      1229,
+      56.8
+    ],
+    [
+      "Ebba Andersson",
+      "Sweden",
+      "L",
+      12148,
+      73.15
+    ],
+    [
+      "Frida Karlsson",
+      "Sweden",
+      "L",
+      14491,
+      59.97
+    ]
+  ]
+}

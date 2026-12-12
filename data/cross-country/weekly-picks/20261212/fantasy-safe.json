@@ -1,0 +1,124 @@
+{
+  "headers": [
+    "Skier",
+    "Nation",
+    "Sex",
+    "Price",
+    "Projected Points"
+  ],
+  "objective": "safe",
+  "rows": [
+    [
+      "Mika Vermeulen",
+      "Austria",
+      "M",
+      2446,
+      47.82
+    ],
+    [
+      "Lucas Chanavat",
+      "France",
+      "M",
+      2298,
+      69.46
+    ],
+    [
+      "Johannes H\u00f8sflot Kl\u00e6bo",
+      "Norway",
+      "M",
+      21590,
+      120.83
+    ],
+    [
+      "Harald \u00d8stberg Amundsen",
+      "Norway",
+      "M",
+      12290,
+      122.88
+    ],
+    [
+      "Edvin Anger",
+      "Sweden",
+      "M",
+      5211,
+      51.01
+    ],
+    [
+      "Gus Schumacher",
+      "USA",
+      "M",
+      9025,
+      43.4
+    ],
+    [
+      "Lars Heggen",
+      "Norway",
+      "M",
+      12011,
+      86.68
+    ],
+    [
+      "Filip Skari",
+      "Norway",
+      "M",
+      714,
+      42.28
+    ],
+    [
+      "Coletta Rydzek",
+      "Germany",
+      "L",
+      2331,
+      50.98
+    ],
+    [
+      "Tiril Udnes Weng",
+      "Norway",
+      "L",
+      3857,
+      69.59
+    ],
+    [
+      "Hedda \u00d8stberg Amundsen",
+      "Norway",
+      "L",
+      456,
+      56.89
+    ],
+    [
+      "Karoline Gr\u00f8tting",
+      "Norway",
+      "L",
+      2386,
+      52.58
+    ],
+    [
+      "Natalia Nepryaeva",
+      "Russia",
+      "L",
+      2938,
+      58.08
+    ],
+    [
+      "Maja Dahlqvist",
+      "Sweden",
+      "L",
+      8965,
+      66.91
+    ],
+    [
+      "Jonna Sundling",
+      "Sweden",
+      "L",
+      9777,
+      79.81
+    ],
+    [
+      "Johanna Hagstr\u00f6m",
+      "Sweden",
+      "L",
+      3647,
+      50.5
+    ]
+  ]
+}

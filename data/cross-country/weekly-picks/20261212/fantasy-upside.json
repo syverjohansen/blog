@@ -1,0 +1,124 @@
+{
+  "headers": [
+    "Skier",
+    "Nation",
+    "Sex",
+    "Price",
+    "Projected Points"
+  ],
+  "objective": "upside",
+  "rows": [
+    [
+      "Martino Carollo",
+      "Italy",
+      "M",
+      1131,
+      139.54
+    ],
+    [
+      "Johannes H\u00f8sflot Kl\u00e6bo",
+      "Norway",
+      "M",
+      21590,
+      200.0
+    ],
+    [
+      "Harald \u00d8stberg Amundsen",
+      "Norway",
+      "M",
+      12290,
+      200.0
+    ],
+    [
+      "Ivan Yakimushkin",
+      "Russia",
+      "M",
+      984,
+      132.72
+    ],
+    [
+      "Edvin Anger",
+      "Sweden",
+      "M",
+      5211,
+      152.69
+    ],
+    [
+      "Valerio Grond",
+      "Switzerland",
+      "M",
+      1065,
+      143.24
+    ],
+    [
+      "Gus Schumacher",
+      "USA",
+      "M",
+      9025,
+      146.47
+    ],
+    [
+      "Lars Heggen",
+      "Norway",
+      "M",
+      12011,
+      175.77
+    ],
+    [
+      "Gina del Rio",
+      "Andorra",
+      "L",
+      2392,
+      142.49
+    ],
+    [
+      "Victoria Carl",
+      "Germany",
+      "L",
+      6162,
+      155.25
+    ],
+    [
+      "Coletta Rydzek",
+      "Germany",
+      "L",
+      2331,
+      142.15
+    ],
+    [
+      "Tiril Udnes Weng",
+      "Norway",
+      "L",
+      3857,
+      176.96
+    ],
+    [
+      "Hedda \u00d8stberg Amundsen",
+      "Norway",
+      "L",
+      456,
+      157.75
+    ],
+    [
+      "Milla Grosberghaugen Andreassen",
+      "Norway",
+      "L",
+      1488,
+      145.92
+    ],
+    [
+      "Natalia Nepryaeva",
+      "Russia",
+      "L",
+      2938,
+      169.01
+    ],
+    [
+      "Dariya Nepryaeva",
+      "Russia",
+      "L",
+      1229,
+      132.88
+    ]
+  ]
+}

@@ -1,3 +1,10 @@
+---
+title: "Cross-country Race Picks for December 12, 2026"
+date: 2026-12-12T00:00:00+00:00
+draft: false
+source_basis: "qualified-announcements-and-historical-participation"
+---
+
 ## Cross-country — 2026-12-12
 
 These forecasts use qualified FantasyXC announcements plus the existing historical participation estimates where an announcement is unknown. They are conditional on the projected positive-participation candidate pool, not a confirmed full official start list.
