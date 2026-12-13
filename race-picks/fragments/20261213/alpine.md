@@ -5,6 +5,9 @@ draft: false
 forecast_status: "retrospective-reconstruction"
 ---
 
+## Alpine
+
+
 **Late retrospective reconstruction — not an overnight pre-race forecast.** Generated December 13 at 19:31–19:32 UTC for posterity after the failed overnight release. These tables are excluded from genuine pre-race model-versus-market performance scores.
 
 The existing production model uses the accepted Ski history snapshot from December 12, 11:36 UTC, with same-day and future results excluded from training. The fields were identified from official pages captured during this late run; actual result ranks and times were not model predictors. This is a retrospective scenario using the observed candidate field, not proof of a forecast available before the races. The two-run results-update migration hold has not been bypassed or applied to accepted ratings.

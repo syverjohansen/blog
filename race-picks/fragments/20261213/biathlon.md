@@ -5,6 +5,9 @@ draft: false
 forecast_status: "retrospective-reconstruction"
 ---
 
+## Biathlon
+
+
 **Late retrospective reconstruction — not an overnight pre-race forecast.** Generated December 13 at 19:41–19:42 UTC for posterity. These outputs are excluded from genuine pre-race model-versus-market performance scores.
 
 The unchanged production model and parameters use an accepted source snapshot retained before the events; its latest competition history is December 5. The 30-person fields per sex come from official completed-event records, joined by exact IBU native IDs to previously accepted identities. Finish ranks, times and shooting outcomes were excluded from the candidate inputs and were not predictors. This is an observed-field scenario, not evidence of a forecast available before the races.
