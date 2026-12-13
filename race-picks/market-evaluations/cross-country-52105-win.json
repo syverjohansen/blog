@@ -1,0 +1,279 @@
+{
+  "schema": "nordicnumbers.weekly-market-favorites/v1",
+  "event_key": "FIS:CC:52105",
+  "event_date": "2026-12-12",
+  "sport": "cross-country",
+  "sex": "M",
+  "label": "Davos sprint — men",
+  "target": "win",
+  "forecast_status": "original_pre_race",
+  "forecast_available_at": "2026-12-12T00:12:08Z",
+  "market_available_at": "2026-12-12T00:12:08Z",
+  "event_start_at": "2026-12-12T13:30:00Z",
+  "timestamp_authority": "public_git_publication",
+  "public_comparison_commit": "808b4e686a6c2f02fcee3a8fe061498b1d5f7259",
+  "public_comparison_path": "data/cross-country/drafts/race-picks/20261212/odds-men-win.json",
+  "source_sha256": {
+    "comparison_table": "7e74e3bbcb16493b2d002035646ad972d1e71ab483c11007aa5eae0bc6f54f6b",
+    "official_results": "d298e62dd5bfb2aba382cd354647995133cacd3ce204dba69629bf73c6b55f63"
+  },
+  "coverage": "Matched quoted athletes only; raw median implied prices include bookmaker margin. Conditional model pool can differ from actual starters.",
+  "rows": [
+    {
+      "athlete_id": "3582",
+      "name": "Lucas Chanavat",
+      "model_percent": 29.6,
+      "market_percent": 9.091,
+      "finish_rank": 11,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "5164",
+      "name": "Johannes Høsflot Klæbo",
+      "model_percent": 23.9,
+      "market_percent": 68.966,
+      "finish_rank": 2,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "19104",
+      "name": "Lars Heggen",
+      "model_percent": 16.2,
+      "market_percent": 28.571,
+      "finish_rank": 1,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "14039",
+      "name": "Edvin Anger",
+      "model_percent": 7.7,
+      "market_percent": 1.961,
+      "finish_rank": 32,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "5449",
+      "name": "Harald Østberg Amundsen",
+      "model_percent": 5.8,
+      "market_percent": 2.439,
+      "finish_rank": 15,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "12164",
+      "name": "Valerio Grond",
+      "model_percent": 4.2,
+      "market_percent": 4.348,
+      "finish_rank": 6,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "3590",
+      "name": "Even Northug",
+      "model_percent": 2.5,
+      "market_percent": 1.961,
+      "finish_rank": 14,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "7725",
+      "name": "Janik Riebli",
+      "model_percent": 2.2,
+      "market_percent": 2.439,
+      "finish_rank": 8,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "19114",
+      "name": "Filip Skari",
+      "model_percent": 1.6,
+      "market_percent": 2.439,
+      "finish_rank": 7,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "8246",
+      "name": "Ansgar Evensen",
+      "model_percent": 1.0,
+      "market_percent": 0.99,
+      "finish_rank": 40,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "12682",
+      "name": "Jaume Pueyo",
+      "model_percent": 1.0,
+      "market_percent": 1.961,
+      "finish_rank": 18,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "18667",
+      "name": "Anton Grahn",
+      "model_percent": 0.6,
+      "market_percent": 0.99,
+      "finish_rank": 47,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "12440",
+      "name": "Emil Liekari",
+      "model_percent": 0.5,
+      "market_percent": 0.99,
+      "finish_rank": 17,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "19279",
+      "name": "Oskar Opstad Vike",
+      "model_percent": 0.5,
+      "market_percent": 5.882,
+      "finish_rank": 5,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "14033",
+      "name": "Jan Stölben",
+      "model_percent": 0.3,
+      "market_percent": 2.439,
+      "finish_rank": 23,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2874",
+      "name": "Lauri Vuorinen",
+      "model_percent": 0.3,
+      "market_percent": 0.99,
+      "finish_rank": null,
+      "outcome_status": "unavailable"
+    },
+    {
+      "athlete_id": "3586",
+      "name": "Joni Mäki",
+      "model_percent": 0.2,
+      "market_percent": 0.332,
+      "finish_rank": 31,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "12165",
+      "name": "Davide Graz",
+      "model_percent": 0.1,
+      "market_percent": 0.99,
+      "finish_rank": 4,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "9172",
+      "name": "Gus Schumacher",
+      "model_percent": 0.1,
+      "market_percent": 1.961,
+      "finish_rank": 3,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "14687",
+      "name": "Jack Young",
+      "model_percent": 0.1,
+      "market_percent": 0.99,
+      "finish_rank": 39,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "12181",
+      "name": "Jules Chappaz",
+      "model_percent": 0.1,
+      "market_percent": 4.348,
+      "finish_rank": 27,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "3623",
+      "name": "Dominik Bury",
+      "model_percent": 0.0,
+      "market_percent": 0.662,
+      "finish_rank": 36,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "14042",
+      "name": "Elia Barp",
+      "model_percent": 0.0,
+      "market_percent": 2.439,
+      "finish_rank": 48,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "12801",
+      "name": "Emil Danielsson",
+      "model_percent": 0.0,
+      "market_percent": 0.662,
+      "finish_rank": 28,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "8605",
+      "name": "Even Solem Michelsen",
+      "model_percent": 0.0,
+      "market_percent": 0.99,
+      "finish_rank": 37,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "12790",
+      "name": "George Ersson",
+      "model_percent": 0.0,
+      "market_percent": 0.662,
+      "finish_rank": 20,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "18916",
+      "name": "Isai Näff",
+      "model_percent": 0.0,
+      "market_percent": 0.332,
+      "finish_rank": 24,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4225",
+      "name": "Marcus Grate",
+      "model_percent": 0.0,
+      "market_percent": 0.662,
+      "finish_rank": 30,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "12446",
+      "name": "Niilo Moilanen",
+      "model_percent": 0.0,
+      "market_percent": 0.332,
+      "finish_rank": 35,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "19984",
+      "name": "Noe Näff",
+      "model_percent": 0.0,
+      "market_percent": 0.662,
+      "finish_rank": 10,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "19653",
+      "name": "Oskar Algotsson",
+      "model_percent": 0.0,
+      "market_percent": 0.332,
+      "finish_rank": 79,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "19983",
+      "name": "Roman Alder",
+      "model_percent": 0.0,
+      "market_percent": 0.662,
+      "finish_rank": 9,
+      "outcome_status": "classified"
+    }
+  ]
+}

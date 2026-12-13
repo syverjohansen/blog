@@ -156,6 +156,16 @@ class WeeklyRecapPublicationTests(unittest.TestCase):
                 rows = list(csv.DictReader(handle))
             self.assertEqual(rows[0]["Elevation"], "200")
 
+    def test_market_section_is_part_of_normal_weekly_publication(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _write_artifacts(root, "cross-country")
+            with patch("pipelines.weekly_market_recap.render_market_section", return_value=["## Model versus odds integration fixture", ""]) as market:
+                rendered = render_post(date(2026, 12, 14), ("cross-country",), root)
+            self.assertIn("## Model versus odds integration fixture", rendered)
+            self.assertEqual(market.call_args.args[0], date(2026, 12, 14))
+
     def test_renders_deterministic_combined_post(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
