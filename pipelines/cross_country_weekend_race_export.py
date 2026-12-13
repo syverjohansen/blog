@@ -38,6 +38,60 @@ def rows(path):
     return list(csv.DictReader(io.StringIO(Path(path).read_text(encoding='utf-8-sig'))))
 
 
+def load_authority(args):
+    """Explicit future plans are separately reviewed inputs, never inferred IDs.
+
+    The legacy command remains bound to its original Davos authority. The normal
+    delivery command always supplies an exact, externally pinned phase plan.
+    """
+    explicit=getattr(args,'phase_authority',None)
+    path=explicit or PHASE
+    authority=json.loads(path.read_bytes())
+    require(authority['logical_date']==args.logical_date,'unreviewed phase authority date')
+    if explicit:
+        expected=getattr(args,'phase_authority_sha256',None)
+        require(isinstance(expected,str) and len(expected)==64 and digest(path)==expected,
+                'independent phase authority pin differs')
+        require(authority.get('schema_version')=='nordicnumbers.xc-weekend-phase-plan/v1',
+                'unsupported phase plan schema')
+        deadline=datetime.fromisoformat(authority['forecast_deadline_utc'].replace('Z','+00:00'))
+        require(deadline.tzinfo is not None,'phase deadline needs timezone')
+        sources=authority.get('sources',[])
+        require(sources,'phase plan needs retained official source evidence')
+        for source in sources:
+            relative=Path(source['file'])
+            require(not relative.is_absolute() and '..' not in relative.parts,'unsafe phase source path')
+            url=urlparse(source['url'])
+            require(url.scheme=='https' and url.hostname in ('fis-ski.com','www.fis-ski.com'),
+                    'phase evidence must be official FIS source')
+            require(digest(path.parent/relative)==source['sha256'],'phase source evidence changed')
+        for family in authority['families']:
+            require(type(family.get('model_compatible')) is bool,'phase compatibility must be explicit')
+            start=datetime.fromisoformat(family['earliest_phase_utc'].replace('Z','+00:00'))
+            require(start.tzinfo is not None and deadline<=start,'common deadline follows modeled phase')
+    return authority
+
+
+def validate_modeled_schedule(path, logical_date, authority):
+    """Bind every modeled weekend row, including later days, before any fit."""
+    fields=('sex','race_date','source_race_id','meeting','distance','technique','ms')
+    expected=[]
+    for event in rows(path):
+        if iso(event['Date'])!=logical_date or event['Distance'] in ('Rel','Ts'):
+            continue
+        native=parse_qs(urlparse(event['Startlist']).query).get('raceid',[])
+        require(len(native)==1,'ambiguous modeled source event')
+        expected.append((event['Sex'],iso(event['Race_Date']),native[0],event['City'],
+                         event['Distance'],event['Technique'],event['MS']))
+    supplied=[tuple(str(event[k]) for k in fields) for event in authority.get('modeled_events',[])]
+    require(expected and len(expected)==len(set(expected)) and sorted(expected)==sorted(supplied),
+            'phase plan does not bind every modeled schedule row')
+    for event in authority['modeled_events']:
+        start=datetime.fromisoformat(event['earliest_phase_utc'].replace('Z','+00:00'))
+        deadline=datetime.fromisoformat(authority['forecast_deadline_utc'].replace('Z','+00:00'))
+        require(start.tzinfo is not None and deadline<=start,'modeled event precedes common deadline')
+
+
 def select_plan(schedule, logical_date, authority):
     """Exact source schedule index and independently retained native family."""
     selected=[]
@@ -50,14 +104,20 @@ def select_plan(schedule, logical_date, authority):
             native=parse_qs(urlparse(event['Startlist']).query).get('raceid',[])
             families=[f for f in authority['families'] if f['sex']==sex and f['race_date']==logical_date
                       and native==[f['qualification_roster_native_id']]]
-            require(len(families)==1,'unsupported or ambiguous native phase family')
+            if authority.get('schema_version')=='nordicnumbers.xc-weekend-phase-plan/v1':
+                require(len(families)<=1,'ambiguous native phase family')
+                if not families or not families[0]['model_compatible']:
+                    continue  # Explicit pending transport; no invented family or model law.
+            else:
+                require(len(families)==1,'unsupported or ambiguous native phase family')
             f=families[0]
             require(event['City']==f['meeting'] and event['Distance']==f['distance']
                     and event['Technique']==f['technique'],'phase/schedule route mismatch')
             selected.append(dict(zip(PLAN_FIELDS,[sex,index,logical_date,native[0],f['final_native_id'],
                 event['Distance'],event['Technique'],event['MS'],
                 f"{f['final_native_id']}-{'men' if sex=='M' else 'ladies'}-position-probabilities.csv"])))
-    require(len(selected)==2 and {r['sex'] for r in selected}=={'M','L'},'both registered daily families required')
+    if authority.get('schema_version')!='nordicnumbers.xc-weekend-phase-plan/v1':
+        require(len(selected)==2 and {r['sex'] for r in selected}=={'M','L'},'both registered daily families required')
     return selected
 
 
@@ -74,26 +134,36 @@ def admission(args, output):
     run=json.loads(args.run_metadata.read_bytes())
     require(run['logical_date']==args.logical_date,'logical date differs')
     require(type(run['n_simulations']) is int and run['n_simulations']>0,'invalid simulation count')
-    authority=json.loads(PHASE.read_bytes())
-    require(authority['logical_date']==args.logical_date,'unreviewed phase authority date')
+    authority=load_authority(args)
+    if getattr(args,'phase_authority',None):
+        validate_modeled_schedule(args.runtime/'weekends.csv',args.logical_date,authority)
     plan=select_plan(rows(args.runtime/'weekends.csv'),args.logical_date,authority)
-    require(datetime.now(timezone.utc)<min(datetime.fromisoformat(f['earliest_phase_utc'].replace('Z','+00:00')) for f in authority['families']), 'earliest modeled phase has started; no prematch candidate')
+    deadline=authority.get('forecast_deadline_utc')
+    end=(datetime.fromisoformat(deadline.replace('Z','+00:00')) if deadline else
+         min(datetime.fromisoformat(f['earliest_phase_utc'].replace('Z','+00:00')) for f in authority['families']))
+    require(datetime.now(timezone.utc)<end, 'earliest modeled phase has started; no prematch candidate')
     return run,gate,masks,plan
 
 
 def common_pins(args):
-    return {str(p.resolve()):digest(p) for p in [args.bundle/'report.json',args.run_metadata,
+    files=[args.bundle/'report.json',args.run_metadata,
         args.source_schedule,args.runtime/'runtime_report.json',args.runtime/'weekends.csv',
         args.runtime/'startlist_weekend_men.csv',args.runtime/'startlist_weekend_ladies.csv',
-        args.roster/'participation-handoff.json',PHASE,
+        getattr(args,'phase_authority',None) or PHASE,
         Path(__file__).with_suffix('.R'),Path(__file__),
-        Path(__file__).parents[1]/'content/post/cross-country/drafts/weekly-picks-simulation.R']}
+        Path(__file__).parents[1]/'content/post/cross-country/drafts/weekly-picks-simulation.R']
+    # All-official normal inputs need no social handoff. Admission independently
+    # verifies the official source; absence is never turned into fake social proof.
+    handoff=args.roster/'participation-handoff.json'
+    if handoff.is_file(): files.append(handoff)
+    return {str(p.resolve()):digest(p) for p in files}
 
 
 def prepare(args):
     require(not args.output.exists(),'export preparation already exists')
     args.output.mkdir(parents=True)
     run,gate,masks,plan=admission(args,args.output/'participation-gate.json')
+    require(plan,'no compatible daily phase; leave product pending')
     with (args.output/'plan.csv').open('w',newline='') as handle:
         writer=csv.DictWriter(handle,fieldnames=PLAN_FIELDS);writer.writeheader();writer.writerows(plan)
     receipt={'schema_version':'nordicnumbers.weekly-existing-race-export/v1','status':'prepared',
@@ -155,8 +225,16 @@ def finalize(args):
     public=args.output/'publication';public.mkdir()
     partition=gate['facts'].get('claim_partition') or {}
     omitted=partition.get('certified_no_prediction_history_omissions',0)
-    fragment=[f'## Cross-country — {args.logical_date}', '',
-        'These forecasts use qualified FantasyXC announcements plus the existing historical participation estimates where an announcement is unknown. They are conditional on the projected positive-participation candidate pool, not a confirmed full official start list.', '',
+    official=all(next(e for e in a['events'] if e['race_id']==event['source_race_id']).get('official',False)
+                 for event in plan for a in masks['athletes'] if a['sex']==event['sex'])
+    basis='official-startlists' if official else 'qualified-announcements-and-historical-participation'
+    prose=('These forecasts are conditional on the independently validated official start lists.' if official else
+        'These forecasts use qualified FantasyXC announcements plus the existing historical participation estimates where an announcement is unknown. They are conditional on the projected positive-participation candidate pool, not a confirmed full official start list.')
+    fragment=['---', f'title: "Cross-country Race Picks for {args.logical_date}"',
+        f'date: {args.logical_date}T00:00:00+00:00', 'draft: false',
+        f'source_basis: "{basis}"', '---', '',
+        f'## Cross-country — {args.logical_date}', '',
+        prose, '',
         f'{omitted} known source claims lack eligible accepted prediction history and are omitted from the modeled field; they are not classified as DNS or assigned zero finish probabilities. Participation estimates are separate from the conditional finish probabilities.','']
     outputs=[]
     for event,path,table in tables:
@@ -164,15 +242,19 @@ def finalize(args):
         # Ordinary prediction JSON percentage units, with no rounding or renormalization.
         document={'headers':HEADERS,'rows':[[r[k] if k in HEADERS[:4] else float(r[k]) for k in HEADERS] for r in table]}
         target=public/stem;target.write_text(json.dumps(document,ensure_ascii=False,indent=2)+'\n')
-        fragment += [f"### {'Men' if event['sex']=='M' else 'Women'} — Sprint Free",'',
-            f"Native final {event['final_native_id']}; qualifier-roster source {event['source_race_id']}. {len(table)} modeled candidates; {run['n_simulations']} simulations.",'',
+        route=f"{event['distance']} {event['technique']}"
+        fragment += [f"### {'Men' if event['sex']=='M' else 'Women'} — {route}",'',
+            f"Native final {event['final_native_id']}; roster source {event['source_race_id']}. {len(table)} modeled candidates; {run['n_simulations']} simulations.",'',
             '{{< cross-country/datatable "cross-country/drafts/race-picks/'+args.logical_date.replace('-','')+'/'+stem.removesuffix('.json')+'" >}}','']
         outputs.append({'event':event,'csv_sha256':digest(path),'json_file':stem,'json_sha256':digest(target),'rows':len(table)})
-    (public/'cross-country.md').write_text('\n'.join(fragment)+'\n')
+    fragment_name='cross-country-individual.md'
+    (public/fragment_name).write_text('\n'.join(fragment)+'\n')
     receipt={**before,'status':'validated_publication_candidate','outputs':outputs,
         'completed_at':datetime.now(timezone.utc).isoformat(),'model_calls':0,
         'semantics':'conditional projected q>0 pool; participation not multiplied into finish probabilities',
-        'publication':{'status':'candidate_only_no_remote_write'}}
+        'publication':{'status':'candidate_only_no_remote_write',
+            'fragment_file':fragment_name,
+            'fragment_destination':'race-picks/fragments/'+args.logical_date.replace('-','')+'/'+fragment_name}}
     (args.output/'completion.json').write_text(json.dumps(receipt,indent=2)+'\n')
     return receipt
 
@@ -182,6 +264,8 @@ def main():
     for key in ('bundle','roster','source-schedule','run-metadata','runtime','accepted-ski-repository','output'):
         p.add_argument('--'+key,type=Path,required=True)
     p.add_argument('--logical-date',required=True)
+    p.add_argument('--phase-authority',type=Path)
+    p.add_argument('--phase-authority-sha256')
     p.add_argument('--prediction-root',type=Path);p.add_argument('--export-root',type=Path)
     a=p.parse_args()
     if a.command=='finalize':require(a.prediction_root and a.export_root,'finalize needs model and export roots')

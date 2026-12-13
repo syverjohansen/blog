@@ -1,6 +1,13 @@
 name: Cross-country weekend predictions
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/cross-country-weekend-shadow.yml'
+      - 'pipelines/cross_country_weekend_delivery.py'
+      - 'pipelines/cross_country_weekend_race_export.py'
+      - 'tests/test_cross_country_weekend_delivery.py'
+      - 'tests/test_cross_country_weekend_race_export.py'
   workflow_dispatch:
     inputs:
       logical_date:
@@ -33,6 +40,15 @@ on:
         default: false
         type: boolean
 
+      phase_authority:
+        description: Repository-relative reviewed phase-plan JSON (never inferred from a prior venue)
+        required: false
+        type: string
+      phase_authority_sha256:
+        description: Independently reviewed phase-plan SHA256
+        required: false
+        type: string
+
       provider_evidence_run_id:
         description: Optional exact same-repository run containing reviewed provider evidence
         required: false
@@ -48,14 +64,40 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  actions: write
 
 concurrency:
   group: cross-country-weekend-shadow
   cancel-in-progress: false
 
 jobs:
+  delivery-contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.5.1'
+      - name: Install supplied-fixture dependencies
+        run: python3 -m pip install -r pipelines/requirements-integration.txt
+      - name: Require actual typed-R and single-entrypoint fixtures without skips
+        run: |
+          Rscript --version
+          python3 - <<'PYTEST'
+          import unittest
+          suite=unittest.defaultTestLoader.discover('tests',pattern='test_cross_country_weekend_delivery.py')
+          result=unittest.TextTestRunner(verbosity=2).run(suite)
+          raise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)
+          PYTEST
   shadow:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -86,6 +128,8 @@ jobs:
             /pipelines/cross_country_fantasy_prices.py
             /pipelines/cross_country_weekend_publication.py
             /pipelines/cross_country_weekend_shadow.py
+            /pipelines/cross_country_weekend_delivery.py
+            /pipelines/cross_country_weekend_phases/
             /pipelines/cross_country_weekend_race_export.py
             /pipelines/cross_country_weekend_race_export.R
             /pipelines/cross_country_davos_phase_20261212.json
@@ -93,6 +137,8 @@ jobs:
             /pipelines/requirements-snapshot.txt
             /content/post/cross-country/drafts/weekly-picks-simulation.R
             /content/post/shared/sport_params.R
+            /race-picks/fragments/
+            /data/cross-country/drafts/race-picks/
             /content/post/weekly-picks/
             /data/cross-country/weekly-picks/
             /layouts/
@@ -195,7 +241,7 @@ jobs:
             echo "RUNTIME_ROOT=$root/runtime"
             echo "RATING_ROOT=$root/ratings"
             echo "PREDICTION_ROOT=$root/predictions"
-            echo "CANDIDATE_ROOT=$root/candidate"
+            echo "CANDIDATE_ROOT=$root/delivery/weekly-candidate"
             echo "SITE_ROOT=$root/site"
             echo "LOG_ROOT=$root/logs"
             echo "VALIDATION_REPORT=$root/reports/validation_report.json"
@@ -522,116 +568,78 @@ jobs:
             any::tidyr
             any::writexl
 
-      - name: Run publication-disabled weekend simulation
+      - name: Deliver one normal model with independent product readiness
+        id: delivery
         if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         env:
-          NORDIC_BLOG_ROOT: ${{ github.workspace }}
-          NORDIC_WEEKEND_RUNTIME_ROOT: ${{ env.RUNTIME_ROOT }}
-          NORDIC_SKI_DATA_ROOT: ${{ github.workspace }}/external/ski/elo/python/ski/polars/excel365
-          NORDIC_PREDICTION_OUTPUT_ROOT: ${{ env.PREDICTION_ROOT }}
-          NORDIC_LOG_ROOT: ${{ env.LOG_ROOT }}
-          NORDIC_LOGICAL_DATE: ${{ env.LOGICAL_DATE }}
-          NORDIC_N_SIMULATIONS: ${{ env.N_SIMULATIONS }}
-          NORDIC_RANDOM_SEED: ${{ env.RANDOM_SEED }}
+          PHASE_AUTHORITY: ${{ inputs.phase_authority || '' }}
+          PHASE_AUTHORITY_SHA256: ${{ inputs.phase_authority_sha256 || '' }}
         run: |
-          python3 - <<'PY'
+          phase_args=()
+          # Normal unattended operation discovers only a reviewed, Git-tracked
+          # plan for this exact weekend. Missing future evidence stays pending.
+          if [[ -z "$PHASE_AUTHORITY" && -z "$PHASE_AUTHORITY_SHA256" ]]; then
+            planned="pipelines/cross_country_weekend_phases/$LOGICAL_DATE.json"
+            if git ls-files --error-unmatch -- "$planned" >/dev/null 2>&1; then
+              PHASE_AUTHORITY="$planned"
+              PHASE_AUTHORITY_SHA256=$(git show "HEAD:$planned" | sha256sum | cut -d ' ' -f1)
+              export PHASE_AUTHORITY PHASE_AUTHORITY_SHA256
+            fi
+          fi
+          if [[ -n "$PHASE_AUTHORITY" || -n "$PHASE_AUTHORITY_SHA256" ]]; then
+            # The input is a reviewed file in this exact source checkout, never a
+            # remote URL or shell interpolation of its content.
+            python3 - <<'PYPLAN'
           import os
-          from datetime import date
           from pathlib import Path
-          from pipelines.cross_country_individual_publication import verify_elevation_histories
-          verify_elevation_histories(
-              Path("external/ski/elo/python/ski/polars/excel365"),
-              Path(os.environ["SHADOW_ROOT"]) / "history-preparation.json",
-              date.fromisoformat(os.environ["LOGICAL_DATE"]),
-          )
-          PY
-          Rscript content/post/cross-country/drafts/weekly-picks-simulation.R
+          p=Path(os.environ['PHASE_AUTHORITY'])
+          if p.is_absolute() or '..' in p.parts or not str(p).startswith('pipelines/cross_country_weekend_phases/'):
+              raise SystemExit('phase authority must be a reviewed repository phase plan')
+          PYPLAN
+            git ls-files --error-unmatch -- "$PHASE_AUTHORITY" >/dev/null
+            phase_args=(--phase-authority "$PHASE_AUTHORITY" --phase-authority-sha256 "$PHASE_AUTHORITY_SHA256")
+          fi
+          python3 -m pipelines.cross_country_weekend_delivery run \
+            --root "$SHADOW_ROOT" --blog-root "$GITHUB_WORKSPACE" \
+            --data-root "$GITHUB_WORKSPACE/external/ski/elo/python/ski/polars/excel365" \
+            --ski-repository "$GITHUB_WORKSPACE/external/ski" \
+            --source-schedule "$GITHUB_WORKSPACE/external/ski/elo/python/ski/polars/excel365/weekends.csv" \
+            --logical-date "$LOGICAL_DATE" "${phase_args[@]}"
 
-      - name: Validate shadow workbook and manifest
-        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
+      - name: Publish ready daily Race Picks independently of Fantasy
+        if: >-
+          always() && !cancelled() && steps.delivery.outputs.race_picks_ready == 'true' &&
+          inputs.participation_only != true && inputs.official_quota_shadow != true
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 -m pipelines.cross_country_weekend_shadow \
-            --runtime-dir "$RUNTIME_ROOT" \
-            --prediction-root "$PREDICTION_ROOT" \
-            --logical-date "$LOGICAL_DATE" \
-            --n-simulations "$N_SIMULATIONS" \
-            --random-seed "$RANDOM_SEED" \
-            --report "$VALIDATION_REPORT"
-
-      - name: Recheck participation dependency before optimizer/publication
-        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
-        run: |
-          python3 -m pipelines.cross_country_participation_gate \
-            --bundle-report "$BUNDLE_ROOT/report.json" --roster-root "$SHADOW_ROOT/roster" \
-            --source-schedule external/ski/elo/python/ski/polars/excel365/weekends.csv \
-            --run-metadata "$SHADOW_ROOT/run_metadata.json" \
-            --output "$SHADOW_ROOT/reports/participation_gate_before_fantasy.json"
-
-      - name: Capture optional Fantasy XC prices
-        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
-        run: |
-          date_key="${LOGICAL_DATE//-/}"
-          python3 -m pipelines.cross_country_fantasy_prices \
-            --workbook "$PREDICTION_ROOT/$date_key/weekend_fantasy_inputs.xlsx" \
-            --logical-date "$LOGICAL_DATE" \
-            --random-seed "$RANDOM_SEED" \
-            --n-simulations "$N_SIMULATIONS" \
-            --output-dir "$FANTASY_ROOT" \
-            --report "$FANTASY_REPORT"
-
-      - name: Seal optional evaluation inputs before fantasy decisions
-        id: fantasy_capture
-        timeout-minutes: 1
-        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
-        continue-on-error: true
-        run: |
-          python3 -m pipelines.cross_country_fantasy_decision_capture \
-            --root "$SHADOW_ROOT" --repository "$GITHUB_WORKSPACE" \
-            --ski-repository "$GITHUB_WORKSPACE/external/ski"
-
-      - name: Retain optional evaluation metadata before fantasy decisions
-        if: always() && steps.fantasy_capture.outcome != 'skipped' && steps.fantasy_capture.outcome != '' && inputs.participation_only != true
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: fantasy-decision-metadata-${{ github.run_id }}-${{ github.run_attempt }}
-          if-no-files-found: error
-          retention-days: 30
-          path: ${{ runner.temp }}/cross-country-weekend-shadow/evaluation_capture_metadata.json
-
-      - name: Optimize optional fantasy teams
-        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
-        run: |
-          python3 -m pipelines.cross_country_fantasy_optimizer \
-            --price-report "$FANTASY_REPORT" \
-            --priced-input "$FANTASY_ROOT/fantasy_priced_inputs.json" \
-            --logical-date "$LOGICAL_DATE" \
-            --output "$FANTASY_ROOT/fantasy_teams.json" \
-            --report "$FANTASY_OPTIMIZER_REPORT"
-
-      - name: Build publication-disabled Hugo candidate
-        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
-        run: |
-          date_key="${LOGICAL_DATE//-/}"
-          python3 -m pipelines.cross_country_weekend_publication build \
-            --workbook "$PREDICTION_ROOT/$date_key/weekend_top_30_predicted_points.xlsx" \
-            --runtime-report "$RUNTIME_ROOT/runtime_report.json" \
-            --validation-report "$VALIDATION_REPORT" \
-            --logical-date "$LOGICAL_DATE" \
-            --schedule external/ski/elo/python/ski/polars/excel365/weekends.csv \
-            --fantasy-report "$FANTASY_OPTIMIZER_REPORT" \
-            --fantasy-teams "$FANTASY_ROOT/fantasy_teams.json" \
-            --output-root "$CANDIDATE_ROOT"
+          # Check the freshest accepted tree before local immutable staging.
+          git pull --ff-only origin main
+          python3 -m pipelines.cross_country_weekend_delivery stage-races \
+            --root "$SHADOW_ROOT" --blog-root "$GITHUB_WORKSPACE" > "$SHADOW_ROOT/race-staged-paths.json"
+          python3 - <<'PYSTAGE'
+          import json,os,subprocess
+          from pathlib import Path
+          paths=json.loads((Path(os.environ['SHADOW_ROOT'])/'race-staged-paths.json').read_bytes())
+          subprocess.run(['git','add','--',*paths],check=True)
+          PYSTAGE
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish qualified cross-country Race Picks for $LOGICAL_DATE"
+          # No automatic rebase after collision: preserve the first accepted output.
+          git push origin HEAD:main
+          gh workflow run combined-race-picks.yml --repo "$GITHUB_REPOSITORY" --ref main -f logical_date="$LOGICAL_DATE"
 
       - name: Set up Hugo
-        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
+        if: always() && !cancelled() && steps.delivery.outputs.weekly_ready == 'true'
         uses: peaceiris/actions-hugo@v3
         with:
           hugo-version: "0.134.1"
           extended: true
 
       - name: Render publication-disabled Hugo candidate
-        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
+        id: weekly_render
+        if: always() && !cancelled() && steps.delivery.outputs.weekly_ready == 'true'
         run: |
           python3 -m pipelines.cross_country_weekend_publication render \
             --blog-root "$GITHUB_WORKSPACE" \
@@ -642,10 +650,13 @@ jobs:
 
       - name: Install validated weekend candidate
         if: >-
-          steps.bundle.outputs.has_work == 'true' &&
-          inputs.participation_only != true &&
-          inputs.official_quota_shadow != true
+          always() && !cancelled() && steps.weekly_render.outcome == 'success' &&
+          steps.delivery.outputs.weekly_ready == 'true' && inputs.official_quota_shadow != true
+        id: weekly_install
         run: |
+          git pull --ff-only origin main
+          python3 -m pipelines.cross_country_weekend_delivery check-weekly-publication \
+            --root "$SHADOW_ROOT" --blog-root "$GITHUB_WORKSPACE"
           python3 -m pipelines.cross_country_weekend_publication install \
             --candidate-root "$CANDIDATE_ROOT" \
             --render-report "$RENDER_REPORT" \
@@ -655,9 +666,8 @@ jobs:
 
       - name: Publish validated weekend predictions
         if: >-
-          steps.bundle.outputs.has_work == 'true' &&
-          inputs.participation_only != true &&
-          inputs.official_quota_shadow != true
+          always() && !cancelled() && steps.weekly_install.outcome == 'success' &&
+          steps.delivery.outputs.weekly_ready == 'true' && inputs.official_quota_shadow != true
         env:
           SKI_SHA: ${{ steps.ski.outputs.sha }}
         run: |
@@ -673,7 +683,6 @@ jobs:
           else
             git commit -m "Publish cross-country weekend predictions for $date_key" \
               -m "Ski source: $SKI_SHA"
-            git pull --rebase origin main
             git push origin HEAD:main
             status=published
           fi

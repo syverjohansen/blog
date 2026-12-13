@@ -91,8 +91,30 @@ class RaceExportTests(unittest.TestCase):
             self.assertEqual(result['status'],'validated_publication_candidate')
             document=json.loads((output/'publication/52105-men-position-probabilities.json').read_bytes())
             self.assertEqual(document['rows'][1][4:7],[20,40,100])
-            text=(output/'publication/cross-country.md').read_text()
+            text=(output/'publication/cross-country-individual.md').read_text()
             self.assertIn('16 known source claims',text);self.assertIn('not a confirmed full official start list',text)
             self.assertIn('cross-country/datatable',text);self.assertNotIn('Fantasy recommendations',text)
+            self.assertTrue(text.startswith('---\n'))
+            self.assertFalse((output/'publication/cross-country.md').exists())
+            self.assertEqual(result['publication']['fragment_destination'],
+                'race-picks/fragments/20261212/cross-country-individual.md')
+            # Exercise the real next consumer, including its filename and
+            # front-matter contract, rather than stopping at flat output files.
+            import shutil
+            from datetime import date
+            from pipelines.race_picks_aggregation import build_combined_post
+            site=root/'site'
+            destination=site/result['publication']['fragment_destination']
+            destination.parent.mkdir(parents=True)
+            shutil.copyfile(output/'publication/cross-country-individual.md',destination)
+            data=site/'data/cross-country/drafts/race-picks/20261212'
+            data.mkdir(parents=True)
+            for event in plan:
+                name=event['output_file'].replace('.csv','.json')
+                shutil.copyfile(output/'publication'/name,data/name)
+            combined=build_combined_post(site,date(2026,12,12),expected_sports=['cross-country'])
+            self.assertEqual(combined['fragments'],['cross-country-individual'])
+            self.assertEqual(combined['coverage_status'],'complete')
+            self.assertEqual(len(combined['references']),2)
 
 if __name__=='__main__':unittest.main()
