@@ -32,6 +32,31 @@ class ReleaseSupervisorTests(unittest.TestCase):
     def evaluate(self):
         return m.evaluate(self.snapshot, self.state, self.now, self.policy)
 
+
+    def test_partial_live_post_is_not_published_coverage(self):
+        self.snapshot['fragments'].remove('alpine')
+        self.now = self.now.replace(hour=7)
+        report = self.evaluate()
+        self.assertEqual(report['publication']['status'], 'waiting_for_fragments')
+        self.assertIn('alpine', report['publication']['missing_fragments'])
+        self.assertFalse(any(a['key'].endswith('/forecasts') for a in report['actions']))
+        self.assertTrue(any(p['reason'] == 'publication_deadline_missed' for p in report['problems']))
+
+    def test_after_deadline_never_dispatches_new_forecast(self):
+        self.snapshot['fragments'] = []
+        self.now = self.now.replace(hour=7)
+        report = self.evaluate()
+        self.assertEqual(report['actions'], [])
+        self.assertEqual(sum(p['reason'] == 'forecast_deadline_passed' for p in report['problems']), len(m.SPECS))
+
+    def test_complete_saved_fragments_can_aggregate_during_maintenance_failure(self):
+        self.snapshot['post'] = self.snapshot['public'] = False
+        self.snapshot['results']['alpine'] = {'status': 'failure'}
+        report = self.evaluate()
+        self.assertEqual({a['key'] for a in report['actions']}, {'alpine/results', 'combined/publication'})
+        self.assertEqual(report['results_maintenance']['status'], 'incomplete')
+        self.assertFalse(any(a['key'].endswith('/forecasts') for a in report['actions']))
+
     def test_complete_requires_public_page(self):
         self.assertEqual(self.evaluate()['status'], 'complete')
         self.snapshot['public'] = False
@@ -175,18 +200,18 @@ class ReleaseSupervisorTests(unittest.TestCase):
         self.assertEqual(report['status'], 'needs_attention')
         self.assertEqual([p['reason'] for p in report['problems']], ['automatic_recovery_exhausted'])
 
-    def test_live_page_without_fragments_preserves_maintenance_alert_only(self):
+    def test_live_page_without_required_fragments_is_not_complete(self):
         self.now += timedelta(hours=4)
         self.snapshot.update(required={'alpine': ['alpine']}, fragments=[])
         self.snapshot['results']['alpine'] = {'status': 'failure'}
         self.state['attempts']['alpine/results'] = {'count': 3}
         report = self.evaluate()
-        self.assertEqual(report['publication']['status'], 'published')
+        self.assertEqual(report['publication']['status'], 'waiting_for_fragments')
         self.assertEqual(report['publication']['missing_fragments'], {'alpine': ['alpine']})
         self.assertEqual(report['results_maintenance']['status'], 'incomplete')
         self.assertEqual(report['status'], 'needs_attention')
         self.assertEqual(report['actions'], [])
-        self.assertEqual([p['reason'] for p in report['problems']], ['automatic_recovery_exhausted'])
+        self.assertEqual([p['reason'] for p in report['problems']], ['automatic_recovery_exhausted', 'publication_deadline_missed'])
 
     def test_required_missing_fragments_still_get_daily_deadline_and_bounded_forecast_recovery(self):
         self.now += timedelta(hours=4); self.snapshot.update(fragments=[], post=False, public=False)
