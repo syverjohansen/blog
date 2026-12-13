@@ -222,6 +222,7 @@ class DeliveryTests(unittest.TestCase):
     def test_real_workflow_uses_single_entrypoint_and_independent_conditions(self):
         import yaml
         workflow=yaml.load((REPO/'.github/workflows/cross-country-weekend-shadow.yml').read_text(),Loader=yaml.BaseLoader)
+        self.assertLessEqual(len(workflow['on']['workflow_dispatch']['inputs']),10)
         steps=workflow['jobs']['shadow']['steps'];by_name={s.get('name'):s for s in steps}
         calls=[s for s in steps if 'cross_country_weekend_delivery run' in s.get('run','')]
         self.assertEqual(len(calls),1)
@@ -258,16 +259,33 @@ class DeliveryTests(unittest.TestCase):
             book.save(path);book.close()
         def prices(**kwargs):
             return capture_and_enrich_prices(**kwargs,opener=lambda *a,**k:Response(),sleep=lambda _:None)
+        def failed_capture(*args,**kwargs):
+            persisted=delivery.read(self.root/'delivery/status.json')
+            self.assertEqual(persisted['products']['race_picks']['state'],'ready')
+            raise ValueError('supplied optional capture failure')
         with patch.object(delivery,'model_once',model), patch.object(delivery,'fantasy_product',actual.fantasy_product),\
-             patch('pipelines.cross_country_fantasy_prices.capture_and_enrich_prices',prices):
+             patch('pipelines.cross_country_fantasy_prices.capture_and_enrich_prices',prices),\
+             patch('pipelines.cross_country_fantasy_decision_capture.capture',failed_capture):
             result=delivery.run(self.args)
         self.assertEqual(result['products']['fantasy']['state'],'ready')
         self.assertEqual(result['products']['race_picks']['state'],'ready')
-        teams=delivery.read(self.root/'delivery/fantasy/fantasy_teams.json')['teams']
+        self.assertEqual(result['products']['fantasy']['decision_capture']['state'],'failed_nonblocking')
+        teams=delivery.read(self.root/'fantasy/fantasy_teams.json')['teams']
         self.assertEqual(len(teams),5)
         for team in teams.values():
             self.assertEqual(len(team['rows']),16)
         self.assertEqual(self.calls,1)
+
+    def test_optional_capture_import_failure_is_nonblocking(self):
+        import builtins
+        original=builtins.__import__
+        def unavailable(name,*args,**kwargs):
+            if name=='pipelines.cross_country_fantasy_decision_capture':
+                raise ImportError('supplied optional dependency unavailable')
+            return original(name,*args,**kwargs)
+        with patch.object(builtins,'__import__',unavailable):
+            result=delivery.seal_optional_capture(self.args)
+        self.assertEqual(result,{'exit_code':1,'state':'failed_nonblocking','reason':'ImportError'})
 
     def test_market_admission_uses_exact_forecast_and_null_coverage(self):
         report=delivery.run(self.args)

@@ -30,7 +30,8 @@ After the existing qualified builder/runtime steps:
    model manifest. Finalize unchanged matrices into canonical Race Picks JSON
    plus `cross-country-individual.md`.
 5. Persist Race Picks readiness **before** optional price capture or optimization.
-   Run the existing Fantasy price helper and unchanged DP only before a bound
+   Run the existing Fantasy price helper, bounded local decision-capture hook
+   (failure stays visible/nonblocking), and unchanged DP only before a bound
    game deadline. Price/optimizer failure affects Fantasy alone. Build the normal
    standalone weekly candidate with available optional Fantasy products.
 6. The workflow stages/publishes ready Race Picks independently, then renders and
@@ -60,7 +61,9 @@ No future event may reuse the retained Davos December 12 authority. The normal
 workflow auto-discovers **only a Git-tracked reviewed file** at
 `pipelines/cross_country_weekend_phases/YYYY-MM-DD.json`, with its hash taken from
 the exact source checkout. Manual operation can select a tracked plan in that
-same directory plus its independently reviewed SHA256. No remote URL, dynamic
+same directory; its SHA256 is derived from the exact accepted Git HEAD (within
+the ten-input workflow limit). The standalone CLI still requires an independent
+expected SHA256. No remote URL, dynamic
 script or fabricated native family is accepted.
 
 Missing independent phase/deadline evidence produces `pending`, zero model

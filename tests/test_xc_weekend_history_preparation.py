@@ -68,14 +68,22 @@ class PrefixTests(unittest.TestCase):
         w=(ROOT/'.github/workflows/cross-country-weekend-shadow.yml').read_text()
         for filename in ('men_chrono.csv','ladies_chrono.csv','elevation.csv'):
             self.assertIn('/elo/python/ski/polars/excel365/'+filename,w)
-        order=[w.index(x) for x in ('- name: Prepare immutable shadow parameters','- name: Prepare strict-prior runtime histories','- name: Acquire and validate fresh participation','- name: Build isolated weekend input bundle','- name: Materialize validated model runtime','- name: Run publication-disabled weekend simulation')]
+        order=[w.index(x) for x in ('- name: Prepare immutable shadow parameters','- name: Prepare strict-prior runtime histories','- name: Acquire and validate fresh participation','- name: Build isolated weekend input bundle','- name: Materialize validated model runtime','- name: Deliver one normal model with independent product readiness')]
         self.assertEqual(order,sorted(order))
         self.assertNotIn('prepare_runtime(',w)
         scripts=[]
         for match in re.finditer(r"          python3 - <<'PY'\n(.*?)\n          PY",w,re.S):
             body=textwrap.dedent(match.group(1))
             if 'elevation_histories(' in body:scripts.append(body)
-        self.assertEqual(len(scripts),4)
+        self.assertEqual(len(scripts),3)
+        # The fourth verification moved into the actual entrypoint; it remains
+        # before the only model call, with an additional post-model check.
+        import ast
+        delivery=(ROOT/'pipelines/cross_country_weekend_delivery.py').read_text()
+        node=next(n for n in ast.parse(delivery).body if isinstance(n,ast.FunctionDef) and n.name=='run')
+        body=ast.get_source_segment(delivery,node)
+        self.assertLess(body.index('verify_elevation_histories('),body.index('model_once(args'))
+        self.assertGreater(body.rindex('verify_elevation_histories('),body.index('model_once(args'))
         env=dict(os.environ,PYTHONPATH=str(ROOT),LOGICAL_DATE='2026-12-04',SHADOW_ROOT=str(self.receipt.parent))
         for script in scripts:
             subprocess.run([sys.executable,'-B','-c',script],cwd=self.root,env=env,check=True,capture_output=True,text=True)

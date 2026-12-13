@@ -44,10 +44,6 @@ on:
         description: Repository-relative reviewed phase-plan JSON (never inferred from a prior venue)
         required: false
         type: string
-      phase_authority_sha256:
-        description: Independently reviewed phase-plan SHA256
-        required: false
-        type: string
 
       provider_evidence_run_id:
         description: Optional exact same-repository run containing reviewed provider evidence
@@ -573,7 +569,7 @@ jobs:
         if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
         env:
           PHASE_AUTHORITY: ${{ inputs.phase_authority || '' }}
-          PHASE_AUTHORITY_SHA256: ${{ inputs.phase_authority_sha256 || '' }}
+          PHASE_AUTHORITY_SHA256: ''
         run: |
           phase_args=()
           # Normal unattended operation discovers only a reviewed, Git-tracked
@@ -597,6 +593,7 @@ jobs:
               raise SystemExit('phase authority must be a reviewed repository phase plan')
           PYPLAN
             git ls-files --error-unmatch -- "$PHASE_AUTHORITY" >/dev/null
+            PHASE_AUTHORITY_SHA256=$(git show "HEAD:$PHASE_AUTHORITY" | sha256sum | cut -d ' ' -f1)
             phase_args=(--phase-authority "$PHASE_AUTHORITY" --phase-authority-sha256 "$PHASE_AUTHORITY_SHA256")
           fi
           python3 -m pipelines.cross_country_weekend_delivery run \
@@ -605,6 +602,16 @@ jobs:
             --ski-repository "$GITHUB_WORKSPACE/external/ski" \
             --source-schedule "$GITHUB_WORKSPACE/external/ski/elo/python/ski/polars/excel365/weekends.csv" \
             --logical-date "$LOGICAL_DATE" "${phase_args[@]}"
+
+      - name: Retain optional evaluation metadata from delivery
+        if: always() && steps.delivery.outcome != 'skipped' && steps.delivery.outcome != '' && inputs.participation_only != true
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: fantasy-decision-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 30
+          path: ${{ runner.temp }}/cross-country-weekend-shadow/evaluation_capture_metadata.json
 
       - name: Publish ready daily Race Picks independently of Fantasy
         if: >-
@@ -631,7 +638,7 @@ jobs:
           gh workflow run combined-race-picks.yml --repo "$GITHUB_REPOSITORY" --ref main -f logical_date="$LOGICAL_DATE"
 
       - name: Set up Hugo
-        if: always() && !cancelled() && steps.delivery.outputs.weekly_ready == 'true'
+        if: always() && !cancelled() && inputs.participation_only != true && steps.delivery.outputs.weekly_ready == 'true'
         uses: peaceiris/actions-hugo@v3
         with:
           hugo-version: "0.134.1"
@@ -639,7 +646,7 @@ jobs:
 
       - name: Render publication-disabled Hugo candidate
         id: weekly_render
-        if: always() && !cancelled() && steps.delivery.outputs.weekly_ready == 'true'
+        if: always() && !cancelled() && inputs.participation_only != true && steps.delivery.outputs.weekly_ready == 'true'
         run: |
           python3 -m pipelines.cross_country_weekend_publication render \
             --blog-root "$GITHUB_WORKSPACE" \
@@ -650,7 +657,7 @@ jobs:
 
       - name: Install validated weekend candidate
         if: >-
-          always() && !cancelled() && steps.weekly_render.outcome == 'success' &&
+          always() && !cancelled() && inputs.participation_only != true && steps.weekly_render.outcome == 'success' &&
           steps.delivery.outputs.weekly_ready == 'true' && inputs.official_quota_shadow != true
         id: weekly_install
         run: |
@@ -666,7 +673,7 @@ jobs:
 
       - name: Publish validated weekend predictions
         if: >-
-          always() && !cancelled() && steps.weekly_install.outcome == 'success' &&
+          always() && !cancelled() && inputs.participation_only != true && steps.weekly_install.outcome == 'success' &&
           steps.delivery.outputs.weekly_ready == 'true' && inputs.official_quota_shadow != true
         env:
           SKI_SHA: ${{ steps.ski.outputs.sha }}

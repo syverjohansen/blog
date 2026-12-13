@@ -124,25 +124,42 @@ def export_args(args):
         prediction_root=args.root / 'predictions', export_root=args.root / 'delivery/exported-races')
 
 
+def seal_optional_capture(args):
+    """Same bounded local seal as before; failure is visible and nonblocking."""
+    try:
+        from pipelines.cross_country_fantasy_decision_capture import main as capture_main
+        code = capture_main(['--root', str(args.root), '--repository', str(args.blog_root),
+                             '--ski-repository', str(args.ski_repository)])
+        return {'exit_code': code, 'state': 'retained' if code == 0 else 'failed_nonblocking'}
+    except Exception as exc:
+        return {'exit_code': 1, 'state': 'failed_nonblocking', 'reason': type(exc).__name__}
+
+
 def fantasy_product(args):
     # Normal public price adapter and DP; no model or odds requests here.
     from pipelines.cross_country_fantasy_prices import capture_and_enrich_prices
     from pipelines.cross_country_fantasy_optimizer import optimize_fantasy_teams
     meta = read(args.root / 'run_metadata.json')
-    root = args.root / 'delivery/fantasy'
-    prices = capture_and_enrich_prices(
-        workbook_path=args.root / f'predictions/{args.logical_date.replace("-", "")}/weekend_fantasy_inputs.xlsx',
-        logical_date=date.fromisoformat(args.logical_date), random_seed=meta['random_seed'],
-        n_simulations=meta['n_simulations'], output_dir=root,
-        report_path=root / 'prices.json')
+    root = args.root / 'fantasy'
+    price_report = args.root / 'reports/fantasy_price_report.json'
+    optimizer_report = args.root / 'reports/fantasy_optimizer_report.json'
+    try:
+        prices = capture_and_enrich_prices(
+            workbook_path=args.root / f'predictions/{args.logical_date.replace("-", "")}/weekend_fantasy_inputs.xlsx',
+            logical_date=date.fromisoformat(args.logical_date), random_seed=meta['random_seed'],
+            n_simulations=meta['n_simulations'], output_dir=root, report_path=price_report)
+    finally:
+        # Preserve the before-decision capture even on the optional no-price
+        # path. Raw inputs stay local; only the helper's safe metadata is uploaded.
+        captured = seal_optional_capture(args)
     if prices['status'] != 'candidate':
-        return {'state': 'pending', 'reason': prices.get('reason', prices['status'])}
-    optimized = optimize_fantasy_teams(price_report_path=root / 'prices.json',
+        return {'state': 'pending', 'reason': prices.get('reason', prices['status']), 'decision_capture': captured}
+    optimized = optimize_fantasy_teams(price_report_path=price_report,
         priced_input_path=root / 'fantasy_priced_inputs.json',
         logical_date=date.fromisoformat(args.logical_date), output_path=root / 'fantasy_teams.json',
-        report_path=root / 'optimizer.json')
+        report_path=optimizer_report)
     return {'state': 'ready' if optimized['status'] == 'candidate' else 'pending',
-            'reason': optimized.get('reason'), 'report': str(root / 'optimizer.json')}
+            'reason': optimized.get('reason'), 'report': str(optimizer_report), 'decision_capture': captured}
 
 
 def run(args):
@@ -207,6 +224,11 @@ def run(args):
         export.require(gate['status'] == 'participation_dependency_validated' and
                        not gate['public_fantasy_blocked'], 'participation dependency blocked')
         masks_before = inspect_runtime(args.root / 'runtime', args.root / 'bundle/report.json')
+        mask_report = args.root / 'reports/participation_masks.json'
+        if mask_report.exists():
+            export.require(read(mask_report) == masks_before, 'pre-model participation receipt differs')
+        else:
+            write(mask_report, masks_before)
         export.validate_modeled_schedule(args.root / 'runtime/weekends.csv', args.logical_date, authority)
         typed_preflight(args.blog_root, args.root / 'runtime', root)
         report['source_basis'] = ('official_startlists' if all(
@@ -225,7 +247,7 @@ def run(args):
         verify_elevation_histories(args.data_root, args.root / 'history-preparation.json', date.fromisoformat(args.logical_date))
         after = validate_participation(bundle_report=args.root / 'bundle/report.json',
             roster_root=args.root / 'roster', source_schedule=args.source_schedule,
-            run_metadata=args.root / 'run_metadata.json', output=root / 'participation-after.json',
+            run_metadata=args.root / 'run_metadata.json', output=args.root / 'reports/participation_gate_before_fantasy.json',
             accepted_ski_repository=args.ski_repository)
         export.require(after['status'] == 'participation_dependency_validated' and not after['public_fantasy_blocked']
                        and masks_before == inspect_runtime(args.root / 'runtime', args.root / 'bundle/report.json'),
@@ -259,19 +281,19 @@ def run(args):
                 runtime_report_path=args.root / 'runtime/runtime_report.json', validation_report_path=validation,
                 logical_date=date.fromisoformat(args.logical_date), output_root=root / 'weekly-candidate',
                 schedule_path=args.source_schedule,
-                fantasy_report_path=root / 'fantasy/optimizer.json' if fantasy else None,
-                fantasy_teams_path=root / 'fantasy/fantasy_teams.json' if fantasy else None)
+                fantasy_report_path=args.root / 'reports/fantasy_optimizer_report.json' if fantasy else None,
+                fantasy_teams_path=args.root / 'fantasy/fantasy_teams.json' if fantasy else None)
             report['products']['weekly'] = {'state': 'ready', 'candidate': str(root / 'weekly-candidate')}
         except Exception as exc:
             report['products']['weekly'] = {'state': 'failed', 'reason': str(exc)}
         report['products']['market'] = {'state': 'pending', 'reason': 'separate derived-market handoff required; no collection here'}
-        total = sum(p.stat().st_size for p in args.root.rglob('*') if p.is_file()
-                    and (p.is_relative_to(root) or p.is_relative_to(args.root / 'predictions')))
+        total = sum(p.stat().st_size for p in args.root.rglob('*') if p.is_file())
         export.require(total <= 256 * 1024 * 1024, 'delivery output budget exceeded')
         report['state'] = 'closed'
         report['closed_at'] = now().isoformat()
         report['output_pins'] = {str(p.relative_to(args.root)): export.digest(p)
-            for sub in [root, args.root / 'predictions'] for p in sorted(sub.rglob('*'))
+            for sub in [root, args.root / 'predictions', args.root / 'fantasy', args.root / 'reports']
+            for p in sorted(sub.rglob('*'))
             if p.is_file() and p != root / 'status.json'}
         save(); return report
     except Exception as exc:
