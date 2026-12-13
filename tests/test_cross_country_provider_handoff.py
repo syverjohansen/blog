@@ -139,7 +139,7 @@ class ProviderHandoffTests(unittest.TestCase):
         upload=step('Retain complete shadow evidence')['with']['path']
         self.assertNotIn('xc-provider-evidence',upload)
         self.assertLess(STEPS.index(download),STEPS.index(step('Materialize validated model runtime')))
-        self.assertLess(STEPS.index(step('Materialize validated model runtime')),STEPS.index(step('Run publication-disabled weekend simulation')))
+        self.assertLess(STEPS.index(step('Materialize validated model runtime')),STEPS.index(step('Deliver one normal model with independent product readiness')))
         self.assertIn('/pipelines/cross_country_provider_ledger.py',step('Check out bounded blog runtime')['with']['sparse-checkout'])
 
     def test_actual_materializer_shell_provider_default_missing_and_old_source(self):

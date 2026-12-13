@@ -258,7 +258,7 @@ class DecisionCaptureTests(unittest.TestCase):
         for marker in ('Synthetic 0','syn-0','100000','ordered_priced_pool','subjects','source_sha256','workflow_ref'):
             self.assertNotIn(marker,json.dumps(metadata))
         workflow=(Path(cap.__file__).parents[1]/'.github/workflows/cross-country-weekend-shadow.yml').read_text()
-        upload=workflow.split('- name: Retain optional evaluation metadata before fantasy decisions',1)[1].split('- name:',1)[0]
+        upload=workflow.split('- name: Retain optional evaluation metadata from delivery',1)[1].split('- name:',1)[0]
         self.assertIn('path: ${{ runner.temp }}/cross-country-weekend-shadow/evaluation_capture_metadata.json',upload)
         self.assertNotIn('include-hidden-files',workflow)
         complete=workflow.split('- name: Retain complete shadow evidence',1)[1]
@@ -272,24 +272,40 @@ class DecisionCaptureTests(unittest.TestCase):
         self.assertEqual((root/'evaluation_capture').stat().st_mode & 0o777,0o700)
 
     def test_actual_workflow_order_and_nonblocking_policy(self):
+        import ast
+        from types import SimpleNamespace
+        from pipelines import cross_country_weekend_delivery as delivery
+        from pipelines import cross_country_fantasy_prices as prices
+        from pipelines import cross_country_fantasy_optimizer as optimizer
         path=Path(cap.__file__).parents[1]/'.github/workflows/cross-country-weekend-shadow.yml'
         text=path.read_text()
-        names=['Capture optional Fantasy XC prices','Seal optional evaluation inputs before fantasy decisions',
-               'Retain optional evaluation metadata before fantasy decisions','Optimize optional fantasy teams']
-        self.assertEqual([text.index(name) for name in names],sorted(text.index(name) for name in names))
-        for name in names[1:3]:
-            block=text.split('- name: '+name,1)[1].split('- name:',1)[0]
-            self.assertIn('continue-on-error: true',block)
+        block=text.split('- name: Retain optional evaluation metadata from delivery',1)[1].split('- name:',1)[0]
+        self.assertIn('continue-on-error: true',block)
+        self.assertIn('evaluation_capture_metadata.json',block)
         self.assertIn('/pipelines/cross_country_fantasy_decision_capture.py',text)
         self.assertIn("if: always()",text.split('- name: Retain complete shadow evidence',1)[1])
-        # Execute the real inserted shell with only the Python process stubbed.
-        block=text.split('- name: '+names[1],1)[1].split('- name:',1)[0]
-        shell=block.split('run: |\n',1)[1]
-        shell='\n'.join(line[10:] for line in shell.splitlines() if line.strip())
-        stub=self.base/'bin';stub.mkdir();put(stub/'python3',b'#!/bin/sh\nexit 1\n');(stub/'python3').chmod(0o755)
-        result=subprocess.run(['bash','-e','-c',shell],env={**os.environ,'PATH':str(stub)+':'+os.environ['PATH'],
-            'SHADOW_ROOT':'/synthetic/run','GITHUB_WORKSPACE':'/synthetic/repo'},capture_output=True)
-        self.assertEqual(result.returncode,1)  # visible capture failure; Actions continue-on-error preserves chain
+        source=Path(delivery.__file__).read_text()
+        tree=ast.parse(source)
+        run=ast.get_source_segment(source,next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='run'))
+        # Race readiness is durably saved before optional capture/price/DP.
+        self.assertLess(run.index('save()  # Race Picks readiness'),run.index('fantasy_product(args)'))
+        body=ast.get_source_segment(source,next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='fantasy_product'))
+        self.assertLess(body.index('capture_and_enrich_prices('),body.index('seal_optional_capture(args)'))
+        self.assertLess(body.index('seal_optional_capture(args)'),body.index('optimize_fantasy_teams('))
+        # Execute the real new helper path. A failed original local capture is
+        # visible/nonblocking and cannot prevent the existing optimizer call.
+        root,repo,ski,execution=fixture(self.base)
+        calls=[]
+        def price(**kwargs):calls.append('prices');return {'status':'candidate'}
+        def capture(*args,**kwargs):calls.append('seal');raise ValueError('fixture capture failure')
+        def optimize(**kwargs):calls.append('optimize');return {'status':'candidate','reason':'fixture'}
+        args=SimpleNamespace(root=root,blog_root=repo,ski_repository=ski,logical_date='2026-12-04')
+        with patch.object(prices,'capture_and_enrich_prices',price),patch.object(cap,'capture',capture),\
+             patch.object(optimizer,'optimize_fantasy_teams',optimize),redirect_stderr(io.StringIO()):
+            report=delivery.fantasy_product(args)
+        self.assertEqual(calls,['prices','seal','optimize'])
+        self.assertEqual(report['state'],'ready')
+        self.assertEqual(report['decision_capture'],{'exit_code':1,'state':'failed_nonblocking'})
 
 
 if __name__=='__main__':unittest.main()

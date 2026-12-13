@@ -37,6 +37,7 @@ SOURCE_FILES = (
     'pipelines/cross_country_fantasy_optimizer.py',
     'pipelines/cross_country_fantasy_prices.py',
     'pipelines/cross_country_participation_gate.py',
+    'pipelines/cross_country_weekend_delivery.py',
     'content/post/cross-country/drafts/weekly-picks-simulation.R',
     'content/post/shared/sport_params.R',
 )
@@ -106,8 +107,8 @@ def base_receipt():
 def capture(root: Path, repository: Path, ski_repository: Path, execution: dict):
     """One new immutable attempt directory, static failed receipt on input error.
 
-    Exit status belongs to evaluation capture only; workflow continue-on-error
-    preserves existing prediction behavior. Refuse to overwrite any old attempt.
+    Exit status belongs to evaluation capture only; the normal delivery controller
+    retains failure without blocking optimization or validated Race Picks. Refuse to overwrite any old attempt.
     """
     root = root.resolve(); repository = repository.resolve()
     output = root/'evaluation_capture'
