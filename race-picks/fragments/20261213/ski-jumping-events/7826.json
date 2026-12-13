@@ -1,0 +1,27 @@
+{
+  "schema_version": "nordicnumbers.skijump-events/v1",
+  "identity": {
+    "category": "ladies",
+    "sex": "L",
+    "race_type": "Large",
+    "city": "Titisee-Neustadt",
+    "country": "Germany",
+    "hill_size": "142",
+    "race": 8,
+    "startlist": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7826",
+    "race_id": "7826",
+    "logical_date": "2026-12-13",
+    "final_date": "2026-12-13"
+  },
+  "entry_basis": "official",
+  "source_run_id": "github-49059232509-1",
+  "source_commits": {
+    "blog_commit": "76d2609a2e0428bcdee564c22ea2c070a1f4610d",
+    "ski_commit": "aca4f3885a4bcae3376537cc54f7c8c72ce8d022"
+  },
+  "model_sha256": "83e6dad54c69bd19084c61d1133128e79a7b36a975884bd1be6818c16e866f59",
+  "files": {
+    "data/skijump/drafts/race-picks/20261213/fis-7826-ladies_position_probabilities.json": "0100c87cd53be0d4c0eb41eab78925428a504b86fff666adb57f8260b423a82b",
+    "race-picks/fragments/20261213/ski-jumping-events/7826.md": "a54b278fbb2c7e4364200a1bca67003169e5be54b107bf6af5a4a7d5092ea684"
+  }
+}
