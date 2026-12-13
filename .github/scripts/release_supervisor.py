@@ -118,7 +118,7 @@ def publication_state(snapshot):
                for sport, names in required.items()}
     missing = {sport: names for sport, names in missing.items() if names}
     status = ("no_work" if not required else
-              "published" if snapshot["post"] and snapshot["public"] else
+              "published" if not missing and snapshot["post"] and snapshot["public"] else
               "waiting_for_fragments" if missing else
               "waiting_for_post" if not snapshot["post"] else "deploying")
     return {"status": status, "required": required, "missing_fragments": missing}
@@ -132,6 +132,9 @@ def evaluate(snapshot, state, now, policy):
     actions, problems, statuses = [], [], {}
     attempts = state.get("attempts", {})
     def recover(key, workflow, inputs, detail):
+        if key.endswith("/forecasts") and now >= deadline:
+            problems.append({"stage": key, "reason": "forecast_deadline_passed", "detail": detail})
+            return "needs_attention"
         old = attempts.get(key, {})
         if old.get("count", 0) >= policy["max_recoveries"]:
             problems.append({"stage": key, "reason": "automatic_recovery_exhausted", "detail": detail})
@@ -180,7 +183,10 @@ def evaluate(snapshot, state, now, policy):
         else:
             inputs.update(logical_date=snapshot["date"], publish_predictions="true")
         statuses[sport] = recover(f"{sport}/forecasts", spec[2], inputs, "Missing fragments: " + ", ".join(missing))
-    ready = all(value == "ready" for value in statuses.values())
+    # Immutable forecast fragments can be published while an independent
+    # results-maintenance retry remains incomplete. Never manufacture a
+    # missing fragment from an updater job's success status.
+    ready = not publication["missing_fragments"]
     overall = "recovering" if actions else "waiting"
     if ready:
         if not snapshot["required"]:
