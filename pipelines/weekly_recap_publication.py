@@ -511,6 +511,8 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path,
                         "",
                     ]
                 )
+    from pipelines.weekly_market_recap import render_market_section
+    lines.extend(render_market_section(logical_date, Path(__file__).resolve().parents[1]))
     return "\n".join(lines)
 
 

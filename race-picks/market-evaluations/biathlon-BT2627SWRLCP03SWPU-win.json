@@ -1,0 +1,367 @@
+{
+  "schema": "nordicnumbers.weekly-market-favorites/v1",
+  "event_key": "IBU:BT2627SWRLCP03SWPU",
+  "event_date": "2026-12-12",
+  "sport": "biathlon",
+  "sex": "L",
+  "label": "Le Grand Bornand pursuit — women",
+  "target": "win",
+  "forecast_status": "original_pre_race",
+  "forecast_available_at": "2026-12-11T23:45:00Z",
+  "market_available_at": "2026-12-11T23:45:00Z",
+  "event_start_at": "2026-12-12T11:15:00Z",
+  "timestamp_authority": "public_git_publication",
+  "public_comparison_commit": "af1a2ff876822c8b80b68e653cc41292e296fb93",
+  "public_comparison_path": "data/biathlon/drafts/race-picks/20261212/odds-ladies-win.json",
+  "source_sha256": {
+    "comparison_table": "add603e94949b55d2aac8a42f36e3b55a760e26466e37c248686a4e295b111f0",
+    "official_results": "53f0e026639f087f419cb480336d60b672a6b1223c9bd626bb9feb292c8c5592"
+  },
+  "coverage": "Matched quoted athletes only; raw median implied prices include bookmaker margin. Conditional model pool can differ from actual starters.",
+  "rows": [
+    {
+      "athlete_id": "1300",
+      "name": "Julia Simon",
+      "model_percent": 25.1,
+      "market_percent": 6.25,
+      "finish_rank": 7,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1769",
+      "name": "Lou Jeanmonnot",
+      "model_percent": 21.4,
+      "market_percent": 2.941,
+      "finish_rank": 5,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1292",
+      "name": "Lisa Vittozzi",
+      "model_percent": 20.7,
+      "market_percent": 38.462,
+      "finish_rank": 4,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1233",
+      "name": "Suvi Minkkinen",
+      "model_percent": 11.2,
+      "market_percent": 0.2,
+      "finish_rank": 30,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2266",
+      "name": "Elvira Öberg",
+      "model_percent": 5.2,
+      "market_percent": 47.619,
+      "finish_rank": 2,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1275",
+      "name": "Karoline Offigstad Knotten",
+      "model_percent": 4.0,
+      "market_percent": 9.091,
+      "finish_rank": 6,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2898",
+      "name": "Maren Kirkeeide",
+      "model_percent": 3.6,
+      "market_percent": 14.286,
+      "finish_rank": 1,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1579",
+      "name": "Janina Hettich-Walz",
+      "model_percent": 2.0,
+      "market_percent": 0.2,
+      "finish_rank": 21,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2736",
+      "name": "Oceane Michelon",
+      "model_percent": 2.0,
+      "market_percent": 6.25,
+      "finish_rank": 3,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1217",
+      "name": "Justine Braisaz-Bouchet",
+      "model_percent": 1.4,
+      "market_percent": 0.25,
+      "finish_rank": 11,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1802",
+      "name": "Marthe Kråkstad Johansen",
+      "model_percent": 0.3,
+      "market_percent": 0.769,
+      "finish_rank": 13,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2261",
+      "name": "Amy Baserga",
+      "model_percent": 0.2,
+      "market_percent": 0.769,
+      "finish_rank": 20,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2456",
+      "name": "Ella Halvarsson",
+      "model_percent": 0.2,
+      "market_percent": 0.2,
+      "finish_rank": 47,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1805",
+      "name": "Gilonne Guigonnat",
+      "model_percent": 0.2,
+      "market_percent": 0.769,
+      "finish_rank": 10,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1553",
+      "name": "Ingrid Landmark Tandrevold",
+      "model_percent": 0.2,
+      "market_percent": 0.267,
+      "finish_rank": 37,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2896",
+      "name": "Julia Tannheimer",
+      "model_percent": 0.2,
+      "market_percent": 0.2,
+      "finish_rank": 45,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2442",
+      "name": "Tereza Vobornikova",
+      "model_percent": 0.2,
+      "market_percent": 0.498,
+      "finish_rank": 9,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2264",
+      "name": "Anna Gandler",
+      "model_percent": 0.1,
+      "market_percent": 1.235,
+      "finish_rank": 16,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2635",
+      "name": "Anna-Karin Heijdenberg",
+      "model_percent": 0.1,
+      "market_percent": 0.133,
+      "finish_rank": 40,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1080",
+      "name": "Dunja Zdouc",
+      "model_percent": 0.1,
+      "market_percent": 0.662,
+      "finish_rank": 23,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2505",
+      "name": "Lea Meier",
+      "model_percent": 0.1,
+      "market_percent": 0.286,
+      "finish_rank": 26,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1238",
+      "name": "Lena Häcki-Gross",
+      "model_percent": 0.1,
+      "market_percent": 0.2,
+      "finish_rank": 31,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1237",
+      "name": "Lotte Lie",
+      "model_percent": 0.1,
+      "market_percent": 0.333,
+      "finish_rank": 18,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2697",
+      "name": "Marlene Fichtner",
+      "model_percent": 0.1,
+      "market_percent": 0.2,
+      "finish_rank": 15,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1598",
+      "name": "Milena Todorova",
+      "model_percent": 0.1,
+      "market_percent": 0.398,
+      "finish_rank": 28,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1314",
+      "name": "Regina Ermits",
+      "model_percent": 0.1,
+      "market_percent": 1.111,
+      "finish_rank": 35,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2547",
+      "name": "Sara Andersson",
+      "model_percent": 0.1,
+      "market_percent": 0.2,
+      "finish_rank": 14,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2793",
+      "name": "Sonja Leinamo",
+      "model_percent": 0.1,
+      "market_percent": 0.99,
+      "finish_rank": 12,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1003",
+      "name": "Aita Gasparin",
+      "model_percent": 0.0,
+      "market_percent": 0.662,
+      "finish_rank": 17,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "12",
+      "name": "Anastasiya Kuzmina",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": 49,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2690",
+      "name": "Anna Andexer",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": 25,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "531",
+      "name": "Baiba Bendika",
+      "model_percent": 0.0,
+      "market_percent": 0.285,
+      "finish_rank": 48,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2437",
+      "name": "Deedra Irwin",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": 24,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "3085",
+      "name": "Guro Ytterhus",
+      "model_percent": 0.0,
+      "market_percent": 0.133,
+      "finish_rank": 36,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "958",
+      "name": "Jessica Jislova",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": null,
+      "outcome_status": "unavailable"
+    },
+    {
+      "athlete_id": "1612",
+      "name": "Joanna Jakiela",
+      "model_percent": 0.0,
+      "market_percent": 0.285,
+      "finish_rank": 46,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2566",
+      "name": "Johanna Nordqvist",
+      "model_percent": 0.0,
+      "market_percent": 0.133,
+      "finish_rank": 41,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2917",
+      "name": "Julia Kink",
+      "model_percent": 0.0,
+      "market_percent": 1.25,
+      "finish_rank": 29,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2384",
+      "name": "Juni Arnekleiv",
+      "model_percent": 0.0,
+      "market_percent": 0.769,
+      "finish_rank": 8,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1554",
+      "name": "Kamila Zuk",
+      "model_percent": 0.0,
+      "market_percent": 0.285,
+      "finish_rank": 22,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2569",
+      "name": "Lora Hristova",
+      "model_percent": 0.0,
+      "market_percent": 0.662,
+      "finish_rank": 43,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1245",
+      "name": "Tuuli Tomingas",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": 39,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "2428",
+      "name": "Zuzana Remenova",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": 32,
+      "outcome_status": "classified"
+    }
+  ]
+}

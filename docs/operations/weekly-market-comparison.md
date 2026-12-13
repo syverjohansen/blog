@@ -1,0 +1,11 @@
+# Weekly model-versus-market comparison
+
+The normal Monday recap renderer appends a comparison section from validated records in `race-picks/market-evaluations/`. No new market requests or simulations occur during recap rendering. Existing Race Picks market tables remain unchanged.
+
+The first records bind the December 12 Davos sprints and Le Grand Bornand pursuits to their official final outcomes. Both the model and market percentages were independently retained in public Git commits before the earliest modeled phase. The winner-favourite table compares the highest model probability among matched quoted athletes with every tied market favourite and shows their official finish ranks.
+
+Records carry namespaced native events, explicit sex/date, original publication revision/times, the original displayed table SHA256, official result evidence SHA256, local athlete keys, and known or explicitly unavailable finishes. Validation rechecks percentages, names, participant set, sex and bytes against the retained public comparison JSON. Only original pre-race records enter this section. Late reconstructions, changed tables, unknown timing, malformed records and missing authority are excluded visibly without blocking the core weekly recap. Missing results are never zero-filled.
+
+These are descriptive comparisons of quoted subsets. The existing market values are medians of raw implied probabilities across books, with margin retained; model probabilities may describe a conditional projected pool. This section does not calculate a full-field probability score, ROI or improvement claim. The separate strict race_picks_market_report remains unchanged. Winner-only outcomes are used initially; Top-N settlement scoring requires its own market and settlement evidence.
+
+For later weeks, retain the model-versus-market table before the first modeled phase, bind official outcomes by exact provider/local identities after classification, and append a v1 record with the same source receipts. Never fetch current post-race odds and call them pre-race prices. If records or evidence are unavailable, the weekly page explicitly reports unavailable comparisons rather than silently showing an accuracy claim.

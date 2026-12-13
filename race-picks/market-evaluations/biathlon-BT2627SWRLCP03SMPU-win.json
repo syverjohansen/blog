@@ -1,0 +1,303 @@
+{
+  "schema": "nordicnumbers.weekly-market-favorites/v1",
+  "event_key": "IBU:BT2627SWRLCP03SMPU",
+  "event_date": "2026-12-12",
+  "sport": "biathlon",
+  "sex": "M",
+  "label": "Le Grand Bornand pursuit — men",
+  "target": "win",
+  "forecast_status": "original_pre_race",
+  "forecast_available_at": "2026-12-11T23:45:00Z",
+  "market_available_at": "2026-12-11T23:45:00Z",
+  "event_start_at": "2026-12-12T13:45:00Z",
+  "timestamp_authority": "public_git_publication",
+  "public_comparison_commit": "af1a2ff876822c8b80b68e653cc41292e296fb93",
+  "public_comparison_path": "data/biathlon/drafts/race-picks/20261212/odds-men-win.json",
+  "source_sha256": {
+    "comparison_table": "bcb0044d6dbdf2d03c433ffc39c08315c0a715947461419f385885f3d0b40e4d",
+    "official_results": "4f072e1fa1752ebc46143a1d45f8138ff425fe4cd115e5e81fc6cb03a486c8d9"
+  },
+  "coverage": "Matched quoted athletes only; raw median implied prices include bookmaker margin. Conditional model pool can differ from actual starters.",
+  "rows": [
+    {
+      "athlete_id": "2753",
+      "name": "Sturla Holm Lægreid",
+      "model_percent": 25.7,
+      "market_percent": 16.667,
+      "finish_rank": 1,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4908",
+      "name": "Einar Hedegart",
+      "model_percent": 24.6,
+      "market_percent": 0.662,
+      "finish_rank": 17,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4591",
+      "name": "Eric Perrot",
+      "model_percent": 22.4,
+      "market_percent": 16.667,
+      "finish_rank": 4,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4479",
+      "name": "Johan-Olav Smørdal Botn",
+      "model_percent": 5.5,
+      "market_percent": 16.667,
+      "finish_rank": 6,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1135",
+      "name": "Martin Ponsiluoma",
+      "model_percent": 5.0,
+      "market_percent": 16.667,
+      "finish_rank": 5,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4387",
+      "name": "Tommaso Giacomel",
+      "model_percent": 3.1,
+      "market_percent": 7.692,
+      "finish_rank": 2,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1345",
+      "name": "Sebastian Samuelsson",
+      "model_percent": 2.9,
+      "market_percent": 20.0,
+      "finish_rank": 3,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4498",
+      "name": "Campbell Wright",
+      "model_percent": 2.8,
+      "market_percent": 20.0,
+      "finish_rank": 7,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4612",
+      "name": "Martin Uldal",
+      "model_percent": 1.7,
+      "market_percent": 2.439,
+      "finish_rank": 18,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1773",
+      "name": "Emilien Claude",
+      "model_percent": 1.6,
+      "market_percent": 0.99,
+      "finish_rank": 12,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "992",
+      "name": "Quentin Fillon Maillet",
+      "model_percent": 1.4,
+      "market_percent": 0.398,
+      "finish_rank": 36,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "509",
+      "name": "Vetle Sjåstad Christiansen",
+      "model_percent": 0.6,
+      "market_percent": 0.99,
+      "finish_rank": 9,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1089",
+      "name": "Fabien Claude",
+      "model_percent": 0.5,
+      "market_percent": 2.439,
+      "finish_rank": 13,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1091",
+      "name": "Philipp Nawrath",
+      "model_percent": 0.4,
+      "market_percent": 3.846,
+      "finish_rank": 11,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4740",
+      "name": "Isak Leknes Frey",
+      "model_percent": 0.3,
+      "market_percent": 2.941,
+      "finish_rank": 8,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4976",
+      "name": "Gaetan Paturel",
+      "model_percent": 0.2,
+      "market_percent": 1.235,
+      "finish_rank": 29,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "471",
+      "name": "Dmytro Pidruchnyi",
+      "model_percent": 0.1,
+      "market_percent": 0.398,
+      "finish_rank": 24,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "920",
+      "name": "Olli Hiidensalo",
+      "model_percent": 0.1,
+      "market_percent": 0.2,
+      "finish_rank": 41,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4524",
+      "name": "Oscar Lombardot",
+      "model_percent": 0.1,
+      "market_percent": 0.99,
+      "finish_rank": 10,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1707",
+      "name": "Philipp Horn",
+      "model_percent": 0.1,
+      "market_percent": 0.398,
+      "finish_rank": 22,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "890",
+      "name": "Roman Rees",
+      "model_percent": 0.1,
+      "market_percent": 0.2,
+      "finish_rank": 45,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1786",
+      "name": "Vitezslav Hornig",
+      "model_percent": 0.1,
+      "market_percent": 0.285,
+      "finish_rank": 19,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "65",
+      "name": "Andrejs Rastorgujevs",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": 35,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "5077",
+      "name": "Grzegorz Galica",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": 37,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "19",
+      "name": "Jakov Fak",
+      "model_percent": 0.0,
+      "market_percent": 1.0,
+      "finish_rank": 52,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1266",
+      "name": "Jesper Nelin",
+      "model_percent": 0.0,
+      "market_percent": 0.99,
+      "finish_rank": 21,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1401",
+      "name": "Joscha Burkhalter",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": 39,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1389",
+      "name": "Justus Strelow",
+      "model_percent": 0.0,
+      "market_percent": 1.235,
+      "finish_rank": 14,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "477",
+      "name": "Michal Krcmar",
+      "model_percent": 0.0,
+      "market_percent": 1.493,
+      "finish_rank": 27,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4452",
+      "name": "Renars Birkentals",
+      "model_percent": 0.0,
+      "market_percent": 0.285,
+      "finish_rank": 23,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1873",
+      "name": "Sebastian Stalder",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": 16,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4685",
+      "name": "Simon Kaiser",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": 48,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1427",
+      "name": "Tero Seppälä",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": 44,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "4760",
+      "name": "Vitalii Mandzyn",
+      "model_percent": 0.0,
+      "market_percent": 0.2,
+      "finish_rank": 28,
+      "outcome_status": "classified"
+    },
+    {
+      "athlete_id": "1164",
+      "name": "Vytautas Strolia",
+      "model_percent": 0.0,
+      "market_percent": 1.25,
+      "finish_rank": 46,
+      "outcome_status": "classified"
+    }
+  ]
+}
