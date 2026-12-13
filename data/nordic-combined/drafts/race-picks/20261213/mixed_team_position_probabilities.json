@@ -1,0 +1,105 @@
+{
+  "sheet_name": "Mixed Team",
+  "headers": [
+    "Nation",
+    "Sex",
+    "RaceType",
+    "Win",
+    "Podium",
+    "Top-5",
+    "Top-10",
+    "Top-30"
+  ],
+  "rows": [
+    [
+      "NOR",
+      "Mixed",
+      "Mixed Team",
+      12.8,
+      38.8,
+      58.8,
+      100,
+      100
+    ],
+    [
+      "FRA",
+      "Mixed",
+      "Mixed Team",
+      12,
+      34.8,
+      58.4,
+      100,
+      100
+    ],
+    [
+      "GER",
+      "Mixed",
+      "Mixed Team",
+      12,
+      36.8,
+      59.2,
+      100,
+      100
+    ],
+    [
+      "JPN",
+      "Mixed",
+      "Mixed Team",
+      11.2,
+      31.6,
+      54.8,
+      100,
+      100
+    ],
+    [
+      "SLO",
+      "Mixed",
+      "Mixed Team",
+      11.2,
+      31.6,
+      55.2,
+      100,
+      100
+    ],
+    [
+      "AUT",
+      "Mixed",
+      "Mixed Team",
+      10.8,
+      32.8,
+      53.6,
+      100,
+      100
+    ],
+    [
+      "ITA",
+      "Mixed",
+      "Mixed Team",
+      10.4,
+      33.2,
+      55.6,
+      100,
+      100
+    ],
+    [
+      "USA",
+      "Mixed",
+      "Mixed Team",
+      10.4,
+      30.4,
+      53.2,
+      100,
+      100
+    ],
+    [
+      "FIN",
+      "Mixed",
+      "Mixed Team",
+      9.2,
+      30,
+      51.2,
+      100,
+      100
+    ]
+  ]
+}
