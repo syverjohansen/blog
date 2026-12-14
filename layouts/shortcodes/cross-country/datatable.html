@@ -52,6 +52,24 @@
                                     <td class="sticky-col">
                                         {{ if ge $idColumnIndex 0 }}
                                             {{ $id := index $row $idColumnIndex }}
+                                            {{/* LocalIDs are exact signed integers, not general display numbers. */}}
+                                            {{ $idText := "" }}
+                                            {{ $idType := printf "%T" $id }}
+                                            {{ if eq $idType "string" }}
+                                                {{ if and (findRE `^-?[1-9][0-9]*$` $id) (le (len $id) 17) }}
+                                                    {{ if le (math.Abs (float $id)) 9007199254740991 }}
+                                                        {{ $idText = $id }}
+                                                    {{ end }}
+                                                {{ end }}
+                                            {{ else if in (slice "float64" "float32" "int" "int64" "int32" "int16" "int8" "uint" "uint64" "uint32" "uint16" "uint8") $idType }}
+                                                {{ $idNumber := float $id }}
+                                                {{ if and (ne $idNumber (float 0)) (le (math.Abs $idNumber) 9007199254740991) (eq $idNumber (math.Floor $idNumber)) }}
+                                                    {{ $idText = printf "%.0f" $idNumber }}
+                                                {{ end }}
+                                            {{ end }}
+                                            {{ if eq $idText "" }}
+                                                {{ errorf "cross-country/datatable: invalid canonical LocalID %v in %s row %d" $id ($context.Get 0) $rowIndex }}
+                                            {{ end }}
                                             {{ $gender := "L" }}
                                             {{ if ge $sexColumnIndex 0 }}
                                                 {{ $sex := index $row $sexColumnIndex }}
@@ -64,7 +82,7 @@
                                                     {{ $gender = "M" }}
                                                 {{ end }}
                                             {{ end }}
-                                            <a href="/cross-country/skiers/skier/?id={{ $id }}&gender={{ $gender }}">{{ $cellValue }}</a>
+                                            <a href="/cross-country/skiers/skier/?id={{ $idText }}&gender={{ $gender }}">{{ $cellValue }}</a>
                                         {{ else }}
                                             {{ $cellValue }}
                                         {{ end }}
