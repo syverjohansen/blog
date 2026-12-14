@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 
@@ -152,14 +153,27 @@ def normalize_nation(value: str, athlete_id: int) -> tuple[str, str]:
     return canonical_name, COUNTRY_CODES[canonical_name]
 
 
-def _athlete_id(row: dict[str, str]) -> int:
+def parse_athlete_id(value: int | float | str) -> int:
+    """Normalize an exact, nonzero signed LocalID safe for browser JSON.
+
+    Accepted histories may contain negative canonical LocalIDs. Their sign is
+    identity, not a provider namespace or a request to allocate a positive ID.
+    Preserve legacy integral numeric spellings without float rounding/truncation.
+    """
     try:
-        athlete_id = int(float(row["ID"]))
-    except (KeyError, TypeError, ValueError) as error:
-        raise AthleteMetadataError(f"invalid athlete ID: {row.get('ID')!r}") from error
-    if athlete_id <= 0:
-        raise AthleteMetadataError(f"invalid athlete ID: {athlete_id}")
-    return athlete_id
+        if isinstance(value, bool) or not isinstance(value, (str, int, float, Decimal)):
+            raise ValueError("not a numeric LocalID")
+        number = Decimal(str(value).strip())
+        if (not number.is_finite() or number == 0 or
+                number.copy_abs() > 2**53 - 1 or number != number.to_integral_value()):
+            raise ValueError("not an exact browser-safe LocalID")
+        return int(number)
+    except (InvalidOperation, TypeError, ValueError) as error:
+        raise AthleteMetadataError(f"invalid athlete ID: {value!r}") from error
+
+
+def _athlete_id(row: dict[str, str]) -> int:
+    return parse_athlete_id(row.get("ID"))
 
 
 def _latest_rows(rows: list[dict[str, str]]) -> dict[int, dict[str, str]]:
@@ -221,12 +235,11 @@ def build_skier_info(rows: list[dict[str, str]], sex: str) -> list[dict[str, Any
 
 def athlete_group_key(athlete_id: int | str) -> str:
     """Return the legacy-compatible storage bucket for an athlete ID."""
-    try:
-        numeric_id = int(float(athlete_id))
-    except (TypeError, ValueError) as error:
-        raise AthleteMetadataError(f"invalid athlete ID: {athlete_id!r}") from error
-    if numeric_id <= 0:
-        raise AthleteMetadataError(f"invalid athlete ID: {numeric_id}")
+    numeric_id = parse_athlete_id(athlete_id)
+    if numeric_id < 0:
+        # Magnitude selects a storage shard only. JSON keys/IDs retain the sign;
+        # positive buckets remain byte-compatible and cannot collide with these.
+        return f"negative_{(-numeric_id) // 500 * 500}"
     if numeric_id < 500:
         return f"0_to_499_{numeric_id // 100 * 100}"
     if numeric_id < 1000:
@@ -265,6 +278,8 @@ def _typed_value(
     value = value.strip()
     if not value:
         return None
+    if column == "ID":
+        return parse_athlete_id(value)
     if column in integer_columns:
         return int(float(value))
     if column in float_columns:

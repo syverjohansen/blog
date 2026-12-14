@@ -6,6 +6,8 @@ from collections import defaultdict
 import math
 from typing import Any
 
+from pipelines.site_athletes import AthleteMetadataError, parse_athlete_id
+
 
 class AllTimeEloError(RuntimeError):
     """Raised when accepted history cannot produce safe all-time records."""
@@ -13,12 +15,9 @@ class AllTimeEloError(RuntimeError):
 
 def _athlete_id(row: dict[str, str]) -> int:
     try:
-        athlete_id = int(float(row["ID"]))
-    except (KeyError, TypeError, ValueError) as error:
+        return parse_athlete_id(row["ID"])
+    except (KeyError, AthleteMetadataError) as error:
         raise AllTimeEloError(f"invalid athlete ID: {row.get('ID')!r}") from error
-    if athlete_id <= 0:
-        raise AllTimeEloError(f"invalid athlete ID: {athlete_id}")
-    return athlete_id
 
 
 def _rating(value: str) -> float | None:
