@@ -7,6 +7,8 @@ from datetime import datetime
 import math
 from typing import Any
 
+from pipelines.site_athletes import AthleteMetadataError, parse_athlete_id
+
 
 class HeadToHeadError(RuntimeError):
     """Raised when accepted history cannot produce safe matchup data."""
@@ -74,9 +76,10 @@ def build_head_to_head(
         if race == 0:
             continue
         season = _integer(row["Season"], "season")
-        athlete_id = _integer(row["ID"], "athlete ID")
-        if athlete_id <= 0:
-            raise HeadToHeadError(f"invalid athlete ID: {athlete_id}")
+        try:
+            athlete_id = parse_athlete_id(row["ID"])
+        except AthleteMetadataError as error:
+            raise HeadToHeadError(f"invalid athlete ID: {row['ID']!r}") from error
         date = _date(row["Date"])
         race_values = {
             published: _text(row[source], default=defaults.get(source, "Unknown"))
