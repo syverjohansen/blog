@@ -15,6 +15,7 @@ class CrossCountryDailyWorkflowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.daily = DAILY.read_text(encoding="utf-8")
+        cls.batch = (ROOT / "pipelines/cross_country_results_batch.py").read_text()
         cls.team = TEAM.read_text(encoding="utf-8")
         cls.individual = INDIVIDUAL.read_text(encoding="utf-8")
         cls.fantasyxc = FANTASYXC.read_text(encoding="utf-8")
@@ -23,10 +24,10 @@ class CrossCountryDailyWorkflowTests(unittest.TestCase):
         cls.final_climb = FINAL_CLIMB.read_text(encoding="utf-8")
 
     def test_archive_identity_registry_is_promoted_with_accepted_results(self):
-        self.assertIn("--archive-root excel365", self.daily)
-        self.assertIn('identity/fis_identity_registry.csv', self.daily)
+        self.assertIn('"--archive-root", "excel365"', self.batch)
+        self.assertIn('identity/fis_identity_registry.csv', self.batch)
         self.assertIn('git -C external/ski add -f elo/python/ski/polars/excel365/fis_identity_registry.csv', self.daily)
-        stage = self.daily.index('identity/fis_identity_registry.csv')
+        stage = self.daily.index('name: Replay and stage chronologically ordered result batches')
         publish = self.daily.index('name: Validate and publish accepted ski data')
         self.assertLess(stage, publish)
 
@@ -44,8 +45,7 @@ class CrossCountryDailyWorkflowTests(unittest.TestCase):
 
     def test_schedule_results_and_site_publication_are_ordered(self) -> None:
         schedule = self.daily.index("name: Build isolated schedule candidate")
-        results = self.daily.index("name: Build isolated results candidate")
-        team_results = self.daily.index("name: Build isolated team-results candidate")
+        results = self.daily.index("name: Replay and stage chronologically ordered result batches")
         season_close = self.daily.index("name: Build and stage guarded season close")
         publish_ski = self.daily.index("name: Validate and publish accepted ski data")
         site = self.daily.index("name: Generate cross-country site artifacts")
@@ -53,8 +53,7 @@ class CrossCountryDailyWorkflowTests(unittest.TestCase):
         render = self.daily.index("name: Render site candidate")
         publish_site = self.daily.index("name: Publish validated site artifacts")
         self.assertLess(schedule, results)
-        self.assertLess(results, team_results)
-        self.assertLess(team_results, season_close)
+        self.assertLess(results, season_close)
         self.assertLess(season_close, publish_ski)
         self.assertLess(results, publish_ski)
         self.assertLess(publish_ski, site)
@@ -64,9 +63,9 @@ class CrossCountryDailyWorkflowTests(unittest.TestCase):
 
     def test_site_work_is_gated_on_results_close_or_final_standings(self) -> None:
         force_condition = "inputs.force_site_refresh == true ||"
-        results_condition = "steps.results_candidate.outputs.status == 'candidate' ||"
+        results_condition = "steps.results_batch.outputs.individual_status == 'candidate' ||"
         team_results_condition = (
-            "steps.team_results_candidate.outputs.status == 'candidate' ||"
+            "steps.results_batch.outputs.team_status == 'candidate' ||"
         )
         close_condition = "steps.season_close.outputs.status == 'candidate'"
         standings_condition = "steps.standings.outputs.changed == 'true'"
@@ -137,11 +136,11 @@ class CrossCountryDailyWorkflowTests(unittest.TestCase):
     def test_publication_is_narrow_and_cross_repository_source_is_exact(self) -> None:
         self.assertIn("ref: ${{ steps.source.outputs.ski_sha }}", self.daily)
         self.assertIn("ref: ${{ steps.source.outputs.blog_sha }}", self.daily)
-        self.assertIn("cross_country_results_update.py", self.daily)
-        self.assertIn("cross_country_team_results_update.py", self.daily)
-        self.assertIn("relay/excel365/men_relay_chrono.csv", self.daily)
-        self.assertIn("relay/excel365/ladies_relay_chrono.csv", self.daily)
-        self.assertIn("relay/excel365/team_sprint_chrono.csv", self.daily)
+        self.assertIn("cross_country_results_update.py", self.batch)
+        self.assertIn("cross_country_team_results_update.py", self.batch)
+        self.assertIn("relay/excel365/men_relay_chrono.csv", self.batch)
+        self.assertIn("relay/excel365/ladies_relay_chrono.csv", self.batch)
+        self.assertIn("relay/excel365/team_sprint_chrono.csv", self.batch)
         self.assertIn("pipelines.cross_country_site_data", self.daily)
         self.assertIn("git add static/python/cross-country/excel365", self.daily)
         self.assertNotIn("git add .", self.daily)
@@ -155,15 +154,15 @@ class CrossCountryDailyWorkflowTests(unittest.TestCase):
 
     def test_first_individual_start_can_bridge_from_accepted_team_history(self) -> None:
         self.assertIn(
-            "--men-reference-history relay/excel365/men_chrono.csv", self.daily
+            '"--men-reference-history", "relay/excel365/men_chrono.csv"', self.batch
         )
         self.assertIn(
-            "--ladies-reference-history relay/excel365/ladies_chrono.csv", self.daily
+            '"--ladies-reference-history", "relay/excel365/ladies_chrono.csv"', self.batch
         )
 
     def test_first_a_tier_start_reuses_or_builds_all_race_prediction_elo(self) -> None:
         restore = self.daily.index("name: Restore latest all-race prediction Elo handoff")
-        results = self.daily.index("name: Build isolated results candidate")
+        results = self.daily.index("name: Replay and stage chronologically ordered result batches")
         self.assertLess(restore, results)
         self.assertIn("cross-country-results-ledger-v1-", self.daily)
         self.assertIn("fantasyxc-roster-v2-", self.daily)
@@ -178,7 +177,7 @@ class CrossCountryDailyWorkflowTests(unittest.TestCase):
         self.assertIn("name: Save reusable all-race prediction Elo handoff", self.daily)
 
     def test_team_results_are_validated_and_retained_as_daily_evidence(self) -> None:
-        team_results = self.daily.index("cross_country_team_results_update.py")
+        team_results = self.daily.index("name: Replay and stage chronologically ordered result batches")
         team_tests = self.daily.index("-p 'test_cross_country_team_*.py'")
         publication = self.daily.index("git -C external/ski push origin HEAD:main")
         self.assertLess(team_results, team_tests)
