@@ -118,6 +118,13 @@ class AlpineSiteDataWorkflowTest(unittest.TestCase):
         self.assertIn("--output-root static/python/alpine/excel365", self.source)
         self.assertIn("git add static/python/alpine/excel365", self.source)
 
+    def test_alpine_checkout_includes_shared_registry_import_closure(self) -> None:
+        checkout = self.source.split("          path: external/ski", 1)[1].split("      - name:", 1)[0]
+        self.assertIn("sparse-checkout-cone-mode: false", checkout)
+        for module in ("cross_country_athlete_registry.py", "cross_country_prediction_sources.py"):
+            self.assertIn("/elo/python/ski/polars/" + module, checkout)
+        self.assertNotIn("/elo/python/ski/polars/\n", checkout)
+
     def test_rankings_use_history_and_immutable_final_standings(self) -> None:
         self.assertIn("/elo/python/standings_contract.py", self.source)
         self.assertIn("/ranks/alpine/excel365/men_scrape_update.csv", self.source)
