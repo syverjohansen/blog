@@ -5410,7 +5410,7 @@
     "M:6584": {
       "sex": "M",
       "id": "6584",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "57978",
       "skier": "Mats Spets",
       "nation": "Finland",
       "has_rated_individual_history": false,
@@ -5437,7 +5437,7 @@
     "M:6752": {
       "sex": "M",
       "id": "6752",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "38680",
       "skier": "Patrik Maukkonen",
       "nation": "Finland",
       "has_rated_individual_history": false,
@@ -6169,7 +6169,7 @@
     "M:7645": {
       "sex": "M",
       "id": "7645",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "31963",
       "skier": "Antti Korteniemi",
       "nation": "Finland",
       "has_rated_individual_history": false,
@@ -6188,7 +6188,7 @@
     "M:3339": {
       "sex": "M",
       "id": "3339",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "44025",
       "skier": "Jani Nousiainen",
       "nation": "Finland",
       "has_rated_individual_history": false,
@@ -6207,7 +6207,7 @@
     "M:7658": {
       "sex": "M",
       "id": "7658",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "60494",
       "skier": "Jani Talkkari",
       "nation": "Finland",
       "has_rated_individual_history": false,
@@ -6378,7 +6378,7 @@
     "M:17779": {
       "sex": "M",
       "id": "17779",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "23182",
       "skier": "Karl Hannula",
       "nation": "Canada",
       "has_rated_individual_history": false,
@@ -6397,7 +6397,7 @@
     "M:7588": {
       "sex": "M",
       "id": "7588",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "56935",
       "skier": "Ian Skinner",
       "nation": "USA",
       "has_rated_individual_history": false,
@@ -6454,7 +6454,7 @@
     "L:1336": {
       "sex": "L",
       "id": "1336",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "31392",
       "skier": "Antje König",
       "nation": "Germany",
       "has_rated_individual_history": false,
@@ -6606,7 +6606,7 @@
     "M:6583": {
       "sex": "M",
       "id": "6583",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "27678",
       "skier": "Timo Jäntti",
       "nation": "Finland",
       "has_rated_individual_history": false,
@@ -6758,7 +6758,7 @@
     "L:1253": {
       "sex": "L",
       "id": "1253",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "57474",
       "skier": "Anniken Søråsen",
       "nation": "Norway",
       "has_rated_individual_history": false,
@@ -6777,7 +6777,7 @@
     "L:1255": {
       "sex": "L",
       "id": "1255",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "35726",
       "skier": "Ingun Løitegård",
       "nation": "Norway",
       "has_rated_individual_history": false,
@@ -6796,7 +6796,7 @@
     "L:1254": {
       "sex": "L",
       "id": "1254",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "1984",
       "skier": "Siri Asmyhr",
       "nation": "Norway",
       "has_rated_individual_history": false,
@@ -6834,7 +6834,7 @@
     "L:3455": {
       "sex": "L",
       "id": "3455",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "43923",
       "skier": "Erika Nordlander",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -6853,7 +6853,7 @@
     "L:1187": {
       "sex": "L",
       "id": "1187",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "66972",
       "skier": "Aleksandra Wrobel",
       "nation": "Poland",
       "has_rated_individual_history": false,
@@ -6872,7 +6872,7 @@
     "L:1302": {
       "sex": "L",
       "id": "1302",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "48759",
       "skier": "Ewa Potepa",
       "nation": "Poland",
       "has_rated_individual_history": false,
@@ -6918,7 +6918,7 @@
     "M:6408": {
       "sex": "M",
       "id": "6408",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "59100",
       "skier": "Stanislaw Strama",
       "nation": "Poland",
       "has_rated_individual_history": false,
@@ -6937,7 +6937,7 @@
     "L:3459": {
       "sex": "L",
       "id": "3459",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "1993",
       "skier": "Catharina Asph",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7013,7 +7013,7 @@
     "L:3463": {
       "sex": "L",
       "id": "3463",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "21315",
       "skier": "Hanna Gräll",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7032,7 +7032,7 @@
     "L:3464": {
       "sex": "L",
       "id": "3464",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "76733",
       "skier": "Linda Hasselqvist",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7051,7 +7051,7 @@
     "L:2436": {
       "sex": "L",
       "id": "2436",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "40184",
       "skier": "Anna Maria Mikaelsson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7089,7 +7089,7 @@
     "M:2690": {
       "sex": "M",
       "id": "2690",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "2327",
       "skier": "Alexander Babenko",
       "nation": "Kazakhstan",
       "has_rated_individual_history": false,
@@ -7127,7 +7127,7 @@
     "M:6431": {
       "sex": "M",
       "id": "6431",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "43965",
       "skier": "Jan Norling",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7165,7 +7165,7 @@
     "M:6432": {
       "sex": "M",
       "id": "6432",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "45073",
       "skier": "Eric Olsson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7184,7 +7184,7 @@
     "M:6433": {
       "sex": "M",
       "id": "6433",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "200106",
       "skier": "Jonas Eriksson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7203,7 +7203,7 @@
     "M:3447": {
       "sex": "M",
       "id": "3447",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "75130",
       "skier": "Rickard Andersson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7257,7 +7257,7 @@
     "M:3199": {
       "sex": "M",
       "id": "3199",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "74136",
       "skier": "Pekka Pohjola",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7303,7 +7303,7 @@
     "M:6253": {
       "sex": "M",
       "id": "6253",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "68280",
       "skier": "Radoslav Zima",
       "nation": "Slovakia",
       "has_rated_individual_history": false,
@@ -7322,7 +7322,7 @@
     "M:6381": {
       "sex": "M",
       "id": "6381",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "4810",
       "skier": "Martin Bialek",
       "nation": "Slovakia",
       "has_rated_individual_history": false,
@@ -7341,7 +7341,7 @@
     "M:6382": {
       "sex": "M",
       "id": "6382",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "63277",
       "skier": "Eric Vachoux",
       "nation": "France",
       "has_rated_individual_history": false,
@@ -7379,7 +7379,7 @@
     "M:6384": {
       "sex": "M",
       "id": "6384",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "13097",
       "skier": "Christophe Deloche",
       "nation": "France",
       "has_rated_individual_history": false,
@@ -7398,7 +7398,7 @@
     "M:6385": {
       "sex": "M",
       "id": "6385",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "37635",
       "skier": "Nicolas Marechal",
       "nation": "France",
       "has_rated_individual_history": false,
@@ -7436,7 +7436,7 @@
     "L:1190": {
       "sex": "L",
       "id": "1190",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "6470",
       "skier": "Lioubov Bouchkovskaya",
       "nation": "Ukraine",
       "has_rated_individual_history": false,
@@ -7463,7 +7463,7 @@
     "M:17721": {
       "sex": "M",
       "id": "17721",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "21279",
       "skier": "Thomas Graf",
       "nation": "Switzerland",
       "has_rated_individual_history": false,
@@ -7482,7 +7482,7 @@
     "L:956": {
       "sex": "L",
       "id": "956",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "52765",
       "skier": "Helena Rysova",
       "nation": "Slovakia",
       "has_rated_individual_history": false,
@@ -7501,7 +7501,7 @@
     "L:9458": {
       "sex": "L",
       "id": "9458",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "6895",
       "skier": "Erika Brännström",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7634,7 +7634,7 @@
     "M:7561": {
       "sex": "M",
       "id": "7561",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "52739",
       "skier": "Johan Rydqvist",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7680,7 +7680,7 @@
     "M:3740": {
       "sex": "M",
       "id": "3740",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "43582",
       "skier": "Christian Nilsson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7707,7 +7707,7 @@
     "M:3741": {
       "sex": "M",
       "id": "3741",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "74131",
       "skier": "Andreas Larsson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7818,7 +7818,7 @@
     "L:1039": {
       "sex": "L",
       "id": "1039",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "59113",
       "skier": "Gro Strandbråten",
       "nation": "Norway",
       "has_rated_individual_history": false,
@@ -7837,7 +7837,7 @@
     "M:854": {
       "sex": "M",
       "id": "854",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "4295",
       "skier": "Lars Bergerud",
       "nation": "Norway",
       "has_rated_individual_history": false,
@@ -7856,7 +7856,7 @@
     "L:3446": {
       "sex": "L",
       "id": "3446",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "77423",
       "skier": "Anna Arvidsson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -7959,7 +7959,7 @@
     "M:6344": {
       "sex": "M",
       "id": "6344",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "73980",
       "skier": "Kai Holkeri",
       "nation": "Finland",
       "has_rated_individual_history": false,
@@ -7978,7 +7978,7 @@
     "M:6345": {
       "sex": "M",
       "id": "6345",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "47855",
       "skier": "Ari-Pekka Pietilä",
       "nation": "Finland",
       "has_rated_individual_history": false,
@@ -7997,7 +7997,7 @@
     "M:3747": {
       "sex": "M",
       "id": "3747",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "48599",
       "skier": "Martin Ponikvar",
       "nation": "Slovenia",
       "has_rated_individual_history": false,
@@ -8016,7 +8016,7 @@
     "M:3764": {
       "sex": "M",
       "id": "3764",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "13627",
       "skier": "Juri Dikyi",
       "nation": "Kazakhstan",
       "has_rated_individual_history": false,
@@ -8035,7 +8035,7 @@
     "M:3184": {
       "sex": "M",
       "id": "3184",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "74130",
       "skier": "Peter Arnesson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8070,7 +8070,7 @@
     "M:3802": {
       "sex": "M",
       "id": "3802",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "74140",
       "skier": "Magnus Hedlund",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8089,7 +8089,7 @@
     "M:3804": {
       "sex": "M",
       "id": "3804",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "90850",
       "skier": "Peter Söderlund",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8108,7 +8108,7 @@
     "M:3805": {
       "sex": "M",
       "id": "3805",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "74135",
       "skier": "Anders Henriksson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8146,7 +8146,7 @@
     "M:3807": {
       "sex": "M",
       "id": "3807",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "111769",
       "skier": "Toni Kinnunen",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8222,7 +8222,7 @@
     "L:2406": {
       "sex": "L",
       "id": "2406",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "90835",
       "skier": "Liselotte Eriksson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8241,7 +8241,7 @@
     "L:2405": {
       "sex": "L",
       "id": "2405",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "73985",
       "skier": "Christina Mattsson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8260,7 +8260,7 @@
     "L:2404": {
       "sex": "L",
       "id": "2404",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "90163",
       "skier": "Sofia Byhlinder",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8279,7 +8279,7 @@
     "M:3693": {
       "sex": "M",
       "id": "3693",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "75128",
       "skier": "Daniel Ljunggren",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8298,7 +8298,7 @@
     "M:3694": {
       "sex": "M",
       "id": "3694",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "70442",
       "skier": "Björn Andersson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8317,7 +8317,7 @@
     "M:2004": {
       "sex": "M",
       "id": "2004",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "90853",
       "skier": "Adam Steen",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8336,7 +8336,7 @@
     "M:3695": {
       "sex": "M",
       "id": "3695",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "90849",
       "skier": "Christian Tysk",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8355,7 +8355,7 @@
     "M:2455": {
       "sex": "M",
       "id": "2455",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "70444",
       "skier": "David Holmberg",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8374,7 +8374,7 @@
     "M:2534": {
       "sex": "M",
       "id": "2534",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "49272",
       "skier": "Marco Puigsubira",
       "nation": "Spain",
       "has_rated_individual_history": false,
@@ -8393,7 +8393,7 @@
     "M:2418": {
       "sex": "M",
       "id": "2418",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "89496",
       "skier": "Vyacheslav Dvoskin",
       "nation": "Russia",
       "has_rated_individual_history": false,
@@ -8412,7 +8412,7 @@
     "L:2391": {
       "sex": "L",
       "id": "2391",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "110698",
       "skier": "Natallia Sakalova",
       "nation": "Belarus",
       "has_rated_individual_history": false,
@@ -8450,7 +8450,7 @@
     "M:1576": {
       "sex": "M",
       "id": "1576",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "101716",
       "skier": "Frantisek Janecko",
       "nation": "Slovakia",
       "has_rated_individual_history": false,
@@ -8469,7 +8469,7 @@
     "L:2238": {
       "sex": "L",
       "id": "2238",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "101138",
       "skier": "My Buskqvist",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8488,7 +8488,7 @@
     "L:829": {
       "sex": "L",
       "id": "829",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "90816",
       "skier": "Inger-Lise Westlund",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8526,7 +8526,7 @@
     "M:1729": {
       "sex": "M",
       "id": "1729",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "102036",
       "skier": "Magnus Engström",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8545,7 +8545,7 @@
     "M:1759": {
       "sex": "M",
       "id": "1759",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "108427",
       "skier": "Adam Johansson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8564,7 +8564,7 @@
     "M:2005": {
       "sex": "M",
       "id": "2005",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "102037",
       "skier": "Emil Brindbergs",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8583,7 +8583,7 @@
     "L:823": {
       "sex": "L",
       "id": "823",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "77152",
       "skier": "Marion Ruf",
       "nation": "Germany",
       "has_rated_individual_history": false,
@@ -8602,7 +8602,7 @@
     "L:768": {
       "sex": "L",
       "id": "768",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "105185",
       "skier": "Laura Rombach",
       "nation": "Germany",
       "has_rated_individual_history": false,
@@ -8621,7 +8621,7 @@
     "L:1916": {
       "sex": "L",
       "id": "1916",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "92623",
       "skier": "Emma Eriksson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8640,7 +8640,7 @@
     "L:697": {
       "sex": "L",
       "id": "697",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "128064",
       "skier": "Svetlana Vassechko",
       "nation": "Kazakhstan",
       "has_rated_individual_history": false,
@@ -8659,7 +8659,7 @@
     "L:2107": {
       "sex": "L",
       "id": "2107",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "109295",
       "skier": "Cecilia Nilsson",
       "nation": "Sweden",
       "has_rated_individual_history": false,
@@ -8678,7 +8678,7 @@
     "M:1901": {
       "sex": "M",
       "id": "1901",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "118103",
       "skier": "Tomasz Sikora",
       "nation": "Poland",
       "has_rated_individual_history": false,
@@ -8697,7 +8697,7 @@
     "M:1902": {
       "sex": "M",
       "id": "1902",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "136252",
       "skier": "Ivan Trifonov",
       "nation": "Kazakhstan",
       "has_rated_individual_history": false,
@@ -8781,7 +8781,7 @@
     "L:222": {
       "sex": "L",
       "id": "222",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "103451",
       "skier": "Eevamari Rauhamäki",
       "nation": "Finland",
       "has_rated_individual_history": false,
@@ -8895,7 +8895,7 @@
     "M:1559": {
       "sex": "M",
       "id": "1559",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "95873",
       "skier": "Andrea Dupont",
       "nation": "Canada",
       "has_rated_individual_history": false,
@@ -8933,7 +8933,7 @@
     "M:1594": {
       "sex": "M",
       "id": "1594",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "131750",
       "skier": "Sarka Klaclova",
       "nation": "Czechia",
       "has_rated_individual_history": false,
@@ -8952,7 +8952,7 @@
     "M:3193": {
       "sex": "M",
       "id": "3193",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "101039",
       "skier": "Anja Zavbi Kunaver",
       "nation": "Slovenia",
       "has_rated_individual_history": false,
@@ -8971,7 +8971,7 @@
     "M:8149": {
       "sex": "M",
       "id": "8149",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "190315",
       "skier": "Paul Martin Bragiel",
       "nation": "Colombia",
       "has_rated_individual_history": false,
@@ -8990,7 +8990,7 @@
     "M:8150": {
       "sex": "M",
       "id": "8150",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "214172",
       "skier": "Jhon Acevedo",
       "nation": "Colombia",
       "has_rated_individual_history": false,
@@ -9009,7 +9009,7 @@
     "M:1497": {
       "sex": "M",
       "id": "1497",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "148882",
       "skier": "Anna Roswitha Seebacher",
       "nation": "Austria",
       "has_rated_individual_history": false,
@@ -9028,7 +9028,7 @@
     "M:1489": {
       "sex": "M",
       "id": "1489",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "142394",
       "skier": "Victoria Carl",
       "nation": "Germany",
       "has_rated_individual_history": false,
@@ -9047,7 +9047,7 @@
     "M:3245": {
       "sex": "M",
       "id": "3245",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "152622",
       "skier": "Kelsey Phinney",
       "nation": "USA",
       "has_rated_individual_history": false,
@@ -9085,7 +9085,7 @@
     "M:9326": {
       "sex": "M",
       "id": "9326",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "205568",
       "skier": "Ieva Dainyte",
       "nation": "Lithuania",
       "has_rated_individual_history": false,
@@ -9123,7 +9123,7 @@
     "M:3252": {
       "sex": "M",
       "id": "3252",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "200324",
       "skier": "Lena Quintin",
       "nation": "France",
       "has_rated_individual_history": false,
@@ -9150,7 +9150,7 @@
     "M:1595": {
       "sex": "M",
       "id": "1595",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "129393",
       "skier": "Petra Hyncicova",
       "nation": "Czechia",
       "has_rated_individual_history": false,
@@ -9169,7 +9169,7 @@
     "M:2284": {
       "sex": "M",
       "id": "2284",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "170290",
       "skier": "Lea Fischer",
       "nation": "Switzerland",
       "has_rated_individual_history": false,
@@ -9188,7 +9188,7 @@
     "M:4034": {
       "sex": "M",
       "id": "4034",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "74335",
       "skier": "Melissa Gal",
       "nation": "France",
       "has_rated_individual_history": false,
@@ -9264,7 +9264,7 @@
     "M:6631": {
       "sex": "M",
       "id": "6631",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "66050",
       "skier": "Nicole Monsorno",
       "nation": "Italy",
       "has_rated_individual_history": false,
@@ -9340,7 +9340,7 @@
     "M:6437": {
       "sex": "M",
       "id": "6437",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "193477",
       "skier": "Hedda Bakkemo",
       "nation": "Norway",
       "has_rated_individual_history": false,
@@ -9359,7 +9359,7 @@
     "L:6647": {
       "sex": "L",
       "id": "6647",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "233920",
       "skier": "Evelin Vivien Laczko",
       "nation": "Hungary",
       "has_rated_individual_history": false,
@@ -9378,7 +9378,7 @@
     "M:5040": {
       "sex": "M",
       "id": "5040",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "7008",
       "skier": "Katharina Brudermann",
       "nation": "Austria",
       "has_rated_individual_history": false,
@@ -9435,7 +9435,7 @@
     "M:4825": {
       "sex": "M",
       "id": "4825",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "110850",
       "skier": "Lena Keck",
       "nation": "Germany",
       "has_rated_individual_history": false,
@@ -9454,7 +9454,7 @@
     "M:1721": {
       "sex": "M",
       "id": "1721",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "123594",
       "skier": "Caterina Ganz",
       "nation": "Italy",
       "has_rated_individual_history": false,
@@ -9511,7 +9511,7 @@
     "M:3216": {
       "sex": "M",
       "id": "3216",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "101796",
       "skier": "Barbora Havlickova",
       "nation": "Czechia",
       "has_rated_individual_history": false,
@@ -9549,7 +9549,7 @@
     "M:10185": {
       "sex": "M",
       "id": "10185",
-      "fis_competitor_id": null,
+      "fis_competitor_id": "121948",
       "skier": "Alison Mackie",
       "nation": "Canada",
       "has_rated_individual_history": false,
