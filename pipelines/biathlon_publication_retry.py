@@ -84,6 +84,12 @@ def promotion_paths():
     return result | {'promotion/identity/ibu_identity_aliases.csv'}
 
 
+def optional_team_paths():
+    # The producer emits these only when the batch updates a relay aggregate.
+    return {'promotion/relay/'+name+'_chrono.csv'
+            for name in ('men_relay', 'ladies_relay', 'mixed_relay', 'single_mixed_relay')}
+
+
 def results_targets(root, evidence, as_of):
     report_path = evidence/'report.json'; report = load(report_path)
     require(report.get('schema_version') == 'nordicnumbers.biathlon-results-update/v1' and report.get('as_of') == as_of and report.get('publication') == {'status':'disabled'}, 'Invalid original results receipt')
@@ -99,10 +105,13 @@ def results_targets(root, evidence, as_of):
     bundle = evidence/'promotion_bundle'; promotion_path = bundle/'promotion_report.json'; promotion = load(promotion_path); proofs.append(promotion_path)
     require(promotion.get('schema_version') == PROMOTION and promotion.get('status') == 'promotion_candidate' and promotion.get('apply_ready') is True and promotion.get('publication') == {'status':'disabled'} and promotion.get('application') == {'status':'disabled', 'performed':False}, 'Invalid promotion receipt')
     rows = promotion.get('artifacts', [])
-    require(len(rows) == len(promotion_paths()) and {r['file'] for r in rows} == promotion_paths(), 'Incomplete/duplicate promotion inventory')
+    names = {r['file'] for r in rows}
+    require(len(rows) == len(names) and
+            promotion_paths()-optional_team_paths() <= names <= promotion_paths(),
+            'Incomplete/duplicate promotion inventory')
     require(promotion.get('target_count') == len(rows) == report.get('target_count') and promotion.get('race_ids') == report.get('race_ids') and promotion.get('season_id') == report.get('season_id'), 'Promotion event/season/count mismatch')
     actual = {p.relative_to(bundle).as_posix() for p in (bundle/'promotion').rglob('*') if p.is_file()}
-    require(actual == promotion_paths(), 'Promotion contains unreceipted files')
+    require(actual == names, 'Promotion contains unreceipted files')
     desired = {}
     for row in rows:
         relative = row['file']; source = bundle/relative
