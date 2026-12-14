@@ -26,9 +26,9 @@ def target(relative):
     return m.BIO+{'individual':'excel365/','relay':'relay/excel365/','identity':''}[policy]+name
 
 
-def results(root, evidence, as_of='2026-12-06'):
+def results(root, evidence, as_of='2026-12-06', included=None):
     artifacts=[]
-    for i,relative in enumerate(sorted(m.promotion_paths())):
+    for i,relative in enumerate(sorted(m.promotion_paths() if included is None else included)):
         data='fixture\n'+('before\n' if i==0 else 'after\n')
         write(evidence/'promotion_bundle'/relative,data);write(root/target(relative),data)
         artifacts.append({'file':relative,'sha256':hashlib.sha256(data.encode()).hexdigest(),'bytes':len(data.encode()),'rows':1})
@@ -46,7 +46,7 @@ class PublicationTests(unittest.TestCase):
             git(seed,'init','-b','main');git(seed,'config','user.name','Fixture');git(seed,'config','user.email','fixture@example.invalid')
             if role=='ski-results':
                 for relative in m.promotion_paths():
-                    if mode != 'first-checkpoints' or not relative.endswith('/rating_append_checkpoint.json'):
+                    if mode not in ('first-checkpoints','individual-first-checkpoints') or not relative.endswith('/rating_append_checkpoint.json'):
                         write(seed/target(relative),'fixture\nbefore\n')
                 unchanged=target(sorted(m.promotion_paths())[0]);absent=m.BIO+'excel365/absent.csv';changed=target(sorted(m.promotion_paths())[1])
             else:
@@ -59,8 +59,10 @@ class PublicationTests(unittest.TestCase):
             git(root,'switch','-c','feature');write(root/'source.py','UNMERGED SOURCE');git(root,'add','.');git(root,'commit','-m','source')
             source=git(root,'rev-parse','HEAD');receipt=tmp/'seal.json';evidence=tmp/'evidence'
             if role=='ski-results':
-                results(root,evidence);digest=m.seal(root,role,source,'2026-12-06','123:1',receipt,evidence=evidence)
-                if mode == 'first-checkpoints':
+                included = (m.promotion_paths()-m.optional_team_paths() if mode in ('individual-only','individual-first-checkpoints')
+                            else m.promotion_paths())
+                results(root,evidence,included=included);digest=m.seal(root,role,source,'2026-12-06','123:1',receipt,evidence=evidence)
+                if mode in ('first-checkpoints','individual-first-checkpoints'):
                     inventory=json.loads(receipt.read_text())['inventory']
                     for directory in ('excel365','relay/excel365'):
                         self.assertIsNone(inventory[m.BIO+directory+'/rating_append_checkpoint.json']['before'])
@@ -120,7 +122,7 @@ class PublicationTests(unittest.TestCase):
                     self.assertEqual('accepted',git(remote,'show','main:source.py'))
                     self.assertFalse(git(remote,'ls-tree','main','--','staged.py'))
                     self.assertEqual('1',git(remote,'show','main:concurrent.txt'))
-                    if mode == 'first-checkpoints':
+                    if mode in ('first-checkpoints','individual-first-checkpoints'):
                         for directory in ('excel365','relay/excel365'):
                             self.assertEqual((root/(m.BIO+directory+'/rating_append_checkpoint.json')).read_text().strip(),
                                              git(remote,'show','main:'+m.BIO+directory+'/rating_append_checkpoint.json'))
@@ -134,6 +136,8 @@ class PublicationTests(unittest.TestCase):
 
     def test_nonfastforward_recovers_original_outputs_only(self):self.case('advance')
     def test_first_checkpoint_creation_is_sealed_and_published_atomically(self):self.case('first-checkpoints')
+    def test_individual_only_results_publish_without_relay_aggregate_outputs(self):self.case('individual-only')
+    def test_first_individual_only_batch_creates_checkpoints_and_preserves_prior_team_files(self):self.case('individual-first-checkpoints')
     def test_real_ref_cas_recovers(self):self.case('cas')
     def test_site_snapshot_retains_absent_deleted_and_unchanged_outputs(self):self.case('advance','blog-site')
     def test_policy_reject_with_concurrent_advance_stops(self):self.case('policy')
@@ -256,6 +260,38 @@ class PublicationTests(unittest.TestCase):
 
 
 class AppendCheckpointScopeTests(unittest.TestCase):
+    def test_producer_inventory_requires_core_and_accepts_each_optional_team_subset(self):
+        core=m.promotion_paths()-m.optional_team_paths()
+        self.assertEqual(len(core),35)
+        self.assertEqual(len(m.optional_team_paths()),4)
+        for count in range(5):
+            with self.subTest(optional_count=count), tempfile.TemporaryDirectory() as directory:
+                root=Path(directory)/'root';evidence=Path(directory)/'evidence'
+                included=core|set(sorted(m.optional_team_paths())[:count])
+                results(root,evidence,included=included)
+                desired,_=m.results_targets(root,evidence,'2026-12-06')
+                self.assertEqual(len(desired),35+count)
+
+    def test_missing_core_duplicate_unknown_and_unreceipted_outputs_still_fail(self):
+        core=m.promotion_paths()-m.optional_team_paths()
+        for failure in ('missing-core','duplicate','unknown','unreceipted','missing-file'):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as directory:
+                root=Path(directory)/'root';evidence=Path(directory)/'evidence'
+                results(root,evidence,included=core)
+                path=evidence/'promotion_bundle/promotion_report.json'
+                report=json.loads(path.read_text())
+                if failure=='missing-core':
+                    removed=report['artifacts'].pop()
+                    (evidence/'promotion_bundle'/removed['file']).unlink()
+                elif failure=='duplicate':report['artifacts'].append(report['artifacts'][0])
+                elif failure=='unknown':report['artifacts'][0]['file']='promotion/relay/unexpected.csv'
+                elif failure=='unreceipted':write(evidence/'promotion_bundle/promotion/relay/unexpected.csv','x')
+                else:(evidence/'promotion_bundle'/report['artifacts'][0]['file']).unlink()
+                # Keep counts internally consistent: the actual set must still be checked.
+                report['target_count']=len(report['artifacts']);path.write_text(json.dumps(report))
+                top=evidence/'report.json';value=json.loads(top.read_text());value['target_count']=len(report['artifacts']);top.write_text(json.dumps(value))
+                with self.assertRaises(ValueError):m.results_targets(root,evidence,'2026-12-06')
+
     def test_exact_checkpoints_share_publication_inventory_with_all_results(self):
         for directory in ('excel365','relay/excel365'):
             self.assertTrue(m.allowed('ski-results',m.BIO+directory+'/rating_append_checkpoint.json'))
