@@ -232,19 +232,31 @@ jobs:
       - name: Build isolated results candidate
         id: results_candidate
         working-directory: external/ski/elo/python/alpine/polars
-        run: >-
-          uv run --isolated --python 3.12
-          --with-requirements requirements-startlist-replay.txt
-          python alpine_results_update.py
-          --schedule excel365/races.csv
-          --men-chrono excel365/men_chrono.csv
-          --ladies-chrono excel365/ladies_chrono.csv
-          --men-reference excel365/all_men_scrape.csv
-          --ladies-reference excel365/all_ladies_scrape.csv
-          --aliases excel365/fis_identity_aliases.csv
-          --as-of "${{ steps.parameters.outputs.as_of }}"
-          --output-root "${{ steps.parameters.outputs.results_root }}"
-          --committed-baseline "$RUNNER_TEMP/alpine-committed-baseline.json"
+        run: |
+          participation_args=()
+          if [[ -f excel365/alpine_participation_bootstrap.json ]]; then
+            prefix=$(git rev-parse --show-prefix)
+            bootstrap_sha=$(GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL='' git show "HEAD:${prefix}excel365/alpine_participation_bootstrap.json" | sha256sum | cut -d ' ' -f1)
+            participation_args+=(--participation-bootstrap excel365/alpine_participation_bootstrap.json --participation-bootstrap-sha256 "$bootstrap_sha")
+          fi
+          if [[ -f excel365/alpine_participation_reference.json ]]; then
+            prefix=$(git rev-parse --show-prefix)
+            reference_sha=$(GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL='' git show "HEAD:${prefix}excel365/alpine_participation_reference.json" | sha256sum | cut -d ' ' -f1)
+            participation_args+=(--participation-reference-manifest excel365/alpine_participation_reference.json --participation-reference-manifest-sha256 "$reference_sha")
+          fi
+          uv run --isolated --python 3.12 \
+          --with-requirements requirements-startlist-replay.txt \
+          python alpine_results_update.py \
+          --schedule excel365/races.csv \
+          --men-chrono excel365/men_chrono.csv \
+          --ladies-chrono excel365/ladies_chrono.csv \
+          --men-reference excel365/all_men_scrape.csv \
+          --ladies-reference excel365/all_ladies_scrape.csv \
+          --aliases excel365/fis_identity_aliases.csv \
+          --as-of "${{ steps.parameters.outputs.as_of }}" \
+          --output-root "${{ steps.parameters.outputs.results_root }}" \
+          --committed-baseline "$RUNNER_TEMP/alpine-committed-baseline.json" \
+          "${participation_args[@]}" \
           --allow-network
 
       - name: Read results candidate status
@@ -261,8 +273,18 @@ jobs:
         run: |
           if [[ "$RESULTS_STATUS" == "candidate" ]]; then
             root="external/ski/elo/python/alpine/polars/excel365"
-            cp "${{ steps.parameters.outputs.results_root }}/promotion/men_chrono.csv" "$root/men_chrono.csv"
-            cp "${{ steps.parameters.outputs.results_root }}/promotion/ladies_chrono.csv" "$root/ladies_chrono.csv"
+            report="${{ steps.parameters.outputs.results_root }}/report.json"
+            participation_sha=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("participation_promotion_sha256", ""))' "$report")
+            if [[ -n "$participation_sha" ]]; then
+              code_root="external/ski/elo/python/alpine/polars"
+              uv run --isolated --python 3.12 --with-requirements "$code_root/requirements-startlist-replay.txt" \
+                python "$code_root/alpine_results_participation.py" \
+                --apply "${{ steps.parameters.outputs.results_root }}/participation/promotion" \
+                --accepted "$root" --expected-report-sha256 "$participation_sha"
+            else
+              cp "${{ steps.parameters.outputs.results_root }}/promotion/men_chrono.csv" "$root/men_chrono.csv"
+              cp "${{ steps.parameters.outputs.results_root }}/promotion/ladies_chrono.csv" "$root/ladies_chrono.csv"
+            fi
           fi
 
       - name: Build and stage guarded season close
@@ -280,6 +302,10 @@ jobs:
             exit 0
           fi
           root="external/ski/elo/python/alpine/polars"
+          if [[ -f "$root/excel365/alpine_participation_state.json" ]]; then
+            echo "Participation-state season close requires its own guarded rollover; refusing legacy chronology-only close." >&2
+            exit 1
+          fi
           uv run --isolated --python 3.12 \
             --with-requirements "$root/requirements-startlist-replay.txt" \
             python3 "$root/alpine_season_close.py" \
@@ -343,6 +369,12 @@ jobs:
               elo/python/alpine/polars/excel365/weekends.csv \
               elo/python/alpine/polars/excel365/men_chrono.csv \
               elo/python/alpine/polars/excel365/ladies_chrono.csv
+            if [[ -f "$root/excel365/alpine_participation_state.json" ]]; then
+              git -C external/ski add \
+                elo/python/alpine/polars/excel365/alpine_participation_state.json \
+                elo/python/alpine/polars/excel365/alpine_participation_observations.jsonl \
+                elo/python/alpine/polars/excel365/alpine_participation_transitions.jsonl
+            fi
             if [[ -d "$root/excel365/ranking_standings" ]]; then
               git -C external/ski add elo/python/alpine/polars/excel365/ranking_standings
             fi
@@ -576,6 +608,9 @@ jobs:
             ${{ steps.parameters.outputs.results_root }}/gap-report.json
             ${{ steps.parameters.outputs.results_root }}/acquisition/report.json
             ${{ steps.parameters.outputs.results_root }}/acquisition/results.csv
+            ${{ steps.parameters.outputs.results_root }}/acquisition/raw/
+            ${{ steps.parameters.outputs.results_root }}/acquisition/two-run/
+            ${{ steps.parameters.outputs.results_root }}/participation/
             ${{ steps.parameters.outputs.results_root }}/identity/
             ${{ steps.parameters.outputs.results_root }}/replay/report.json
             ${{ steps.parameters.outputs.results_root }}/promotion/report.json
