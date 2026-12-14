@@ -38,7 +38,7 @@ def load(path):
 
 def allowed(role, path):
     if role == 'ski-results':
-        return bool(re.fullmatch(re.escape(BIO)+r'(?:ibu_identity_aliases\.csv|(?:excel365|relay/excel365)/[A-Za-z0-9_-]+\.csv)', path))
+        return bool(re.fullmatch(re.escape(BIO)+r'(?:ibu_identity_aliases\.csv|(?:excel365|relay/excel365)/(?:[A-Za-z0-9_-]+\.csv|rating_append_checkpoint\.json))', path))
     return role == 'blog-site' and path.startswith(SITE) and all(p not in ('', '.', '..') for p in path[len(SITE):].split('/')) and Path(path).suffix in ('.json', '.csv')
 
 
@@ -80,6 +80,7 @@ def promotion_paths():
     names |= {s+x+'.csv' for s in ('M', 'L') for x in ('', '_Individual', '_Sprint', '_Pursuit', '_Mass_Start')}
     result = {'promotion/'+p+'/'+name for p in ('individual', 'relay') for name in names}
     result |= {'promotion/relay/'+name+'_chrono.csv' for name in ('men_relay', 'ladies_relay', 'mixed_relay', 'single_mixed_relay')}
+    result |= {'promotion/'+p+'/rating_append_checkpoint.json' for p in ('individual','relay')}
     return result | {'promotion/identity/ibu_identity_aliases.csv'}
 
 
@@ -124,7 +125,11 @@ def seal(root, role, source_sha, as_of, run_id, output, evidence=None, candidate
         desired, proofs = results_targets(root, evidence, as_of)
         # Non-target files in the original publish roots are also protected, unchanged.
         current = working(root, role)
-        require(current == set(before), 'Results scope gained/lost unvalidated files')
+        introduced = set(desired) - set(before)
+        checkpoints = {BIO+directory+'/rating_append_checkpoint.json'
+                       for directory in ('excel365', 'relay/excel365')}
+        require(introduced <= checkpoints, 'Results scope introduced an unexpected target')
+        require(current == set(before) | introduced, 'Results scope gained/lost unvalidated files')
         for p in current-set(desired):
             require(blob_oid(root, root/p) == before[p], 'Unvalidated results output change: '+p)
         desired = {p:root/p for p in current}
