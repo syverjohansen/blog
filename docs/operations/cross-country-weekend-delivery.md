@@ -148,3 +148,93 @@ Davos authority, missing Sunday binding, F→FALSE, duplicate attempts, original
 forecast preservation, expired publication, missing Fantasy deadline and market
 identity/model-hash changes. A PR-only job in the same YAML requires R4.5.1 and
 runs these fixtures with no skips; the production job is manual-dispatch-only.
+
+## Event/source readiness seam (source review 2026-12-14)
+
+The normal workflow (including calls dispatched by existing upstream schedules)
+still calls the same `cross_country_weekend_delivery run` entrypoint. No cron or
+second scheduling orchestrator is added. It now writes `delivery/event-readiness-before.json` after the normal
+independent participation/identity gate and actual typed route preflight, before
+its single normal R invocation. It writes `event-readiness-after.json` after
+output validation. The new shared `forecast_event_readiness.plan_event` is a pure
+projection of **already admitted** facts, not an alternative roster validator,
+format authority, acquisition job or orchestrator. A hash supplied by an arbitrary
+caller is not an admission certificate; the XC caller first executes the existing
+`validate_participation`, `inspect_runtime`, accepted-history checks and pinned
+phase/schedule checks unchanged. Their failures stop before any model call.
+
+Each event binds its sex/date/source-native identity, optional independently
+verified final-native family, schedule hash, phase-plan hash, earliest modeled
+phase, common generation cutoff and the exact gate/mask source binding. There is
+no Davos fallback authority for future dates. Missing evidence is `pending`, not
+an empty field or an invented phase. A single shared weekly call still requires
+admitted inputs for **every** modeled schedule row; incomplete source coverage
+persists a pending matrix and makes zero model calls. Splitting such a bundle into
+independent event fits is outside this change.
+
+Official fields take precedence. Only the existing qualified announcement plus
+historical-participation gate can make the conditional fallback pool ready.
+Unknown `p(start)` values remain unknown in that input receipt; existing weekly
+participation estimation and simulation are unchanged. Place probabilities remain
+conditional on the simulated positive-participation candidate pool; the planner
+never multiplies Win by independent participation or renormalizes it. A failed
+normal admission is not changed to ready by a format name or a social post.
+
+`generation.state=ready` means inputs are ready to generate once, **not that a
+forecast exists**. The independent Race Picks/Fantasy/market states stay pending
+until their own normal output receipts pass. Unsupported daily phase transport
+is explicitly separate from existing weekly model output; it does not certify
+sprint progression, HeatMassStart or another unsupported phase law. Optional
+Fantasy failure cannot suppress validated Race Picks. Market readiness remains
+pending until the existing supplied-derived-market validator passes; no prices
+are collected here, and its event-level receipt is updated only for matched
+admitted events. The normal output/source pins include the planner and persisted
+matrices; a repeated command still reuses a closed attempt without a second fit.
+
+The pure seam can describe a retained first forecast with its actual generation,
+cutoff, source and artifact hashes. A later official source may be selected for a
+future plan, while the existing first artifact remains immutable. The actual XC
+controller additionally retains its original pre-fit occupied-output and
+publication destination guards: later official availability cannot overwrite the
+accepted first forecast or silently trigger a model rerun. Later deliberate
+forecast revisions would require a distinct versioned contract; this change does
+not create one.
+
+### Accepted-source coverage matrix
+
+The audit is bound to Blog `8dc4e6d3a237628f467e7323fbd40b4788f2c0a4`.
+This is a matrix of existing source contracts and remaining adapter gaps, **not**
+a claim that any current event has ready inputs or forecasts. No schedules,
+rosters, providers, accepted numeric histories or real forecasts were fetched or
+run for this source slice. All actual event/product states start pending until
+their own evidence passes; format names alone never produce a ready state.
+
+| Sport / format | Existing normal source/entrypoint | Missing official source / limits | Products and planner wiring in this slice |
+|---|---|---|---|
+| XC individual Sprint / Distance, M/L | `cross-country-individual-predictions.yml` → `cross_country_individual_publication prepare` / normal daily R | Daily official-field contract remains official-first. The shared weekly path can admit qualified announced/projected pools through its existing independent gate, not arbitrary price-catalog names. | Actual shared planner wired into normal **weekly** controller, not a new daily model. Race Picks requires exact supported phase family/current export date; weekly/Fantasy independent; markets supplied only. |
+| XC later-day individual / HeatMassStart / sprint phases | Weekend schedule + separately pinned phase plan; all modeled rows bound before fit | No final/qualifier inference from row order. Weekly generic-route output is not a certified heat/progression model. Unsupported daily transport remains unsupported/pending; future-day Race Picks is not auto-exported as today's event. | Existing weekly output may proceed under its unchanged normal model semantics. No new HMS or sprint-progression law, and no new fallback authority. |
+| XC Tour / Final Climb | Existing separate tour/final-climb workflows/publication controllers | Not migrated by this slice. Their specific format/source checks remain necessary; generic individual compatibility is not asserted. | New planner not wired to these controllers; format-specific evidence remains pending here. |
+| XC Team Sprint / relay / mixed relay | `cross-country-team-predictions.yml` → team publication prepare/runtime + requested-family boosting preflight | Official team/member identity and existing fallback-rating contracts remain. Nonmodeled mixed/provider-only teams must be disclosed, not turned into DNS or fabricated entrants. No team announced-roster admission added. | Race Picks via existing team controller; existing standalone team-Fantasy contract separate. New shared planner **not yet wired** to team controller. |
+| Alpine individual M/L | `alpine-production-shadow.yml` → hosted-input resolution / `alpine_shadow_runner` / candidate publication | Existing actual-source identity/probability guards required. No announced fallback or automatic admission by discipline label. Alpine results/two-run recovery is independently owned, not resolved by this planner. | Existing Race Picks only after its normal guards; no Fantasy adapter introduced. Planner not yet wired. |
+| Biathlon individual / relay / mixed / single mixed | `biathlon-predictions.yml` → `biathlon_prediction_shadow` categories + normal publication | Classifying M/L or relay category does not certify every discipline's scientific treatment. Current authorized Pursuit route is unchanged, including its starting-gap limitation; no new hold or gap model. No announced fallback added. | Normal Race Picks unchanged; market handoff separate; no Fantasy adapter introduced. Planner not yet wired. |
+| Nordic Combined individual / team / team sprint / mixed | `nordic-combined-prediction-shadow.yml`, `nordic_combined_prediction_contract` category/same-category-history requirements | Official acquisition/normalization and all existing identity/history/category rules still required. Compact/multiphase/team model compatibility cannot be assumed from category parsing. Missing source stays pending; no generic projection invented. | Existing publication guard unchanged; no Fantasy adapter introduced. New planner not yet wired; team/mixed phase adapter remains a concrete gap. |
+| Ski jumping individual / team / mixed | `ski-jumping-prediction-shadow.yml` → `skijump_event_predictions`; individual/category contract | Existing per-event native family and qualified field/team projection controls govern. Optional `project_teams` does not imply an unrestricted fallback for missing individual rosters. | Existing independent per-event publication preserved, including first-forecast retention. No Fantasy adapter introduced. Planner not yet wired. |
+
+The cross-sport function deliberately does not decide these model/format
+capabilities. Future integrations must derive explicit capabilities and source
+receipts from each accepted controller; unsupported or unverified combinations
+must remain so. This first source slice changes no other sport's scheduler,
+model, publisher, result dependency, notifications or probabilities.
+
+### Supplied-fixture validation
+
+The future fixture uses 2031-01-04/05, native IDs 901–914 and a separately hashed
+fictional official program. The normal source-admission boundary is supplied
+(the real gate has its own replay tests); actual typed R reader/route checks,
+normal one-call controller, workbook validator, all-five exporter, staging and
+aggregator run unchanged with a **model-output stub**, not a real fit or Monte
+Carlo call. A qualified fallback delivers Race Picks while Fantasy fails and
+market remains pending. A newer official receipt becomes preferred in planning;
+attempting to stage over the first forecast fails with all original bytes and
+one-call count unchanged. Missing one event's source coverage and failed normal
+admission both make zero model calls. No forecast publication is performed.

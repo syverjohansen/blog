@@ -18,6 +18,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from pipelines import cross_country_weekend_race_export as export
+from pipelines.forecast_event_readiness import plan_event
 from pipelines.cross_country_individual_publication import verify_elevation_histories
 from pipelines.cross_country_participation_gate import validate_participation, inspect_runtime
 from pipelines.cross_country_weekend_shadow import validate_weekend_shadow
@@ -124,6 +125,65 @@ def export_args(args):
         prediction_root=args.root / 'predictions', export_root=args.root / 'delivery/exported-races')
 
 
+
+def event_readiness(args, authority, gate, masks, report, completed=None):
+    """Plan from the exact schedule and ALREADY independently validated gate.
+
+    No new source is admitted here. Unknown participation stays unknown; this
+    receipt labels the conditional pool, it does not multiply place by p(start).
+    """
+    export.require(gate['status'] == 'participation_dependency_validated' and
+                   not gate['public_fantasy_blocked'], 'normal source admission required')
+    plans=[]
+    daily={e['event']['final_native_id']:e for e in (completed or {}).get('outputs',[])}
+    for event in authority['modeled_events']:
+        families=[f for f in authority['families'] if f['sex']==event['sex']
+                  and f['race_date']==event['race_date']
+                  and f['qualification_roster_native_id']==event['source_race_id']]
+        export.require(len(families)<=1,'ambiguous event readiness phase')
+        family=families[0] if families else None
+        identity=family['final_native_id'] if family else 'source-'+event['source_race_id']
+        key=f"cross-country:{event['sex']}:{event['race_date']}:{identity}"
+        members=[dict(id=a['canonical_athlete_id'], **e) for a in masks['athletes']
+                 if a['sex']==event['sex'] for e in a['events'] if e['race_id']==event['source_race_id']]
+        binding={'event_key':key,'gate':gate,'members':members,
+                 'runtime_bindings':masks.get('bindings',{}),
+                 'phase_sha256':args.phase_authority_sha256}
+        source_sha=hashlib.sha256(json.dumps(binding,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
+        official=bool(members) and all(e['official'] for e in members)
+        facts={'sport':'cross-country','sex':event['sex'],'race_date':event['race_date'],
+               'event_key':key,'source_native_id':event['source_race_id'],
+               'final_native_id':family['final_native_id'] if family else None,
+               'format':dict(distance=event['distance'],technique=event['technique'],ms=event['ms']),
+               'model_scope':'unchanged normal weekly route; no new physical-phase/progression certification',
+               'schedule_sha256':export.digest(args.source_schedule),
+               'phase_sha256':args.phase_authority_sha256,
+               'forecast_deadline_utc':authority['forecast_deadline_utc'],
+               'earliest_phase_utc':event['earliest_phase_utc']}
+        capabilities={'model':True, 'race_picks':bool(family and family['model_compatible'] and event['race_date']==args.logical_date),
+                      'fallback':True, 'fantasy':True}
+        # 'ready' here derives from validate_participation + inspect_runtime, not
+        # a caller's asserted approval bit or a merely nonempty social post.
+        sources={'official':{'state':'ready' if official else 'pending','receipt_sha256':source_sha},
+                 'fallback':{'state':'ready' if members and not official else 'pending',
+                             'basis':'qualified_announced_projected','receipt_sha256':source_sha}}
+        model=None
+        if completed is not None:
+            output=daily.get(family['final_native_id']) if family else None
+            artifact=(output['json_sha256'] if output else export.digest(
+                args.root/f"predictions/{args.logical_date.replace('-','')}/weekend_top_30_predicted_points.xlsx"))
+            model={'state':'ready','event_key':key,'source_sha256':source_sha,'artifact_sha256':artifact,
+                   'generated_at':report['model'].get('completed_at',now().isoformat()),
+                   'race_picks_state':'failed' if capabilities['race_picks'] and output is None else 'ready'}
+        fantasy=dict(report['products']['fantasy']) if completed is not None else None
+        if fantasy and fantasy['state']=='ready':
+            fantasy.update(deadline_utc=authority['fantasy_deadline_utc'],
+                           receipt_sha256=export.digest(args.root/'reports/fantasy_optimizer_report.json'))
+        plans.append(plan_event(facts,capabilities=capabilities,model=model,fantasy=fantasy,
+                               clock=now().isoformat(),**sources))
+    return plans
+
+
 def seal_optional_capture(args):
     """Same bounded local seal as before; failure is visible and nonblocking."""
     try:
@@ -199,6 +259,7 @@ def run(args):
         report['forecast_deadline_utc'] = authority['forecast_deadline_utc']
         source_files = [
             Path(__file__).resolve(), Path(export.__file__).resolve(),
+            Path(__file__).with_name('forecast_event_readiness.py'),
             args.blog_root / 'content/post/cross-country/drafts/weekly-picks-simulation.R',
             args.blog_root / 'content/post/shared/sport_params.R', args.phase_authority,
             args.root / 'run_metadata.json', args.source_schedule, args.root / 'history-preparation.json',
@@ -235,6 +296,12 @@ def run(args):
             e['official'] for a in masks_before['athletes'] for e in a['events'])
             else 'qualified_announcements_and_historical_participation')
         # Unsupported per-race transport does not invent a phase or block weekly output.
+        report['event_readiness'] = event_readiness(args, authority, gate, masks_before, report)
+        write(root / 'event-readiness-before.json', report['event_readiness'])
+        if any(e['generation']['state'] != 'ready' for e in report['event_readiness']):
+            report['state']='pending'
+            report['reason']='one shared weekly call needs admitted inputs for every modeled event'
+            save(); return report
         plan = export.select_plan(export.rows(args.root / 'runtime/weekends.csv'), args.logical_date, authority)
         if plan:
             export.prepare(export_args(args)); report['export_prepared'] = True
@@ -256,6 +323,7 @@ def run(args):
         validate_weekend_shadow(runtime_dir=args.root / 'runtime', prediction_root=args.root / 'predictions',
             logical_date=date.fromisoformat(args.logical_date), n_simulations=meta['n_simulations'],
             random_seed=meta['random_seed'], report_path=validation)
+        completed = {'outputs': []}
         if report['export_prepared']:
             try:
                 completed = export.finalize(export_args(args))
@@ -287,6 +355,8 @@ def run(args):
         except Exception as exc:
             report['products']['weekly'] = {'state': 'failed', 'reason': str(exc)}
         report['products']['market'] = {'state': 'pending', 'reason': 'separate derived-market handoff required; no collection here'}
+        report['event_readiness'] = event_readiness(args, authority, after, masks_before, report, completed)
+        write(root / 'event-readiness-after.json', report['event_readiness'])
         total = sum(p.stat().st_size for p in args.root.rglob('*') if p.is_file())
         export.require(total <= 256 * 1024 * 1024, 'delivery output budget exceeded')
         report['state'] = 'closed'
@@ -396,6 +466,15 @@ def admit_market(root, handoff, sha):
     report['products']['market'] = {'state': 'ready', 'handoff_sha256': sha,
         'candidate': str(target), 'publication': 'separate derived-only staging; no remote write'}
     report['output_pins'][str(target.relative_to(root))] = export.digest(target)
+    for event in report.get('event_readiness', []):
+        matches=[t for t in verified if t['final_native_id']==event['event']['final_native_id']]
+        if matches:
+            event['products']['market']={'state':'ready','reason':'existing derived-market validator passed',
+                'receipt_sha256':sha,'targets':[t['target'] for t in matches]}
+    matrix=root/'delivery/event-readiness-after.json'
+    if matrix.is_file():
+        write(matrix, report['event_readiness'])
+        report['output_pins'][str(matrix.relative_to(root))]=export.digest(matrix)
     write(root / 'delivery/status.json', report)
     return report['products']['market']
 
