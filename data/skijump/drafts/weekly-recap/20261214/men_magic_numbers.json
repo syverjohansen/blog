@@ -1,0 +1,369 @@
+{
+  "sheet_name": "Sheet1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Rank",
+    "Points",
+    "Magic #"
+  ],
+  "rows": [
+    [
+      "Stephan Embacher",
+      2638,
+      1,
+      554,
+      2001
+    ],
+    [
+      "Maximilian Ortner",
+      2556,
+      2,
+      369,
+      1816
+    ],
+    [
+      "Raffael Zimmermann",
+      2612,
+      3,
+      345,
+      1792
+    ],
+    [
+      "Marius Lindvik",
+      1920,
+      4,
+      323,
+      1770
+    ],
+    [
+      "Isak Andreas Langmo",
+      2677,
+      5,
+      295,
+      1742
+    ],
+    [
+      "Ryoyu Kobayashi",
+      1637,
+      6,
+      294,
+      1741
+    ],
+    [
+      "Anze Lanisek",
+      1166,
+      7,
+      290,
+      1737
+    ],
+    [
+      "Ren Nikaido",
+      2283,
+      8,
+      288,
+      1735
+    ],
+    [
+      "Jan Hörl",
+      2416,
+      9,
+      284,
+      1731
+    ],
+    [
+      "Kristoffer Eriksen Sundal",
+      2575,
+      10,
+      251,
+      1698
+    ],
+    [
+      "Sandro Hauswirth",
+      2116,
+      11,
+      207,
+      1654
+    ],
+    [
+      "Clemens Aigner",
+      1827,
+      12,
+      202,
+      1649
+    ],
+    [
+      "Daniel Tschofenig",
+      2542,
+      13,
+      201,
+      1648
+    ],
+    [
+      "Halvor Egner Granerud",
+      1828,
+      14,
+      193,
+      1640
+    ],
+    [
+      "Naoki Nakamura",
+      1845,
+      15,
+      155,
+      1602
+    ],
+    [
+      "Gregor Deschwanden",
+      273,
+      16,
+      128,
+      1575
+    ],
+    [
+      "Kacper Tomasiak",
+      2673,
+      17,
+      120,
+      1567
+    ],
+    [
+      "Artti Aigro",
+      1871,
+      18,
+      115,
+      1562
+    ],
+    [
+      "Remo Imhof",
+      2569,
+      19,
+      107,
+      1554
+    ],
+    [
+      "Domen Prevc",
+      1868,
+      20,
+      103,
+      1550
+    ],
+    [
+      "Philipp Raimund",
+      2401,
+      21,
+      92,
+      1539
+    ],
+    [
+      "Pius Paschke",
+      1556,
+      22,
+      91,
+      1538
+    ],
+    [
+      "Antti Aalto",
+      924,
+      23,
+      70,
+      1517
+    ],
+    [
+      "Valentin Foubert",
+      2423,
+      24,
+      58,
+      1505
+    ],
+    [
+      "Jason Colby",
+      2679,
+      25,
+      57,
+      1504
+    ],
+    [
+      "Kevin Bickner",
+      1644,
+      26,
+      46,
+      1493
+    ],
+    [
+      "Stefan Kraft",
+      432,
+      26,
+      46,
+      1493
+    ],
+    [
+      "Andreas Wellinger",
+      553,
+      28,
+      45,
+      1492
+    ],
+    [
+      "Johann Forfang",
+      902,
+      29,
+      44,
+      1491
+    ],
+    [
+      "Roman Koudelka",
+      24,
+      30,
+      42,
+      1489
+    ],
+    [
+      "Timi Zajc",
+      2106,
+      30,
+      42,
+      1489
+    ],
+    [
+      "Henry Loher",
+      2746,
+      32,
+      41,
+      1488
+    ],
+    [
+      "Vladimir Zografski",
+      61,
+      32,
+      41,
+      1488
+    ],
+    [
+      "Danil Vassilyev",
+      2476,
+      34,
+      36,
+      1483
+    ],
+    [
+      "Pawel Wasek",
+      2189,
+      34,
+      36,
+      1483
+    ],
+    [
+      "Yukiya Sato",
+      881,
+      36,
+      30,
+      1477
+    ],
+    [
+      "Tate Frantz",
+      2628,
+      36,
+      30,
+      1477
+    ],
+    [
+      "Kaimar Vagul",
+      2626,
+      38,
+      13,
+      1460
+    ],
+    [
+      "Ilya Mizernykh",
+      2685,
+      39,
+      11,
+      1458
+    ],
+    [
+      "Rok Oblak",
+      2576,
+      40,
+      10,
+      1457
+    ],
+    [
+      "Kasperi Valto",
+      2513,
+      40,
+      10,
+      1457
+    ],
+    [
+      "Luca Roth",
+      2397,
+      42,
+      9,
+      1456
+    ],
+    [
+      "Killian Peier",
+      882,
+      43,
+      8,
+      1455
+    ],
+    [
+      "Adrian Thon Gundersrud",
+      2535,
+      44,
+      7,
+      1454
+    ],
+    [
+      "Klemens Joniak",
+      2568,
+      45,
+      4,
+      1451
+    ],
+    [
+      "Niko Kytösaho",
+      1830,
+      46,
+      3,
+      1450
+    ],
+    [
+      "Karl Geiger",
+      554,
+      46,
+      3,
+      1450
+    ],
+    [
+      "Aleksander Zniszczol",
+      277,
+      46,
+      3,
+      1450
+    ],
+    [
+      "Maciej Kot",
+      103,
+      49,
+      2,
+      1449
+    ],
+    [
+      "Eetu Nousiainen",
+      1869,
+      49,
+      2,
+      1449
+    ],
+    [
+      "Yuto Nakamura",
+      2491,
+      51,
+      1,
+      1448
+    ]
+  ]
+}

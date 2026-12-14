@@ -1,0 +1,537 @@
+{
+  "sheet_name": "Sheet1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Rank",
+    "Points",
+    "Magic #"
+  ],
+  "rows": [
+    [
+      "Campbell Wright",
+      4498,
+      1,
+      451,
+      1261
+    ],
+    [
+      "Eric Perrot",
+      4591,
+      2,
+      425,
+      1235
+    ],
+    [
+      "Sturla Holm Lægreid",
+      2753,
+      3,
+      354,
+      1164
+    ],
+    [
+      "Johan-Olav Smørdal Botn",
+      4479,
+      4,
+      331,
+      1141
+    ],
+    [
+      "Martin Uldal",
+      4612,
+      5,
+      294,
+      1104
+    ],
+    [
+      "Sebastian Samuelsson",
+      1345,
+      6,
+      288,
+      1098
+    ],
+    [
+      "Emilien Claude",
+      1773,
+      7,
+      268,
+      1078
+    ],
+    [
+      "Philipp Nawrath",
+      1091,
+      8,
+      258,
+      1068
+    ],
+    [
+      "Justus Strelow",
+      1389,
+      9,
+      245,
+      1055
+    ],
+    [
+      "Vetle Sjåstad Christiansen",
+      509,
+      10,
+      208,
+      1018
+    ],
+    [
+      "Philipp Horn",
+      1707,
+      11,
+      197,
+      1007
+    ],
+    [
+      "Tommaso Giacomel",
+      4387,
+      12,
+      194,
+      1004
+    ],
+    [
+      "Einar Hedegart",
+      4908,
+      13,
+      192,
+      1002
+    ],
+    [
+      "Martin Ponsiluoma",
+      1135,
+      14,
+      191,
+      1001
+    ],
+    [
+      "Oscar Lombardot",
+      4524,
+      15,
+      169,
+      979
+    ],
+    [
+      "Victor Brandt",
+      3526,
+      16,
+      162,
+      972
+    ],
+    [
+      "Gaetan Paturel",
+      4976,
+      17,
+      161,
+      971
+    ],
+    [
+      "Isak Leknes Frey",
+      4740,
+      18,
+      147,
+      957
+    ],
+    [
+      "Michal Krcmar",
+      477,
+      18,
+      147,
+      957
+    ],
+    [
+      "Vitezslav Hornig",
+      1786,
+      20,
+      141,
+      951
+    ],
+    [
+      "Fabien Claude",
+      1089,
+      21,
+      134,
+      944
+    ],
+    [
+      "Sebastian Stalder",
+      1873,
+      22,
+      120,
+      930
+    ],
+    [
+      "Vitalii Mandzyn",
+      4760,
+      23,
+      115,
+      925
+    ],
+    [
+      "Dmytro Pidruchnyi",
+      471,
+      24,
+      104,
+      914
+    ],
+    [
+      "Nicola Romanin",
+      1294,
+      25,
+      94,
+      904
+    ],
+    [
+      "Quentin Fillon Maillet",
+      992,
+      25,
+      94,
+      904
+    ],
+    [
+      "Niklas Hartweg",
+      3521,
+      27,
+      89,
+      899
+    ],
+    [
+      "Jesper Nelin",
+      1266,
+      28,
+      78,
+      888
+    ],
+    [
+      "Grzegorz Galica",
+      5077,
+      29,
+      66,
+      876
+    ],
+    [
+      "Renars Birkentals",
+      4452,
+      30,
+      65,
+      875
+    ],
+    [
+      "Vladislav Kireyev",
+      3528,
+      30,
+      65,
+      875
+    ],
+    [
+      "Vytautas Strolia",
+      1164,
+      32,
+      64,
+      874
+    ],
+    [
+      "Thierry Langer",
+      917,
+      33,
+      54,
+      864
+    ],
+    [
+      "Maxime Germain",
+      4448,
+      34,
+      48,
+      858
+    ],
+    [
+      "Mark-Markos Kehva",
+      4856,
+      35,
+      46,
+      856
+    ],
+    [
+      "Joscha Burkhalter",
+      1401,
+      36,
+      45,
+      855
+    ],
+    [
+      "Fabian Kaskel",
+      5547,
+      37,
+      44,
+      854
+    ],
+    [
+      "Jakov Fak",
+      19,
+      37,
+      44,
+      854
+    ],
+    [
+      "Andrejs Rastorgujevs",
+      65,
+      39,
+      41,
+      851
+    ],
+    [
+      "Olli Hiidensalo",
+      920,
+      40,
+      40,
+      850
+    ],
+    [
+      "Elia Zeni",
+      4787,
+      41,
+      39,
+      849
+    ],
+    [
+      "Tuomas Harjula",
+      1768,
+      42,
+      38,
+      848
+    ],
+    [
+      "Dominic Unterweger",
+      1884,
+      43,
+      37,
+      847
+    ],
+    [
+      "Lukas Hofer",
+      9,
+      44,
+      34,
+      844
+    ],
+    [
+      "Blagoy Todev",
+      4563,
+      45,
+      30,
+      840
+    ],
+    [
+      "Endre Strømsheim",
+      1764,
+      46,
+      28,
+      838
+    ],
+    [
+      "Jan Gunka",
+      4559,
+      46,
+      28,
+      838
+    ],
+    [
+      "Lovro Planko",
+      3459,
+      46,
+      28,
+      838
+    ],
+    [
+      "Florent Claude",
+      494,
+      49,
+      26,
+      836
+    ],
+    [
+      "Simon Kaiser",
+      4685,
+      50,
+      23,
+      833
+    ],
+    [
+      "Christoph Pircher",
+      4961,
+      51,
+      21,
+      831
+    ],
+    [
+      "Kristo Siimer",
+      1578,
+      51,
+      21,
+      831
+    ],
+    [
+      "Fabian Müllauer",
+      4798,
+      53,
+      18,
+      828
+    ],
+    [
+      "Vincent Bonacci",
+      4565,
+      54,
+      16,
+      826
+    ],
+    [
+      "Melker Nordgren",
+      5358,
+      55,
+      15,
+      825
+    ],
+    [
+      "Otto Invenius",
+      3486,
+      56,
+      14,
+      824
+    ],
+    [
+      "Tomas Mikyska",
+      3483,
+      56,
+      14,
+      824
+    ],
+    [
+      "Elias Seidl",
+      4985,
+      58,
+      13,
+      823
+    ],
+    [
+      "Roman Rees",
+      890,
+      58,
+      13,
+      823
+    ],
+    [
+      "Jeremy Finello",
+      1200,
+      60,
+      12,
+      822
+    ],
+    [
+      "Mikulas Karlik",
+      3124,
+      60,
+      12,
+      822
+    ],
+    [
+      "Tero Seppälä",
+      1427,
+      62,
+      11,
+      821
+    ],
+    [
+      "Didier Bionaz",
+      4389,
+      63,
+      8,
+      818
+    ],
+    [
+      "Jasper Fleming",
+      5173,
+      63,
+      8,
+      818
+    ],
+    [
+      "Konrad Badacz",
+      4730,
+      63,
+      8,
+      818
+    ],
+    [
+      "Sondre Slettemark",
+      4691,
+      63,
+      8,
+      818
+    ],
+    [
+      "Philip Lindkvist-Fløtten",
+      5546,
+      67,
+      5,
+      815
+    ],
+    [
+      "Arttu Heikkinen",
+      4789,
+      68,
+      4,
+      814
+    ],
+    [
+      "Timofei Lapshin",
+      545,
+      68,
+      4,
+      814
+    ],
+    [
+      "Lukas Haslinger",
+      4745,
+      70,
+      3,
+      813
+    ],
+    [
+      "Jakub Borgula",
+      4974,
+      71,
+      2,
+      812
+    ],
+    [
+      "Petr Hak",
+      4744,
+      71,
+      2,
+      812
+    ],
+    [
+      "Bohdan Borkovskyi",
+      5061,
+      73,
+      1,
+      811
+    ],
+    [
+      "Jonas Marecek",
+      4423,
+      73,
+      1,
+      811
+    ],
+    [
+      "Rene Zahkna",
+      1099,
+      73,
+      1,
+      811
+    ]
+  ]
+}
