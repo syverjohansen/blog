@@ -4,11 +4,14 @@ This is not the strict full-field probability-scoring report. Quoted subsets,
 bookmaker margins and conditional model pools remain explicit.
 """
 from datetime import date, datetime, timedelta
+import base64
 from pathlib import Path
 import hashlib
 import json
 import math
 import re
+from fractions import Fraction
+from statistics import median
 
 SCHEMA = 'nordicnumbers.weekly-market-favorites/v1'
 
@@ -102,6 +105,87 @@ def favourite(rows, key):
     return names, ranks
 
 
+def favourite_rows(rows, key):
+    maximum = max(row[key] for row in rows)
+    return [dict(name=row['name'], percent=row[key], finish_rank=row['finish_rank'])
+            for row in rows if row[key] == maximum]
+
+
+def brier_comparison(rows):
+    """Paired binary-win loss on known results; unknown labels stay unassigned."""
+    totals = {'model': Fraction(0), 'market': Fraction(0)}
+    lower = dict(totals); upper = dict(totals)
+    delta_lower = delta_upper = Fraction(0)
+    known = 0
+    for row in rows:
+        p, q = (Fraction(str(row[key])) / 100 for key in ('model_percent', 'market_percent'))
+        if not 0 <= p <= 1 or not 0 <= q <= 1:
+            raise ValueError('Brier requires finite percentages in [0, 100]')
+        if row['outcome_status'] == 'classified':
+            if type(row['finish_rank']) is not int or row['finish_rank'] < 1:
+                raise ValueError('classified outcome needs a positive rank')
+            labels = [int(row['finish_rank'] == 1)]
+            known += 1
+        elif row['outcome_status'] == 'unavailable' and row['finish_rank'] is None:
+            labels = [0, 1]
+        else:
+            raise ValueError('unknown outcome must not be zero-filled')
+        m = [(p-y)**2 for y in labels]; k = [(q-y)**2 for y in labels]
+        for key, losses in [('model', m), ('market', k)]:
+            lower[key] += min(losses); upper[key] += max(losses)
+            if len(labels) == 1: totals[key] += losses[0]
+        differences = [a-b for a, b in zip(m, k)]
+        delta_lower += min(differences); delta_upper += max(differences)
+    n = len(rows)
+    return dict(matched=n, known=known, unknown=n-known, complete=known == n and n > 0,
+                model=float(totals['model']/known) if known else None,
+                market=float(totals['market']/known) if known else None,
+                delta=float((totals['model']-totals['market'])/known) if known else None,
+                model_bounds=[float(lower['model']/n), float(upper['model']/n)] if n else None,
+                market_bounds=[float(lower['market']/n), float(upper['market']/n)] if n else None,
+                delta_bounds=[float(delta_lower/n), float(delta_upper/n)] if n else None)
+
+
+def brier_summary(comparisons):
+    all_scores = [c['brier'] for c in comparisons]
+    scored = [s for s in all_scores if s['known']]
+    bounds = [s for s in all_scores if s['matched']]
+    average = lambda values: float(sum(Fraction(str(v)) for v in values)/len(values)) if values else None
+    result = dict(events=len(all_scores), scored_events=len(scored),
+                  complete_events=sum(s['complete'] for s in all_scores),
+                  known=sum(s['known'] for s in all_scores), matched=sum(s['matched'] for s in all_scores),
+                  unknown=sum(s['unknown'] for s in all_scores),
+                  model=average([s['model'] for s in scored]), market=average([s['market'] for s in scored]),
+                  delta=average([s['delta'] for s in scored]),
+                  model_median=median([s['model'] for s in scored]) if scored else None,
+                  market_median=median([s['market'] for s in scored]) if scored else None,
+                  model_lower_events=sum(s['delta'] < 0 for s in scored),
+                  market_lower_events=sum(s['delta'] > 0 for s in scored),
+                  delta_bounds=[average([s['delta_bounds'][i] for s in bounds]) for i in (0, 1)] if bounds else None)
+    maximum=max([s[k] for s in scored for k in ('model', 'market')],default=0)
+    result['chart_max']=max(.01,math.ceil(maximum*100)/100)
+    for s in all_scores:
+        s['model_bar']=100*s['model']/result['chart_max'] if s['known'] else 0
+        s['market_bar']=100*s['market']/result['chart_max'] if s['known'] else 0
+    return result
+
+
+def market_component(accepted, invalid=0, archive_exceeded=False):
+    comparisons = [dict(date=record['event_date'], event=record['label'],
+                        model=favourite_rows(record['rows'], 'model_percent'),
+                        market=favourite_rows(record['rows'], 'market_percent'),
+                        brier=brier_comparison(record['rows']))
+                   for record in sorted(accepted, key=lambda r: (r['event_date'], r['event_key']))]
+    payload = dict(comparisons=comparisons, invalid_count=invalid,
+                   archive_exceeded=archive_exceeded, brier=brier_summary(comparisons))
+    # Encoding keeps provider names literal, never executable Hugo shortcode syntax.
+    encoded = base64.b64encode(json.dumps(payload, ensure_ascii=False,
+                              allow_nan=False, separators=(',', ':')).encode()).decode()
+    credit = '[Market prices: Odds-API.io](https://odds-api.io/outrights/winter-sports)'
+    return ['## Model picks versus market odds', '',
+            '{{< weekly-market-recap credit="' + credit + '" data="' + encoded + '" >}}', '']
+
+
 def render_market_section(logical_date, repository):
     """Optional evidence failures stay visible and never block the core recap."""
     repository = Path(repository)
@@ -111,7 +195,7 @@ def render_market_section(logical_date, repository):
     accepted, invalid, seen = [], 0, set()
     files = sorted((repository / 'race-picks/market-evaluations').glob('*.json'))
     if len(files) > 2000:
-        return ['## Model picks versus market odds', '', 'Comparison archive exceeds its safety bound; market recap unavailable.', '']
+        return market_component([], archive_exceeded=True)
     for path in files:
         try:
             if path.stat().st_size > 1024 * 1024:
@@ -127,21 +211,4 @@ def render_market_section(logical_date, repository):
             accepted.append(validate(record, repository))
         except (OSError, ValueError, KeyError, TypeError):
             invalid += 1
-    lines = ['## Model picks versus market odds', '',
-             'Winner favourites among the same matched quoted athletes, compared with official finishes. Market percentages are raw implied prices, not margin-free probabilities.', '']
-    if accepted:
-        lines += ['| Event | Model top quoted athlete | Finish | Market favourite | Finish |',
-                  '| --- | --- | ---: | --- | ---: |']
-        for record in sorted(accepted, key=lambda r: (r['event_date'], r['event_key'])):
-            model, mrank = favourite(record['rows'], 'model_percent')
-            market, qrank = favourite(record['rows'], 'market_percent')
-            lines.append(f"| {record['event_date']} — {cell(record['label'])} | {model} | {mrank} | {market} | {qrank} |")
-        lines += ['', f"Comparisons: **{len(accepted)}**. The model and market tables were published before their races. Tied favourites are all shown; unknown outcomes remain unavailable.", '']
-    else:
-        lines += ['No authenticated pre-race market comparisons are available for this week. Missing odds or results are not counted as failures or zero probabilities.', '']
-    if invalid:
-        lines += [f'{invalid} comparison record(s) were unavailable after validation and are excluded.', '']
-    lines += ['Coverage is limited to matched quoted athletes. Conditional model pools can differ from actual starters; bookmaker margins and the existing median-across-books summaries are retained. This descriptive table does not establish a full-field probability score, betting return or model improvement.', '',
-              'Late and retrospective reconstructions are excluded from the genuine pre-race record. Race Picks retain their existing model-versus-market tables.', '',
-              '[Market prices: Odds-API.io](https://odds-api.io/outrights/winter-sports)', '']
-    return lines
+    return market_component(accepted, invalid)
