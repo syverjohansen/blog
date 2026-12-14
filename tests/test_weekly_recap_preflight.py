@@ -131,16 +131,17 @@ if sys.argv[1:]==['diff','--cached','--quiet']:sys.exit(1)
  def write(self,name,body):
   p=self.bin/name;p.write_text('#!'+sys.executable+'\n'+body);p.chmod(0o755)
  def context(self,preflight,work=True):
-  return {'github.token':'fixture-token','inputs.preflight_only':preflight,'inputs.reuse_run_id':'','steps.detect.outputs.should_run':'true' if work else 'false','steps.detect.outputs.sports':'alpine,biathlon' if work else '', 'steps.prepared.outputs.sports':'biathlon' if work else '', 'steps.parameters.outputs.logical_date':'2026-12-07','steps.parameters.outputs.date_key':'20261207','steps.source.outputs.blog_sha':'a'*40,'steps.source.outputs.ski_sha':'b'*40,'steps.coverage.outputs.sports':'biathlon'}
+  return {'github.token':'fixture-token','inputs.preflight_only':preflight,'inputs.reuse_run_id':'','steps.detect.outputs.should_run':'true' if work else 'false','steps.detect.outputs.sports':'alpine,biathlon' if work else '', 'steps.prepared.outputs.sports':'biathlon' if work else '', 'steps.parameters.outputs.logical_date':'2026-12-07','steps.parameters.outputs.date_key':'20261207','steps.source.outputs.blog_sha':'a'*40,'steps.source.outputs.ski_sha':'b'*40,'steps.coverage.outputs.sports':'biathlon','steps.resume.outputs.should_calculate':'false' if preflight else 'true','steps.resume.outputs.reuse_run_id':''}
  def expression(self,text,context):
   for key,value in sorted(context.items(),key=lambda x:-len(x[0])):text=text.replace(key,repr(value))
   return eval(text.replace('&&',' and ').replace('||',' or ').replace('true','True').replace('false','False'),{'__builtins__':{}},{'contains':lambda value,needle:needle in value,'always':lambda:True})
  def render(self,text,context):
   import re
   return re.sub(r'\$\{\{\s*(.*?)\s*\}\}',lambda m:str(self.expression(m.group(1),context)).lower() if isinstance(self.expression(m.group(1),context),bool) else str(self.expression(m.group(1),context)),text)
- def run_path(self,preflight,fail='',work=True,model_fail=False,tee_fail=False):
+ def run_path(self,preflight,fail='',work=True,model_fail=False,tee_fail=False,allow_calculation=True):
   context=self.context(preflight,work);names=[];stdout='';success=True
-  env=dict(os.environ,PATH=str(self.bin)+os.pathsep+os.environ['PATH'],PYTHONPATH=str(ROOT),GITHUB_STEP_SUMMARY=str(self.root/'summary.md'),TRACE=str(self.trace),FAIL_STAGE=fail,MODEL_FAIL='1' if model_fail else '',RUNNER_TEMP=str(self.root),GITHUB_REPOSITORY='fixture/repo',GITHUB_RUN_ID='123',GITHUB_RUN_ATTEMPT='1',GITHUB_OUTPUT=str(self.output),NORDIC_SKI_ROOT=str(self.root/'ski'),NORDIC_RECAP_INPUT_ROOT=str(self.prepared),NORDIC_RECAP_JSON_ROOT=str(self.json),NORDIC_RECAP_XLSX_ROOT=str(self.xlsx))
+  if not allow_calculation:context['steps.resume.outputs.should_calculate']='false'
+  env=dict(os.environ,PATH=str(self.bin)+os.pathsep+os.environ['PATH'],PYTHONPATH=str(ROOT),GITHUB_STEP_SUMMARY=str(self.root/'summary.md'),TRACE=str(self.trace),FAIL_STAGE=fail,MODEL_FAIL='1' if model_fail else '',RUNNER_TEMP=str(self.root),GITHUB_SHA='a'*40,GITHUB_REPOSITORY='fixture/repo',GITHUB_RUN_ID='123',GITHUB_RUN_ATTEMPT='1',GITHUB_OUTPUT=str(self.output),NORDIC_SKI_ROOT=str(self.root/'ski'),NORDIC_RECAP_INPUT_ROOT=str(self.prepared),NORDIC_RECAP_JSON_ROOT=str(self.json),NORDIC_RECAP_XLSX_ROOT=str(self.xlsx))
   if tee_fail:self.write('tee', 'import sys\nsys.stdout.write(sys.stdin.read())\nsys.exit(7)\n')
   first=next(i for i,s in enumerate(STEPS) if s.get('name')=='Retain explicit no-work preflight diagnosis')
   for step in STEPS[first:]:
@@ -177,6 +178,12 @@ if sys.argv[1:]==['diff','--cached','--quiet']:sys.exit(1)
   self.assertEqual(sum(a[0]=='Rscript' for a in trace),1);self.assertTrue(any(a[0]=='hugo' for a in trace));self.assertTrue(any(a[:2]==['git','push'] for a in trace))
   self.assertIn('Recap model START sport=biathlon',stdout);self.assertIn('stub model live output',stdout);self.assertIn('Recap model END sport=biathlon r_status=0 log_status=0',stdout)
   self.assertIn('stub model live output',(self.xlsx/'biathlon/model.log').read_text())
+ def test_duplicate_readiness_stop_never_calls_model_render_or_publish(self):
+  success,names,trace,stdout=self.run_path(False,allow_calculation=False)
+  self.assertTrue(success,stdout)
+  self.assertFalse(any(a[0] in {'Rscript','hugo','git'} for a in trace))
+  self.assertNotIn('Generate and validate per-sport recap artifacts',names)
+  self.assertNotIn('Publish validated weekly recap',names)
  def test_R_and_log_stream_failures_remain_blocking_without_publish(self):
   for model,tee in [(True,False),(False,True)]:
    if self.trace.exists():self.trace.unlink()
@@ -190,11 +197,12 @@ if sys.argv[1:]==['diff','--cached','--quiet']:sys.exit(1)
   trigger=WORKFLOW.get('on',WORKFLOW.get(True));self.assertIs(trigger['workflow_dispatch']['inputs']['preflight_only']['default'],False)
   self.assertIn('INPUT PREFLIGHT ONLY',self.render(WORKFLOW['run-name'],self.context(True)))
   self.assertEqual(self.render(WORKFLOW['run-name'],self.context(False)),WORKFLOW['name'])
-  notify=WORKFLOW['jobs']['notify-failure'];self.assertEqual(notify['if'],"always() && needs.recap-and-publish.result == 'failure'")
-  self.assertFalse(self.expression(notify['if'],{'needs.recap-and-publish.result':'success'}))
-  self.assertTrue(self.expression(notify['if'],{'needs.recap-and-publish.result':'failure'}))
+  notify=WORKFLOW['jobs']['notify-failure']
+  self.assertEqual(set(notify['needs']),{'dependency-readiness','recap-and-publish'})
+  for dependency,recap,expected in [('success','success',False),('failure','skipped',True),('success','failure',True),('success','skipped',False)]:
+   self.assertEqual(self.expression(notify['if'],{'needs.dependency-readiness.result':dependency,'needs.recap-and-publish.result':recap}),expected)
   step=next(s for s in notify['steps'] if s.get('name')=='Email weekly recap failure');self.assertEqual(step['env']['RECAP_PREFLIGHT_ONLY'],'${{ inputs.preflight_only || false }}')
-  retention=STEPS[-1];self.assertIn('always()',retention['if']);self.assertIn('inputs.preflight_only == true',retention['if'])
+  retention=next(s for s in STEPS if s.get('name')=='Retain weekly recap evidence');self.assertIn('always()',retention['if']);self.assertIn('inputs.preflight_only == true',retention['if'])
   resolve=next(s for s in STEPS if s.get('name')=='Resolve logical date')
   r=subprocess.run(['bash','-e','-c',resolve['run']],env=dict(os.environ,PREFLIGHT_ONLY='true',REUSE_RUN_ID='123'),capture_output=True,text=True)
   self.assertNotEqual(r.returncode,0);self.assertIn('cannot recover model artifacts',r.stderr)
@@ -208,7 +216,7 @@ while not barrier.exists() and time.monotonic()<deadline:time.sleep(.01)
 if not barrier.exists():sys.exit(31)""");script.write_text(body)
   barrier=self.root/'continue-model'
   step=next(s for s in STEPS if s.get('name')=='Generate and validate per-sport recap artifacts')
-  env=dict(os.environ,PATH=str(self.bin)+os.pathsep+os.environ['PATH'],PYTHONPATH=str(ROOT),TRACE=str(self.trace),FAIL_STAGE='',MODEL_FAIL='',BARRIER=str(barrier),LOGICAL_DATE='2026-12-07',REQUESTED_SPORTS='biathlon',BLOG_SHA='a'*40,SKI_SHA='b'*40,GITHUB_REPOSITORY='fixture/repo',GITHUB_RUN_ID='123',GITHUB_RUN_ATTEMPT='1',GITHUB_OUTPUT=str(self.output),NORDIC_SKI_ROOT=str(self.root/'ski'),NORDIC_RECAP_INPUT_ROOT=str(self.prepared),NORDIC_RECAP_JSON_ROOT=str(self.json),NORDIC_RECAP_XLSX_ROOT=str(self.xlsx))
+  env=dict(os.environ,PATH=str(self.bin)+os.pathsep+os.environ['PATH'],PYTHONPATH=str(ROOT),TRACE=str(self.trace),FAIL_STAGE='',MODEL_FAIL='',BARRIER=str(barrier),LOGICAL_DATE='2026-12-07',REQUESTED_SPORTS='biathlon',BLOG_SHA='a'*40,SKI_SHA='b'*40,GITHUB_SHA='a'*40,GITHUB_REPOSITORY='fixture/repo',GITHUB_RUN_ID='123',GITHUB_RUN_ATTEMPT='1',GITHUB_OUTPUT=str(self.output),NORDIC_SKI_ROOT=str(self.root/'ski'),NORDIC_RECAP_INPUT_ROOT=str(self.prepared),NORDIC_RECAP_JSON_ROOT=str(self.json),NORDIC_RECAP_XLSX_ROOT=str(self.xlsx))
   child=subprocess.Popen(['bash','-e','-o','pipefail','-c',self.render(step['run'],self.context(False))],cwd=self.blog,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
   observed='';deadline=time.monotonic()+5
   try:

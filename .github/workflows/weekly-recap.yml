@@ -4,6 +4,15 @@ run-name: ${{ inputs.preflight_only && 'Nordic Numbers weekly recap — INPUT PR
 on:
   schedule:
     - cron: "30 3 * * 1"
+    # Bounded dependency checks also recover late completed results automatically.
+    - cron: "15 */4 * * *"
+  workflow_run:
+    workflows:
+      - Alpine automatic daily pipeline
+      - Cross-country automatic daily pipeline
+      - Ski-jumping automatic results pipeline
+      - Biathlon automatic site-data pipeline
+    types: [completed]
   workflow_dispatch:
     inputs:
       logical_date:
@@ -34,9 +43,82 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  dependency-readiness:
+    name: Check weekly dependencies (not publication)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      should_prepare: ${{ steps.readiness.outputs.should_prepare }}
+      logical_date: ${{ steps.readiness.outputs.logical_date }}
+      ski_sha: ${{ steps.source.outputs.ski_sha }}
+    steps:
+      - name: Check out accepted readiness source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pipelines/weekly_recap_readiness.py
+            /pipelines/weekly_recap_publication.py
+            /pipelines/recap_migration_deferral.py
+            /pipelines/results_identity_continuation.py
+            /pipelines/resources/recap-migration-source.json
+      - name: Resolve accepted immutable Ski source
+        id: source
+        env:
+          GH_TOKEN: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
+          SKI_REF: ${{ inputs.ski_ref || 'main' }}
+        run: |
+          ski_sha=$(gh api "repos/syverjohansen/ski/commits/$SKI_REF" --jq .sha)
+          main_sha=$(gh api repos/syverjohansen/ski/commits/main --jq .sha)
+          [[ "$ski_sha" =~ ^[0-9a-f]{40}$ && "$main_sha" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$ski_sha" != "$main_sha" ]]; then
+            relation=$(gh api "repos/syverjohansen/ski/compare/$ski_sha...$main_sha" --jq .status)
+            [[ "$relation" == ahead || "$relation" == identical ]]
+          fi
+          echo "ski_sha=$ski_sha" >> "$GITHUB_OUTPUT"
+      - name: Check out only required recap calendars
+        uses: actions/checkout@v4
+        with:
+          repository: syverjohansen/ski
+          ref: ${{ steps.source.outputs.ski_sha }}
+          token: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
+          path: readiness-ski
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /elo/python/alpine/polars/excel365/races.csv
+            /elo/python/biathlon/polars/excel365/races.csv
+            /elo/python/ski/polars/excel365/races.csv
+            /elo/python/skijump/polars/excel365/races.csv
+      - name: Evaluate required results readiness
+        id: readiness
+        env:
+          GH_TOKEN: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
+          REQUESTED_DATE: ${{ inputs.logical_date || '' }}
+          PREFLIGHT_ONLY: ${{ inputs.preflight_only || false }}
+        run: |
+          extra=()
+          if [[ "$PREFLIGHT_ONLY" == true ]]; then extra+=(--preflight-only); fi
+          python3 -B -m pipelines.weekly_recap_readiness early \
+            --ski-root "$GITHUB_WORKSPACE/readiness-ski/elo/python" \
+            --logical-date "$REQUESTED_DATE" --ski-revision "${{ steps.source.outputs.ski_sha }}" \
+            --blog-revision "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" \
+            --results-report "$RUNNER_TEMP/recap-dependency/results-receipts.json" \
+            --report "$RUNNER_TEMP/recap-dependency/readiness.json" "${extra[@]}"
+      - name: Retain explicit dependency state
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-recap-dependencies-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/recap-dependency/
+          retention-days: 14
+          if-no-files-found: error
+
   notify-failure:
-    needs: recap-and-publish
-    if: always() && needs.recap-and-publish.result == 'failure'
+    needs: [dependency-readiness, recap-and-publish]
+    if: always() && (needs.dependency-readiness.result == 'failure' || needs.recap-and-publish.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -77,6 +159,8 @@ jobs:
           retention-days: 30
 
   recap-and-publish:
+    needs: dependency-readiness
+    if: needs.dependency-readiness.outputs.should_prepare == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     outputs:
@@ -91,7 +175,7 @@ jobs:
         id: source
         env:
           GH_TOKEN: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
-          SKI_REF: ${{ inputs.ski_ref || 'main' }}
+          SKI_REF: ${{ needs.dependency-readiness.outputs.ski_sha }}
           BLOG_SHA: ${{ github.sha }}
         run: |
           ski_sha=$(gh api "repos/syverjohansen/ski/commits/$SKI_REF" --jq .sha)
@@ -143,7 +227,7 @@ jobs:
       - name: Resolve logical date
         id: parameters
         env:
-          REQUESTED_DATE: ${{ inputs.logical_date || '' }}
+          REQUESTED_DATE: ${{ needs.dependency-readiness.outputs.logical_date }}
           PREFLIGHT_ONLY: ${{ inputs.preflight_only || false }}
           REUSE_RUN_ID: ${{ inputs.reuse_run_id || '' }}
         run: |
@@ -153,10 +237,7 @@ jobs:
           fi
           monday=$(python3 -c 'from datetime import datetime, timezone, timedelta; d=datetime.now(timezone.utc).date(); print(d-timedelta(days=d.weekday()))')
           logical_date="${REQUESTED_DATE:-$monday}"
-          if [[ "$logical_date" != "$monday" ]]; then
-            echo "Recap publication requires the current UTC week Monday: $monday" >&2
-            exit 1
-          fi
+          python3 -c 'from datetime import date; import sys; d=date.fromisoformat(sys.argv[1]); today=date.fromisoformat(sys.argv[2]); assert d.weekday()==0 and d<=today, "Recap logical date must be a current or historical Monday"' "$logical_date" "$monday"
           date_key=$(python3 -c 'from datetime import date; import sys; print(date.fromisoformat(sys.argv[1]).strftime("%Y%m%d"))' "$logical_date")
           echo "logical_date=$logical_date" >> "$GITHUB_OUTPUT"
           echo "date_key=$date_key" >> "$GITHUB_OUTPUT"
@@ -232,25 +313,12 @@ jobs:
             --sports "${{ steps.detect.outputs.sports }}" \
             --report "$RUNNER_TEMP/weekly-recap-json/results-receipts.json"
 
-      - uses: r-lib/actions/setup-r@v2
+      - name: Restore original dependency decision
         if: steps.detect.outputs.should_run == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          r-version: "4.5.1"
-
-      - name: Install R recap dependencies
-        if: steps.detect.outputs.should_run == 'true'
-        uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          packages: |
-            any::jsonlite
-            any::leaps
-            any::logger
-            any::lubridate
-            any::mgcv
-            any::openxlsx
-            any::readxl
-            any::tidyverse
-            any::writexl
+          name: weekly-recap-dependencies-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/recap-dependency
 
       - name: Prepare accepted histories through recap cutoff
         id: prepared
@@ -287,8 +355,44 @@ jobs:
               --data-root "$NORDIC_RECAP_INPUT_ROOT/$sport"
           done
 
+      - name: Decide generation or sealed publication resume
+        id: resume
+        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
+        working-directory: blog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B -m pipelines.weekly_recap_readiness prepared \
+            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
+            --ski-revision "${{ steps.source.outputs.ski_sha }}" --blog-revision "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --reuse-run-id "${{ inputs.reuse_run_id || '' }}" \
+            --prepared-root "$NORDIC_RECAP_INPUT_ROOT" \
+            --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json" \
+            --results-report "$NORDIC_RECAP_JSON_ROOT/results-receipts.json" \
+            --report "$RUNNER_TEMP/recap-dependency/readiness.json"
+
+      - uses: r-lib/actions/setup-r@v2
+        if: steps.detect.outputs.should_run == 'true' && (inputs.preflight_only == true || steps.resume.outputs.should_calculate == 'true')
+        with:
+          r-version: "4.5.1"
+
+      - name: Install R recap dependencies
+        if: steps.detect.outputs.should_run == 'true' && (inputs.preflight_only == true || steps.resume.outputs.should_calculate == 'true')
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::jsonlite
+            any::leaps
+            any::logger
+            any::lubridate
+            any::mgcv
+            any::openxlsx
+            any::readxl
+            any::tidyverse
+            any::writexl
+
       - name: Refresh standings for input compatibility
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' && (inputs.preflight_only == true || steps.resume.outputs.should_calculate == 'true')
         working-directory: blog
         env:
           REQUESTED_SPORTS: ${{ steps.prepared.outputs.sports }}
@@ -314,14 +418,14 @@ jobs:
           done
 
       - name: Record complete model input compatibility
-        if: steps.detect.outputs.should_run == 'true'
+        if: steps.detect.outputs.should_run == 'true' && (inputs.preflight_only == true || steps.resume.outputs.should_calculate == 'true')
         working-directory: blog
         env:
           LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
           REQUESTED_SPORTS: ${{ steps.prepared.outputs.sports }}
           BLOG_SHA: ${{ steps.source.outputs.blog_sha }}
           SKI_SHA: ${{ steps.source.outputs.ski_sha }}
-          REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+          REUSE_RUN_ID: ${{ steps.resume.outputs.reuse_run_id }}
           PREFLIGHT_ONLY: ${{ inputs.preflight_only || false }}
         run: |
           mode=generation
@@ -353,11 +457,11 @@ jobs:
           echo "See the retained diagnostic report; this success does not mean a recap was published." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Recover validated model artifacts
-        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true && inputs.reuse_run_id != ''
+        if: steps.detect.outputs.should_run == 'true' && (inputs.preflight_only == true || steps.resume.outputs.should_calculate == 'true') && inputs.preflight_only != true && steps.resume.outputs.reuse_run_id != ''
         working-directory: blog
         env:
           GH_TOKEN: ${{ github.token }}
-          REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+          REUSE_RUN_ID: ${{ steps.resume.outputs.reuse_run_id }}
         run: |
           python3 -m pipelines.weekly_recap_recovery \
             --repo "$GITHUB_REPOSITORY" --run-id "$REUSE_RUN_ID" \
@@ -369,7 +473,7 @@ jobs:
 
       - name: Generate and validate per-sport recap artifacts
         id: generate
-        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true && inputs.reuse_run_id == ''
+        if: steps.detect.outputs.should_run == 'true' && (inputs.preflight_only == true || steps.resume.outputs.should_calculate == 'true') && inputs.preflight_only != true && steps.resume.outputs.reuse_run_id == ''
         working-directory: blog
         env:
           LOGICAL_DATE: ${{ steps.parameters.outputs.logical_date }}
@@ -459,7 +563,7 @@ jobs:
 
       - name: Verify complete recap coverage
         id: coverage
-        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
+        if: steps.detect.outputs.should_run == 'true' && (inputs.preflight_only == true || steps.resume.outputs.should_calculate == 'true') && inputs.preflight_only != true
         working-directory: blog
         env:
           REQUESTED_SPORTS: ${{ steps.prepared.outputs.sports }}
@@ -468,7 +572,7 @@ jobs:
           echo "sports=$REQUESTED_SPORTS" >> "$GITHUB_OUTPUT"
 
       - name: Build combined recap post
-        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
+        if: steps.detect.outputs.should_run == 'true' && (inputs.preflight_only == true || steps.resume.outputs.should_calculate == 'true') && inputs.preflight_only != true
         working-directory: blog
         run: |
           python3 -m pipelines.weekly_recap_publication build \
@@ -479,6 +583,13 @@ jobs:
             --results-report "$NORDIC_RECAP_JSON_ROOT/results-receipts.json" \
             --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json"
 
+          python3 -B -m pipelines.weekly_recap_readiness stamp \
+            --logical-date "${{ steps.parameters.outputs.logical_date }}" \
+            --input-report "$NORDIC_RECAP_JSON_ROOT/input-report.json" \
+            --reuse-run-id "${{ steps.resume.outputs.reuse_run_id }}" \
+            --post "content/post/weekly-recap/${{ steps.parameters.outputs.date_key }}.md" \
+            --report "$RUNNER_TEMP/recap-publication-readiness.json"
+
           IFS=',' read -ra sports <<< "${{ steps.coverage.outputs.sports }}"
           for sport in "${sports[@]}"; do
             destination="data/$sport/drafts/weekly-recap/${{ steps.parameters.outputs.date_key }}"
@@ -487,14 +598,14 @@ jobs:
           done
 
       - name: Set up Hugo
-        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
+        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true && steps.resume.outputs.should_calculate == 'true'
         uses: peaceiris/actions-hugo@v3
         with:
           hugo-version: "0.134.1"
           extended: true
 
       - name: Render site candidate
-        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
+        if: steps.detect.outputs.should_run == 'true' && (inputs.preflight_only == true || steps.resume.outputs.should_calculate == 'true') && inputs.preflight_only != true
         working-directory: blog
         run: |
           render_root="$RUNNER_TEMP/weekly-recap-render"
@@ -510,7 +621,7 @@ jobs:
           test -s "$RUNNER_TEMP/weekly-recap-site/post/weekly-recap/${{ steps.parameters.outputs.date_key }}/index.html"
 
       - name: Check out publication base separately from recap runtime
-        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
+        if: steps.detect.outputs.should_run == 'true' && (inputs.preflight_only == true || steps.resume.outputs.should_calculate == 'true') && inputs.preflight_only != true
         uses: actions/checkout@v4
         with:
           ref: main
@@ -521,7 +632,7 @@ jobs:
             /content/post/weekly-recap/
 
       - name: Publish validated weekly recap
-        if: steps.detect.outputs.should_run == 'true' && inputs.preflight_only != true
+        if: steps.detect.outputs.should_run == 'true' && (inputs.preflight_only == true || steps.resume.outputs.should_calculate == 'true') && inputs.preflight_only != true
         working-directory: publication
         env:
           DATE_KEY: ${{ steps.parameters.outputs.date_key }}
@@ -559,3 +670,14 @@ jobs:
           path: |
             ${{ runner.temp }}/weekly-recap-xlsx/
             ${{ runner.temp }}/weekly-recap-json/
+
+      - name: Retain final readiness decision
+        if: always() && steps.detect.outputs.should_run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-recap-final-readiness-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/recap-dependency/
+            ${{ runner.temp }}/recap-publication-readiness.json
+          retention-days: 14
+          if-no-files-found: warn

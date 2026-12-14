@@ -116,8 +116,10 @@ class RecapFailureAlertTests(unittest.TestCase):
     def test_workflow_independent_failure_job_and_status_retained_on_send_failure(self):
         workflow = yaml.safe_load((ROOT / '.github/workflows/weekly-recap.yml').read_text())
         job = workflow['jobs']['notify-failure']
-        self.assertEqual('recap-and-publish', job['needs'])
-        self.assertIn("always() && needs.recap-and-publish.result == 'failure'", job['if'])
+        self.assertEqual({'dependency-readiness','recap-and-publish'},set(job['needs']))
+        self.assertIn('always()',job['if'])
+        self.assertIn("needs.dependency-readiness.result == 'failure'",job['if'])
+        self.assertIn("needs.recap-and-publish.result == 'failure'",job['if'])
         self.assertEqual('read', job['permissions']['contents'])
         self.assertEqual('always()', job['steps'][-1]['if'])
         self.assertIn('github.run_attempt', job['steps'][-1]['with']['name'])
