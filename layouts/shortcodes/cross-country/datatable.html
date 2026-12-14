@@ -68,7 +68,7 @@
                                                 {{ end }}
                                             {{ end }}
                                             {{ if eq $idText "" }}
-                                                {{ errorf "cross-country/datatable: invalid canonical LocalID %v in %s row %d" $id ($context.Get 0) $rowIndex }}
+                                                {{ warnf "cross-country/datatable: invalid canonical LocalID %v in %s row %d; rendering name without a profile link" $id ($context.Get 0) $rowIndex }}
                                             {{ end }}
                                             {{ $gender := "L" }}
                                             {{ if ge $sexColumnIndex 0 }}
@@ -82,7 +82,11 @@
                                                     {{ $gender = "M" }}
                                                 {{ end }}
                                             {{ end }}
-                                            <a href="/cross-country/skiers/skier/?id={{ $idText }}&gender={{ $gender }}">{{ $cellValue }}</a>
+                                            {{ if ne $idText "" }}
+                                                <a href="/cross-country/skiers/skier/?id={{ $idText }}&gender={{ $gender }}">{{ $cellValue }}</a>
+                                            {{ else }}
+                                                {{ $cellValue }}
+                                            {{ end }}
                                         {{ else }}
                                             {{ $cellValue }}
                                         {{ end }}

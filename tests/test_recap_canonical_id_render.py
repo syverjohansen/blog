@@ -54,15 +54,26 @@ class RecapCanonicalIDRenderTests(unittest.TestCase):
         self.assertNotIn('e%2b',page)
         self.assertEqual(page.count('>1.25</td>'),len(ids))
 
-    def test_invalid_ids_fail_build_without_unsafe_coercion(self):
+    def test_invalid_ids_render_without_links_or_unsafe_coercion(self):
         for identifier in [0,None,True,False,1.5,-1.5,'','0','-0','00123','123.0',
                            '1e3','NaN','Infinity','../123','123&gender=L',
                            'M-110925','fis:123',9007199254740992,
                            '9007199254740992',{'ID':123},[123]]:
             with self.subTest(identifier=identifier):
-                result,_=self.render([identifier])
-                self.assertNotEqual(result.returncode,0)
+                result,page=self.render([identifier])
+                self.assertEqual(result.returncode,0,result.stdout+result.stderr)
                 self.assertIn('invalid canonical LocalID',result.stdout+result.stderr)
+                self.assertEqual(Links(page).links,[])
+                self.assertIn('Actor 0',page)
+
+    def test_legacy_blank_row_does_not_hide_valid_rows(self):
+        result,page=self.render([3300906,'',-110925,None])
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertEqual(Links(page).links,[
+            '/cross-country/skiers/skier/?id=3300906&gender=M',
+            '/cross-country/skiers/skier/?id=-110925&gender=M'])
+        for i in range(4):self.assertIn(f'Actor {i}',page)
+        self.assertEqual(page.count('>1.25</td>'),4)
 
 
 if __name__=='__main__':
