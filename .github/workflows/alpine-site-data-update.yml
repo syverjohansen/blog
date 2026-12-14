@@ -79,6 +79,8 @@ jobs:
             /elo/python/pipeline_config.py
             /elo/python/standings_contract.py
             /elo/python/alpine/polars/
+            /elo/python/ski/polars/cross_country_athlete_registry.py
+            /elo/python/ski/polars/cross_country_prediction_sources.py
             /ranks/alpine/excel365/men_scrape_update.csv
             /ranks/alpine/excel365/ladies_scrape_update.csv
 
