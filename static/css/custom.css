@@ -560,10 +560,45 @@ body p {
   line-height: 1.85 !important;
 }
 
-/* Diagnostic styling - remove after testing */
-.post-container p {
-  border-left: 3px solid red !important;
-  padding-left: 10px !important;
+/* Weekly recap model/market comparison: scoped to this component. */
+.nn-market-recap { color: #253342; font-size: 16px; line-height: 1.5; margin: 16px 0 36px; }
+.nn-market-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; padding-bottom: 16px; }
+.nn-market-credit { font-size: 14px; }
+.nn-market-credit a { color: #075c94; text-decoration: underline; text-underline-offset: 3px; }
+.nn-market-count { color: #596676; font-size: 13px; }
+.nn-market-intro { margin-bottom: 20px; color: #596676; font-size: 15px; max-width: 65ch; }
+.nn-market-scroll { overflow-x: auto; border: 1px solid #dce3e9; border-radius: 10px; }
+.nn-market-scroll:focus-visible, .nn-market-method summary:focus-visible { outline: 3px solid #075c94; outline-offset: 3px; }
+.post-container .nn-market-table, .nn-market-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 0; font-size: 15px; }
+.nn-market-table th, .nn-market-table td { padding: 18px 20px; text-align: left; vertical-align: top; border: 0; border-bottom: 1px solid #dce3e9; overflow-wrap: anywhere; }
+.nn-market-table thead th { background: #f3f6f8; color: #415164; font-size: 12px; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; padding-top: 13px; padding-bottom: 13px; }
+.nn-market-table th:first-child { width: 28%; }
+.nn-market-table tbody tr:last-child > * { border-bottom: 0; }
+.nn-market-table tbody tr:nth-child(even) { background: #fbfcfd; }
+.nn-market-event, .nn-market-date, .nn-market-name, .nn-market-prob { display: block; }
+.nn-market-event { font-size: 14px; font-weight: 600; }
+.nn-market-date { margin-top: 6px; color: #657384; font-size: 12px; font-weight: 400; }
+.nn-market-name { font-weight: 650; color: #1d2b3a; }
+.nn-market-prob { margin-top: 5px; color: #586677; font-size: 13px; }
+.nn-market-prob strong { color: #253342; font-weight: 600; }
+.nn-market-finish { display: inline-block; margin-top: 10px; padding: 3px 8px; border-radius: 4px; background: #edf2f6; color: #34475b; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nn-market-pick + .nn-market-pick { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e6ebef; }
+.nn-market-method { margin-top: 16px; color: #586677; font-size: 13px; }
+.nn-market-method summary { cursor: pointer; color: #34475b; font-weight: 600; padding: 8px 0; }
+.nn-market-method > div { margin: 10px 0; max-width: 85ch; }
+.nn-market-empty, .nn-market-unavailable { padding: 16px; background: #f3f6f8; border-radius: 6px; font-size: 14px; }
+.nn-market-unavailable { margin-top: 12px; }
+.nn-market-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 620px) {
+  .nn-market-table, .nn-market-table tbody, .nn-market-table tr, .nn-market-table th, .nn-market-table td { display: block; width: auto; }
+  .nn-market-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .nn-market-table tbody tr { padding: 16px; border-bottom: 1px solid #dce3e9; }
+  .nn-market-table tbody tr:last-child { border-bottom: 0; }
+  .nn-market-table th:first-child { width: auto; }
+  .nn-market-table th, .nn-market-table td { padding: 0; border: 0; }
+  .nn-market-table td { padding-top: 16px; }
+  .nn-market-table td::before { display: block; content: attr(data-label); color: #657384; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 7px; }
+  .nn-market-date { margin-top: 3px; }
 }
 
 /* Homepage Race Picks previews */

@@ -1,0 +1,45 @@
+{{- $data := .Get "data" | base64Decode | unmarshal -}}
+<section class="nn-market-recap" aria-label="Model picks and market favourites">
+  <div class="nn-market-meta">
+    <div class="nn-market-credit">{{ .Page.RenderString (dict "display" "inline") (.Get "credit") }}</div>
+    <span class="nn-market-count">Comparisons: {{ len $data.comparisons }}</span>
+  </div>
+  {{ if $data.archive_exceeded }}
+    <div class="nn-market-empty">Comparison archive exceeds its safety bound; market recap unavailable.</div>
+  {{ else if not $data.comparisons }}
+    <div class="nn-market-empty">No authenticated pre-race market comparisons are available for this week. Missing odds or results are not counted as failures or zero probabilities.</div>
+  {{ else }}
+    <div class="nn-market-intro">Pre-race favourites and their official finishes. Compared among athletes with both a forecast and a market quote.</div>
+    <div class="nn-market-scroll" role="region" aria-label="Race-by-race favourite comparison" tabindex="0">
+      <table class="nn-market-table">
+        <caption class="nn-market-sr-only">Model picks and market favourites, with pre-race percentages and official finishing positions.</caption>
+        <thead><tr><th scope="col">Race</th><th scope="col">Model pick</th><th scope="col">Market favourite</th></tr></thead>
+        <tbody>
+          {{ range $data.comparisons }}
+          <tr>
+            <th scope="row" class="nn-market-race"><span class="nn-market-event">{{ .event }}</span><span class="nn-market-date">{{ .date }}</span></th>
+            <td data-label="Model pick">
+              {{ range .model }}
+              <div class="nn-market-pick"><span class="nn-market-name">{{ .name }}</span><span class="nn-market-prob">Win chance <strong>{{ printf "%.1f" (float .percent) }}%</strong></span><span class="nn-market-finish">Finish: {{ with .finish_rank }}{{ . }}{{ else }}Unavailable{{ end }}</span></div>
+              {{ end }}
+            </td>
+            <td data-label="Market favourite">
+              {{ range .market }}
+              <div class="nn-market-pick"><span class="nn-market-name">{{ .name }}</span><span class="nn-market-prob">Implied chance <strong>{{ printf "%.1f" (float .percent) }}%</strong></span><span class="nn-market-finish">Finish: {{ with .finish_rank }}{{ . }}{{ else }}Unavailable{{ end }}</span></div>
+              {{ end }}
+            </td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+  {{ end }}
+  {{ if $data.invalid_count }}<div class="nn-market-unavailable">{{ $data.invalid_count }} comparison record(s) were unavailable after validation and are excluded.</div>{{ end }}
+  <details class="nn-market-method">
+    <summary>How to read this comparison</summary>
+    <div>Model picks and market quotes were retained before the race. Every tied favourite is shown; unavailable finishes stay unknown.</div>
+    <div>Market percentages are raw implied prices, not margin-free probabilities. Existing median-across-books summaries and bookmaker margins are retained.</div>
+    <div>Coverage is limited to matched quoted athletes. The model's candidate pool can differ from the actual starters. This is a descriptive comparison, not a full-field probability score, betting return or evidence of model improvement.</div>
+    <div>Late and retrospective reconstructions are excluded. Race Picks retain their existing model-versus-market tables.</div>
+  </details>
+</section>
