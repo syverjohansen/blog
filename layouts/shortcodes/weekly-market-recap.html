@@ -9,7 +9,39 @@
   {{ else if not $data.comparisons }}
     <div class="nn-market-empty">No authenticated pre-race market comparisons are available for this week. Missing odds or results are not counted as failures or zero probabilities.</div>
   {{ else }}
-    <div class="nn-market-intro">Pre-race favourites and their official finishes. Compared among athletes with both a forecast and a market quote.</div>
+    <div class="nn-market-intro">Win-forecast accuracy on the same matched, quoted athletes. Lower Brier scores are better; market probabilities are raw implied prices.</div>
+    <h3 class="nn-brier-heading">Brier score comparison</h3>
+    <div class="nn-brier-coverage">Known results: <strong>{{ $data.brier.known }} / {{ $data.brier.matched }}</strong> matched athletes across {{ $data.brier.events }} races. {{ $data.brier.unknown }} unresolved; complete result coverage in {{ $data.brier.complete_events }} / {{ $data.brier.events }} races.</div>
+    {{ if $data.brier.scored_events }}
+    <div class="nn-brier-summary">
+      <div><span>Model · race-weighted mean</span><strong>{{ printf "%.4f" (float $data.brier.model) }}</strong></div>
+      <div><span>Market · race-weighted mean</span><strong>{{ printf "%.4f" (float $data.brier.market) }}</strong></div>
+      <div><span>Model − market</span><strong>{{ printf "%+.4f" (float $data.brier.delta) }}</strong></div>
+    </div>
+    <div class="nn-brier-tally">The model has a lower Brier score in {{ $data.brier.model_lower_events }} / {{ $data.brier.scored_events }} races; the market in {{ $data.brier.market_lower_events }} / {{ $data.brier.scored_events }}. The average also reflects the size of each race's difference.</div>
+    {{ end }}
+    <div class="nn-market-scroll" role="region" aria-label="Brier scores by race" tabindex="0">
+      <table class="nn-brier-table">
+        <caption class="nn-market-sr-only">Mean binary win Brier scores on each race's known-result matched subset. Negative differences favour the model.</caption>
+        <thead><tr><th scope="col">Race</th><th scope="col">Scored</th><th scope="col">Model</th><th scope="col">Market (raw)</th><th scope="col">Δ model − market</th></tr></thead>
+        <tbody>
+        {{ range $data.comparisons }}
+          <tr>
+            <th scope="row"><span class="nn-market-event">{{ .event }}</span><span class="nn-market-date">{{ .date }}</span></th>
+            <td data-label="Scored">{{ .brier.known }} / {{ .brier.matched }}</td>
+            {{ if .brier.known }}
+            <td data-label="Model"><span class="nn-brier-value">{{ printf "%.4f" (float .brier.model) }}</span><span class="nn-brier-track" aria-hidden="true"><span class="nn-brier-bar is-model" style="{{ printf "width: %.3f%%" (float .brier.model_bar) | safeCSS }}"></span></span></td>
+            <td data-label="Market"><span class="nn-brier-value">{{ printf "%.4f" (float .brier.market) }}</span><span class="nn-brier-track" aria-hidden="true"><span class="nn-brier-bar is-market" style="{{ printf "width: %.3f%%" (float .brier.market_bar) | safeCSS }}"></span></span></td>
+            <td data-label="Δ" class="nn-brier-value">{{ printf "%+.4f" (float .brier.delta) }}</td>
+            {{ else }}<td colspan="3">Unavailable — no known outcomes</td>{{ end }}
+          </tr>
+        {{ end }}
+        </tbody>
+      </table>
+    </div>
+    <div class="nn-brier-caption">Scores use the same known-result subset for both forecasts; unresolved outcomes are not counted as losses. Negative Δ favours the model. Bars share a 0–{{ printf "%.2f" (float $data.brier.chart_max) }} scale.</div>
+    <div class="nn-brier-caution">{{ $data.brier.scored_events }} races contribute to the average. This is a descriptive weekly comparison, not evidence of a dependable model advantage.</div>
+    <details class="nn-market-favourites"><summary>Pre-race picks and finishes</summary>
     <div class="nn-market-scroll" role="region" aria-label="Race-by-race favourite comparison" tabindex="0">
       <table class="nn-market-table">
         <caption class="nn-market-sr-only">Model picks and market favourites, with pre-race percentages and official finishing positions.</caption>
@@ -33,10 +65,14 @@
         </tbody>
       </table>
     </div>
+    </details>
   {{ end }}
   {{ if $data.invalid_count }}<div class="nn-market-unavailable">{{ $data.invalid_count }} comparison record(s) were unavailable after validation and are excluded.</div>{{ end }}
   <details class="nn-market-method">
     <summary>How to read this comparison</summary>
+    <div>Brier = mean((p − y)²), where p is the published win percentage divided by 100, y = 1 for a classified winner and 0 for another classified finish. Unknown results remain unknown. Each race gets equal weight in the weekly mean; these are matched known-result scores, not full-field scores.</div>
+    {{ if $data.brier.scored_events }}<div>Median race Brier: model {{ printf "%.4f" (float $data.brier.model_median) }}, raw market {{ printf "%.4f" (float $data.brier.market_median) }}. Lower-score races: model {{ $data.brier.model_lower_events }}, market {{ $data.brier.market_lower_events }}; ties are not wins.</div>{{ end }}
+    {{ if $data.brier.delta_bounds }}<div>Including every matched athlete, the equal-race-weighted model-minus-market gap is bounded by {{ printf "%+.4f" (float (index $data.brier.delta_bounds 0)) }} to {{ printf "%+.4f" (float (index $data.brier.delta_bounds 1)) }} across possible unresolved binary outcomes. These are conservative missing-outcome bounds, not confidence intervals. The known-result point estimates use smaller denominators where outcomes are missing.</div>{{ end }}
     <div>Model picks and market quotes were retained before the race. Every tied favourite is shown; unavailable finishes stay unknown.</div>
     <div>Market percentages are raw implied prices, not margin-free probabilities. Existing median-across-books summaries and bookmaker margins are retained.</div>
     <div>Coverage is limited to matched quoted athletes. The model's candidate pool can differ from the actual starters. This is a descriptive comparison, not a full-field probability score, betting return or evidence of model improvement.</div>

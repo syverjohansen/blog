@@ -42,9 +42,9 @@ class MarketRecapRenderTests(unittest.TestCase):
 
     def record(self):
         return dict(event_date='2026-12-12',event_key='IBU:example',label='Pursuit — men',rows=[
-            dict(name='Model favourite',model_percent=25.7,market_percent=10,finish_rank=1),
-            dict(name='Market A',model_percent=15,market_percent=20,finish_rank=3),
-            dict(name='Market B',model_percent=12,market_percent=20,finish_rank=7)])
+            dict(name='Model favourite',model_percent=25.7,market_percent=10,finish_rank=1,outcome_status='classified'),
+            dict(name='Market A',model_percent=15,market_percent=20,finish_rank=3,outcome_status='classified'),
+            dict(name='Market B',model_percent=12,market_percent=20,finish_rank=7,outcome_status='classified')])
 
     def test_prominent_followed_credit_precedes_comparison(self):
         html=self.render([self.record()]); page=Page(html)
@@ -53,7 +53,7 @@ class MarketRecapRenderTests(unittest.TestCase):
         self.assertEqual(len(links),1)
         self.assertFalse({'nofollow','sponsored'} & set(links[0].get('rel','').split()))
         self.assertIn('Odds-API.io',' '.join(page.text))
-        self.assertEqual(html.count('scope="col"'),3)
+        self.assertEqual(html.count('scope="col"'),8)
 
     def test_tied_athletes_keep_separate_finishes_and_percentage_labels(self):
         html=self.render([self.record()]); visible=' '.join(Page(html).text)
@@ -64,7 +64,7 @@ class MarketRecapRenderTests(unittest.TestCase):
         self.assertIn('not a full-field probability score',visible)
 
     def test_unknown_finish_is_not_zero(self):
-        r=self.record();r['rows'][0]['finish_rank']=None
+        r=self.record();r['rows'][0].update(finish_rank=None,outcome_status='unavailable')
         html=self.render([r]);self.assertIn('Finish: Unavailable',html);self.assertNotIn('Finish: 0',html)
 
     def test_no_records_and_unavailable_records_are_explicit_and_attributed(self):
@@ -86,6 +86,16 @@ class MarketRecapRenderTests(unittest.TestCase):
         self.assertIn('@media (max-width: 620px)',css)
         self.assertIn('content: attr(data-label)',css)
         self.assertIn('data-label="Model pick"',self.render([self.record()]))
+
+    def test_brier_zero_is_a_real_score_and_coverage_is_visible(self):
+        r=self.record()
+        for row in r['rows']:
+            row['model_percent']=100 if row['finish_rank']==1 else 0
+        html=self.render([r]);visible=' '.join(Page(html).text)
+        self.assertIn('Brier score comparison',visible)
+        self.assertIn('Known results:',visible)
+        self.assertIn('0.0000',visible)
+        self.assertIn('not confidence intervals',visible)
 
 
 if __name__=='__main__': unittest.main()
