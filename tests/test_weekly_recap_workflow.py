@@ -12,7 +12,9 @@ class WeeklyRecapWorkflowTests(unittest.TestCase):
 
     def test_runs_after_daily_prediction_chain_and_is_manually_runnable(self) -> None:
         self.assertIn('cron: "30 3 * * 1"', self.text)
-        self.assertNotIn("workflow_run:", self.text)
+        self.assertIn("workflow_run:", self.text)
+        self.assertIn("needs: dependency-readiness", self.text)
+        self.assertIn("pipelines.weekly_recap_readiness prepared", self.text)
         team = (ROOT / ".github/workflows/cross-country-team-predictions.yml").read_text()
         self.assertIn("gh workflow run weekly-recap.yml", team)
         self.assertIn('-f logical_date="$LOGICAL_DATE"', team)
@@ -100,7 +102,7 @@ class WeeklyRecapWorkflowTests(unittest.TestCase):
         refresh = self.text.split("name: Refresh standings for input compatibility", 1)[1].split("name: Record complete", 1)[0]
         self.assertNotIn("reuse_run_id", refresh)
         generation = self.text.split("name: Generate and validate per-sport recap artifacts", 1)[1].split("name: Verify complete recap coverage", 1)[0]
-        self.assertIn("inputs.reuse_run_id == ''", generation)
+        self.assertIn("steps.resume.outputs.reuse_run_id == ''", generation)
         self.assertIn("pipelines.weekly_recap_inputs seal", generation)
         self.assertLess(generation.index("Rscript"), generation.index("weekly_recap_inputs seal"))
 
