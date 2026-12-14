@@ -22,7 +22,15 @@ class SkiJumpingResultsWorkflowTests(unittest.TestCase):
     def test_checkout_is_bounded_to_ski_jumping(self) -> None:
         self.assertIn("/elo/python/skijump/polars/", self.text)
         self.assertNotIn("/elo/python/alpine/", self.text)
-        self.assertNotIn("/elo/python/ski/polars/", self.text)
+
+    def test_shared_registry_checkout_includes_only_two_pure_dependencies(self):
+        shared = [line.strip() for line in self.text.splitlines()
+                  if "/elo/python/ski/" in line]
+        self.assertEqual(shared, [
+            "/elo/python/ski/polars/cross_country_athlete_registry.py",
+            "/elo/python/ski/polars/cross_country_prediction_sources.py",
+        ])
+        self.assertNotIn("/elo/python/ski/polars/excel365/", self.text)
 
     def test_pipeline_runs_every_guarded_stage_in_order(self) -> None:
         commands = [

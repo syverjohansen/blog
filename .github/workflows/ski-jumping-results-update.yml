@@ -51,6 +51,8 @@ jobs:
           persist-credentials: true
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /elo/python/ski/polars/cross_country_athlete_registry.py
+            /elo/python/ski/polars/cross_country_prediction_sources.py
             /elo/python/skijump/polars/
 
       - uses: astral-sh/setup-uv@v6

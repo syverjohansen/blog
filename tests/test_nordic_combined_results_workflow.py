@@ -31,6 +31,15 @@ class NordicCombinedResultsWorkflowTests(unittest.TestCase):
         shared_paths = [line.strip() for line in self.text.splitlines() if "/elo/python/skijump/" in line]
         self.assertEqual(shared_paths, [fixture_path])
 
+    def test_shared_registry_checkout_includes_only_two_pure_dependencies(self):
+        shared = [line.strip() for line in self.text.splitlines()
+                  if "/elo/python/ski/" in line]
+        self.assertEqual(shared, [
+            "/elo/python/ski/polars/cross_country_athlete_registry.py",
+            "/elo/python/ski/polars/cross_country_prediction_sources.py",
+        ])
+        self.assertNotIn("/elo/python/ski/polars/excel365/", self.text)
+
     def test_acquisition_precedes_batch_and_publication(self) -> None:
         positions = [self.text.index(command) for command in (
             "nordic_combined_results_gap.py", "nordic_combined_results_acquire.py",
