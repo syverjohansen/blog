@@ -73,6 +73,16 @@ jobs:
             /ranks/ski/excel365/men_scrape_update.csv
             /ranks/ski/excel365/ladies_scrape_update.csv
 
+      - name: Check out exact results batching controller
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.source.outputs.blog_sha }}
+          path: results-control
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pipelines/cross_country_results_batch.py
+
       - name: Set up Python runtime
         uses: astral-sh/setup-uv@v6
 
@@ -236,20 +246,16 @@ jobs:
           path: .fantasyxc-handoff/
           key: cross-country-results-ledger-v1-${{ steps.parameters.outputs.as_of }}-${{ github.run_id }}
 
-      - name: Build isolated results candidate
-        working-directory: external/ski/elo/python/ski/polars
+      - name: Replay and stage chronologically ordered result batches
+        id: results_batch
         run: |
           args=(
-            --schedule excel365/races.csv
-            --men-chrono excel365/men_chrono.csv
-            --ladies-chrono excel365/ladies_chrono.csv
-            --men-reference-history relay/excel365/men_chrono.csv
-            --ladies-reference-history relay/excel365/ladies_chrono.csv
-            --aliases excel365/fis_identity_aliases.csv
-            --archive-root excel365
+            --source "$GITHUB_WORKSPACE/external/ski/elo/python/ski/polars"
+            --individual-root "${{ steps.parameters.outputs.results_root }}"
+            --team-root "${{ steps.parameters.outputs.team_results_root }}"
             --as-of "${{ steps.parameters.outputs.as_of }}"
-            --output-root "${{ steps.parameters.outputs.results_root }}"
-            --allow-network
+            --output "$RUNNER_TEMP/cross-country-results-batch"
+            --github-output "$GITHUB_OUTPUT"
           )
           ledger="$GITHUB_WORKSPACE/.fantasyxc-handoff/fis-prediction-ledger.csv"
           if [[ -s "$ledger" ]]; then
@@ -257,71 +263,8 @@ jobs:
           else
             echo "Prediction ledger unavailable; using deterministic newcomer prior." >&2
           fi
-          python3 cross_country_results_update.py "${args[@]}"
-
-      - name: Read and stage results candidate
-        id: results_candidate
-        run: |
-          report="${{ steps.parameters.outputs.results_root }}/report.json"
-          status=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$report")
-          if [[ "$status" == "candidate" ]]; then
-            root="external/ski/elo/python/ski/polars/excel365"
-            cp "${{ steps.parameters.outputs.results_root }}/promotion/men_chrono.csv" "$root/men_chrono.csv"
-            cp "${{ steps.parameters.outputs.results_root }}/promotion/ladies_chrono.csv" "$root/ladies_chrono.csv"
-            cp "${{ steps.parameters.outputs.results_root }}/identity/fis_identity_registry.csv" "$root/fis_identity_registry.csv"
-            qualification_candidate="${{ steps.parameters.outputs.results_root }}/acquisition/qualification_results.json"
-            if [[ -f "$qualification_candidate" ]]; then
-              python3 external/ski/elo/python/ski/polars/cross_country_qualification_results.py \
-                --merge-candidate "$qualification_candidate" \
-                --accepted "$root/qualification_results.json" \
-                --output "${{ steps.parameters.outputs.results_root }}/qualification_merged.json"
-              cp "${{ steps.parameters.outputs.results_root }}/qualification_merged.json" "$root/qualification_results.json"
-            fi
-          elif [[ "$status" != "no_changes" ]]; then
-            echo "Unexpected results status: $status" >&2
-            exit 1
-          fi
-          echo "status=$status" >> "$GITHUB_OUTPUT"
-          cat "$report" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Build isolated team-results candidate
-        working-directory: external/ski/elo/python/ski/polars
-        run: |
-          python3 cross_country_team_results_update.py \
-            --schedule excel365/races.csv \
-            --men-chrono excel365/men_chrono.csv \
-            --ladies-chrono excel365/ladies_chrono.csv \
-            --men-relay-chrono relay/excel365/men_relay_chrono.csv \
-            --ladies-relay-chrono relay/excel365/ladies_relay_chrono.csv \
-            --team-sprint-chrono relay/excel365/team_sprint_chrono.csv \
-            --aliases excel365/fis_identity_aliases.csv \
-            --as-of "${{ steps.parameters.outputs.as_of }}" \
-            --output-root "${{ steps.parameters.outputs.team_results_root }}" \
-            --allow-network
-
-      - name: Read and stage team-results candidate
-        id: team_results_candidate
-        run: |
-          report="${{ steps.parameters.outputs.team_results_root }}/report.json"
-          status=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$report")
-          if [[ "$status" == "candidate" ]]; then
-            root="external/ski/elo/python/ski/polars"
-            cp "${{ steps.parameters.outputs.team_results_root }}/promotion/men_chrono.csv" \
-              "$root/excel365/men_chrono.csv"
-            cp "${{ steps.parameters.outputs.team_results_root }}/promotion/ladies_chrono.csv" \
-              "$root/excel365/ladies_chrono.csv"
-            cp "${{ steps.parameters.outputs.team_results_root }}/promotion/men_relay_chrono.csv" \
-              "$root/relay/excel365/men_relay_chrono.csv"
-            cp "${{ steps.parameters.outputs.team_results_root }}/promotion/ladies_relay_chrono.csv" \
-              "$root/relay/excel365/ladies_relay_chrono.csv"
-            cp "${{ steps.parameters.outputs.team_results_root }}/promotion/team_sprint_chrono.csv" \
-              "$root/relay/excel365/team_sprint_chrono.csv"
-          elif [[ "$status" != "no_changes" ]]; then
-            echo "Unexpected team-results status: $status" >&2
-            exit 1
-          fi
-          echo "status=$status" >> "$GITHUB_OUTPUT"
-          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          python3 results-control/pipelines/cross_country_results_batch.py "${args[@]}"
+          cat "$RUNNER_TEMP/cross-country-results-batch/report.json" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build and stage guarded season close
         id: season_close
@@ -390,8 +333,8 @@ jobs:
         id: publish_ski
         env:
           AS_OF: ${{ steps.parameters.outputs.as_of }}
-          RESULTS_STATUS: ${{ steps.results_candidate.outputs.status }}
-          TEAM_RESULTS_STATUS: ${{ steps.team_results_candidate.outputs.status }}
+          RESULTS_STATUS: ${{ steps.results_batch.outputs.individual_status }}
+          TEAM_RESULTS_STATUS: ${{ steps.results_batch.outputs.team_status }}
           RUN_DATE: ${{ steps.parameters.outputs.run_date }}
           SCHEDULE_CHANGED: ${{ steps.schedule_candidate.outputs.changed }}
           SEASON_CLOSE_STATUS: ${{ steps.season_close.outputs.status }}
@@ -438,8 +381,8 @@ jobs:
       - name: Check out blog for site publication
         if: >-
           inputs.force_site_refresh == true ||
-          steps.results_candidate.outputs.status == 'candidate' ||
-          steps.team_results_candidate.outputs.status == 'candidate' ||
+          steps.results_batch.outputs.individual_status == 'candidate' ||
+          steps.results_batch.outputs.team_status == 'candidate' ||
           steps.season_close.outputs.status == 'candidate' ||
           steps.standings.outputs.changed == 'true'
         uses: actions/checkout@v4
@@ -451,8 +394,8 @@ jobs:
       - name: Generate cross-country site artifacts
         if: >-
           inputs.force_site_refresh == true ||
-          steps.results_candidate.outputs.status == 'candidate' ||
-          steps.team_results_candidate.outputs.status == 'candidate' ||
+          steps.results_batch.outputs.individual_status == 'candidate' ||
+          steps.results_batch.outputs.team_status == 'candidate' ||
           steps.season_close.outputs.status == 'candidate' ||
           steps.standings.outputs.changed == 'true'
         working-directory: blog
@@ -478,8 +421,8 @@ jobs:
       - name: Run complete blog test suite
         if: >-
           inputs.force_site_refresh == true ||
-          steps.results_candidate.outputs.status == 'candidate' ||
-          steps.team_results_candidate.outputs.status == 'candidate' ||
+          steps.results_batch.outputs.individual_status == 'candidate' ||
+          steps.results_batch.outputs.team_status == 'candidate' ||
           steps.season_close.outputs.status == 'candidate' ||
           steps.standings.outputs.changed == 'true'
         working-directory: blog
@@ -490,8 +433,8 @@ jobs:
       - name: Set up Hugo
         if: >-
           inputs.force_site_refresh == true ||
-          steps.results_candidate.outputs.status == 'candidate' ||
-          steps.team_results_candidate.outputs.status == 'candidate' ||
+          steps.results_batch.outputs.individual_status == 'candidate' ||
+          steps.results_batch.outputs.team_status == 'candidate' ||
           steps.season_close.outputs.status == 'candidate' ||
           steps.standings.outputs.changed == 'true'
         uses: peaceiris/actions-hugo@v3
@@ -502,8 +445,8 @@ jobs:
       - name: Render site candidate
         if: >-
           inputs.force_site_refresh == true ||
-          steps.results_candidate.outputs.status == 'candidate' ||
-          steps.team_results_candidate.outputs.status == 'candidate' ||
+          steps.results_batch.outputs.individual_status == 'candidate' ||
+          steps.results_batch.outputs.team_status == 'candidate' ||
           steps.season_close.outputs.status == 'candidate' ||
           steps.standings.outputs.changed == 'true'
         working-directory: blog
@@ -512,8 +455,8 @@ jobs:
       - name: Publish validated site artifacts
         if: >-
           inputs.force_site_refresh == true ||
-          steps.results_candidate.outputs.status == 'candidate' ||
-          steps.team_results_candidate.outputs.status == 'candidate' ||
+          steps.results_batch.outputs.individual_status == 'candidate' ||
+          steps.results_batch.outputs.team_status == 'candidate' ||
           steps.season_close.outputs.status == 'candidate' ||
           steps.standings.outputs.changed == 'true'
         working-directory: blog
@@ -567,6 +510,7 @@ jobs:
             ${{ steps.parameters.outputs.team_results_root }}/identity/
             ${{ steps.parameters.outputs.team_results_root }}/replay/report.json
             ${{ steps.parameters.outputs.team_results_root }}/promotion/report.json
+            ${{ runner.temp }}/cross-country-results-batch/
             ${{ steps.parameters.outputs.season_close_root }}/report.json
             ${{ steps.parameters.outputs.season_close_root }}/candidate/men_chrono.csv
             ${{ steps.parameters.outputs.season_close_root }}/candidate/ladies_chrono.csv
