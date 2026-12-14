@@ -72,7 +72,8 @@ class DeliveryTests(unittest.TestCase):
         self.args=SimpleNamespace(root=self.root,blog_root=self.blog,data_root=self.data,source_schedule=self.source,
             ski_repository=self.ski,logical_date=DAY,phase_authority=self.phase,phase_authority_sha256=export.digest(self.phase))
         self.masks={'athletes':[dict(sex=s,canonical_athlete_id=str(i),name=f'Athlete {i}',
-            events=[dict(race_id=n,probability=1,official=True,announced=False)])
+            events=[dict(race_id=n,probability=1,official=True,announced=False),
+                    dict(race_id=str(int(n)+10),probability=1,official=True,announced=False)])
             for s,n in [('M','901'),('L','902')] for i in [1,2]]}
         self.calls=0
         self.gate=dict(status='participation_dependency_validated',public_fantasy_blocked=False,facts={})
@@ -190,6 +191,48 @@ class DeliveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'authority date'):delivery.run(self.args)
         self.assertEqual(self.calls,0)
 
+    def test_future_fallback_delivers_then_official_wins_without_first_forecast_overwrite(self):
+        # Supplied normal-admission boundary only: the gate's raw source graph
+        # has its own replay tests. Real typed prefit/export/aggregator stay active.
+        for athlete in self.masks['athletes']:
+            for event in athlete['events']:
+                event.update(official=False,announced=True)
+        report=delivery.run(self.args)
+        self.assertEqual(self.calls,1)
+        current=[e for e in report['event_readiness'] if e['event']['race_date']==DAY]
+        self.assertTrue(all(e['source']['basis']=='qualified_announced_projected' for e in current))
+        self.assertTrue(all(e['products']['race_picks']['state']=='ready' for e in current))
+        self.assertTrue(all(e['products']['fantasy']['state']=='failed' for e in current))
+        self.assertTrue(all(e['products']['market']['state']=='pending' for e in current))
+        paths=delivery.stage_races(self.root,self.blog)
+        before={p:export.digest(self.blog/p) for p in paths}
+        # A newer official source can select a future generation, but cannot
+        # mutate the already closed candidate or overwrite its published table.
+        official_masks=copy.deepcopy(self.masks)
+        for athlete in official_masks['athletes']:
+            for event in athlete['events']:event.update(official=True,announced=False)
+        planned=delivery.event_readiness(self.args,self.authority,self.gate,official_masks,report)
+        self.assertTrue(all(e['source']['basis']=='official' for e in planned))
+        with self.assertRaisesRegex(ValueError,'accepted forecast already exists'):
+            delivery.stage_races(self.root,self.blog)
+        self.assertEqual(before,{p:export.digest(self.blog/p) for p in paths})
+        self.assertEqual(self.calls,1)
+
+    def test_incomplete_per_event_source_is_pending_without_any_model(self):
+        for athlete in self.masks['athletes']:
+            athlete['events']=[e for e in athlete['events'] if e['race_id']!='911']
+        report=delivery.run(self.args)
+        self.assertEqual(report['state'],'pending');self.assertEqual(self.calls,0)
+        missing=[e for e in report['event_readiness'] if e['event']['source_native_id']=='911'][0]
+        self.assertEqual(missing['generation']['state'],'pending')
+        self.assertTrue((self.root/'delivery/event-readiness-before.json').is_file())
+
+    def test_failed_normal_admission_never_becomes_a_green_fallback(self):
+        self.gate['public_fantasy_blocked']=True
+        with self.assertRaisesRegex(ValueError,'participation dependency blocked'):
+            delivery.run(self.args)
+        self.assertEqual(self.calls,0)
+
     def test_missing_sunday_binding_rejected_prefit(self):
         self.authority['modeled_events'].pop();self.seal_phase()
         with self.assertRaisesRegex(ValueError,'every modeled schedule'):delivery.run(self.args)
@@ -226,6 +269,13 @@ class DeliveryTests(unittest.TestCase):
         steps=workflow['jobs']['shadow']['steps'];by_name={s.get('name'):s for s in steps}
         calls=[s for s in steps if 'cross_country_weekend_delivery run' in s.get('run','')]
         self.assertEqual(len(calls),1)
+        checkouts=[step for step in steps if step.get('uses','').startswith('actions/checkout')]
+        for checkout in checkouts:
+            sparse=checkout.get('with',{}).get('sparse-checkout','')
+            if '/pipelines/cross_country_weekend_delivery.py' in sparse:
+                self.assertIn('/pipelines/forecast_event_readiness.py',sparse)
+        all_runs='\n'.join(step.get('run','') for job in workflow['jobs'].values() for step in job.get('steps',[]))
+        self.assertIn("pattern='test_forecast_event_readiness.py'",all_runs)
         self.assertFalse(any('Rscript content/post' in s.get('run','') for s in steps))
         race=by_name['Publish ready daily Race Picks independently of Fantasy']
         self.assertIn('steps.delivery.outputs.race_picks_ready',race['if']);self.assertNotIn('fantasy_ready',race['if'])
@@ -299,6 +349,10 @@ class DeliveryTests(unittest.TestCase):
         delivery.write(handoff,supplied)
         result=delivery.admit_market(self.root,handoff,export.digest(handoff))
         self.assertEqual(result['state'],'ready')
+        matrix=delivery.read(self.root/'delivery/event-readiness-after.json')
+        ready=[e for e in matrix if e['products']['market']['state']=='ready']
+        self.assertEqual(len(ready),1)
+        self.assertEqual(ready[0]['event']['final_native_id'],event['event']['final_native_id'])
         candidate=delivery.read(self.root/'delivery/market-candidate.json')
         self.assertIsNone(candidate['tables'][0]['rows'][0][4])
         self.assertFalse(candidate['attribution']['nofollow'])

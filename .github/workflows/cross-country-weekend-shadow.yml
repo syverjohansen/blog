@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/cross-country-weekend-shadow.yml'
       - 'pipelines/cross_country_weekend_delivery.py'
+      - 'pipelines/forecast_event_readiness.py'
+      - 'tests/test_forecast_event_readiness.py'
       - 'pipelines/cross_country_weekend_race_export.py'
       - 'tests/test_cross_country_weekend_delivery.py'
       - 'tests/test_cross_country_weekend_race_export.py'
@@ -89,6 +91,7 @@ jobs:
           python3 - <<'PYTEST'
           import unittest
           suite=unittest.defaultTestLoader.discover('tests',pattern='test_cross_country_weekend_delivery.py')
+          suite.addTests(unittest.defaultTestLoader.discover('tests',pattern='test_forecast_event_readiness.py'))
           result=unittest.TextTestRunner(verbosity=2).run(suite)
           raise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)
           PYTEST
@@ -125,6 +128,7 @@ jobs:
             /pipelines/cross_country_weekend_publication.py
             /pipelines/cross_country_weekend_shadow.py
             /pipelines/cross_country_weekend_delivery.py
+            /pipelines/forecast_event_readiness.py
             /pipelines/cross_country_weekend_phases/
             /pipelines/cross_country_weekend_race_export.py
             /pipelines/cross_country_weekend_race_export.R
