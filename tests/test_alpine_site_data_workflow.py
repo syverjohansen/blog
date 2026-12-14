@@ -98,6 +98,16 @@ class AlpineSiteDataWorkflowTest(unittest.TestCase):
         self.assertIn("men_chrono.csv", self.source)
         self.assertIn("ladies_chrono.csv", self.source)
 
+    def test_hugo_is_installed_before_complete_blog_tests(self) -> None:
+        setup = self.source.index("      - name: Set up Hugo for blog tests")
+        tests = self.source.index("      - name: Run complete blog test suite")
+        self.assertLess(setup, tests)
+        step = self.source[setup:tests]
+        self.assertIn("uses: peaceiris/actions-hugo@v3", step)
+        self.assertIn('hugo-version: "0.134.1"', step)
+        self.assertIn("extended: true", step)
+        self.assertNotIn("if:", step)
+
     def test_generation_and_tests_precede_non_force_publication(self) -> None:
         generation = self.source.index("python3 -m pipelines.alpine_site_data")
         tests = self.source.rindex("python3 -m unittest discover")
