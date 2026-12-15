@@ -280,17 +280,17 @@ jobs:
             exit 1
           fi
 
-      - name: Run complete blog test suite
-        run: |
-          uv run --isolated --python 3.12 \
-            --with-requirements pipelines/requirements-integration.txt \
-            python3 -m unittest discover -s tests -p 'test_*.py'
-
       - name: Set up Hugo
         uses: peaceiris/actions-hugo@v3
         with:
           hugo-version: "0.134.1"
           extended: true
+
+      - name: Run complete blog test suite
+        run: |
+          uv run --isolated --python 3.12 \
+            --with-requirements pipelines/requirements-integration.txt \
+            python3 -m unittest discover -s tests -p 'test_*.py'
 
       - name: Render site candidate
         run: python3 -m pipelines.sport_site_smoke --sport biathlon
