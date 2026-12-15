@@ -459,6 +459,12 @@ jobs:
             --as-of "${{ steps.parameters.outputs.run_date }}" \
             --output-root static/python/alpine/excel365 "${options[@]}"
 
+      - name: Set up Hugo for blog tests
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.134.1"
+          extended: true
+
       - name: Run complete blog test suite
         run: |
           uv run --isolated --python 3.12 \
