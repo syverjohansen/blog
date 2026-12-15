@@ -17,6 +17,11 @@ on:
         required: true
         default: 20270101
         type: number
+      run_final_climb:
+        description: Continue with the normal Final Climb workflow after this run
+        required: true
+        default: true
+        type: boolean
       ski_ref:
         description: Ski branch, tag, or commit to resolve and record
         required: true
@@ -364,6 +369,7 @@ jobs:
           PY
 
       - name: Continue with Final Climb predictions
+        if: github.event_name != 'workflow_dispatch' || inputs.run_final_climb != false
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
