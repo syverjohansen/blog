@@ -76,7 +76,9 @@ def run_batch(*, source: Path, results: Path, output: Path, receipt_dir: Path, r
             if key[1] == "Mixed" and key[4] == "team":
                 event_teams += ["--mixed-team-history", accepted / "mixed_team_chrono.csv"]
             run("nordic_combined_results_identity.py", "--results", raw, *common,
-                "--aliases", source / "nordic_combined_results_identity_aliases.csv", "--output-dir", folder / "identity")
+                "--aliases", source / "nordic_combined_results_identity_aliases.csv",
+                "--athlete-registry", source / "excel365/athlete_registry.csv",
+                "--output-dir", folder / "identity")
             identity_report = json.loads((folder / "identity/identity_report.json").read_text())
             if identity_report.get("status") != "mapped":
                 raise ValueError(f"identity resolution blocked for event {key}; see {folder / 'identity'}")

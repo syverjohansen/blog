@@ -89,6 +89,21 @@ class NordicCombinedBatchTests(unittest.TestCase):
             if wanted:
                 self.assertEqual(command[command.index('--mixed-team-history') + 1], str(kwargs['source'].resolve() / 'relay/excel365/mixed_team_chrono.csv'))
 
+    def test_identity_stage_receives_registry_from_source_excel_not_relay_parent(self):
+        root, calls, kwargs = self.execute([row(), row(sex='L')])
+        report = run_batch(**kwargs)
+        self.assertEqual(report['status'], 'accepted')
+        expected = str(kwargs['source'].resolve() / 'excel365/athlete_registry.csv')
+        identities = 0
+        for command in self.commands:
+            identity = Path(command[1]).name.endswith('identity.py')
+            self.assertEqual('--athlete-registry' in command, identity)
+            if identity:
+                identities += 1
+                self.assertEqual(command[command.index('--athlete-registry') + 1], expected)
+                self.assertNotIn('/relay/excel365/', expected)
+        self.assertEqual(identities, 2)
+
     def test_blocked_identity_stops_later_stages_and_preserves_evidence(self):
         root, calls, kwargs = self.execute([row(), row('2026-11-28', '2')], blocked_event='event-002')
         with self.assertRaisesRegex(ValueError, 'identity resolution blocked'):
