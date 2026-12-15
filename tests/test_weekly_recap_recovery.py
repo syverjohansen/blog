@@ -37,7 +37,7 @@ class RecoveryTests(unittest.TestCase):
         self.run = {"repository": {"full_name": "owner/blog"},
                     "head_repository": {"full_name": "owner/blog"},
                     "path": ".github/workflows/weekly-recap.yml", "event": "workflow_dispatch",
-                    "status": "completed", "head_sha": "a" * 40, "run_attempt": 1}
+                    "status": "completed", "head_branch": "main", "head_sha": "a" * 40, "run_attempt": 1}
         self.prepared = self.root / "prepared"
         self.ski = self.root / "ski-code"
         for name in ("men_chrono.csv", "ladies_chrono.csv", "men_standings.csv", "ladies_standings.csv", "races.csv", "elevation.csv", "fis_identity_aliases.csv"):
@@ -96,6 +96,120 @@ class RecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(WeeklyRecapError, message):
             self.recover()
         self.assertFalse((self.root / "output").exists())
+
+    def callback(self):
+        self.run.update(event="workflow_run", conclusion="success")
+        self.run["repository"]["full_name"] = recovery.readiness.REPO
+        self.run["head_repository"]["full_name"] = recovery.readiness.REPO
+        self.producer["repo"] = recovery.readiness.REPO
+        self.report["intended_sports"] = ["alpine"]
+        self.report["model_sports"] = ["alpine"]
+        self.report["weekly_coverage"] = {"alpine": {"status": "available", "accepted_rows": 2}}
+        self.report["results_coverage"] = {"receipts": {"alpine": {
+            "status": "success", "run_url": "https://github.com/syverjohansen/blog/actions/runs/42"}}}
+        self.input.write_text(json.dumps(self.report))
+        scope = {k:self.report[k] for k in ("intended_sports", "model_sports", "weekly_coverage", "results_coverage")}
+        (self.prepared / "recap-scope.json").write_text(json.dumps(scope))
+        self.record()
+        material.seal_inputs(input_report=self.input, data_root=self.source, producer=self.producer, **self.binding_args())
+        shutil.copyfile(self.input, self.source / "input-report.json")
+        self.record()
+        self.gate = {"name":"Check weekly dependencies (not publication)", "conclusion":"success", "steps":[
+            {"name":n,"conclusion":"success"} for n in ("Evaluate required results readiness", "Retain explicit dependency state")]}
+        self.upstream = {"repository":{"full_name":recovery.readiness.REPO},
+            "head_repository":{"full_name":recovery.readiness.REPO}, "head_branch":"main",
+            "path":".github/workflows/alpine-site-data-update.yml", "status":"completed", "conclusion":"success"}
+        self.callback_default = "main"
+        self.callback_relation = {"status":"ahead", "base_commit":{"sha":"a"*40}, "merge_base_commit":{"sha":"a"*40}}
+        self.callback_gate_changed = False
+        original = self.api
+        def api(endpoint):
+            if endpoint == f"repos/{recovery.readiness.REPO}":
+                return {"full_name":recovery.readiness.REPO, "default_branch":self.callback_default}
+            if "/git/ref/heads/main" in endpoint:return {"object":{"sha":"c"*40}}
+            if "/compare/" in endpoint:return self.callback_relation
+            if endpoint.endswith("/actions/runs/42"):return self.upstream
+            if "/jobs?" in endpoint:return {"jobs":[{"steps":[self.step]}, self.gate]}
+            result = original(endpoint)
+            if self.callback_gate_changed and "/contents/"+self.callback_gate_changed+"?ref="+"a"*40 in endpoint:
+                result={"content":base64.b64encode(b"untrusted trigger gate").decode()}
+            return result
+        self.github_patch.stop()
+        self.github_patch = patch.object(recovery, "github", side_effect=api)
+        self.github_patch.start()
+        self.addCleanup(self.github_patch.stop)
+
+    def recover_callback(self):
+        return recovery.recover(repo=recovery.readiness.REPO, run_id="123", logical_date=self.day,
+            sports=("alpine",), data_root=self.root/"output", input_report=self.input,
+            prepared_root=self.prepared, ski_root=self.ski, blog_root=self.blog)
+
+    def reject_callback(self, message):
+        with self.assertRaisesRegex(WeeklyRecapError, message):self.recover_callback()
+        self.assertFalse((self.root/"output").exists())
+
+    def test_normal_automatic_callback_recovers_sealed_outputs_without_generation(self):
+        self.callback()
+        with patch.object(material, "seal_inputs", side_effect=AssertionError("must not regenerate")):
+            out=self.recover_callback()
+        self.assertEqual(len(out['artifact_sha256']),6)
+        self.assertEqual(out['source_run_id'],'123')
+        self.assertEqual(out['status'],'recovered_validated_models')
+
+    def test_callback_nonmain_fork_failed_untrusted_event_reject(self):
+        self.callback()
+        for key,value in [('head_branch','feature'),('head_repository',{'full_name':'fork/blog'}),('conclusion','action_required'),('event','pull_request'),('path','.github/workflows/other.yml'),('status','in_progress')]:
+            with self.subTest(key=key):
+                before=self.run[key];self.run[key]=value
+                self.reject_callback('trusted|completed accepted');self.run[key]=before
+
+    def test_callback_failed_or_cancelled_publication_recovers_validated_models(self):
+        self.callback()
+        for conclusion in ("failure", "cancelled"):
+            with self.subTest(conclusion=conclusion):
+                self.run["conclusion"] = conclusion
+                with patch.object(material, "seal_inputs", side_effect=AssertionError("must not regenerate")):
+                    result = self.recover_callback()
+                self.assertEqual(result["status"], "recovered_validated_models")
+                shutil.rmtree(self.root / "output")
+
+    def test_callback_failed_model_generation_rejects_even_with_successful_gate(self):
+        self.callback()
+        self.run["conclusion"] = "failure"
+        self.step["conclusion"] = "failure"
+        self.reject_callback("did not complete model generation")
+
+    def test_callback_requires_actual_accepted_ancestry_and_default_branch(self):
+        self.callback()
+        self.callback_default='other';self.reject_callback('default branch')
+        self.callback_default='main'
+        for field,value in [('status','diverged'),('base_commit',{'sha':'d'*40}),('merge_base_commit',{'sha':'d'*40})]:
+            with self.subTest(field=field):
+                before=self.callback_relation[field];self.callback_relation[field]=value
+                self.reject_callback('ancestry');self.callback_relation[field]=before
+
+    def test_callback_requires_successful_original_trigger_gate_and_source(self):
+        self.callback()
+        self.gate['conclusion']='failure';self.reject_callback('dependency authority')
+        self.gate['conclusion']='success';self.gate['steps'][0]['conclusion']='skipped'
+        self.reject_callback('dependency authority');self.gate['steps'][0]['conclusion']='success'
+        for path in ('pipelines/weekly_recap_readiness.py','.github/workflows/weekly-recap.yml'):
+            self.callback_gate_changed=path;self.reject_callback('trigger gate')
+
+    def test_callback_failed_or_fork_upstream_receipt_rejects(self):
+        self.callback()
+        for key,value in [('conclusion','failure'),('head_branch','feature'),('path','.github/workflows/unrelated.yml'),('head_repository',{'full_name':'fork/blog'})]:
+            with self.subTest(key=key):
+                before=self.upstream[key];self.upstream[key]=value
+                self.reject_callback('upstream results');self.upstream[key]=before
+
+    def test_callback_seal_and_producer_tampering_still_reject(self):
+        self.callback()
+        target=self.source/'alpine/men_magic_numbers.json';original=target.read_bytes()
+        value=json.loads(original);value['rows'][0][1]+=1;target.write_text(json.dumps(value))
+        self.reject_callback('payload hashes');target.write_bytes(original)
+        target=self.source/'input-report.json';value=json.loads(target.read_text());value['model_inputs']['producer']['run_id']='999'
+        target.write_text(json.dumps(value));self.reject_callback('producer lineage')
 
     def test_cancelled_render_with_successful_models_recovers_all_six_files(self):
         self.run["conclusion"] = "cancelled"

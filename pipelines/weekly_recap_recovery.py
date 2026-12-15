@@ -16,6 +16,7 @@ from pipelines.weekly_recap_publication import (
     GENDERS, SUPPORTED_SPORTS, WeeklyRecapError, validate_sport_artifacts, model_sports,
 )
 from pipelines import weekly_recap_inputs as material
+from pipelines import weekly_recap_readiness as readiness
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_FILES = material.MODEL_FILES
@@ -66,6 +67,55 @@ def recovery_scope(report: dict, sports: tuple[str, ...]):
     return intended, scope
 
 
+
+def authenticate_callback(run: dict, repo: str, jobs: list, source_report: dict) -> None:
+    """Admit only a normal callback whose accepted source authenticated its trigger.
+
+    Run API metadata does not retain the workflow_run event payload. Its trusted
+    dependency job is therefore required, with the original gate and wiring
+    byte-identical to the accepted default-branch source. Reauthenticate the
+    upstream results referenced by the sealed input report as well. This is not
+    permission to recover an arbitrary workflow_run artifact.
+    """
+    if repo != readiness.REPO or run.get("conclusion") not in {"success", "failure", "cancelled"}:
+        raise WeeklyRecapError("callback recovery requires completed accepted normal generation")
+    gate = [job for job in jobs if job.get("name") == "Check weekly dependencies (not publication)"]
+    required = {"Evaluate required results readiness", "Retain explicit dependency state"}
+    if (len(gate) != 1 or gate[0].get("conclusion") != "success" or
+        any(sum(step.get("name") == name and step.get("conclusion") == "success"
+                for step in gate[0].get("steps", [])) != 1 for name in required)):
+        raise WeeklyRecapError("callback dependency authority is unavailable")
+    metadata = github(f"repos/{repo}")
+    if metadata.get("full_name") != repo or metadata.get("default_branch") != "main":
+        raise WeeklyRecapError("callback default branch authority differs")
+    accepted = github(f"repos/{repo}/git/ref/heads/main").get("object", {}).get("sha", "")
+    head = run.get("head_sha", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", accepted):
+        raise WeeklyRecapError("callback accepted revision unavailable")
+    relation = github(f"repos/{repo}/compare/{head}...{accepted}")
+    if (relation.get("status") not in ("ahead", "identical") or
+        relation.get("base_commit", {}).get("sha") != head or
+        relation.get("merge_base_commit", {}).get("sha") != head):
+        raise WeeklyRecapError("callback source is not accepted default-branch ancestry")
+    for path in ("pipelines/weekly_recap_readiness.py", ".github/workflows/weekly-recap.yml"):
+        bodies = []
+        for revision in (head, accepted):
+            response = github(f"repos/{repo}/contents/{path}?ref={revision}")
+            bodies.append(base64.b64decode("".join(response["content"].split()), validate=True))
+        if bodies[0] != bodies[1]:
+            raise WeeklyRecapError("callback trigger gate or workflow differs from accepted source")
+    try:
+        # Source scope/material/output seals are checked independently by recover.
+        coverage = source_report["results_coverage"]
+        sports = tuple(source_report["intended_sports"])
+        class API:
+            def get(self, endpoint): return github(endpoint)
+        authority = readiness.authenticate_receipts(API(), sports, coverage)
+        if set(authority) != set(sports) or not any(row["conclusion"] == "success" for row in authority.values()):
+            raise ValueError("callback has no complete accepted upstream results")
+    except (KeyError, TypeError, ValueError) as exc:
+        raise WeeklyRecapError("callback upstream results authority differs") from exc
+
 def recover(*, repo: str, run_id: str, logical_date: date, sports: tuple[str, ...],
             data_root: Path, input_report: Path, prepared_root: Path, ski_root: Path, blog_root: Path = ROOT) -> dict:
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo) or not re.fullmatch(r"[1-9][0-9]*", run_id):
@@ -79,10 +129,11 @@ def recover(*, repo: str, run_id: str, logical_date: date, sports: tuple[str, ..
     if (run.get("repository", {}).get("full_name") != repo or
         run.get("head_repository", {}).get("full_name") != repo or
         run.get("path", "").split("@", 1)[0] != ".github/workflows/weekly-recap.yml" or
-        run.get("event") not in {"workflow_dispatch", "schedule"} or
+        run.get("event") not in {"workflow_dispatch", "schedule", "workflow_run"} or
+        run.get("head_branch") != "main" or
         run.get("status") != "completed"):
         raise WeeklyRecapError("recovery requires a completed trusted weekly workflow")
-    jobs = github(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+    jobs = github(f"repos/{repo}/actions/runs/{run_id}/attempts/{run['run_attempt']}/jobs?per_page=100")["jobs"]
     if not any(any(step.get("name") == "Generate and validate per-sport recap artifacts" and
                    step.get("conclusion") == "success" for step in job.get("steps", [])) for job in jobs):
         raise WeeklyRecapError("source run did not complete model generation/validation")
@@ -132,6 +183,8 @@ def recover(*, repo: str, run_id: str, logical_date: date, sports: tuple[str, ..
             raise WeeklyRecapError("material receipt producer lineage differs")
         if not isinstance(source_material.get("seal"), dict) or source_material["seal"].get("status") != "generated_validated":
             raise WeeklyRecapError("original generated material receipt is unsealed")
+        if run.get("event") == "workflow_run":
+            authenticate_callback(run, repo, jobs, source_report)
         if source_material["bindings"] != fresh:
             raise WeeklyRecapError("material inputs changed; fresh model generation is required")
         # Verify both current equality and the actual generating revision's code.
