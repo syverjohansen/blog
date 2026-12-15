@@ -418,18 +418,6 @@ jobs:
             --as-of "${{ steps.parameters.outputs.run_date }}" \
             --output-root static/python/cross-country/excel365
 
-      - name: Run complete blog test suite
-        if: >-
-          inputs.force_site_refresh == true ||
-          steps.results_batch.outputs.individual_status == 'candidate' ||
-          steps.results_batch.outputs.team_status == 'candidate' ||
-          steps.season_close.outputs.status == 'candidate' ||
-          steps.standings.outputs.changed == 'true'
-        working-directory: blog
-        run: >-
-          uv run --isolated --python 3.12 --with-requirements pipelines/requirements-integration.txt
-          python -m unittest discover -s tests -p 'test_*.py'
-
       - name: Set up Hugo
         if: >-
           inputs.force_site_refresh == true ||
@@ -441,6 +429,18 @@ jobs:
         with:
           hugo-version: "0.134.1"
           extended: true
+
+      - name: Run complete blog test suite
+        if: >-
+          inputs.force_site_refresh == true ||
+          steps.results_batch.outputs.individual_status == 'candidate' ||
+          steps.results_batch.outputs.team_status == 'candidate' ||
+          steps.season_close.outputs.status == 'candidate' ||
+          steps.standings.outputs.changed == 'true'
+        working-directory: blog
+        run: >-
+          uv run --isolated --python 3.12 --with-requirements pipelines/requirements-integration.txt
+          python -m unittest discover -s tests -p 'test_*.py'
 
       - name: Render site candidate
         if: >-
