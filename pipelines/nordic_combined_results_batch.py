@@ -25,7 +25,7 @@ def events(rows):
             raise ValueError(f"invalid event key: {key}")
         individual = sex in {"M", "L"} and kind == "individual" and race_type in {
             "Individual", "Individual Compact", "IndividualCompact", "Mass Start", "Sprint"}
-        mens_team = sex == "M" and kind == "team" and race_type == "Team"
+        mens_team = sex in {"M", "Mixed"} and kind == "team" and race_type == "Team"
         team_sprint = sex in {"M", "Mixed"} and kind == "team_sprint" and race_type == "Team Sprint"
         if championship not in {"0", "1"} or not (individual or mens_team or team_sprint):
             raise ValueError(f"unsupported Nordic-combined hosted replay event: {key}")
@@ -72,17 +72,20 @@ def run_batch(*, source: Path, results: Path, output: Path, receipt_dir: Path, r
             with raw.open("w", newline="", encoding="utf-8") as handle:
                 writer = csv.DictWriter(handle, fields); writer.writeheader(); writer.writerows(members)
             season = key[2]
+            event_teams = list(teams)
+            if key[1] == "Mixed" and key[4] == "team":
+                event_teams += ["--mixed-team-history", accepted / "mixed_team_chrono.csv"]
             run("nordic_combined_results_identity.py", "--results", raw, *common,
                 "--aliases", source / "nordic_combined_results_identity_aliases.csv", "--output-dir", folder / "identity")
             identity_report = json.loads((folder / "identity/identity_report.json").read_text())
             if identity_report.get("status") != "mapped":
                 raise ValueError(f"identity resolution blocked for event {key}; see {folder / 'identity'}")
             mapped = folder / "identity/mapped_results.csv"
-            run("nordic_combined_results_replay.py", "--mapped-results", mapped, *common, *teams,
+            run("nordic_combined_results_replay.py", "--mapped-results", mapped, *common, *event_teams,
                 "--season", season, "--output-dir", folder / "replay")
             replay = folder / "replay/replay_report.json"
             run("nordic_combined_results_promote.py", "--replay-report", replay,
-                "--expected-report-sha256", digest(replay), "--mapped-results", mapped, *common, *teams,
+                "--expected-report-sha256", digest(replay), "--mapped-results", mapped, *common, *event_teams,
                 "--expected-season", season, "--output-dir", folder / "promotion")
             promotion = folder / "promotion/report.json"
             receipt = receipt_dir / f"{season}-{key[0]}-{key[1]}-{key[3]}-{key[4]}-results.json"

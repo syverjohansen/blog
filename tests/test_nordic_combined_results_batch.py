@@ -20,7 +20,7 @@ class NordicCombinedBatchTests(unittest.TestCase):
         self.assertEqual([(k[0], k[1]) for k in keys], [('2026-11-27', 'L'), ('2026-11-27', 'M'), ('2026-11-28', 'M')])
 
     def test_supported_shapes_and_unknown_event_rejection(self):
-        for sex, kind, race_type in [('M', 'individual', 'IndividualCompact'), ('L', 'individual', 'Mass Start'), ('M', 'team', 'Team'), ('Mixed', 'team_sprint', 'Team Sprint')]:
+        for sex, kind, race_type in [('M', 'individual', 'IndividualCompact'), ('L', 'individual', 'Mass Start'), ('M', 'team', 'Team'), ('Mixed', 'team', 'Team'), ('Mixed', 'team_sprint', 'Team Sprint')]:
             self.assertEqual(len(events([row(sex=sex, kind=kind, race_type=race_type)])), 1)
         for bad in [row(sex='L', kind='team', race_type='Team'), row(championship='2'), row(kind='team_sprint', race_type='Individual')]:
             with self.assertRaisesRegex(ValueError, 'unsupported'):
@@ -39,7 +39,9 @@ class NordicCombinedBatchTests(unittest.TestCase):
             writer = csv.DictWriter(handle, EVENT_FIELDS)
             writer.writeheader(); writer.writerows(rows)
         calls = []
+        self.commands = []
         def runner(command, **kwargs):
+            self.commands.append(command)
             script = Path(command[1]).name
             args = dict(zip(command[2::2], command[3::2]))
             calls.append(script)
@@ -73,6 +75,19 @@ class NordicCombinedBatchTests(unittest.TestCase):
         stages = [f'nordic_combined_results_{stage}.py' for stage in ['identity', 'replay', 'promote', 'apply']]
         self.assertEqual(calls, stages * 2)
         self.assertEqual(report['accepted'][0]['event']['date'], '2026-11-27')
+
+    def test_mixed_team_passes_exact_fifth_history_only_to_replay_and_promote(self):
+        root, calls, kwargs = self.execute([row('2026-12-13', sex='Mixed', kind='team', race_type='Team'), row()])
+        result = run_batch(**kwargs)
+        self.assertEqual(len(result['accepted']), 2)
+        for command in self.commands:
+            script = Path(command[1]).name
+            # Ordinary individual event keeps the legacy four-product arguments.
+            is_mixed = 'event-002' in ' '.join(command)
+            wanted = is_mixed and script.endswith(('replay.py', 'promote.py'))
+            self.assertEqual('--mixed-team-history' in command, wanted)
+            if wanted:
+                self.assertEqual(command[command.index('--mixed-team-history') + 1], str(kwargs['source'].resolve() / 'relay/excel365/mixed_team_chrono.csv'))
 
     def test_blocked_identity_stops_later_stages_and_preserves_evidence(self):
         root, calls, kwargs = self.execute([row(), row('2026-11-28', '2')], blocked_event='event-002')
