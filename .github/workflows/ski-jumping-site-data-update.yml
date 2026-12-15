@@ -7,6 +7,11 @@ on:
         description: Site-data cutoff (YYYY-MM-DD); defaults to today UTC
         required: false
         type: string
+      run_predictions:
+        description: Trigger guarded predictions after successful site publication
+        required: false
+        default: true
+        type: boolean
       ski_ref:
         description: Accepted ski branch, tag, or commit to read
         required: true
@@ -226,7 +231,7 @@ jobs:
           retention-days: 30
 
       - name: Continue with today's guarded prediction pipeline
-        if: success()
+        if: success() && (github.event_name != 'workflow_dispatch' || inputs.run_predictions)
         env:
           GH_TOKEN: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
         run: |
