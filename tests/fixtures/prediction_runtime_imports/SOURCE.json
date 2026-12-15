@@ -1,0 +1,62 @@
+{
+  "repository": "syverjohansen/ski",
+  "revision": "2d6dfa4eef05dbb651cb47dce2e64c3cf0177aab",
+  "kind": "source-only import closure, no data",
+  "files": [
+    {
+      "file": "cross_country_announced_rosters.py",
+      "bytes": 8362,
+      "sha256": "b844fc4d9181b82fd335888b693c6b1d99ca9741d166576ddb2edc3f0af41a06"
+    },
+    {
+      "file": "cross_country_archive_identity.py",
+      "bytes": 16528,
+      "sha256": "686d468b36938f2e9eff3e52368caf4731e82d5d8a7008e218af76c9cdc7a6e7"
+    },
+    {
+      "file": "cross_country_athlete_registry.py",
+      "bytes": 47944,
+      "sha256": "d990d19caeb56e84630d4da81e81c11f4811f3e5af8a6165bee72dbaf550f703"
+    },
+    {
+      "file": "cross_country_prediction_sources.py",
+      "bytes": 5423,
+      "sha256": "543601e2d7768c0ce82ac6dbc1b8c90e5dc49a4dd3c11f43b375b9e16b1923f4"
+    },
+    {
+      "file": "cross_country_results_identity.py",
+      "bytes": 26652,
+      "sha256": "378196e701d5f9b288fda4f0cc84cb1b018198480b52ffeb4c518d1864950131"
+    },
+    {
+      "file": "cross_country_source_identity_curation.py",
+      "bytes": 26910,
+      "sha256": "c8d3b72e14036bb0aad0855fb9861b0aae3a3e2393df3d4fc9cf67bab90dfe02"
+    },
+    {
+      "file": "cross_country_tour_contract.py",
+      "bytes": 10044,
+      "sha256": "5c5d2a7e30929f8a5139c1e3f74d8303b76b1487b4df02e2298cf8b49d4f9ae8"
+    },
+    {
+      "file": "cross_country_tour_inputs.py",
+      "bytes": 11848,
+      "sha256": "df380d23ad22a2a30222c323072de8748478edf99d64f943093e59728175ef3d"
+    },
+    {
+      "file": "cross_country_weekend_inputs.py",
+      "bytes": 28908,
+      "sha256": "0fa0ed3fc4888534a8dbce2fa00c5daf8819722fe698e3dd1aaa0d650aedd905"
+    },
+    {
+      "file": "cross_country_world_cup_quotas.py",
+      "bytes": 9582,
+      "sha256": "5e3c258f781c09c4d32e4c4af05506a9a4bd68ce76aded7b72efc6b55098ac93"
+    },
+    {
+      "file": "schedule_contract.py",
+      "bytes": 20100,
+      "sha256": "439b810a9d2283d2c6285fa62067bd879b169155f71fb594856059b71c397c8c"
+    }
+  ]
+}

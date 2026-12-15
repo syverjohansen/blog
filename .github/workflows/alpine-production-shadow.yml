@@ -218,12 +218,18 @@ jobs:
             pipelines/requirements-integration.txt
             external/ski/elo/python/alpine/polars/requirements-startlist-replay.txt
 
+      - name: Install Alpine entrypoint parser dependency
+        run: python3 -m pip install --disable-pip-version-check beautifulsoup4==4.14.2
+
       - name: Install race-day Python runtime
         if: steps.prepare.outputs.has_race == 'true'
         run: |
           python3 -m pip install \
             -r pipelines/requirements-integration.txt \
             -r external/ski/elo/python/alpine/polars/requirements-startlist-replay.txt
+
+      - name: Verify Alpine shadow entrypoint imports
+        run: python3 -m pipelines.alpine_shadow_runner --help > /dev/null
 
       - name: Bind the shared daily input deployment (activation disabled)
         if: steps.prepare.outputs.has_race == 'true'
