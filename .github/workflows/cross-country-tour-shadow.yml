@@ -86,11 +86,19 @@ jobs:
             /elo/python/ski/polars/cross_country_announced_rosters.py
             /elo/python/ski/polars/cross_country_world_cup_quotas.py
             /elo/python/ski/polars/cross_country_results_identity.py
+            /elo/python/ski/polars/cross_country_athlete_registry.py
+            /elo/python/ski/polars/cross_country_prediction_sources.py
+            /elo/python/ski/polars/cross_country_archive_identity.py
+            /elo/python/ski/polars/cross_country_source_identity_curation.py
             /elo/python/ski/polars/schedule_contract.py
             /elo/python/ski/polars/excel365/weekends.csv
             /elo/python/ski/polars/excel365/men_chrono_elevation.csv
             /elo/python/ski/polars/excel365/ladies_chrono_elevation.csv
             /elo/python/ski/polars/excel365/fis_identity_aliases.csv
+
+      - name: Verify Tour input entrypoint imports
+        working-directory: external/ski/elo/python/ski/polars
+        run: python3 cross_country_tour_inputs.py --help > /dev/null
 
       - name: Prepare immutable shadow parameters
         env:
