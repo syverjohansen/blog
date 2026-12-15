@@ -180,6 +180,7 @@ jobs:
             elo/python/nordic-combined/polars/relay/excel365/ladies_chrono.csv \
             elo/python/nordic-combined/polars/relay/excel365/men_team_chrono.csv \
             elo/python/nordic-combined/polars/relay/excel365/team_sprint_chrono.csv \
+            elo/python/nordic-combined/polars/relay/excel365/mixed_team_chrono.csv \
             elo/python/nordic-combined/polars/results_promotion_receipts
           if ! git -C external/ski diff --cached --quiet; then
             git -C external/ski commit -m "Update Nordic-combined results for $SEASON"

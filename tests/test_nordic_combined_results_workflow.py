@@ -66,7 +66,7 @@ class NordicCombinedResultsWorkflowTests(unittest.TestCase):
         )[0]
         for name in (
             "men_chrono.csv", "ladies_chrono.csv", "men_team_chrono.csv",
-            "team_sprint_chrono.csv",
+            "team_sprint_chrono.csv", "mixed_team_chrono.csv",
         ):
             self.assertIn(name, staged)
         self.assertIn("results_promotion_receipts", staged)
