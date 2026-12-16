@@ -29,6 +29,7 @@ from typing import Any
 from pipelines.site_all_time import build_all_time_elo
 from pipelines.site_athletes import (
     display_offseason_ratings,
+    load_shared_display_names,
     build_athlete_index,
     build_grouped_athlete_histories,
     build_skier_info,
@@ -368,7 +369,12 @@ def write_site_data(
     qualification_results: Path | None = None,
     athlete_registry: Path | None = None,
     identity_translations: Path | None = None,
+    display_names: Path | None = None,
+    registry_source_root: Path | None = None,
 ) -> None:
+    if (display_names is None) != (registry_source_root is None):
+        raise ValueError("display names require their accepted registry source root")
+    names = load_shared_display_names(registry_source_root, display_names) if display_names is not None else None
     histories = {
         "M": _read_history(men_history, "M"),
         "L": _read_history(ladies_history, "L"),
@@ -434,7 +440,7 @@ def write_site_data(
         _atomic_text(
             output_root / f"{sex}_all_ids.json",
             json.dumps(
-                build_athlete_index(rows),
+                build_athlete_index(rows, display_names=names, sex=sex),
                 ensure_ascii=True,
                 separators=(",", ":"),
             ),
@@ -442,7 +448,7 @@ def write_site_data(
         _atomic_text(
             output_root / f"{sex}_skiers_lookup.json",
             json.dumps(
-                build_skier_lookup(rows),
+                build_skier_lookup(rows, display_names=names, sex=sex),
                 ensure_ascii=True,
                 separators=(",", ":"),
                 allow_nan=False,
@@ -483,7 +489,7 @@ def write_site_data(
         _atomic_text(
             output_root / sex / "skier_info.json",
             json.dumps(
-                build_skier_info(rows, sex),
+                build_skier_info(rows, sex, display_names=names),
                 ensure_ascii=True,
                 separators=(",", ":"),
             ),
@@ -640,6 +646,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--qualification-results", type=Path)
     parser.add_argument("--athlete-registry", type=Path)
     parser.add_argument("--identity-translations", type=Path)
+    parser.add_argument("--display-names", type=Path)
+    parser.add_argument("--registry-source-root", type=Path)
     parser.add_argument("--refresh-source-root", type=Path)
     parser.add_argument("--refresh-source-ref")
     parser.add_argument("--published-root", type=Path)
@@ -647,6 +655,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--allow-change", action="append", default=[])
     parser.add_argument("--stage-changes", type=Path)
     args = parser.parse_args()
+    if (args.display_names is None) != (args.registry_source_root is None):
+        parser.error("--display-names requires --registry-source-root and vice versa")
     refresh = [args.refresh_source_root, args.refresh_source_ref, args.published_root, args.change_plan]
     if any(refresh) and (not all(refresh) or not args.allow_change):
         parser.error("refresh requires source root/ref, published root, change plan and explicit allowed paths")
@@ -660,9 +670,19 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     inputs = [value for key, value in vars(args).items() if isinstance(value, Path)
-              and (key.endswith("_history") or key in {"qualification_results", "athlete_registry", "identity_translations"})]
+              and (key.endswith("_history") or key in {"qualification_results", "athlete_registry", "identity_translations", "display_names"})]
     if args.finalized_standings_root and args.finalized_standings_root.exists():
         inputs.extend(sorted(args.finalized_standings_root.rglob("*.csv")))
+    if args.change_plan and args.display_names:
+        if args.registry_source_root.resolve() != args.refresh_source_root.resolve():
+            raise ValueError("display resolver and refresh inputs must use the same accepted source root")
+        # Executable label policy and its core dependencies are accepted inputs,
+        # not just a trusted directory name. Check again after export below.
+        shared = args.registry_source_root / "elo/python/ski/polars"
+        inputs.extend(shared / name for name in (
+            "athlete_registry_tools.py", "cross_country_athlete_registry.py",
+            "cross_country_prediction_sources.py",
+        ))
     pinned = verify_refresh_inputs(args.refresh_source_root, args.refresh_source_ref, inputs) if args.change_plan else []
     if args.change_plan:
         generated, published = args.output_root.resolve(), args.published_root.resolve()
@@ -685,6 +705,8 @@ def main() -> int:
         qualification_results=args.qualification_results,
         athlete_registry=args.athlete_registry,
         identity_translations=args.identity_translations,
+        display_names=args.display_names,
+        registry_source_root=args.registry_source_root,
     )
     if args.change_plan:
         if verify_refresh_inputs(args.refresh_source_root, args.refresh_source_ref, inputs) != pinned:

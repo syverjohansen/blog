@@ -6,6 +6,9 @@ import math
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from typing import Any
+from pathlib import Path
+import importlib
+import sys
 
 
 COUNTRY_CODES = {
@@ -198,25 +201,58 @@ def _latest_rows(rows: list[dict[str, str]]) -> dict[int, dict[str, str]]:
     return {athlete_id: value[1] for athlete_id, value in latest.items()}
 
 
-def build_athlete_index(rows: list[dict[str, str]]) -> dict[str, str]:
+def load_shared_display_names(source_root: Path, resource: Path):
+    """Load the accepted shared resolver once, only for explicit export use."""
+    directory = source_root.resolve() / "elo/python/ski/polars"
+    expected = directory / "athlete_registry_tools.py"
+    if not expected.is_file():
+        raise AthleteMetadataError("shared registry display module is unavailable")
+    sys.path.insert(0, str(directory))
+    try:
+        shared = importlib.import_module("athlete_registry_tools")
+        if Path(shared.__file__).resolve() != expected:
+            raise AthleteMetadataError("shared display resolver came from a different source root")
+        for name in ("cross_country_athlete_registry", "cross_country_prediction_sources"):
+            if Path(sys.modules[name].__file__).resolve() != directory / (name + ".py"):
+                raise AthleteMetadataError("shared display dependency came from a different source root")
+        return shared.DisplayNames(shared.load_store(resource))
+    finally:
+        sys.path.remove(str(directory))
+
+
+def _export_name(row, athlete_id, *, sex, display_names, sector):
+    name = row.get("Skier", "").strip()
+    if not name:
+        raise AthleteMetadataError(f"athlete {athlete_id} has no display name")
+    if display_names is None:
+        return name
+    if sex not in {"M", "L"} or row.get("Sex", sex) != sex:
+        raise AthleteMetadataError("explicit matching sex required for display export")
+    # This receives an already admitted actor; no name or provider matching.
+    from athlete_registry_tools import name_metadata
+    return name_metadata(display_names, sector=sector, sex=sex,
+        local_id=str(athlete_id), default_name=name)["display_name"]
+
+
+def build_athlete_index(rows: list[dict[str, str]], *, display_names=None, sex=None, sector="CC") -> dict[str, str]:
     """Return every athlete ID mapped to the latest accepted display name."""
     output: dict[str, str] = {}
     for athlete_id, row in sorted(_latest_rows(rows).items()):
-        name = row.get("Skier", "").strip()
+        name = _export_name(row, athlete_id, sex=sex, display_names=display_names, sector=sector)
         if not name:
             raise AthleteMetadataError(f"athlete {athlete_id} has no display name")
         output[str(athlete_id)] = name
     return output
 
 
-def build_skier_info(rows: list[dict[str, str]], sex: str) -> list[dict[str, Any]]:
+def build_skier_info(rows: list[dict[str, str]], sex: str, *, display_names=None, sector="CC") -> list[dict[str, Any]]:
     """Return stable metadata records for every athlete in one accepted history."""
     if sex not in {"M", "L"}:
         raise AthleteMetadataError(f"unsupported sex: {sex}")
 
     output: list[dict[str, Any]] = []
     for athlete_id, row in sorted(_latest_rows(rows).items()):
-        name = row.get("Skier", "").strip()
+        name = _export_name(row, athlete_id, sex=sex, display_names=display_names, sector=sector)
         nation = row.get("Nation", "").strip()
         if not name:
             raise AthleteMetadataError(f"athlete {athlete_id} has no display name")
@@ -247,11 +283,11 @@ def athlete_group_key(athlete_id: int | str) -> str:
     return f"1000_plus_{numeric_id // 500 * 500}"
 
 
-def build_skier_lookup(rows: list[dict[str, str]]) -> list[dict[str, Any]]:
+def build_skier_lookup(rows: list[dict[str, str]], *, display_names=None, sex=None, sector="CC") -> list[dict[str, Any]]:
     """Return the browser lookup that maps each athlete to a history bucket."""
     output: list[dict[str, Any]] = []
     for athlete_id, row in sorted(_latest_rows(rows).items()):
-        name = row.get("Skier", "").strip()
+        name = _export_name(row, athlete_id, sex=sex, display_names=display_names, sector=sector)
         nation = row.get("Nation", "").strip()
         if not name:
             raise AthleteMetadataError(f"athlete {athlete_id} has no display name")
