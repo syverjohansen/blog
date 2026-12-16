@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import sys
+from types import SimpleNamespace
+from unittest.mock import patch
 import json
 import tempfile
 import unittest
@@ -120,6 +124,40 @@ class NordicCombinedBatchTests(unittest.TestCase):
         self.assertEqual(calls, [])
         self.assertFalse((root/'batch').exists())
 
+
+    def test_optional_receipt_routes_only_to_exact_event_all_four_stages(self):
+        # Orchestration unit fixture. Full real loader + four CLIs are qualified separately.
+        root, calls, kwargs = self.execute([row('2026-11-27', '1'), row('2026-11-28', '2')])
+        source = root / 'elo/python/nordic-combined/polars'; source.mkdir(parents=True)
+        kwargs['source'] = source
+        (source / 'nordic_combined_historical_metadata.py').write_text(
+            'import json,hashlib\n'
+            'def load_receipt(path,sha):\n'
+            ' raw=path.read_bytes();assert hashlib.sha256(raw).hexdigest()==sha\n'
+            ' data=json.loads(raw);assert data["execution_authorized"] is True;return data\n'
+            'def select(data,member,bindings):\n'
+            ' return data["descriptors"][0]\n')
+        event = {k:v for k,v in row('2026-11-28', '2').items() if k != 'championship'}
+        receipt = root / 'descriptor.json';receipt.write_text(json.dumps({'execution_authorized':True,'event':event,'descriptors':[{'native':'fictional'}]}))
+        kwargs.update(historical_metadata_receipt=receipt,historical_metadata_sha256=hashlib.sha256(receipt.read_bytes()).hexdigest())
+        with patch.dict(sys.modules, {'cross_country_athlete_registry':SimpleNamespace(load_provider_bindings=lambda *a,**k:{})}):
+            report=run_batch(**kwargs)
+        self.assertEqual(report['status'],'accepted')
+        self.assertEqual(len(self.commands),8)
+        for command in self.commands[:4]:
+            self.assertNotIn('--historical-metadata-receipt',command)
+        for command in self.commands[4:]:
+            self.assertEqual(command[command.index('--historical-metadata-receipt')+1],str(receipt))
+            if not command[1].endswith('identity.py'):
+                self.assertEqual(command[command.index('--athlete-registry')+1],str((source/'excel365/athlete_registry.csv').resolve()))
+
+    def test_optional_receipt_missing_pair_rejected_before_runner(self):
+        root,calls,kwargs=self.execute([row()])
+        kwargs['historical_metadata_receipt']=root/'missing.json'
+        with self.assertRaisesRegex(ValueError,'external SHA'):
+            run_batch(**kwargs)
+        self.assertEqual(calls,[])
+        self.assertFalse(kwargs['output'].exists())
 
 if __name__ == '__main__':
     unittest.main()
