@@ -130,6 +130,7 @@ jobs:
             /pipelines/cross_country_weekend_shadow.py
             /pipelines/cross_country_weekend_delivery.py
             /pipelines/forecast_event_readiness.py
+            /pipelines/forecast_coverage.py
             /pipelines/cross_country_weekend_phases/
             /pipelines/cross_country_weekend_race_export.py
             /pipelines/cross_country_weekend_race_export.R

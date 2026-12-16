@@ -76,6 +76,7 @@ def validate_weekend_shadow(
     n_simulations: int,
     random_seed: int,
     report_path: Path,
+    validate_fantasy_inputs: bool = True,
 ) -> dict[str, Any]:
     try:
         from openpyxl import load_workbook
@@ -84,6 +85,8 @@ def validate_weekend_shadow(
             "openpyxl is required to validate the prediction workbook"
         ) from exc
 
+    if type(validate_fantasy_inputs) is not bool:
+        raise WeekendShadowError('explicit Fantasy validation scope required')
     if n_simulations < 1:
         raise WeekendShadowError("n_simulations must be positive")
     date_key = logical_date.strftime("%Y%m%d")
@@ -173,6 +176,22 @@ def validate_weekend_shadow(
                 raise WeekendShadowError(f"invalid probability values in {sheet_name}")
         sheet_results[sheet_name] = {"rows": len(data), "sex": expected_sex}
     workbook.close()
+
+    if not validate_fantasy_inputs:
+        # Race matrices and the weekly points product do not consume this
+        # optional game's full-pool workbook. Common manifest/runtime/points
+        # validation above is identical; Fantasy still requires the full path.
+        report = {
+            "schema_version": VALIDATION_SCHEMA, "status": "passed",
+            "validation_scope": "weekly_points_only", "logical_date": logical_date.isoformat(),
+            "publication": {"status": "disabled"}, "n_simulations": n_simulations,
+            "random_seed": random_seed, "sheets": sheet_results,
+            "fantasy_inputs": {"status": "not_validated", "sheets": {}},
+            "outputs": {"shadow_manifest.json": {"sha256": _sha256(manifest_path)},
+                        "weekend_top_30_predicted_points.xlsx": {"sha256": _sha256(workbook_path)}},
+        }
+        _atomic_json(report_path.expanduser().resolve(), report)
+        return report
 
     try:
         fantasy_workbook = load_workbook(

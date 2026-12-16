@@ -1,0 +1,2461 @@
+{
+  "schema_version": "nordicnumbers.forecast-format-coverage/v1",
+  "blog_revision": "c8f943e71120819d840985029153d5936b88d737",
+  "schedule_source": {
+    "revision": "7639ccab1d715cfd54498d656749d5fbc9d7c59f",
+    "files": [
+      {
+        "path": "elo/python/ski/polars/excel365/races.csv",
+        "git_blob": "b81a469ec1f9b01a044819b2ea5c4334fa54e4ae",
+        "sha256": "528a3ce4a0522cda53baa2866ad60353546210654dc53d0aa28b567bc3e11869",
+        "bytes": 9810
+      },
+      {
+        "path": "elo/python/alpine/polars/excel365/races.csv",
+        "git_blob": "38f6859b8911702711e0e7c6996330c9c2aec385",
+        "sha256": "4f806ca70b9cbb4a2e4ce7d3503f4c54f08cc414f54efb933e16a01e12a0c33b",
+        "bytes": 11167
+      },
+      {
+        "path": "elo/python/biathlon/polars/excel365/races.csv",
+        "git_blob": "b359b8383790994935d50f463cb5ec4b803991bd",
+        "sha256": "a70c33dbc9dbaf218b65c3a264ff745e3d2f25afb69682d3690a4496eed1254b",
+        "bytes": 8240
+      },
+      {
+        "path": "elo/python/nordic-combined/polars/excel365/races.csv",
+        "git_blob": "959273e38b2694d54109c83777a29777e5b041c8",
+        "sha256": "549d30e95fd2bdb079ade9f8e472b27d2cbb5db96264a0569d8143992d0bd461",
+        "bytes": 11076
+      },
+      {
+        "path": "elo/python/skijump/polars/excel365/races.csv",
+        "git_blob": "dd13336947c917f1bfadb547f0d611f8f23f1696",
+        "sha256": "0e0b9075e4d75af34b8ee718d07a47ca9a1d7c93f33aeb36a049da53f8455291",
+        "bytes": 15924
+      }
+    ]
+  },
+  "scope": "Source-backed capability/prerequisite census; no run/result/provider approval. Row state pending means execution evidence required, never format-name green.",
+  "shared_event_identity": "sport:sex:race_date:final_native_id; source-native pending independent physical binding. Mixed namespace needs caller support, never forced M/L.",
+  "shared_readiness_wiring": "XC weekly only at present; other controllers retain their own admission and publication guards. No universal planner wiring claim.",
+  "optional_failure_rule": "Fantasy/market failure cannot erase validated Race output. Recap independent accepted results per D adapter.",
+  "observed_schedule_literals": {
+    "skijump": {
+      "rows": 75,
+      "literal_sexes": [
+        "L",
+        "M",
+        "Mixed"
+      ],
+      "literal_formats": [
+        "Flying",
+        "Large",
+        "Normal",
+        "Team Large",
+        "Team Normal"
+      ],
+      "source_sha256": "0e0b9075e4d75af34b8ee718d07a47ca9a1d7c93f33aeb36a049da53f8455291"
+    },
+    "biathlon": {
+      "rows": 70,
+      "literal_sexes": [
+        "L",
+        "M",
+        "Mixed"
+      ],
+      "literal_formats": [
+        "Individual",
+        "Mass Start",
+        "Mixed Relay",
+        "Pursuit",
+        "Relay",
+        "Single Mixed Relay",
+        "Sprint"
+      ],
+      "source_sha256": "a70c33dbc9dbaf218b65c3a264ff745e3d2f25afb69682d3690a4496eed1254b"
+    },
+    "nordic-combined": {
+      "rows": 54,
+      "literal_sexes": [
+        "L",
+        "M",
+        "Mixed"
+      ],
+      "literal_formats": [
+        "Individual",
+        "IndividualCompact",
+        "Mass Start",
+        "Team",
+        "Team Sprint"
+      ],
+      "source_sha256": "549d30e95fd2bdb079ade9f8e472b27d2cbb5db96264a0569d8143992d0bd461"
+    },
+    "ski": {
+      "rows": 74,
+      "literal_sexes": [
+        "L",
+        "M"
+      ],
+      "literal_formats": [
+        "10",
+        "15",
+        "20",
+        "5",
+        "50",
+        "7.5",
+        "Rel",
+        "Sprint",
+        "Ts"
+      ],
+      "source_sha256": "528a3ce4a0522cda53baa2866ad60353546210654dc53d0aa28b567bc3e11869"
+    },
+    "alpine": {
+      "rows": 88,
+      "literal_sexes": [
+        "L",
+        "M"
+      ],
+      "literal_formats": [
+        "Downhill",
+        "Giant Slalom",
+        "Slalom",
+        "Super G"
+      ],
+      "source_sha256": "4f806ca70b9cbb4a2e4ce7d3503f4c54f08cc414f54efb933e16a01e12a0c33b"
+    }
+  },
+  "rows": [
+    {
+      "sport": "cross-country",
+      "format": "individual interval C/F",
+      "controller": "pipelines/cross_country_weekend_delivery.py",
+      "workflow": ".github/workflows/cross-country-weekend-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "existing qualified announcements + historical participation only AFTER normal gate; q separate from finish",
+      "format_limit": "daily export requires independently verified physical phase plan; no learned heat progression",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "pending",
+          "prerequisites": [
+            "complete eligible priced pool, dated game rules + deadline",
+            "versioned target/scoring + separate q",
+            "validated ordinary game identity bridge"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "existing qualified announcements + historical participation only AFTER normal gate; q separate from finish",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/cross_country_weekend_delivery.py",
+          "sha256": "7561883cec9c1e0518ad6666791383ba8a7bfa128c2a1ca84eb648b526dfe960",
+          "git_blob": "6ca8adde29f2dabb3da134f876638793bc066e06"
+        },
+        {
+          "path": ".github/workflows/cross-country-weekend-shadow.yml",
+          "sha256": "9ace62dccc17f25aca6a943c23b2210692732c7d892dc7a05db960466c0adc58",
+          "git_blob": "e8ff8908238052f13113ca58352f3a2c119546e1"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": true
+    },
+    {
+      "sport": "cross-country",
+      "format": "individual mass start C/F",
+      "controller": "pipelines/cross_country_weekend_delivery.py",
+      "workflow": ".github/workflows/cross-country-weekend-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "existing qualified announcements + historical participation only AFTER normal gate; q separate from finish",
+      "format_limit": "daily export requires independently verified physical phase plan; no learned heat progression",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "pending",
+          "prerequisites": [
+            "complete eligible priced pool, dated game rules + deadline",
+            "versioned target/scoring + separate q",
+            "validated ordinary game identity bridge"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "existing qualified announcements + historical participation only AFTER normal gate; q separate from finish",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/cross_country_weekend_delivery.py",
+          "sha256": "7561883cec9c1e0518ad6666791383ba8a7bfa128c2a1ca84eb648b526dfe960",
+          "git_blob": "6ca8adde29f2dabb3da134f876638793bc066e06"
+        },
+        {
+          "path": ".github/workflows/cross-country-weekend-shadow.yml",
+          "sha256": "9ace62dccc17f25aca6a943c23b2210692732c7d892dc7a05db960466c0adc58",
+          "git_blob": "e8ff8908238052f13113ca58352f3a2c119546e1"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": true
+    },
+    {
+      "sport": "cross-country",
+      "format": "Sprint C/F qualifying family \u2192 final",
+      "controller": "pipelines/cross_country_weekend_delivery.py",
+      "workflow": ".github/workflows/cross-country-weekend-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "existing qualified announcements + historical participation only AFTER normal gate; q separate from finish",
+      "format_limit": "daily export requires independently verified physical phase plan; no learned heat progression",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "pending",
+          "prerequisites": [
+            "complete eligible priced pool, dated game rules + deadline",
+            "versioned target/scoring + separate q",
+            "validated ordinary game identity bridge"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "existing qualified announcements + historical participation only AFTER normal gate; q separate from finish",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/cross_country_weekend_delivery.py",
+          "sha256": "7561883cec9c1e0518ad6666791383ba8a7bfa128c2a1ca84eb648b526dfe960",
+          "git_blob": "6ca8adde29f2dabb3da134f876638793bc066e06"
+        },
+        {
+          "path": ".github/workflows/cross-country-weekend-shadow.yml",
+          "sha256": "9ace62dccc17f25aca6a943c23b2210692732c7d892dc7a05db960466c0adc58",
+          "git_blob": "e8ff8908238052f13113ca58352f3a2c119546e1"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": true
+    },
+    {
+      "sport": "cross-country",
+      "format": "individual official daily",
+      "controller": "pipelines/cross_country_daily_field.py",
+      "workflow": ".github/workflows/cross-country-individual-predictions.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: daily field verifier requires official HTML; weekly admitted fallback is a separate path",
+      "format_limit": "no automatic daily announcement builder",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: daily field verifier requires official HTML; weekly admitted fallback is a separate path",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/cross_country_daily_field.py",
+          "sha256": "0eb2aa417269ee65dfeec49146555d2310fd664af6e8f26ff0cecb165aec922b",
+          "git_blob": "4f025afd2189b35d0823b09c57cdc4fdf392917c"
+        },
+        {
+          "path": ".github/workflows/cross-country-individual-predictions.yml",
+          "sha256": "aa91171995605721f3bafc05555b1c4eeb5a59da3b4512152833eee5a76ab842",
+          "git_blob": "43ae5f147c09b701642c286d210c1e19def0667d"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "cross-country",
+      "format": "relay",
+      "controller": ".github/workflows/cross-country-team-predictions.yml",
+      "workflow": ".github/workflows/cross-country-team-predictions.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending unless normal team source gate has qualified actual members",
+      "format_limit": "team stream routing/identity+member-state source required; physical mixed coverage may be conditional",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending unless normal team source gate has qualified actual members",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": ".github/workflows/cross-country-team-predictions.yml",
+          "sha256": "0258e9e19675cb86c071326f111b5ea6970dcca40cb596454f02ce2b0fc9a3c5",
+          "git_blob": "d79feb693523381a62f71afd5eb2eef1ba2de29e"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "cross-country",
+      "format": "team sprint",
+      "controller": ".github/workflows/cross-country-team-predictions.yml",
+      "workflow": ".github/workflows/cross-country-team-predictions.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending unless normal team source gate has qualified actual members",
+      "format_limit": "team stream routing/identity+member-state source required; physical mixed coverage may be conditional",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending unless normal team source gate has qualified actual members",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": ".github/workflows/cross-country-team-predictions.yml",
+          "sha256": "0258e9e19675cb86c071326f111b5ea6970dcca40cb596454f02ce2b0fc9a3c5",
+          "git_blob": "d79feb693523381a62f71afd5eb2eef1ba2de29e"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "cross-country",
+      "format": "mixed relay",
+      "controller": ".github/workflows/cross-country-team-predictions.yml",
+      "workflow": ".github/workflows/cross-country-team-predictions.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending unless normal team source gate has qualified actual members",
+      "format_limit": "team stream routing/identity+member-state source required; physical mixed coverage may be conditional",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending unless normal team source gate has qualified actual members",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": ".github/workflows/cross-country-team-predictions.yml",
+          "sha256": "0258e9e19675cb86c071326f111b5ea6970dcca40cb596454f02ce2b0fc9a3c5",
+          "git_blob": "d79feb693523381a62f71afd5eb2eef1ba2de29e"
+        }
+      ],
+      "sex_namespaces": [
+        "Mixed"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "cross-country",
+      "format": "Tour overall/stages",
+      "controller": "pipelines/cross_country_tour_shadow.py",
+      "workflow": ".github/workflows/cross-country-tour-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: official opening source; not generic weekend fallback",
+      "format_limit": "dedicated Tour/Final Climb workflows; no observed race-day qualification from no_work",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: official opening source; not generic weekend fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/cross_country_tour_shadow.py",
+          "sha256": "9d999bb34745c4b477f399cb68bd2b5c7d88c5d56332fdbffe744f80da527249",
+          "git_blob": "0305ac2ff10bfe17473ff3fcc3fe3576b9a647fb"
+        },
+        {
+          "path": ".github/workflows/cross-country-tour-shadow.yml",
+          "sha256": "641a5312cb37c79a3a0cc0db044f4c1d66040863771e333ae74900bc6617197a",
+          "git_blob": "5aba30ace3fa62f6026cb8513d4a63c4ebf9237f"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "cross-country",
+      "format": "Final Climb",
+      "controller": "pipelines/cross_country_final_climb_shadow.py",
+      "workflow": ".github/workflows/cross-country-final-climb-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: official opening source; not generic weekend fallback",
+      "format_limit": "dedicated Tour/Final Climb workflows; no observed race-day qualification from no_work",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: official opening source; not generic weekend fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/cross_country_final_climb_shadow.py",
+          "sha256": "bbf0e4047b4da1104a7d9197591ee761c9430d2258db867ace4445c8df6aba4a",
+          "git_blob": "878498c37b587ea6be9b73d12f2c70397629e2a3"
+        },
+        {
+          "path": ".github/workflows/cross-country-final-climb-shadow.yml",
+          "sha256": "d9fd0eebb2d21147c2aa2b3b081a11ee70872dd9141846629b045d87939a57e1",
+          "git_blob": "c25a51992bf648b3dac2c955f0cd03d9b1df6ec9"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "cross-country",
+      "format": "5km HeatMassStart physical progression",
+      "controller": "pipelines/cross_country_weekend_delivery.py",
+      "workflow": ".github/workflows/cross-country-weekend-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "unsupported_physical_progression",
+      "fallback_admission": "pending: format authority required",
+      "format_limit": "generic Distance_F_Ms weekly approximation is NOT certified physical HMS progression",
+      "products": {
+        "race_picks": {
+          "state": "unsupported",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: format authority required",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/cross_country_weekend_delivery.py",
+          "sha256": "7561883cec9c1e0518ad6666791383ba8a7bfa128c2a1ca84eb648b526dfe960",
+          "git_blob": "6ca8adde29f2dabb3da134f876638793bc066e06"
+        },
+        {
+          "path": ".github/workflows/cross-country-weekend-shadow.yml",
+          "sha256": "9ace62dccc17f25aca6a943c23b2210692732c7d892dc7a05db960466c0adc58",
+          "git_blob": "e8ff8908238052f13113ca58352f3a2c119546e1"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": true
+    },
+    {
+      "sport": "biathlon",
+      "format": "Sprint",
+      "controller": "pipelines/biathlon_prediction_shadow.py",
+      "workflow": ".github/workflows/biathlon-predictions.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+      "format_limit": "Pursuit production continues as authorised but does not explicitly model starting handicaps; no gap-aware claim",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/biathlon_prediction_shadow.py",
+          "sha256": "307e9c2abd3d98b69376fb4f3267d219b8e1a8c88276c4dd57fb39cdbf683fa9",
+          "git_blob": "e88eb6637ac6cdadbd99fb5a7161d07f495b578f"
+        },
+        {
+          "path": ".github/workflows/biathlon-predictions.yml",
+          "sha256": "69f674e760a6d7103be320a86d1c143942988a71b574e59986ca63a3d5b2f636",
+          "git_blob": "434d2b0ef5c430be10965db0e5e39b90b67e8efb"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "biathlon",
+      "format": "Individual",
+      "controller": "pipelines/biathlon_prediction_shadow.py",
+      "workflow": ".github/workflows/biathlon-predictions.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+      "format_limit": "Pursuit production continues as authorised but does not explicitly model starting handicaps; no gap-aware claim",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/biathlon_prediction_shadow.py",
+          "sha256": "307e9c2abd3d98b69376fb4f3267d219b8e1a8c88276c4dd57fb39cdbf683fa9",
+          "git_blob": "e88eb6637ac6cdadbd99fb5a7161d07f495b578f"
+        },
+        {
+          "path": ".github/workflows/biathlon-predictions.yml",
+          "sha256": "69f674e760a6d7103be320a86d1c143942988a71b574e59986ca63a3d5b2f636",
+          "git_blob": "434d2b0ef5c430be10965db0e5e39b90b67e8efb"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "biathlon",
+      "format": "Mass Start",
+      "controller": "pipelines/biathlon_prediction_shadow.py",
+      "workflow": ".github/workflows/biathlon-predictions.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+      "format_limit": "Pursuit production continues as authorised but does not explicitly model starting handicaps; no gap-aware claim",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/biathlon_prediction_shadow.py",
+          "sha256": "307e9c2abd3d98b69376fb4f3267d219b8e1a8c88276c4dd57fb39cdbf683fa9",
+          "git_blob": "e88eb6637ac6cdadbd99fb5a7161d07f495b578f"
+        },
+        {
+          "path": ".github/workflows/biathlon-predictions.yml",
+          "sha256": "69f674e760a6d7103be320a86d1c143942988a71b574e59986ca63a3d5b2f636",
+          "git_blob": "434d2b0ef5c430be10965db0e5e39b90b67e8efb"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "biathlon",
+      "format": "Pursuit",
+      "controller": "pipelines/biathlon_prediction_shadow.py",
+      "workflow": ".github/workflows/biathlon-predictions.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+      "format_limit": "Pursuit production continues as authorised but does not explicitly model starting handicaps; no gap-aware claim",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/biathlon_prediction_shadow.py",
+          "sha256": "307e9c2abd3d98b69376fb4f3267d219b8e1a8c88276c4dd57fb39cdbf683fa9",
+          "git_blob": "e88eb6637ac6cdadbd99fb5a7161d07f495b578f"
+        },
+        {
+          "path": ".github/workflows/biathlon-predictions.yml",
+          "sha256": "69f674e760a6d7103be320a86d1c143942988a71b574e59986ca63a3d5b2f636",
+          "git_blob": "434d2b0ef5c430be10965db0e5e39b90b67e8efb"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "biathlon",
+      "format": "Relay",
+      "controller": "pipelines/biathlon_prediction_shadow.py",
+      "workflow": ".github/workflows/biathlon-predictions.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+      "format_limit": "Pursuit production continues as authorised but does not explicitly model starting handicaps; no gap-aware claim",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/biathlon_prediction_shadow.py",
+          "sha256": "307e9c2abd3d98b69376fb4f3267d219b8e1a8c88276c4dd57fb39cdbf683fa9",
+          "git_blob": "e88eb6637ac6cdadbd99fb5a7161d07f495b578f"
+        },
+        {
+          "path": ".github/workflows/biathlon-predictions.yml",
+          "sha256": "69f674e760a6d7103be320a86d1c143942988a71b574e59986ca63a3d5b2f636",
+          "git_blob": "434d2b0ef5c430be10965db0e5e39b90b67e8efb"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "biathlon",
+      "format": "Mixed Relay",
+      "controller": "pipelines/biathlon_prediction_shadow.py",
+      "workflow": ".github/workflows/biathlon-predictions.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+      "format_limit": "Pursuit production continues as authorised but does not explicitly model starting handicaps; no gap-aware claim",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/biathlon_prediction_shadow.py",
+          "sha256": "307e9c2abd3d98b69376fb4f3267d219b8e1a8c88276c4dd57fb39cdbf683fa9",
+          "git_blob": "e88eb6637ac6cdadbd99fb5a7161d07f495b578f"
+        },
+        {
+          "path": ".github/workflows/biathlon-predictions.yml",
+          "sha256": "69f674e760a6d7103be320a86d1c143942988a71b574e59986ca63a3d5b2f636",
+          "git_blob": "434d2b0ef5c430be10965db0e5e39b90b67e8efb"
+        }
+      ],
+      "sex_namespaces": [
+        "Mixed"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "biathlon",
+      "format": "Single Mixed Relay",
+      "controller": "pipelines/biathlon_prediction_shadow.py",
+      "workflow": ".github/workflows/biathlon-predictions.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+      "format_limit": "Pursuit production continues as authorised but does not explicitly model starting handicaps; no gap-aware claim",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: requires qualified source-bound startlist; no Fantasy announcement fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/biathlon_prediction_shadow.py",
+          "sha256": "307e9c2abd3d98b69376fb4f3267d219b8e1a8c88276c4dd57fb39cdbf683fa9",
+          "git_blob": "e88eb6637ac6cdadbd99fb5a7161d07f495b578f"
+        },
+        {
+          "path": ".github/workflows/biathlon-predictions.yml",
+          "sha256": "69f674e760a6d7103be320a86d1c143942988a71b574e59986ca63a3d5b2f636",
+          "git_blob": "434d2b0ef5c430be10965db0e5e39b90b67e8efb"
+        }
+      ],
+      "sex_namespaces": [
+        "Mixed"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "nordic-combined",
+      "format": "Individual/Gundersen",
+      "controller": "pipelines/nordic_combined_prediction_contract.py",
+      "workflow": ".github/workflows/nordic-combined-prediction-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending unless normal lineup evidence passes; no generic missing-list permission",
+      "format_limit": "category mapping is not proof of actual format/phase law or current runtime support",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no accepted NC recap implementation; D owns scope"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending unless normal lineup evidence passes; no generic missing-list permission",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/nordic_combined_prediction_contract.py",
+          "sha256": "0f4126b626dce0ca485ae0b054d759a823eac21d34909462d0150226b2a371ea",
+          "git_blob": "2ebcb4e23045219876a16056a761d7a26dd21385"
+        },
+        {
+          "path": ".github/workflows/nordic-combined-prediction-shadow.yml",
+          "sha256": "796b59434165b5f91642fa39ef81ff11b69daf6ed5e4907bab776e639f80bc94",
+          "git_blob": "b29ac408d1c589917b4230bb4ed0e5d3a49a74b4"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "nordic-combined",
+      "format": "IndividualCompact",
+      "controller": "pipelines/nordic_combined_prediction_contract.py",
+      "workflow": ".github/workflows/nordic-combined-prediction-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending unless normal lineup evidence passes; no generic missing-list permission",
+      "format_limit": "category mapping is not proof of actual format/phase law or current runtime support",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no accepted NC recap implementation; D owns scope"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending unless normal lineup evidence passes; no generic missing-list permission",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/nordic_combined_prediction_contract.py",
+          "sha256": "0f4126b626dce0ca485ae0b054d759a823eac21d34909462d0150226b2a371ea",
+          "git_blob": "2ebcb4e23045219876a16056a761d7a26dd21385"
+        },
+        {
+          "path": ".github/workflows/nordic-combined-prediction-shadow.yml",
+          "sha256": "796b59434165b5f91642fa39ef81ff11b69daf6ed5e4907bab776e639f80bc94",
+          "git_blob": "b29ac408d1c589917b4230bb4ed0e5d3a49a74b4"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "nordic-combined",
+      "format": "Mass Start",
+      "controller": "pipelines/nordic_combined_prediction_contract.py",
+      "workflow": ".github/workflows/nordic-combined-prediction-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending unless normal lineup evidence passes; no generic missing-list permission",
+      "format_limit": "category mapping is not proof of actual format/phase law or current runtime support",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no accepted NC recap implementation; D owns scope"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending unless normal lineup evidence passes; no generic missing-list permission",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/nordic_combined_prediction_contract.py",
+          "sha256": "0f4126b626dce0ca485ae0b054d759a823eac21d34909462d0150226b2a371ea",
+          "git_blob": "2ebcb4e23045219876a16056a761d7a26dd21385"
+        },
+        {
+          "path": ".github/workflows/nordic-combined-prediction-shadow.yml",
+          "sha256": "796b59434165b5f91642fa39ef81ff11b69daf6ed5e4907bab776e639f80bc94",
+          "git_blob": "b29ac408d1c589917b4230bb4ed0e5d3a49a74b4"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "nordic-combined",
+      "format": "Team",
+      "controller": "pipelines/nordic_combined_prediction_contract.py",
+      "workflow": ".github/workflows/nordic-combined-prediction-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending unless normal lineup evidence passes; no generic missing-list permission",
+      "format_limit": "category mapping is not proof of actual format/phase law or current runtime support",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no accepted NC recap implementation; D owns scope"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending unless normal lineup evidence passes; no generic missing-list permission",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/nordic_combined_prediction_contract.py",
+          "sha256": "0f4126b626dce0ca485ae0b054d759a823eac21d34909462d0150226b2a371ea",
+          "git_blob": "2ebcb4e23045219876a16056a761d7a26dd21385"
+        },
+        {
+          "path": ".github/workflows/nordic-combined-prediction-shadow.yml",
+          "sha256": "796b59434165b5f91642fa39ef81ff11b69daf6ed5e4907bab776e639f80bc94",
+          "git_blob": "b29ac408d1c589917b4230bb4ed0e5d3a49a74b4"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "nordic-combined",
+      "format": "Team Sprint",
+      "controller": "pipelines/nordic_combined_prediction_contract.py",
+      "workflow": ".github/workflows/nordic-combined-prediction-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending unless normal lineup evidence passes; no generic missing-list permission",
+      "format_limit": "category mapping is not proof of actual format/phase law or current runtime support",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no accepted NC recap implementation; D owns scope"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending unless normal lineup evidence passes; no generic missing-list permission",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/nordic_combined_prediction_contract.py",
+          "sha256": "0f4126b626dce0ca485ae0b054d759a823eac21d34909462d0150226b2a371ea",
+          "git_blob": "2ebcb4e23045219876a16056a761d7a26dd21385"
+        },
+        {
+          "path": ".github/workflows/nordic-combined-prediction-shadow.yml",
+          "sha256": "796b59434165b5f91642fa39ef81ff11b69daf6ed5e4907bab776e639f80bc94",
+          "git_blob": "b29ac408d1c589917b4230bb4ed0e5d3a49a74b4"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "nordic-combined",
+      "format": "Mixed Team",
+      "controller": "pipelines/nordic_combined_prediction_contract.py",
+      "workflow": ".github/workflows/nordic-combined-prediction-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending unless normal lineup evidence passes; no generic missing-list permission",
+      "format_limit": "category mapping is not proof of actual format/phase law or current runtime support",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no accepted NC recap implementation; D owns scope"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending unless normal lineup evidence passes; no generic missing-list permission",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/nordic_combined_prediction_contract.py",
+          "sha256": "0f4126b626dce0ca485ae0b054d759a823eac21d34909462d0150226b2a371ea",
+          "git_blob": "2ebcb4e23045219876a16056a761d7a26dd21385"
+        },
+        {
+          "path": ".github/workflows/nordic-combined-prediction-shadow.yml",
+          "sha256": "796b59434165b5f91642fa39ef81ff11b69daf6ed5e4907bab776e639f80bc94",
+          "git_blob": "b29ac408d1c589917b4230bb4ed0e5d3a49a74b4"
+        }
+      ],
+      "sex_namespaces": [
+        "Mixed"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "nordic-combined",
+      "format": "Mixed Team Sprint",
+      "controller": "pipelines/nordic_combined_prediction_contract.py",
+      "workflow": ".github/workflows/nordic-combined-prediction-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending unless normal lineup evidence passes; no generic missing-list permission",
+      "format_limit": "category mapping is not proof of actual format/phase law or current runtime support",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no accepted NC recap implementation; D owns scope"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending unless normal lineup evidence passes; no generic missing-list permission",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/nordic_combined_prediction_contract.py",
+          "sha256": "0f4126b626dce0ca485ae0b054d759a823eac21d34909462d0150226b2a371ea",
+          "git_blob": "2ebcb4e23045219876a16056a761d7a26dd21385"
+        },
+        {
+          "path": ".github/workflows/nordic-combined-prediction-shadow.yml",
+          "sha256": "796b59434165b5f91642fa39ef81ff11b69daf6ed5e4907bab776e639f80bc94",
+          "git_blob": "b29ac408d1c589917b4230bb4ed0e5d3a49a74b4"
+        }
+      ],
+      "sex_namespaces": [
+        "Mixed"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "skijump",
+      "format": "individual Normal/Large/Flying",
+      "controller": "pipelines/skijump_prediction_contract.py",
+      "workflow": ".github/workflows/ski-jumping-prediction-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "projected_lineup only when existing normalization AND projection proof admits it",
+      "format_limit": "qualification/final native relation and retained first-forecast guards required; B4 capture separate/passive",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "projected_lineup only when existing normalization AND projection proof admits it",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/skijump_prediction_contract.py",
+          "sha256": "d1fe00d53f5e45e1aaf9dd2d0b770af0246de5482f35916863c41a829937882b",
+          "git_blob": "f66b4d304892de62b8f436b43c3ac5fd2fbab31e"
+        },
+        {
+          "path": ".github/workflows/ski-jumping-prediction-shadow.yml",
+          "sha256": "0d65b01ae13910fecfb602a7779943b7d1f80ec976c9caaa269ed70e4509a0e3",
+          "git_blob": "cc2ddfbc572732d81c76ed9f8dcd70f743fab5ee"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "skijump",
+      "format": "Team Normal/Large",
+      "controller": "pipelines/skijump_prediction_contract.py",
+      "workflow": ".github/workflows/ski-jumping-prediction-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "projected_lineup only when existing normalization AND projection proof admits it",
+      "format_limit": "qualification/final native relation and retained first-forecast guards required; B4 capture separate/passive",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "projected_lineup only when existing normalization AND projection proof admits it",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/skijump_prediction_contract.py",
+          "sha256": "d1fe00d53f5e45e1aaf9dd2d0b770af0246de5482f35916863c41a829937882b",
+          "git_blob": "f66b4d304892de62b8f436b43c3ac5fd2fbab31e"
+        },
+        {
+          "path": ".github/workflows/ski-jumping-prediction-shadow.yml",
+          "sha256": "0d65b01ae13910fecfb602a7779943b7d1f80ec976c9caaa269ed70e4509a0e3",
+          "git_blob": "cc2ddfbc572732d81c76ed9f8dcd70f743fab5ee"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "skijump",
+      "format": "Mixed Team",
+      "controller": "pipelines/skijump_prediction_contract.py",
+      "workflow": ".github/workflows/ski-jumping-prediction-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "projected_lineup only when existing normalization AND projection proof admits it",
+      "format_limit": "qualification/final native relation and retained first-forecast guards required; B4 capture separate/passive",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "projected_lineup only when existing normalization AND projection proof admits it",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/skijump_prediction_contract.py",
+          "sha256": "d1fe00d53f5e45e1aaf9dd2d0b770af0246de5482f35916863c41a829937882b",
+          "git_blob": "f66b4d304892de62b8f436b43c3ac5fd2fbab31e"
+        },
+        {
+          "path": ".github/workflows/ski-jumping-prediction-shadow.yml",
+          "sha256": "0d65b01ae13910fecfb602a7779943b7d1f80ec976c9caaa269ed70e4509a0e3",
+          "git_blob": "cc2ddfbc572732d81c76ed9f8dcd70f743fab5ee"
+        }
+      ],
+      "sex_namespaces": [
+        "Mixed"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "alpine",
+      "format": "Downhill",
+      "controller": "pipelines/alpine_shadow_runner.py",
+      "workflow": ".github/workflows/alpine-production-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: no unqualified missing-list fallback",
+      "format_limit": "normal conditional omission guard; no-event import success is not race-day forecast proof",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: no unqualified missing-list fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/alpine_shadow_runner.py",
+          "sha256": "88b782b9263a96c67887a140b7a62db16187d426efaa760ea8b1bfee387bdf22",
+          "git_blob": "91bfbedbf1582d4fd0f7dcffc4c153644ca25951"
+        },
+        {
+          "path": ".github/workflows/alpine-production-shadow.yml",
+          "sha256": "7f8bfedca17bb335c9918be9a34d119a20c86e13670f3afbc4ce92cb875b8219",
+          "git_blob": "6c082068f3c34f6aa87cf2747ceeb444c768d733"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "alpine",
+      "format": "Super G",
+      "controller": "pipelines/alpine_shadow_runner.py",
+      "workflow": ".github/workflows/alpine-production-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: no unqualified missing-list fallback",
+      "format_limit": "normal conditional omission guard; no-event import success is not race-day forecast proof",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: no unqualified missing-list fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/alpine_shadow_runner.py",
+          "sha256": "88b782b9263a96c67887a140b7a62db16187d426efaa760ea8b1bfee387bdf22",
+          "git_blob": "91bfbedbf1582d4fd0f7dcffc4c153644ca25951"
+        },
+        {
+          "path": ".github/workflows/alpine-production-shadow.yml",
+          "sha256": "7f8bfedca17bb335c9918be9a34d119a20c86e13670f3afbc4ce92cb875b8219",
+          "git_blob": "6c082068f3c34f6aa87cf2747ceeb444c768d733"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "alpine",
+      "format": "Giant Slalom",
+      "controller": "pipelines/alpine_shadow_runner.py",
+      "workflow": ".github/workflows/alpine-production-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: no unqualified missing-list fallback",
+      "format_limit": "normal conditional omission guard; no-event import success is not race-day forecast proof",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: no unqualified missing-list fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/alpine_shadow_runner.py",
+          "sha256": "88b782b9263a96c67887a140b7a62db16187d426efaa760ea8b1bfee387bdf22",
+          "git_blob": "91bfbedbf1582d4fd0f7dcffc4c153644ca25951"
+        },
+        {
+          "path": ".github/workflows/alpine-production-shadow.yml",
+          "sha256": "7f8bfedca17bb335c9918be9a34d119a20c86e13670f3afbc4ce92cb875b8219",
+          "git_blob": "6c082068f3c34f6aa87cf2747ceeb444c768d733"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "alpine",
+      "format": "Slalom",
+      "controller": "pipelines/alpine_shadow_runner.py",
+      "workflow": ".github/workflows/alpine-production-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "requires_per_event_admission",
+      "fallback_admission": "pending: no unqualified missing-list fallback",
+      "format_limit": "normal conditional omission guard; no-event import success is not race-day forecast proof",
+      "products": {
+        "race_picks": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "pending: no unqualified missing-list fallback",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/alpine_shadow_runner.py",
+          "sha256": "88b782b9263a96c67887a140b7a62db16187d426efaa760ea8b1bfee387bdf22",
+          "git_blob": "91bfbedbf1582d4fd0f7dcffc4c153644ca25951"
+        },
+        {
+          "path": ".github/workflows/alpine-production-shadow.yml",
+          "sha256": "7f8bfedca17bb335c9918be9a34d119a20c86e13670f3afbc4ce92cb875b8219",
+          "git_blob": "6c082068f3c34f6aa87cf2747ceeb444c768d733"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "alpine",
+      "format": "Combined/Parallel",
+      "controller": "pipelines/forecast_event_readiness.py",
+      "workflow": ".github/workflows/alpine-production-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "unsupported",
+      "fallback_admission": "unsupported",
+      "format_limit": "no enumerated current schedule/controller law",
+      "products": {
+        "race_picks": {
+          "state": "unsupported",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "unsupported",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/forecast_event_readiness.py",
+          "sha256": "5a3e6fe30b667434bcc3cc17efb60f0a2dddac3ba85c6a4a995c39a4aa73a697",
+          "git_blob": "9902c4f5c9cdefd225a83f12a71f6f3574d30754"
+        },
+        {
+          "path": ".github/workflows/alpine-production-shadow.yml",
+          "sha256": "7f8bfedca17bb335c9918be9a34d119a20c86e13670f3afbc4ce92cb875b8219",
+          "git_blob": "6c082068f3c34f6aa87cf2747ceeb444c768d733"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "skijump",
+      "format": "Super Team",
+      "controller": "pipelines/forecast_event_readiness.py",
+      "workflow": ".github/workflows/ski-jumping-prediction-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "unsupported",
+      "fallback_admission": "unsupported",
+      "format_limit": "not in current category contract",
+      "products": {
+        "race_picks": {
+          "state": "unsupported",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "unsupported",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/forecast_event_readiness.py",
+          "sha256": "5a3e6fe30b667434bcc3cc17efb60f0a2dddac3ba85c6a4a995c39a4aa73a697",
+          "git_blob": "9902c4f5c9cdefd225a83f12a71f6f3574d30754"
+        },
+        {
+          "path": ".github/workflows/ski-jumping-prediction-shadow.yml",
+          "sha256": "0d65b01ae13910fecfb602a7779943b7d1f80ec976c9caaa269ed70e4509a0e3",
+          "git_blob": "cc2ddfbc572732d81c76ed9f8dcd70f743fab5ee"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    },
+    {
+      "sport": "cross-country",
+      "format": "unspecified phase/aggregate",
+      "controller": "pipelines/forecast_event_readiness.py",
+      "workflow": ".github/workflows/cross-country-weekend-shadow.yml",
+      "model_route": "existing normal route; parameters unchanged",
+      "forecast_support": "unsupported",
+      "fallback_admission": "unsupported",
+      "format_limit": "no native physical-family authority",
+      "products": {
+        "race_picks": {
+          "state": "unsupported",
+          "prerequisites": [
+            "accepted event + physical phase and earliest-start deadline",
+            "strict-prior inputs + source/identity admission",
+            "same-field coherent validated output; no accepted first forecast overwrite"
+          ]
+        },
+        "fantasy": {
+          "state": "unsupported",
+          "prerequisites": [
+            "no automatic game adapter in this controller"
+          ]
+        },
+        "market": {
+          "state": "pending",
+          "prerequisites": [
+            "exact event/entrant/threshold join to this forecast hash",
+            "time-stamped supplied market evidence and coverage; no margin normalization"
+          ]
+        },
+        "weekly_recap": {
+          "state": "pending",
+          "prerequisites": [
+            "accepted complete results and existing recap support; independent of list availability"
+          ]
+        }
+      },
+      "roster_states": {
+        "present": "normal source gate must pass; not job success alone",
+        "partial": "conditional only if this controller certifies omissions; never DNS",
+        "missing": "unsupported",
+        "late": "retain accepted first output; no post-phase generation"
+      },
+      "lifecycle": [
+        "no_event",
+        "not_generated",
+        "generated",
+        "published",
+        "live_verified"
+      ],
+      "evidence": [
+        {
+          "path": "pipelines/forecast_event_readiness.py",
+          "sha256": "5a3e6fe30b667434bcc3cc17efb60f0a2dddac3ba85c6a4a995c39a4aa73a697",
+          "git_blob": "9902c4f5c9cdefd225a83f12a71f6f3574d30754"
+        },
+        {
+          "path": ".github/workflows/cross-country-weekend-shadow.yml",
+          "sha256": "9ace62dccc17f25aca6a943c23b2210692732c7d892dc7a05db960466c0adc58",
+          "git_blob": "e8ff8908238052f13113ca58352f3a2c119546e1"
+        }
+      ],
+      "sex_namespaces": [
+        "M",
+        "L"
+      ],
+      "shared_planner_wired": false
+    }
+  ]
+}
