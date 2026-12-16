@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from pipelines.recap_event_coverage import NC_DISCLOSURE
+
 SUPPORTED_SPORTS = {
     "alpine": "alpine",
     "cross-country": "ski",
@@ -470,6 +472,7 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path,
         "---",
         "",
     ]
+    lines += [NC_DISCLOSURE, ""]
     if partial:
         lines = [line.replace("The biggest men's and women's Elo gains across Nordic Numbers this week.",
                               "Weekly Elo changes and projections from accepted results; some results are unavailable.") for line in lines]

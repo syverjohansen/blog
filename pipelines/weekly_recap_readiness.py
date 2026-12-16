@@ -18,6 +18,8 @@ import stat
 import subprocess
 import zipfile
 
+from pipelines.recap_event_coverage import weekly_contract
+
 from pipelines.weekly_recap_publication import (
     SUPPORTED_SPORTS, detect_recap_sports, verify_results_receipts, model_sports, WeeklyRecapError, validate_sport_artifacts, RESULTS_RECEIPTS,
 )
@@ -285,7 +287,7 @@ def attempts(api, week, current_run):
 
 def report_base(week):
     return {'schema_id':SCHEMA,'logical_date':week.isoformat(),'cutoff':str(week-timedelta(days=1)),
-        'timezone':'UTC','excluded_sports':{'nordic-combined':NC},'market':'optional; no acquisition or odds prerequisite; existing qualified settled-field renderer only',
+        'timezone':'UTC','product_coverage':weekly_contract(week),'excluded_sports':{'nordic-combined':NC},'market':'optional; no acquisition or odds prerequisite; existing qualified settled-field renderer only',
         'source_selection':'one immutable accepted Ski snapshot, never per-sport mixed commits'}
 
 def main():
@@ -364,6 +366,12 @@ def main():
             a.post.write_text('---\n'+''.join(k+': '+v+'\n' for k,v in fields.items())+text[4:]);out.update(status='stamped_normal_output_seal',action='publish')
     except (ValueError,KeyError,TypeError,OSError,WeeklyRecapError,zipfile.BadZipFile,subprocess.SubprocessError) as exc:
         out.update(status='blocked_invalid_or_unavailable_evidence',action='stop',reason=str(exc))
+    # Readiness success is not generated output, publication or a live GET.
+    out['lifecycle'] = (
+        'no_event' if out['status']=='no_work_verified_calendars' else
+        'published' if out['status'] in ('already_published_verified','already_published_original_seal_verified') else
+        'generated' if out['status']=='stamped_normal_output_seal' else 'not_generated')
+    out['live_verified'] = False
     write(a.report,out)
     outputs={'should_prepare':str(out['action']=='prepare').lower(),'should_calculate':str(out['action'] in ('generate','recover')).lower(),'reuse_run_id':out.get('reuse_run_id',''),'logical_date':week.isoformat(),'status':out['status']}
     if os.environ.get('GITHUB_OUTPUT'):
