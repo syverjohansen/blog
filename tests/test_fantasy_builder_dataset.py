@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import shutil
 import unittest
 from unittest.mock import patch
 import test_fantasy_builder_integration as normal
@@ -55,6 +56,7 @@ class DatasetTests(unittest.TestCase):
   supplied['rows'][0]['mean_basis']='UNCONDITIONAL_OPPORTUNITY';projected=api.extract_supplied(supplied,[dict(sex='M',source_athlete_id='typed-source-42',canonical_athlete_id='42',bridge_state='verified')])
   p=assemble_supplied(pool,b,projected);a=next(a for a in p['athletes'] if a['local_id']=='42');self.assertIsNone(a['projections'][0]['conditional_mean_points']);self.assertEqual(a['projections'][0]['unconditional_mean_points'],61.125)
   with self.assertRaisesRegex(ValueError,'classified'):assemble_supplied(pool,b,{'schema_version':'b6-classified-diagnostic-projection/v1'})
+ @unittest.skipUnless(shutil.which("Rscript") and shutil.which("node"), "Rscript and Node are required for the cross-language integration test")
  def test_actual_R_existing_locations_q_to_normal_price_hook_to_JS(self):
   pool,b,_=self.payload_parts();d=self.root/'transport';d.mkdir()
   rscript=Path(__file__).parents[1]/'pipelines/cross_country_builder_means.R'
