@@ -151,6 +151,7 @@ def common_pins(args):
         args.runtime/'startlist_weekend_men.csv',args.runtime/'startlist_weekend_ladies.csv',
         getattr(args,'phase_authority',None) or PHASE,
         Path(__file__).with_suffix('.R'),Path(__file__),
+        Path(__file__).with_name('cross_country_weekend_shadow.py'),
         Path(__file__).parents[1]/'content/post/cross-country/drafts/weekly-picks-simulation.R']
     # The normal producer now loads a shared literal CSV reader. Bind that
     # code dependency for standalone prepare/finalize as well as delivery.
@@ -217,7 +218,8 @@ def finalize(args):
     from pipelines.cross_country_weekend_shadow import validate_weekend_shadow
     validate_weekend_shadow(runtime_dir=args.runtime,prediction_root=args.prediction_root,
         logical_date=date.fromisoformat(args.logical_date),n_simulations=run['n_simulations'],
-        random_seed=run['random_seed'],report_path=args.output/'weekly-validation.json')
+        random_seed=run['random_seed'],report_path=args.output/'weekly-validation.json',
+        validate_fantasy_inputs=False)
     require(not (args.output/'publication').exists(),'publication candidate already exists')
     tables=[]
     for event in plan:

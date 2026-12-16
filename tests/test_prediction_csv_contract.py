@@ -37,7 +37,8 @@ class CSVDependencyTests(unittest.TestCase):
                    args.runtime/'runtime_report.json',args.runtime/'weekends.csv',
                    args.runtime/'startlist_weekend_men.csv',args.runtime/'startlist_weekend_ladies.csv',
                    args.phase_authority,blog/'pipelines/cross_country_weekend_race_export.R',
-                   blog/'pipelines/cross_country_weekend_race_export.py']
+                   blog/'pipelines/cross_country_weekend_race_export.py',
+                   blog/'pipelines/cross_country_weekend_shadow.py']
             for f in files:f.write_text('fixture\n')
             model=blog/'content/post/cross-country/drafts/weekly-picks-simulation.R';model.parent.mkdir(parents=True)
             model.write_text('source("content/post/shared/prediction_csv.R")\n')
@@ -46,6 +47,7 @@ class CSVDependencyTests(unittest.TestCase):
             with patch.object(export,'__file__',str(blog/'pipelines/cross_country_weekend_race_export.py')):
                 pins=export.common_pins(args)
                 self.assertIn(str(helper.resolve()),pins)
+                self.assertIn(str((blog/'pipelines/cross_country_weekend_shadow.py').resolve()),pins)
                 before={'status':'prepared','logical_date':args.logical_date,'inputs':pins,
                         'plan_sha256':export.digest(output/'plan.csv')}
                 (output/'preparation.json').write_text(json.dumps(before))

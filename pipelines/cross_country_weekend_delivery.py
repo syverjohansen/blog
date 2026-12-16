@@ -19,6 +19,7 @@ from types import SimpleNamespace
 
 from pipelines import cross_country_weekend_race_export as export
 from pipelines.forecast_event_readiness import plan_event
+from pipelines.forecast_coverage import consumed_roster
 from pipelines.cross_country_individual_publication import verify_elevation_histories
 from pipelines.cross_country_participation_gate import validate_participation, inspect_runtime
 from pipelines.cross_country_weekend_shadow import validate_weekend_shadow
@@ -150,7 +151,8 @@ def event_readiness(args, authority, gate, masks, report, completed=None):
                  'runtime_bindings':masks.get('bindings',{}),
                  'phase_sha256':args.phase_authority_sha256}
         source_sha=hashlib.sha256(json.dumps(binding,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
-        official=bool(members) and all(e['official'] for e in members)
+        roster_observation=consumed_roster(members)
+        official=roster_observation['official_source']
         facts={'sport':'cross-country','sex':event['sex'],'race_date':event['race_date'],
                'event_key':key,'source_native_id':event['source_race_id'],
                'final_native_id':family['final_native_id'] if family else None,
@@ -179,8 +181,10 @@ def event_readiness(args, authority, gate, masks, report, completed=None):
         if fantasy and fantasy['state']=='ready':
             fantasy.update(deadline_utc=authority['fantasy_deadline_utc'],
                            receipt_sha256=export.digest(args.root/'reports/fantasy_optimizer_report.json'))
-        plans.append(plan_event(facts,capabilities=capabilities,model=model,fantasy=fantasy,
-                               clock=now().isoformat(),**sources))
+        planned=plan_event(facts,capabilities=capabilities,model=model,fantasy=fantasy,
+                           clock=now().isoformat(),**sources)
+        planned['roster']=roster_observation
+        plans.append(planned)
     return plans
 
 
@@ -260,6 +264,8 @@ def run(args):
         source_files = [
             Path(__file__).resolve(), Path(export.__file__).resolve(),
             Path(__file__).with_name('forecast_event_readiness.py'),
+            Path(__file__).with_name('forecast_coverage.py'),
+            Path(__file__).with_name('cross_country_weekend_shadow.py'),
             args.blog_root / 'content/post/cross-country/drafts/weekly-picks-simulation.R',
             args.blog_root / 'content/post/shared/sport_params.R', args.phase_authority,
             args.root / 'run_metadata.json', args.source_schedule, args.root / 'history-preparation.json',
@@ -322,7 +328,7 @@ def run(args):
         validation = root / 'weekly-validation.json'
         validate_weekend_shadow(runtime_dir=args.root / 'runtime', prediction_root=args.root / 'predictions',
             logical_date=date.fromisoformat(args.logical_date), n_simulations=meta['n_simulations'],
-            random_seed=meta['random_seed'], report_path=validation)
+            random_seed=meta['random_seed'], report_path=validation, validate_fantasy_inputs=False)
         completed = {'outputs': []}
         if report['export_prepared']:
             try:
@@ -338,6 +344,11 @@ def run(args):
             else:
                 require_future(authority['fantasy_deadline_utc'])
                 report['fantasy_deadline_utc'] = authority['fantasy_deadline_utc']
+                # Full-pool game validation is independent of daily matrices.
+                # Missing optional workbook cannot suppress ready Race Picks.
+                validate_weekend_shadow(runtime_dir=args.root / 'runtime', prediction_root=args.root / 'predictions',
+                    logical_date=date.fromisoformat(args.logical_date), n_simulations=meta['n_simulations'],
+                    random_seed=meta['random_seed'], report_path=root / 'fantasy-validation.json')
                 report['products']['fantasy'] = fantasy_product(args)
         except Exception as exc:
             report['products']['fantasy'] = {'state': 'failed', 'reason': str(exc)}
