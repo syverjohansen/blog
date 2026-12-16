@@ -61,6 +61,33 @@ class ReadinessTests(unittest.TestCase):
         payload=base64.b64encode(json.dumps(hashes,sort_keys=True,separators=(',',':')).encode()).decode()
         refs='\n'.join('{{< '+sport+'/datatable "'+sport+'/drafts/weekly-recap/'+self.week.strftime('%Y%m%d')+'/'+g+'_'+k+'" >}}' for sport in self.modeled for g in ('men','ladies') for k in ('elo_change','standings_predictions','magic_numbers'))
         self.api.post=(f'---\ndate: {self.day}T02:00:00+00:00\ndraft: false\nrecap_input_key: {plan["input_key"]}\nrecap_snapshot_key: {plan["snapshot_key"]}\nrecap_output_seal: {payload}\n---\nSynthetic accepted post\n'+refs).encode()
+    def test_missing_startlist_never_becomes_missing_results_or_refreshes_recap(self):
+        self.invoke('early');doc=self.make_input();before=r.prepared_key(self.prepared,doc)
+        for state in ('present','partial','missing','late'):
+            doc['results_coverage']['receipts']['cross-country']['startlist_state']=state
+            self.assertEqual(before,r.prepared_key(self.prepared,doc))
+        _,plan=self.invoke('prepared')
+        self.assertEqual(plan['action'],'generate')
+        self.assertEqual(plan['product_coverage']['startlist_requirement'],'not_required')
+        self.assertEqual(plan['product_coverage']['forecast_requirement'],'not_required')
+        self.assertIn('not proof of every event',plan['product_coverage']['sport_receipt_scope'])
+        self.assertIn('nordic-combined',plan['product_coverage']['unimplemented_sports'])
+
+    def test_verified_no_calendar_event_is_not_missing_results(self):
+        self.intended=[]
+        _,plan=self.invoke('early')
+        self.assertEqual(plan['status'],'no_work_verified_calendars')
+        self.assertEqual(plan['lifecycle'],'no_event')
+        self.assertEqual(plan['action'],'stop')
+        self.assertIn('never missing results',plan['product_coverage']['no_event_authority'])
+        self.assertEqual(self.calculations,0)
+
+    def test_normal_report_does_not_call_ready_inputs_generated_or_published_live(self):
+        _,early=self.invoke('early');self.assertEqual(early['lifecycle'],'not_generated')
+        self.make_input();_,plan=self.invoke('prepared');self.assertEqual(plan['lifecycle'],'not_generated')
+        self.publish_fixture(plan)
+        _,done=self.invoke('early');self.assertEqual(done['lifecycle'],'published');self.assertFalse(done['live_verified'])
+
     def test_pending_later_ready_and_duplicate_completion_has_one_calculation(self):
         self.coverage['receipts'].pop('cross-country');code,plan=self.invoke('early');self.assertEqual(plan['status'],'blocked_results');self.assertEqual(self.calculations,0)
         self.coverage['receipts']['cross-country']={'status':'success','run_url':f'https://github.com/{r.REPO}/actions/runs/12'}
@@ -174,7 +201,7 @@ class ReadinessTests(unittest.TestCase):
         for path,raw in self.api.outputs.items():
             parts=path.split('/');target=self.input.parent/parts[1]/parts[-1];target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
         post=self.root/'post.md';original=f'---\ndate: {self.day}\ndraft: false\n---\nSynthetic content';post.write_text(original)
-        code,out=self.invoke('stamp',post=post);self.assertEqual(code,0);self.assertTrue(post.read_text().endswith(original[4:]));self.assertEqual(out['action'],'publish')
+        code,out=self.invoke('stamp',post=post);self.assertEqual(code,0);self.assertTrue(post.read_text().endswith(original[4:]));self.assertEqual(out['action'],'publish');self.assertEqual(out['lifecycle'],'generated');self.assertFalse(out['live_verified'])
         post.write_text(original);(self.input.parent/'biathlon/men_elo_change.json').write_text('{"headers":["Synthetic"],"rows":[[2]]}')
         code,out=self.invoke('stamp',post=post);self.assertEqual(code,1);self.assertEqual(post.read_text(),original)
     def test_actual_archive_authority_and_rehashed_tamper_negatives(self):
