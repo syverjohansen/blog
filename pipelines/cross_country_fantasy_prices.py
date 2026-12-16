@@ -346,6 +346,9 @@ def capture_and_enrich_prices(
     opener: Callable[..., Any] = urlopen,
     sleep: Callable[[float], None] = time.sleep,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    builder_game_id_field: str | None = None,
+    builder_display_authority: dict | None = None,
+    builder_projection_bundle: tuple[Path, str] | None = None,
 ) -> dict[str, Any]:
     """Capture one price snapshot and build an exact priced candidate."""
 
@@ -404,6 +407,41 @@ def capture_and_enrich_prices(
         _atomic_write(report_path, _json_bytes(base))
         return base
 
+    # Optional readmodel consumes ONLY the already validated normal admission.
+    # It may be useful even when the optimiser lacks enough modelled athletes;
+    # it never marks a full UI/event dataset ready or blocks the normal product.
+    if builder_game_id_field is not None:
+        try:
+            from pipelines.fantasy_team_builder_export import build_after_admission
+            from pipelines.registry_display_source import accepted_display_api
+            with accepted_display_api(builder_display_authority) as registry_api:
+                pool = build_after_admission(prices=prices, admitted_predictions=eligible_predictions,
+                    game_id_field=builder_game_id_field, price_source=base['source'],
+                    prediction_source={**base['input'], 'logical_date':logical_date.isoformat(),
+                                       'random_seed':random_seed,'n_simulations':n_simulations},
+                    registry_api=registry_api)
+                pool['registry_source_authority'] = builder_display_authority
+            pool_path = output_dir / 'fantasy_builder_pool.json'
+            pool_bytes = _json_bytes(pool)
+            _atomic_write(pool_path, pool_bytes)
+            base['outputs'][pool_path.name] = {'schema_version': pool['schema_version'],
+                'sha256': _sha256(pool_bytes), 'rows': len(pool['athletes'])}
+            base['builder_pool'] = {'status':'exported_pool_only','ui_dataset_ready':False}
+            if builder_projection_bundle is not None:
+                from pipelines.fantasy_builder_dataset import load_bundle, assemble
+                bundle, rows = load_bundle(*builder_projection_bundle)
+                if bundle['price_snapshot']['version'] != capture_sha:
+                    raise ValueError('builder dataset price snapshot differs from normal capture')
+                dataset = assemble(pool,bundle,rows)
+                dataset_path = output_dir / 'fantasy_team_builder.json'
+                dataset_bytes = _json_bytes(dataset)
+                _atomic_write(dataset_path,dataset_bytes)
+                base['outputs'][dataset_path.name] = {'schema_version':dataset['schema_version'],'sha256':_sha256(dataset_bytes)}
+                base['builder_pool'] = {'status':'dataset_exported','schema_version':dataset['schema_version'],'ui_dataset_ready':True}
+
+        except Exception as exc:
+            base['builder_pool'] = {'status':'failed_nonblocking','ui_dataset_ready':False,
+                                    'reason':type(exc).__name__+': '+str(exc)}
     base["plan"] = plan.to_dict()
     if plan.status != "candidate":
         base.update(status=plan.status, reason=plan.reason)
@@ -448,7 +486,28 @@ def main() -> int:
     parser.add_argument("--n-simulations", required=True, type=int)
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--report", required=True, type=Path)
+    parser.add_argument("--builder-game-id-field", choices=["id", "game_id"])
+    parser.add_argument("--builder-display-authority", type=Path)
+    parser.add_argument("--builder-display-authority-sha256")
+    parser.add_argument("--builder-projection-bundle", type=Path)
+    parser.add_argument("--builder-projection-bundle-sha256")
     args = parser.parse_args()
+    builder_kwargs = {}
+    enabled = args.builder_game_id_field is not None
+    if enabled != bool(args.builder_display_authority and args.builder_display_authority_sha256):
+        parser.error("builder needs native game key and independently pinned accepted display authority")
+    if bool(args.builder_projection_bundle) != bool(args.builder_projection_bundle_sha256):
+        parser.error("projection bundle needs independent pin")
+    if args.builder_projection_bundle and not enabled:
+        parser.error("projection bundle requires admitted builder pool")
+    if enabled:
+        raw = args.builder_display_authority.read_bytes()
+        if _sha256(raw) != args.builder_display_authority_sha256:
+            parser.error("independent display authority pin differs")
+        builder_kwargs = dict(builder_game_id_field=args.builder_game_id_field,
+                             builder_display_authority=json.loads(raw))
+        if args.builder_projection_bundle:
+            builder_kwargs['builder_projection_bundle'] = (args.builder_projection_bundle,args.builder_projection_bundle_sha256)
     report = capture_and_enrich_prices(
         workbook_path=args.workbook,
         logical_date=args.logical_date,
@@ -456,6 +515,7 @@ def main() -> int:
         n_simulations=args.n_simulations,
         output_dir=args.output_dir,
         report_path=args.report,
+        **builder_kwargs,
     )
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0

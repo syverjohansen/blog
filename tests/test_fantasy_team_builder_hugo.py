@@ -23,7 +23,7 @@ class TeamBuilderNodeTests(unittest.TestCase):
         r=subprocess.run(['node','--test','--test-reporter=tap',str(ROOT/'tests/test_fantasy_team_builder.cjs')],
                          text=True,capture_output=True,timeout=20)
         self.assertEqual(r.returncode,0,r.stdout+r.stderr)
-        self.assertIn('# pass 12',r.stdout)
+        self.assertIn('# pass 15',r.stdout)
 
 @unittest.skipUnless(shutil.which('hugo'),'Hugo required for shortcode integration')
 class TeamBuilderHugoTests(unittest.TestCase):
@@ -47,6 +47,11 @@ class TeamBuilderHugoTests(unittest.TestCase):
         self.assertIn('aria-label="FantasyXC personal team builder"',html)
         self.assertTrue((root/'public/js/fantasy-team-builder.js').is_file())
         self.assertTrue((root/'public/css/fantasy-team-builder.css').is_file())
+    def test_actual_hugo_v2_keeps_physical_scope_nulls(self):
+        data=json.loads((ROOT/'tests/fixtures/fantasy_builder_integration/physical-pool-v2.json').read_text())
+        root,r=self.build(data);self.assertEqual(r.returncode,0,r.stderr)
+        parser=Scripts();parser.feed((root/'public/weekly-picks/fixture/index.html').read_text())
+        self.assertEqual(json.loads(parser.payloads[0]),data)
     def test_wrong_dataset_path_fails_build(self):
         _,r=self.build({},'../private.json');self.assertNotEqual(r.returncode,0)
     def test_wrong_schema_fails_build(self):

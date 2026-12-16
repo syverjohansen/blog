@@ -1,0 +1,25 @@
+{
+  "revision": "7e7471acf84e98f6f01b67e4c631ab211675f052",
+  "files": [
+    {
+      "path": "elo/python/ski/polars/athlete_registry_tools.py",
+      "git_blob": "f6c5e8f1ba4eb8dc42b58036f331cb86b3925c48",
+      "sha256": "45a05499f3c0baf27fd8ff97e9a40554a35c862522d9b1200c65cd2f16053812",
+      "bytes": 21673
+    },
+    {
+      "path": "elo/python/ski/polars/cross_country_athlete_registry.py",
+      "git_blob": "9ea00d283f3ec88b9cf3246acf5c4bf242a7dbca",
+      "sha256": "b6f114e60c202cce65297adf3b1d871695586172d66a6d35edaab674ff7a86ff",
+      "bytes": 48364
+    },
+    {
+      "path": "elo/python/ski/polars/cross_country_prediction_sources.py",
+      "git_blob": "c7bae7afcaa2238f99184ba38a1b0c14ec18dad6",
+      "sha256": "543601e2d7768c0ce82ac6dbc1b8c90e5dc49a4dd3c11f43b375b9e16b1923f4",
+      "bytes": 5423
+    }
+  ],
+  "use": "shared accepted source API in isolated fixture; no real resource/registry/history read",
+  "fixture_only_not_runtime_vendor": true
+}

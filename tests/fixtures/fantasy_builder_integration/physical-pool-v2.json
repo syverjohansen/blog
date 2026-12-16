@@ -1,0 +1,516 @@
+{
+  "schema_version": "fantasy-team-builder/v2",
+  "fixture": true,
+  "dataset_id": "fictional-physical-pool-2031-v2",
+  "generated_at": "2031-01-03T11:00:00Z",
+  "units": "legacy_surrogate",
+  "model": {
+    "version": "fictional-legacy-expectation/v1",
+    "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "forecast_asof": "2031-01-03T09:00:00Z",
+    "supported_formats": [
+      "Sprint F",
+      "Distance C"
+    ]
+  },
+  "rules": {
+    "version": "fictional-rules/v1",
+    "season": "2031",
+    "budget_price_units": 100000,
+    "roster_by_sex": {
+      "M": {
+        "exact": 2,
+        "max": 2
+      },
+      "L": {
+        "exact": 2,
+        "max": 2
+      }
+    },
+    "authority_ref": "fictional-rules",
+    "selection_deadline_utc": "2031-01-04T06:00:00Z"
+  },
+  "price_snapshot": {
+    "version": "fictional-prices/v1",
+    "asof": "2031-01-03T10:00:00Z",
+    "authority_ref": "fictional-catalog"
+  },
+  "pool": {
+    "completeness": "complete_eligible_priced",
+    "eligible_priced_ids": [
+      "fictional-M-0",
+      "fictional-M-1",
+      "fictional-M-2",
+      "fictional-M-3",
+      "fictional-M-4",
+      "fictional-L-0",
+      "fictional-L-1",
+      "fictional-L-2",
+      "fictional-L-3",
+      "fictional-L-4"
+    ],
+    "authority_ref": "fictional-complete-priced-catalog"
+  },
+  "events": [
+    {
+      "event_id": "fictional-sprint",
+      "native_id": null,
+      "format": "Sprint F",
+      "startlist": {
+        "state": "partial",
+        "authority_ref": "fictional-announcement/v1",
+        "asof": "2031-01-03T10:00:00Z",
+        "refresh_after": "2031-01-04T04:00:00Z"
+      },
+      "eligible_sexes": [
+        "M"
+      ],
+      "eligibility_authority_ref": "fictional-phase-authority/v1",
+      "eligibility_mapping_version": "1"
+    },
+    {
+      "event_id": "fictional-distance",
+      "native_id": null,
+      "format": "Distance C",
+      "startlist": {
+        "state": "missing",
+        "authority_ref": "fictional-no-list/v1",
+        "asof": "2031-01-03T10:00:00Z",
+        "refresh_after": "2031-01-04T04:00:00Z"
+      },
+      "eligible_sexes": [
+        "L"
+      ],
+      "eligibility_authority_ref": "fictional-phase-authority/v1",
+      "eligibility_mapping_version": "1"
+    }
+  ],
+  "athletes": [
+    {
+      "game_id": "fictional-M-0",
+      "label": "Alex A",
+      "sex": "M",
+      "price_units": 24500,
+      "local_id": null,
+      "fis_code": null,
+      "identity_bridge": {
+        "state": "game_only",
+        "version": "fictional-game-catalog/v1"
+      },
+      "projections": [
+        {
+          "event_id": "fictional-sprint",
+          "participation_state": "confirmed_starter",
+          "p_start": 1,
+          "conditional_mean_points": 68,
+          "unconditional_mean_points": 68,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "applicable"
+        },
+        {
+          "event_id": "fictional-distance",
+          "participation_state": null,
+          "p_start": null,
+          "conditional_mean_points": null,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "not_applicable"
+        }
+      ]
+    },
+    {
+      "game_id": "fictional-M-1",
+      "label": "Alex B",
+      "sex": "M",
+      "price_units": 21000,
+      "local_id": null,
+      "fis_code": null,
+      "identity_bridge": {
+        "state": "game_only",
+        "version": "fictional-game-catalog/v1"
+      },
+      "projections": [
+        {
+          "event_id": "fictional-sprint",
+          "participation_state": "estimated",
+          "p_start": 0.75,
+          "conditional_mean_points": 59,
+          "unconditional_mean_points": 44.25,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "applicable"
+        },
+        {
+          "event_id": "fictional-distance",
+          "participation_state": null,
+          "p_start": null,
+          "conditional_mean_points": null,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "not_applicable"
+        }
+      ]
+    },
+    {
+      "game_id": "fictional-M-2",
+      "label": "Alex C",
+      "sex": "M",
+      "price_units": 17500,
+      "local_id": null,
+      "fis_code": null,
+      "identity_bridge": {
+        "state": "game_only",
+        "version": "fictional-game-catalog/v1"
+      },
+      "projections": [
+        {
+          "event_id": "fictional-sprint",
+          "participation_state": "unknown",
+          "p_start": null,
+          "conditional_mean_points": 50,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "applicable"
+        },
+        {
+          "event_id": "fictional-distance",
+          "participation_state": null,
+          "p_start": null,
+          "conditional_mean_points": null,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "not_applicable"
+        }
+      ]
+    },
+    {
+      "game_id": "fictional-M-3",
+      "label": "Alex D",
+      "sex": "M",
+      "price_units": 12000,
+      "local_id": null,
+      "fis_code": null,
+      "identity_bridge": {
+        "state": "game_only",
+        "version": "fictional-game-catalog/v1"
+      },
+      "projections": [
+        {
+          "event_id": "fictional-sprint",
+          "participation_state": "estimated",
+          "p_start": 0.45,
+          "conditional_mean_points": 41,
+          "unconditional_mean_points": 18.45,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "applicable"
+        },
+        {
+          "event_id": "fictional-distance",
+          "participation_state": null,
+          "p_start": null,
+          "conditional_mean_points": null,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "not_applicable"
+        }
+      ]
+    },
+    {
+      "game_id": "fictional-M-4",
+      "label": "Alex E",
+      "sex": "M",
+      "price_units": 8000,
+      "local_id": null,
+      "fis_code": null,
+      "identity_bridge": {
+        "state": "game_only",
+        "version": "fictional-game-catalog/v1"
+      },
+      "projections": [
+        {
+          "event_id": "fictional-sprint",
+          "participation_state": "confirmed_dns",
+          "p_start": 0,
+          "conditional_mean_points": null,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "applicable"
+        },
+        {
+          "event_id": "fictional-distance",
+          "participation_state": null,
+          "p_start": null,
+          "conditional_mean_points": null,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "not_applicable"
+        }
+      ]
+    },
+    {
+      "game_id": "fictional-L-0",
+      "label": "Robin A",
+      "sex": "L",
+      "price_units": 24500,
+      "local_id": null,
+      "fis_code": null,
+      "identity_bridge": {
+        "state": "game_only",
+        "version": "fictional-game-catalog/v1"
+      },
+      "projections": [
+        {
+          "event_id": "fictional-sprint",
+          "participation_state": null,
+          "p_start": null,
+          "conditional_mean_points": null,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "not_applicable"
+        },
+        {
+          "event_id": "fictional-distance",
+          "participation_state": "confirmed_starter",
+          "p_start": 1,
+          "conditional_mean_points": 57,
+          "unconditional_mean_points": 57,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "applicable"
+        }
+      ]
+    },
+    {
+      "game_id": "fictional-L-1",
+      "label": "Robin B",
+      "sex": "L",
+      "price_units": 21000,
+      "local_id": null,
+      "fis_code": null,
+      "identity_bridge": {
+        "state": "game_only",
+        "version": "fictional-game-catalog/v1"
+      },
+      "projections": [
+        {
+          "event_id": "fictional-sprint",
+          "participation_state": null,
+          "p_start": null,
+          "conditional_mean_points": null,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "not_applicable"
+        },
+        {
+          "event_id": "fictional-distance",
+          "participation_state": "estimated",
+          "p_start": 0.75,
+          "conditional_mean_points": 48,
+          "unconditional_mean_points": 36.0,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "applicable"
+        }
+      ]
+    },
+    {
+      "game_id": "fictional-L-2",
+      "label": "Robin C",
+      "sex": "L",
+      "price_units": 17500,
+      "local_id": null,
+      "fis_code": null,
+      "identity_bridge": {
+        "state": "game_only",
+        "version": "fictional-game-catalog/v1"
+      },
+      "projections": [
+        {
+          "event_id": "fictional-sprint",
+          "participation_state": null,
+          "p_start": null,
+          "conditional_mean_points": null,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "not_applicable"
+        },
+        {
+          "event_id": "fictional-distance",
+          "participation_state": "unknown",
+          "p_start": null,
+          "conditional_mean_points": 39,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "applicable"
+        }
+      ]
+    },
+    {
+      "game_id": "fictional-L-3",
+      "label": "Robin D",
+      "sex": "L",
+      "price_units": 12000,
+      "local_id": null,
+      "fis_code": null,
+      "identity_bridge": {
+        "state": "game_only",
+        "version": "fictional-game-catalog/v1"
+      },
+      "projections": [
+        {
+          "event_id": "fictional-sprint",
+          "participation_state": null,
+          "p_start": null,
+          "conditional_mean_points": null,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "not_applicable"
+        },
+        {
+          "event_id": "fictional-distance",
+          "participation_state": "estimated",
+          "p_start": 0.45,
+          "conditional_mean_points": 30,
+          "unconditional_mean_points": 13.5,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "applicable"
+        }
+      ]
+    },
+    {
+      "game_id": "fictional-L-4",
+      "label": "Robin E",
+      "sex": "L",
+      "price_units": 8000,
+      "local_id": null,
+      "fis_code": null,
+      "identity_bridge": {
+        "state": "game_only",
+        "version": "fictional-game-catalog/v1"
+      },
+      "projections": [
+        {
+          "event_id": "fictional-sprint",
+          "participation_state": null,
+          "p_start": null,
+          "conditional_mean_points": null,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "not_applicable"
+        },
+        {
+          "event_id": "fictional-distance",
+          "participation_state": "confirmed_dns",
+          "p_start": 0,
+          "conditional_mean_points": null,
+          "unconditional_mean_points": null,
+          "uncertainty": {
+            "availability": "unavailable",
+            "sd_points": null,
+            "interval": null,
+            "joint_ref": null
+          },
+          "applicability": "applicable"
+        }
+      ]
+    }
+  ],
+  "joint_uncertainty": {
+    "availability": "unavailable",
+    "scenario_set_id": null,
+    "producer_contract_version": null,
+    "scenario_body_sha256": null
+  }
+}
