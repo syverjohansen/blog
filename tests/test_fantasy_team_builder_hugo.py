@@ -20,7 +20,7 @@ class Scripts(HTMLParser):
 class TeamBuilderNodeTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'),'Node required for actual browser-core tests')
     def test_actual_javascript_core_and_mounted_controls(self):
-        r=subprocess.run(['node','--test',str(ROOT/'tests/test_fantasy_team_builder.cjs')],
+        r=subprocess.run(['node','--test','--test-reporter=tap',str(ROOT/'tests/test_fantasy_team_builder.cjs')],
                          text=True,capture_output=True,timeout=20)
         self.assertEqual(r.returncode,0,r.stdout+r.stderr)
         self.assertIn('# pass 12',r.stdout)
