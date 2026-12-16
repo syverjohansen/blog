@@ -2,6 +2,12 @@ import csv
 import json
 import tempfile
 import unittest
+import copy
+import contextlib
+import io
+import subprocess
+import sys
+from unittest.mock import patch
 from pathlib import Path
 
 from pipelines.cross_country_site_data import (
@@ -397,6 +403,86 @@ class RefreshPlanTests(unittest.TestCase):
                     stage_refresh({'changed': []}, generated, published, stage)
             self.assertEqual(list(generated.iterdir()), [])
             self.assertEqual(list(published.iterdir()), [])
+
+
+
+
+class SharedDisplayRefreshAuthorityTests(unittest.TestCase):
+    def normal_args(self, root):
+        return ["site", "--men-history", str(root / "history.csv"), "--ladies-history", str(root / "history.csv"),
+                "--season", "2027", "--output-root", str(root.parent / "generated"), "--as-of", "2026-12-13",
+                "--men-ranking-history", str(root / "history.csv"), "--ladies-ranking-history", str(root / "history.csv"),
+                "--men-relay-history", str(root / "history.csv"), "--ladies-relay-history", str(root / "history.csv"),
+                "--team-sprint-history", str(root / "history.csv")]
+
+    def fixture(self, parent):
+        root = parent / "accepted"
+        root.mkdir()
+        (root / "history.csv").write_text("ID,Skier\n42,Fictional\n")
+        (root / "names.json").write_text('{"schema_version":"fictional-CLI-authority","overrides":[]}')
+        modules = root / "elo/python/ski/polars"
+        modules.mkdir(parents=True)
+        paths = [modules / name for name in ("athlete_registry_tools.py", "cross_country_athlete_registry.py", "cross_country_prediction_sources.py")]
+        for path in paths:
+            path.write_text("# fictional accepted policy input; exporter execution stubbed in this unit test\n")
+        subprocess.run(["git", "init", "-q", str(root)],check=True)
+        subprocess.run(["git", "-C", str(root), "add", "."],check=True)
+        subprocess.run(["git", "-C", str(root), "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture"],check=True)
+        ref = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"]).decode().strip()
+        args = self.normal_args(root) + ["--display-names", str(root / "names.json"), "--registry-source-root", str(root),
+                "--refresh-source-root", str(root), "--refresh-source-ref", ref,
+                "--published-root", str(parent / "published"), "--change-plan", str(parent / "plan.json"), "--allow-change", "fixture.json"]
+        (parent / "published").mkdir()
+        return root, paths, args
+
+    def test_cli_pair_validation_and_default_forwarding(self):
+        from pipelines import cross_country_site_data as exporter
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            with patch.object(sys,"argv",self.normal_args(root)), patch.object(exporter,"write_site_data") as write:
+                self.assertEqual(exporter.main(),0)
+                self.assertIsNone(write.call_args.kwargs["display_names"])
+                self.assertIsNone(write.call_args.kwargs["registry_source_root"])
+            for extra in (["--display-names","names.json"],["--registry-source-root","accepted"]):
+                with patch.object(sys,"argv",self.normal_args(root)+extra), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                    exporter.parse_args()
+
+    def test_refresh_receipt_pins_actual_resolver_core_and_dependency(self):
+        from pipelines import cross_country_site_data as exporter
+        with tempfile.TemporaryDirectory() as d:
+            parent=Path(d);root, paths, args=self.fixture(parent)
+            def write(**kw):
+                self.assertEqual(kw["registry_source_root"],root)
+                self.assertEqual(kw["display_names"],root/"names.json")
+                kw["output_root"].mkdir()
+                (kw["output_root"]/"fixture.json").write_text('["fictional output"]')
+            with patch.object(sys,"argv",args), patch.object(exporter,"write_site_data",side_effect=write):
+                self.assertEqual(exporter.main(),0)
+            plan=json.loads((parent/"plan.json").read_text())
+            self.assertTrue({p.relative_to(root).as_posix() for p in paths} <= {x["path"] for x in plan["inputs"]})
+            self.assertIn("names.json",{x["path"] for x in plan["inputs"]})
+
+    def test_modified_policy_module_rejects_before_export(self):
+        from pipelines import cross_country_site_data as exporter
+        for name in ("athlete_registry_tools.py", "cross_country_athlete_registry.py", "cross_country_prediction_sources.py"):
+            with self.subTest(module=name), tempfile.TemporaryDirectory() as d:
+                parent=Path(d);root,paths,args=self.fixture(parent)
+                next(p for p in paths if p.name==name).write_text("# changed after accepted source pin\n")
+                with patch.object(sys,"argv",args), patch.object(exporter,"write_site_data") as write, self.assertRaisesRegex(ValueError,"differs from pinned source"):
+                    exporter.main()
+                write.assert_not_called()
+                self.assertFalse((parent/"plan.json").exists())
+
+    def test_policy_mutation_during_export_cannot_produce_publish_plan(self):
+        from pipelines import cross_country_site_data as exporter
+        with tempfile.TemporaryDirectory() as d:
+            parent=Path(d);root,paths,args=self.fixture(parent)
+            def mutate(**kw):
+                kw["output_root"].mkdir()
+                paths[0].write_text("# concurrent source change\n")
+            with patch.object(sys,"argv",args),patch.object(exporter,"write_site_data",side_effect=mutate),self.assertRaisesRegex(ValueError,"differs from pinned source"):
+                exporter.main()
+            self.assertFalse((parent/"plan.json").exists())
 
 
 if __name__ == "__main__":

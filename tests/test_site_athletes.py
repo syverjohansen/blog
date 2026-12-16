@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 import unittest
+import copy
+import sys
+import types
+from unittest.mock import patch, Mock
 from pathlib import Path
 
 from pipelines.site_athletes import (
@@ -256,8 +260,6 @@ class SiteAthletesTest(unittest.TestCase):
             build_athlete_index(empty_name)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class OffseasonDisplayTests(unittest.TestCase):
@@ -283,3 +285,55 @@ class OffseasonDisplayTests(unittest.TestCase):
         self.assertEqual(actual[1], rows[1])
         self.assertEqual(rows[0]["Normal_Elo"], "1500")
         self.assertEqual(display_offseason_ratings(actual), actual)
+
+
+class SharedDisplayExportTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = [dict(ID=str(aid), Skier="Accepted Fixture", Nation="Norway", Sex="M",
+                          Date="2026-12-01", Season="2027", Race="1")
+                     for aid in (42, -110925, -500)]
+        self.compiled = object()
+        def resolve(store, **kwargs):
+            self.assertIs(store, self.compiled)
+            self.assertEqual(kwargs["sector"], "CC")
+            self.assertEqual(kwargs["sex"], "M")
+            return {"display_name": "Preferred Fixture" if kwargs["local_id"] == "42" else kwargs["default_name"]}
+        self.shared = types.SimpleNamespace(name_metadata=Mock(side_effect=resolve))
+
+    def test_only_public_labels_change_after_admitted_identity(self):
+        original = copy.deepcopy(self.rows)
+        base_info = build_skier_info(self.rows, "M")
+        base_lookup = build_skier_lookup(self.rows)
+        with patch.dict(sys.modules, {"athlete_registry_tools": self.shared}):
+            index = build_athlete_index(self.rows, sex="M", display_names=self.compiled)
+            info = build_skier_info(self.rows, "M", display_names=self.compiled)
+            lookup = build_skier_lookup(self.rows, sex="M", display_names=self.compiled)
+        self.assertEqual(index["42"], "Preferred Fixture")
+        for base, changed in [(base_info, info), (base_lookup, lookup)]:
+            for old, new in zip(base, changed):
+                self.assertEqual({k:v for k,v in old.items() if k != "skier"}, {k:v for k,v in new.items() if k != "skier"})
+        self.assertEqual(next(r for r in lookup if r["id"] == -110925)["group"], "negative_110500")
+        self.assertEqual(next(r for r in lookup if r["id"] == -500)["group"], "negative_500")
+        self.assertEqual(self.rows, original)
+        self.assertIn("-110925", {call.kwargs["local_id"] for call in self.shared.name_metadata.call_args_list})
+
+    def test_default_path_never_calls_optional_shared_dependency(self):
+        self.shared.name_metadata.side_effect = AssertionError("default exporter must not invoke optional display policy")
+        with patch.dict(sys.modules, {"athlete_registry_tools": self.shared}):
+            self.assertEqual(build_athlete_index(self.rows)["42"], "Accepted Fixture")
+            self.assertEqual(build_skier_info(self.rows,"M")[-1]["skier"], "Accepted Fixture")
+            self.assertEqual(build_skier_lookup(self.rows)[-1]["skier"], "Accepted Fixture")
+
+    def test_override_requires_explicit_matching_sex_and_existing_actor(self):
+        with patch.dict(sys.modules, {"athlete_registry_tools": self.shared}):
+            with self.assertRaises(AthleteMetadataError):
+                build_athlete_index(self.rows, display_names=self.compiled)
+            with self.assertRaises(AthleteMetadataError):
+                build_skier_info([dict(self.rows[0],Sex="L")], "M", display_names=self.compiled)
+            with self.assertRaises(AthleteMetadataError):
+                build_skier_lookup([dict(self.rows[0],ID="")], sex="M", display_names=self.compiled)
+        self.shared.name_metadata.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
