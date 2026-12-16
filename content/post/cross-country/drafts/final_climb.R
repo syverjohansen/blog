@@ -1,3 +1,8 @@
+# BEGIN SHARED PREDICTION CSV CONTRACT
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/prediction_csv.R"))
+# END SHARED PREDICTION CSV CONTRACT
+
 # Final Climb Predictions: Points and Probability Modeling
 # Based on tds-picks.R structure with Final Climb specific methodology
 options(rstudio.viewer.max.columns = 0)
@@ -66,13 +71,13 @@ log_info("=== DATA GATHERING ===")
 
 # Read chronological data for both genders
 log_info("Reading chronological data...")
-men_chrono <- read.csv("~/ski/elo/python/ski/polars/excel365/men_chrono_elevation.csv", 
+men_chrono <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/men_chrono_elevation.csv", 
                        stringsAsFactors = FALSE) %>%
   mutate(Date = as.Date(Date)) %>%
   filter(Distance != "Ts", Distance != "Rel",  # Exclude team events
          Event != "Offseason")  # Exclude offseason events
 
-ladies_chrono <- read.csv("~/ski/elo/python/ski/polars/excel365/ladies_chrono_elevation.csv", 
+ladies_chrono <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/ladies_chrono_elevation.csv", 
                          stringsAsFactors = FALSE) %>%
   mutate(Date = as.Date(Date)) %>%
   filter(Distance != "Ts", Distance != "Rel",  # Exclude team events
@@ -83,12 +88,12 @@ log_info(paste("Loaded", nrow(ladies_chrono), "ladies' race records"))
 
 # Read Final Climb startlists
 log_info("Reading Final Climb startlists...")
-men_startlist <- read.csv("~/ski/elo/python/ski/polars/excel365/startlist_races_men.csv", 
+men_startlist <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_races_men.csv", 
                          stringsAsFactors = FALSE)
 
 men_startlist$Sex = "M"
 
-ladies_startlist <- read.csv("~/ski/elo/python/ski/polars/excel365/startlist_races_ladies.csv", 
+ladies_startlist <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_races_ladies.csv", 
                             stringsAsFactors = FALSE)
 ladies_startlist$Sex = "L"
 

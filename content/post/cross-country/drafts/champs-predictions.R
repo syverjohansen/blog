@@ -1,3 +1,8 @@
+# BEGIN SHARED PREDICTION CSV CONTRACT
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/prediction_csv.R"))
+# END SHARED PREDICTION CSV CONTRACT
+
 # Cross-Country Championships Predictions: Clean Implementation
 library(dplyr)
 library(tidyr)
@@ -25,11 +30,11 @@ log_info("=== PART 1: INDIVIDUAL RACES - TRAIN SETUP ===")
 # Read chronological data
 log_info("Reading chronological data files")
 
-men_chrono <- read.csv("~/ski/elo/python/ski/polars/excel365/men_chrono_elevation.csv", 
+men_chrono <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/men_chrono_elevation.csv", 
                       stringsAsFactors = FALSE) %>%
   mutate(Date = as.Date(Date))
 
-ladies_chrono <- read.csv("~/ski/elo/python/ski/polars/excel365/ladies_chrono_elevation.csv", 
+ladies_chrono <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/ladies_chrono_elevation.csv", 
                          stringsAsFactors = FALSE) %>%
   mutate(Date = as.Date(Date))
 
@@ -319,7 +324,7 @@ race_types <- list(
 
 # Read weekends.csv to determine which race types are actually needed
 log_info("Reading championship schedule to determine required race types")
-weekends <- read.csv("~/ski/elo/python/ski/polars/excel365/weekends.csv", stringsAsFactors = FALSE)
+weekends <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/weekends.csv", stringsAsFactors = FALSE)
 champs_races <- weekends %>% filter(Championship == 1)
 
 # Extract unique race types that actually exist in championships
@@ -492,7 +497,7 @@ log_info("=== PART 3: INDIVIDUAL RACES - TEST SETUP ===")
 # Read weekends CSV to get championship race schedule
 log_info("Reading weekends data and championship startlists")
 
-weekends <- read.csv("~/ski/elo/python/ski/polars/excel365/weekends.csv",
+weekends <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/weekends.csv",
                      stringsAsFactors = FALSE) %>%
   mutate(
     Date = mdy(Date),
@@ -512,10 +517,10 @@ if (nrow(champs_races) == 0) {
 }
 
 # Read championship startlists
-men_startlist <- read.csv("~/ski/elo/python/ski/polars/excel365/startlist_champs_men.csv",
+men_startlist <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_champs_men.csv",
                          stringsAsFactors = FALSE)
 
-ladies_startlist <- read.csv("~/ski/elo/python/ski/polars/excel365/startlist_champs_ladies.csv",
+ladies_startlist <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_champs_ladies.csv",
                            stringsAsFactors = FALSE)
 
 log_info(paste("Loaded", nrow(men_startlist), "men on championship startlist"))
@@ -1484,11 +1489,11 @@ process_relay_races <- function() {
   # Read relay chronological data
   log_info("Reading relay chronological data files")
   
-  men_relay_chrono <- read.csv("~/ski/elo/python/ski/polars/relay/excel365/men_chrono.csv", 
+  men_relay_chrono <- read_prediction_csv("~/ski/elo/python/ski/polars/relay/excel365/men_chrono.csv", 
                                stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date))
   
-  ladies_relay_chrono <- read.csv("~/ski/elo/python/ski/polars/relay/excel365/ladies_chrono.csv", 
+  ladies_relay_chrono <- read_prediction_csv("~/ski/elo/python/ski/polars/relay/excel365/ladies_chrono.csv", 
                                   stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date))
   
@@ -1966,10 +1971,10 @@ process_relay_races <- function() {
   # Read championship startlists for relays
   log_info("Reading championship startlists for relay optimization")
   
-  men_relay_startlist <- read.csv("~/ski/elo/python/ski/polars/excel365/startlist_champs_men.csv", 
+  men_relay_startlist <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_champs_men.csv", 
                                  stringsAsFactors = FALSE)
   
-  ladies_relay_startlist <- read.csv("~/ski/elo/python/ski/polars/excel365/startlist_champs_ladies.csv", 
+  ladies_relay_startlist <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_champs_ladies.csv", 
                                     stringsAsFactors = FALSE)
   
   log_info(paste("Loaded", nrow(men_relay_startlist), "men on relay startlist"))
@@ -2838,11 +2843,11 @@ process_ts_races <- function() {
   # Read team sprint chronological data
   log_info("Reading team sprint chronological data files")
   
-  men_ts_chrono <- read.csv("~/ski/elo/python/ski/polars/relay/excel365/men_chrono.csv", 
+  men_ts_chrono <- read_prediction_csv("~/ski/elo/python/ski/polars/relay/excel365/men_chrono.csv", 
                                stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date))
   
-  ladies_ts_chrono <- read.csv("~/ski/elo/python/ski/polars/relay/excel365/ladies_chrono.csv", 
+  ladies_ts_chrono <- read_prediction_csv("~/ski/elo/python/ski/polars/relay/excel365/ladies_chrono.csv", 
                                   stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date))
   
@@ -3333,10 +3338,10 @@ process_ts_races <- function() {
   # Read championship startlists for team sprints
   log_info("Reading championship startlists for team sprint optimization")
   
-  men_ts_startlist <- read.csv("~/ski/elo/python/ski/polars/excel365/startlist_champs_men.csv", 
+  men_ts_startlist <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_champs_men.csv", 
                                  stringsAsFactors = FALSE)
   
-  ladies_ts_startlist <- read.csv("~/ski/elo/python/ski/polars/excel365/startlist_champs_ladies.csv", 
+  ladies_ts_startlist <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_champs_ladies.csv", 
                                     stringsAsFactors = FALSE)
   
   log_info(paste("Loaded", nrow(men_ts_startlist), "men on team sprint startlist"))

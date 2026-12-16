@@ -116,6 +116,10 @@ def _snapshot_inputs(
         / "content/post/shared/sport_params.R",
         "invoked_workflow/" + workflow_path: workflow_file,
     }
+    if "content/post/shared/prediction_csv.R" in (blog_root / ENTRY).read_text():
+        paths["code/content/post/shared/prediction_csv.R"] = (
+            blog_root / "content/post/shared/prediction_csv.R"
+        )
     if workflow_path != WORKFLOW:
         for relative in (
             "pipelines/xc_model_capture.py",
