@@ -1,0 +1,29 @@
+.ftb { --ftb-fg:var(--foreground,#182b38); --ftb-bg:var(--background,#fff); --ftb-card:var(--card,#f2f6f7); --ftb-border:var(--border,#b8c7ce); --ftb-muted:var(--muted-foreground,#485c66); color:var(--ftb-fg); font:inherit; line-height:1.5; }
+.ftb * { box-sizing:border-box; }
+.ftb h3 { margin:1rem 0 .5rem; font-size:1.55rem; }
+.ftb p { margin:.4rem 0 .7rem; }
+.ftb-notice,.ftb-summary { padding:1rem; border:1px solid var(--ftb-border); border-radius:.6rem; background:var(--ftb-card); }
+.ftb-summary { margin:1rem 0; border-left:4px solid var(--primary,#126a67); }
+.ftb-summary strong { font-size:1.12rem; }
+.ftb details { margin:.4rem 0; }
+.ftb summary { cursor:pointer; padding:.6rem 0; min-height:44px; }
+.ftb label { display:block; font-weight:600; }
+.ftb input,.ftb select,.ftb button { font:inherit; min-height:44px; border:1px solid var(--ftb-control-border,#71858e); border-radius:.35rem; background:var(--ftb-bg); color:inherit; padding:.45rem .6rem; }
+.ftb input[type=checkbox] { width:22px; height:22px; min-height:22px; vertical-align:middle; accent-color:var(--primary,#126a67); }
+.ftb .ftb-athlete>label { min-height:44px; display:flex; gap:.45rem; align-items:center; cursor:pointer; }
+.ftb input[type=number] { width:6.5rem; margin:.35rem .3rem; }
+.ftb input:disabled { opacity:1; color:var(--ftb-muted); background:var(--secondary,#e6edf0); }
+.ftb button { cursor:pointer; font-weight:600; }
+.ftb :focus-visible { outline:3px solid var(--ring,#167a77); outline-offset:3px; }
+.ftb-tools { display:flex; gap:.75rem; flex-wrap:wrap; align-items:end; margin:1rem 0; }
+.ftb-tools input[type=search] { width:100%; }
+.ftb-tools label { flex:1 1 9rem; }
+.ftb-tools button { flex:1 1 11rem; }
+.ftb-pool { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:.8rem; }
+.ftb-athlete { padding:.85rem; border:1px solid var(--ftb-border); border-radius:.5rem; min-width:0; overflow-wrap:anywhere; }
+.ftb-athlete[hidden] { display:none; }
+.ftb small { display:block; color:var(--ftb-muted); }
+.ftb-price,.ftb-note { color:var(--ftb-muted); }
+@media(max-width:430px) { .ftb-tools { display:block; } .ftb-tools label,.ftb-tools button { margin:.6rem 0; width:100%; } .ftb-pool { grid-template-columns:1fr; } }
+
+@media(prefers-color-scheme:dark) { .ftb { --ftb-fg:var(--foreground,#e7eef3); --ftb-bg:var(--background,#102832); --ftb-card:var(--card,#173541); --ftb-border:var(--border,#68828d); --ftb-muted:var(--muted-foreground,#c0cfd6); } }
