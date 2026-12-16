@@ -1697,6 +1697,23 @@ if (nzchar(Sys.getenv("NORDIC_WEEKEND_RACE_EXPORT_ROOT", ""))) {
     n_simulations = N_SIMULATIONS, random_seed = RANDOM_SEED)
 }
 
+# Optional builder projection transport reuses existing per-event locations/q.
+# No new simulation, participation draw or official/game-point conversion.
+if (nzchar(Sys.getenv("NORDIC_WEEKEND_BUILDER_PROJECTIONS", ""))) {
+  tryCatch({
+    source(file.path(BLOG_ROOT, "pipelines/cross_country_builder_means.R"))
+    nn_export_existing_builder_means(
+      list(M = men_results, L = ladies_results),
+      list(M = men_startlist, L = ladies_startlist), next_weekend_races,
+      Sys.getenv("NORDIC_WEEKEND_BUILDER_EVENT_PLAN", ""),
+      Sys.getenv("NORDIC_WEEKEND_BUILDER_PROJECTIONS"))
+  }, error = function(e) {
+    try(write.csv(data.frame(status = "failed_nonblocking", reason = conditionMessage(e)),
+      paste0(Sys.getenv("NORDIC_WEEKEND_BUILDER_PROJECTIONS"), ".status.csv"), row.names = FALSE), silent = TRUE)
+    message("Optional builder projection export unavailable: ", conditionMessage(e))
+  })
+}
+
 # Print summary
 cat("\n========================================\n")
 cat("WEEKLY CROSS-COUNTRY PICKS (SHADOW SIMULATION)\n")

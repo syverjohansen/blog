@@ -1,0 +1,30 @@
+args <- commandArgs(trailingOnly=TRUE)
+source(args[1]); root<-args[2]
+plan <- data.frame(sex=c('M','L'),race_index=1,race_date='2031-01-04',source_race_id=c('8101','8102'),final_native_id=c('8103','8104'),distance='Sprint',technique='F',ms='0',stringsAsFactors=FALSE)
+write.csv(plan,file.path(root,'plan.csv'),row.names=FALSE)
+schedule <- data.frame(Sex=c('M','L'),Race_Date='2031-01-04',Startlist=c('https://www.fis-ski.com/?raceid=8101','https://www.fis-ski.com/?raceid=8102'),Distance='Sprint',Technique='F',MS='0',stringsAsFactors=FALSE)
+pool<-list(M=data.frame(ID=c('42','300001'),Race1_Prob=c(.75,0)),L=data.frame(ID=c('-110925'),Race1_Prob=.5))
+result<-list(M=list(race_results=list(data.frame(athlete_id='42',mean_points=61.125,Race_Prob=.75))),L=list(race_results=list(data.frame(athlete_id='-110925',mean_points=70,Race_Prob=.5))))
+set.seed(1729);state<-.Random.seed;original<-serialize(list(result,pool),NULL)
+nn_export_existing_builder_means(result,pool,schedule,file.path(root,'plan.csv'),file.path(root,'means.csv'))
+stopifnot(identical(state,.Random.seed),identical(original,serialize(list(result,pool),NULL)))
+csv<-read.csv(file.path(root,'means.csv'),colClasses='character');stopifnot(nrow(csv)==3,csv$mean_points[1]=='61.125',csv$mean_points[2]=='',csv$p_start[1]=='0.75',all(csv$units=='legacy_surrogate'))
+# Same literal route/type failures caught with no new draw/output.
+plan$technique[1]<-'FALSE';write.csv(plan,file.path(root,'bad.csv'),row.names=FALSE)
+err<-tryCatch({nn_export_existing_builder_means(result,pool,schedule,file.path(root,'bad.csv'),file.path(root,'bad-output.csv'));FALSE},error=function(e)TRUE)
+stopifnot(err,!file.exists(file.path(root,'bad-output.csv')),identical(state,.Random.seed))
+cat('Existing normal locations/q export, input/RNG parity, q0 missing conditional and invalid route: PASS\n')
+
+# Execute the actual optional normal entrypoint hook only, no top-level model.
+script <- parse(file=args[3])
+hooks <- Filter(function(x)is.call(x)&&identical(x[[1]],as.name('if'))&&grepl('NORDIC_WEEKEND_BUILDER_PROJECTIONS',paste(deparse(x),collapse='')),as.list(script))
+stopifnot(length(hooks)==1)
+BLOG_ROOT<-file.path(root,'missing-source')
+Sys.setenv(NORDIC_WEEKEND_BUILDER_PROJECTIONS=file.path(root,'optional.csv'))
+eval(hooks[[1]],envir=.GlobalEnv)
+stopifnot(read.csv(file.path(root,'optional.csv.status.csv'))$status=='failed_nonblocking',identical(state,.Random.seed))
+# Missing status directory must also not turn optional failure into model failure.
+Sys.setenv(NORDIC_WEEKEND_BUILDER_PROJECTIONS=file.path(root,'missing-dir/optional.csv'))
+suppressWarnings(eval(hooks[[1]],envir=.GlobalEnv))
+Sys.unsetenv('NORDIC_WEEKEND_BUILDER_PROJECTIONS');eval(hooks[[1]],envir=.GlobalEnv)
+stopifnot(identical(state,.Random.seed))

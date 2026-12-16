@@ -10,7 +10,7 @@
   const hash = x => typeof x === 'string' && /^[a-f0-9]{64}$/.test(x);
   const nullableNumber = x => x === null || finite(x);
   function validate(data) {
-    require(data && data.schema_version === SCHEMA, 'Unsupported builder data version.');
+    require(data && [SCHEMA,'fantasy-team-builder/v2'].includes(data.schema_version), 'Unsupported builder data version.');
     require(text(data.dataset_id) && stamp(data.generated_at), 'Missing dataset identity or timestamp.');
     require(['legacy_surrogate','official_wc_points','fantasy_game_points'].includes(data.units), 'Unknown points units.');
     require(text(data.model.version) && hash(data.model.source_sha256) && stamp(data.model.forecast_asof) && Array.isArray(data.model.supported_formats), 'Missing model provenance.');
@@ -28,6 +28,9 @@
     for (const e of data.events) {
       require(text(e.event_id) && !events.has(e.event_id) && (e.native_id === null || text(e.native_id)) && text(e.format), 'Invalid event identity.');
       events.add(e.event_id);
+      if(data.schema_version==='fantasy-team-builder/v2') {
+        require(e.eligible_sexes===null || (Array.isArray(e.eligible_sexes) && e.eligible_sexes.length>0 && new Set(e.eligible_sexes).size===e.eligible_sexes.length && e.eligible_sexes.every(x=>['M','L'].includes(x)) && text(e.eligibility_authority_ref) && text(e.eligibility_mapping_version)), 'Invalid physical-event eligibility authority.');
+      }
       require(['confirmed','partial','missing'].includes(e.startlist.state) && text(e.startlist.authority_ref) && stamp(e.startlist.asof) && (e.startlist.refresh_after === null || stamp(e.startlist.refresh_after)), 'Invalid list status/provenance.');
     }
     const ids = new Set();
@@ -40,6 +43,16 @@
       require(Array.isArray(a.projections), 'Missing per-event projections.');
       for (const p of a.projections) {
         require(events.has(p.event_id) && !seen.has(p.event_id), 'Projection event differs or repeats.'); seen.add(p.event_id);
+        require(data.schema_version!=='fantasy-team-builder/v1' || !Object.hasOwn(p,'applicability'), 'Physical applicability requires v2 data.');
+        if(data.schema_version==='fantasy-team-builder/v2') {
+          const event=data.events.find(e=>e.event_id===p.event_id);
+          const expected=event.eligible_sexes===null?'unknown':(event.eligible_sexes.includes(a.sex)?'applicable':'not_applicable');
+          require(p.applicability===expected, 'Physical-event applicability differs.');
+          if(expected!=='applicable') {
+            require(['participation_state','p_start','conditional_mean_points','unconditional_mean_points'].every(k=>p[k]===null) && p.uncertainty.availability==='unavailable' && ['sd_points','interval','joint_ref'].every(k=>p.uncertainty[k]===null), 'Outside-target/unknown eligibility must remain null, not DNS.');
+            continue;
+          }
+        }
         require(['confirmed_starter','confirmed_dns','estimated','unknown'].includes(p.participation_state), 'Unknown participation state.');
         require(p.p_start === null || (finite(p.p_start) && p.p_start >= 0 && p.p_start <= 1), 'Invalid start probability.');
         require(p.participation_state !== 'confirmed_dns' || p.p_start === 0, 'Known nonstarter must have source q=0.');
@@ -76,20 +89,22 @@
     require(new Set(saved.selected).size === saved.selected.length && saved.selected.every(id => ids.has(id)), 'Saved lineup differs from dataset.');
     const allowed = new Map(data.athletes.flatMap(a => a.projections.map(p => [key(a.game_id,p.event_id),p])));
     for (const [k,v] of Object.entries(saved.overrides)) {
-      require(allowed.has(k) && allowed.get(k).participation_state !== 'confirmed_dns', 'Saved override cannot change known nonstarter.');
+      require(allowed.has(k) && allowed.get(k).participation_state !== 'confirmed_dns' && (allowed.get(k).applicability===undefined || allowed.get(k).applicability==='applicable'), 'Saved override cannot change known nonstarter.');
       require(v === null || (finite(v) && v >= 0 && v <= 1), 'Invalid saved personal probability.');
     }
     return {selected: [...saved.selected], overrides: {...saved.overrides}};
   }
   function edit(data, state, id, event, value) {
     const a = data.athletes.find(a => a.game_id === id); require(a, 'Unknown game athlete.');
-    const p = a.projections.find(p => p.event_id === event); require(p && p.participation_state !== 'confirmed_dns', 'Known nonstarter is locked.');
+    const p = a.projections.find(p => p.event_id === event); require(p && p.participation_state !== 'confirmed_dns' && (p.applicability===undefined || p.applicability==='applicable'), 'Known nonstarter is locked.');
     require(value === null || (finite(value) && value >= 0 && value <= 1), 'Enter a percentage from 0 to 100, or leave unknown.');
     const next = checkedState(data,state); next.overrides[key(id,event)] = value; return next;
   }
   function expectation(data, state, athlete) {
     let subtotal = 0, missing = 0, edited = false;
     for (const p of athlete.projections) {
+      if(p.applicability==='not_applicable') continue;
+      if(p.applicability==='unknown') { missing++; continue; }
       const k = key(athlete.game_id,p.event_id), own = Object.hasOwn(state.overrides,k);
       const q = own ? state.overrides[k] : p.p_start; edited ||= own;
       // An unsupported stage/overall law cannot erase retained awards via q0.
@@ -116,7 +131,7 @@
             expected_points:missing?null:subtotal, known_subtotal:subtotal, unknown_contributions:missing,
             uncertainty:'unavailable'};
   }
-  const storageKey = data => 'fantasy-team-builder:'+data.dataset_id+':'+data.model.source_sha256+':'+data.price_snapshot.version;
+  const storageKey = data => 'fantasy-team-builder:'+(data.schema_version==='fantasy-team-builder/v2'?'v2:':'')+data.dataset_id+':'+data.model.source_sha256+':'+data.price_snapshot.version;
   function mount(host, data, storage) {
     validate(data); let state=initial(data), storageNote='';
     const document=host.ownerDocument, el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x;};
@@ -163,11 +178,11 @@
       const personal=el('details');personal.append(el('summary','Start probabilities'));
       const editors=[];
       for(const p of a.projections) {
-        const label=el('label',p.event_id+' ('+p.participation_state.replaceAll('_',' ')+') '), input=el('input');
-        input.type='number';input.min='0';input.max='100';input.step='any';input.inputMode='decimal';input.placeholder='Unknown';input.disabled=p.participation_state==='confirmed_dns';
+        const label=el('label',p.event_id+' ('+(p.applicability && p.applicability!=='applicable'?p.applicability:p.participation_state).replaceAll('_',' ')+') '), input=el('input');
+        input.type='number';input.min='0';input.max='100';input.step='any';input.inputMode='decimal';input.placeholder='Unknown';input.disabled=p.participation_state==='confirmed_dns'||(p.applicability!==undefined&&p.applicability!=='applicable');
         const setInput=()=>{const k=key(a.game_id,p.event_id),v=Object.hasOwn(state.overrides,k)?state.overrides[k]:p.p_start;input.value=v===null?'':String(v*100);};setInput();
         label.append(input,document.createTextNode('%'));personal.append(label);
-        personal.append(el('small','Source: '+(p.p_start===null?'unknown':(p.p_start*100)+'%')+(input.disabled?' · known nonstarter, locked.':' · blank means unknown.')));
+        personal.append(el('small','Source: '+(p.p_start===null?'unknown':(p.p_start*100)+'%')+(p.applicability==='not_applicable'?' · outside this event target, locked.':p.applicability==='unknown'?' · event eligibility unknown, locked.':input.disabled?' · known nonstarter, locked.':' · blank means unknown.')));
         input.addEventListener('change',()=>{try {state=edit(data,state,a.game_id,p.event_id,input.value.trim()===''?null:Number(input.value)/100);input.setCustomValidity('');save();update();}catch(e){input.setCustomValidity(e.message);input.reportValidity();}});editors.push(setInput);
       }
       card.append(personal);list.append(card);

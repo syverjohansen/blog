@@ -6,7 +6,7 @@
 {{- $file := printf "data/%s" $path -}}
 {{- if not (fileExists $file) -}}{{- errorf "Missing team-builder dataset: %s" $file -}}{{- end -}}
 {{- $data := readFile $file | transform.Unmarshal -}}
-{{- if ne $data.schema_version "fantasy-team-builder/v1" -}}{{- errorf "Unsupported team-builder data version" -}}{{- end -}}
+{{- if not (in (slice "fantasy-team-builder/v1" "fantasy-team-builder/v2") $data.schema_version) -}}{{- errorf "Unsupported team-builder data version" -}}{{- end -}}
 {{- $id := printf "fantasy-builder-data-%d" .Ordinal -}}
 <link rel="stylesheet" href="{{ "css/fantasy-team-builder.css" | relURL }}">
 <section data-fantasy-builder="{{ $id }}" aria-label="FantasyXC personal team builder">
