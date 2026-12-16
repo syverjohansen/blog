@@ -6,6 +6,7 @@ import copy
 import contextlib
 import io
 import subprocess
+import shutil
 import sys
 from unittest.mock import patch
 from pathlib import Path
@@ -483,6 +484,117 @@ class SharedDisplayRefreshAuthorityTests(unittest.TestCase):
             with patch.object(sys,"argv",args),patch.object(exporter,"write_site_data",side_effect=mutate),self.assertRaisesRegex(ValueError,"differs from pinned source"):
                 exporter.main()
             self.assertFalse((parent/"plan.json").exists())
+
+
+
+
+class NormalPinnedDisplayCallerTests(unittest.TestCase):
+    def setup_source(self, parent, with_override=False):
+        root=parent/"Ski";root.mkdir()
+        shared=root/"elo/python/ski/polars";shared.mkdir(parents=True)
+        fixture=ROOT/"tests/fixtures/registry_display_api"
+        for name in ("athlete_registry_tools.py","cross_country_athlete_registry.py","cross_country_prediction_sources.py"):
+            shutil.copyfile(fixture/name,shared/name)
+        for name, sex, aid, skier in (("men.csv","M",42,"Accepted Fixture"),("ladies.csv","L",43,"Lady Fixture")):
+            write_history(root/name,[
+                row(sex=sex,athlete_id=aid,skier=skier,season=2026,race=0,event="Offseason",place=0,pelo=1400,elo=1400,date="2026-05-01"),
+                row(sex=sex,athlete_id=aid,skier=skier,season=2027,race=1,event="World Cup",place=1,pelo=1400,elo=1410,date="2026-12-13"),
+            ])
+        with (root/"teams.csv").open("w",newline="") as handle:
+            writer=csv.DictWriter(handle,fieldnames=["Date","Race","Season","Place","Event","Distance","Sex","Nation","TeamMembers","MemberIDs"])
+            writer.writeheader()
+            for sex,names,ids in (("M","Accepted Fixture, Other Fixture","42,77"),("L","Lady Fixture, Other Lady","43,78")):
+                writer.writerow(dict(Date="2026-12-13",Race=1,Season=2027,Place=1,Event="World Cup",Distance="Ts",Sex=sex,Nation="Norway",TeamMembers=names,MemberIDs=ids))
+        resource=shared/"athlete_display_names.json"
+        if with_override:
+            resource.write_text(json.dumps({"schema_version":"nordicnumbers.athlete-display-names/v1","overrides":[{
+                "sector":"CC","sex":"M","local_id":"42","source_role":"canonical_local",
+                "display_name":"Preferred Fixture","active":True,"source_names":["Accepted Fixture"],
+                "previous_display_names":[],"reason":"fictional normal caller proof"}]}))
+        subprocess.run(["git","init","-q",str(root)],check=True)
+        subprocess.run(["git","-C",str(root),"add","."],check=True)
+        subprocess.run(["git","-C",str(root),"-c","user.name=Fixture","-c","user.email=fixture@example.invalid","commit","-qm","fixture"],check=True)
+        ref=subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"]).decode().strip()
+        args=[sys.executable,"-B","-m","pipelines.cross_country_site_data",
+              "--men-history",str(root/"men.csv"),"--ladies-history",str(root/"ladies.csv"),
+              "--men-ranking-history",str(root/"men.csv"),"--ladies-ranking-history",str(root/"ladies.csv"),
+              "--men-relay-history",str(root/"teams.csv"),"--ladies-relay-history",str(root/"teams.csv"),
+              "--team-sprint-history",str(root/"teams.csv"),"--season","2027","--as-of","2026-12-13",
+              "--output-root",str(parent/"generated"),"--registry-source-root",str(root),
+              "--display-names",str(resource),"--refresh-source-root",str(root),"--refresh-source-ref",ref,
+              "--input-receipt",str(parent/"input-receipt.json")]
+        return root,resource,ref,args
+
+    def run_normal(self,args):
+        return subprocess.run(args,cwd=ROOT,capture_output=True,text=True,timeout=20)
+
+    def test_normal_CLI_absent_resource_is_pinned_neutral_without_inventing_names(self):
+        with tempfile.TemporaryDirectory() as d:
+            parent=Path(d);root,resource,ref,args=self.setup_source(parent)
+            before=(root/"men.csv").read_bytes();result=self.run_normal(args)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            receipt=json.loads((parent/"input-receipt.json").read_text())
+            self.assertEqual(receipt["source_ref"],ref)
+            self.assertTrue(receipt["display_resource_absent_neutral"])
+            self.assertFalse(receipt["identity_adoption"])
+            absent=[r for r in receipt["inputs"] if r.get("status")=="absent_neutral"]
+            self.assertEqual(len(absent),1);self.assertIsNone(absent[0]["blob"])
+            self.assertFalse(resource.exists())
+            self.assertEqual(json.loads((parent/"generated/M_all_ids.json").read_text()),{"42":"Accepted Fixture"})
+            self.assertEqual((root/"men.csv").read_bytes(),before)
+            self.assertEqual(subprocess.check_output(["git","-C",str(root),"status","--porcelain"]).decode(),"")
+
+    def test_normal_CLI_existing_shared_override_changes_label_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            parent=Path(d);root,resource,ref,args=self.setup_source(parent,True)
+            before=(root/"men.csv").read_bytes();result=self.run_normal(args)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            self.assertEqual(json.loads((parent/"generated/M_all_ids.json").read_text()),{"42":"Preferred Fixture"})
+            info=json.loads((parent/"generated/M/skier_info.json").read_text())[0]
+            self.assertEqual((info["id"],info["skier"]),(42,"Preferred Fixture"))
+            current=json.loads((parent/"generated/M_chrono_current.json").read_text())[0]
+            self.assertEqual(current["Pelo"],1410);self.assertEqual(current["Skier"],"Accepted Fixture")
+            receipt=json.loads((parent/"input-receipt.json").read_text());self.assertFalse(receipt["display_resource_absent_neutral"])
+            self.assertEqual((root/"men.csv").read_bytes(),before)
+
+    def test_uncommitted_override_is_not_neutral_or_accepted(self):
+        with tempfile.TemporaryDirectory() as d:
+            parent=Path(d);root,resource,ref,args=self.setup_source(parent)
+            resource.write_text('{}');result=self.run_normal(args)
+            self.assertNotEqual(result.returncode,0);self.assertIn("outside pinned source",result.stderr)
+            self.assertFalse((parent/"generated").exists());self.assertFalse((parent/"input-receipt.json").exists())
+
+    def test_missing_accepted_override_does_not_silently_fall_back(self):
+        with tempfile.TemporaryDirectory() as d:
+            parent=Path(d);root,resource,ref,args=self.setup_source(parent,True);resource.unlink();result=self.run_normal(args)
+            self.assertNotEqual(result.returncode,0);self.assertIn("accepted optional input is missing",result.stderr)
+            self.assertFalse((parent/"generated").exists())
+
+    def test_code_tamper_stops_before_normal_export(self):
+        with tempfile.TemporaryDirectory() as d:
+            parent=Path(d);root,resource,ref,args=self.setup_source(parent)
+            (resource.parent/"athlete_registry_tools.py").write_text("raise AssertionError('unaccepted source must not execute')\n")
+            result=self.run_normal(args);self.assertNotEqual(result.returncode,0);self.assertIn("differs from pinned source",result.stderr)
+            self.assertFalse((parent/"generated").exists())
+
+    def test_receipt_cannot_overwrite_source_or_existing_file(self):
+        for mode in ("source","existing"):
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as d:
+                parent=Path(d);root,resource,ref,args=self.setup_source(parent)
+                target=root/"new-receipt.json" if mode=="source" else parent/"receipt.json"
+                if mode=="existing":target.write_text("old")
+                args[-1]=str(target);result=self.run_normal(args)
+                self.assertNotEqual(result.returncode,0);self.assertIn("new and outside",result.stderr)
+                self.assertFalse((parent/"generated").exists())
+                if mode=="existing":self.assertEqual(target.read_text(),"old")
+
+    def test_normal_workflow_uses_current_accepted_sha_and_retains_input_receipt(self):
+        workflow=(ROOT/".github/workflows/cross-country-site-data-update.yml").read_text()
+        generation=workflow.split("      - name: Generate cross-country site artifacts\n",1)[1].split("\n      - name:",1)[0]
+        self.assertIn("SITE_SOURCE_REF: ${{ steps.publish_ski.outputs.sha }}",generation)
+        for flag in ("--registry-source-root ../external/ski","--display-names ../external/ski/elo/python/ski/polars/athlete_display_names.json",'--refresh-source-ref "$SITE_SOURCE_REF"','--input-receipt "$SITE_INPUT_RECEIPT"'):
+            self.assertIn(flag,generation)
+        self.assertIn("${{ runner.temp }}/cross-country-site-inputs.json",workflow.split("      - name: Upload update evidence",1)[1])
 
 
 if __name__ == "__main__":

@@ -401,6 +401,8 @@ jobs:
         working-directory: blog
         env:
           SEASON: ${{ steps.schedule_season.outputs.season }}
+          SITE_SOURCE_REF: ${{ steps.publish_ski.outputs.sha }}
+          SITE_INPUT_RECEIPT: ${{ runner.temp }}/cross-country-site-inputs.json
         run: |
           python3 -m pipelines.cross_country_site_data \
             --men-history ../external/ski/elo/python/ski/polars/excel365/men_chrono.csv \
@@ -414,6 +416,11 @@ jobs:
             --qualification-results ../external/ski/elo/python/ski/polars/excel365/qualification_results.json \
             --identity-translations ../external/ski/elo/python/ski/polars/excel365/qualification_identity_translations.json \
             --athlete-registry ../external/ski/elo/python/ski/polars/excel365/athlete_registry.csv \
+            --registry-source-root ../external/ski \
+            --display-names ../external/ski/elo/python/ski/polars/athlete_display_names.json \
+            --refresh-source-root ../external/ski \
+            --refresh-source-ref "$SITE_SOURCE_REF" \
+            --input-receipt "$SITE_INPUT_RECEIPT" \
             --season "$SEASON" \
             --as-of "${{ steps.parameters.outputs.run_date }}" \
             --output-root static/python/cross-country/excel365
@@ -496,6 +503,7 @@ jobs:
         with:
           name: cross-country-daily-pipeline-${{ steps.parameters.outputs.as_of }}-${{ github.run_id }}
           path: |
+            ${{ runner.temp }}/cross-country-site-inputs.json
             ${{ steps.parameters.outputs.schedule_root }}/reports/
             ${{ steps.parameters.outputs.schedule_root }}/candidate/
             ${{ steps.parameters.outputs.results_root }}/report.json
