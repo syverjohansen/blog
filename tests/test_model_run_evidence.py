@@ -49,6 +49,7 @@ class ExportTests(unittest.TestCase):
             "pipelines/model_run_evidence.py",
             "pipelines/model_run_evidence.schema.json",
             "content/post/shared/sport_params.R",
+            "content/post/shared/prediction_csv.R",
         ):
             dest = input_blog / name
             dest.parent.mkdir(parents=True, exist_ok=True)

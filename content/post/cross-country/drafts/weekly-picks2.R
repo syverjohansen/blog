@@ -1,3 +1,8 @@
+# BEGIN SHARED PREDICTION CSV CONTRACT
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/prediction_csv.R"))
+# END SHARED PREDICTION CSV CONTRACT
+
 
 # Weekly Predictions: Updated Methodology with Race Probabilities
 library(dplyr)
@@ -64,7 +69,7 @@ weekends_file <- if(TEST_MODE) {
   "~/ski/elo/python/ski/polars/excel365/weekends.csv"
 }
 log_info(paste("Reading weekends from:", weekends_file))
-weekends <- read.csv(weekends_file, stringsAsFactors = FALSE) %>%
+weekends <- read_prediction_csv(weekends_file, stringsAsFactors = FALSE) %>%
   mutate(Date = mdy(Date)) # Use lubridate's mdy function to parse MM/DD/YY format
 
 # Find the next race weekend after today (March 1, 2025)
@@ -111,21 +116,21 @@ calculate_race_probabilities <- function() {
   
   # Read chronological data
   log_info("Reading chronological data")
-  men_chrono <- read.csv("~/ski/elo/python/ski/polars/excel365/men_chrono_elevation.csv", 
+  men_chrono <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/men_chrono_elevation.csv", 
                        stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date))
   
-  ladies_chrono <- read.csv("~/ski/elo/python/ski/polars/excel365/ladies_chrono_elevation.csv", 
+  ladies_chrono <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/ladies_chrono_elevation.csv", 
                           stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date))
   
   # Read startlists
   log_info("Reading startlists")
-  men_startlist <- read.csv("~/ski/elo/python/ski/polars/excel365/startlist_weekend_men.csv", 
+  men_startlist <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_weekend_men.csv", 
                           stringsAsFactors = FALSE)
   men_startlist$Sex = "M"
   
-  ladies_startlist <- read.csv("~/ski/elo/python/ski/polars/excel365/startlist_weekend_ladies.csv", 
+  ladies_startlist <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_weekend_ladies.csv", 
                              stringsAsFactors = FALSE)
   ladies_startlist$Sex = "L"
   # Add config nation information if not present
@@ -896,7 +901,7 @@ get_points <- function(place, points_list) {
 
 preprocess_data <- function(df) {
     # Load weekends data to determine points systems for historical races
-  weekends_data <- read.csv("~/ski/elo/python/ski/polars/excel365/weekends.csv", 
+  weekends_data <- read_prediction_csv("~/ski/elo/python/ski/polars/excel365/weekends.csv", 
                        stringsAsFactors = FALSE) %>%
     mutate(Date = mdy(Date)) # This will work for MM/DD/YYYY format (4-digit year)
   
@@ -1382,7 +1387,7 @@ predict_races <- function(gender) {
   log_info(paste("Processing", gender, "data"))
   
   # Read chronos
-  df <- read.csv(chrono_path, stringsAsFactors = FALSE) %>%
+  df <- read_prediction_csv(chrono_path, stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date)) %>%
     preprocess_data()
   

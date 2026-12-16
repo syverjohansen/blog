@@ -152,6 +152,11 @@ def common_pins(args):
         getattr(args,'phase_authority',None) or PHASE,
         Path(__file__).with_suffix('.R'),Path(__file__),
         Path(__file__).parents[1]/'content/post/cross-country/drafts/weekly-picks-simulation.R']
+    # The normal producer now loads a shared literal CSV reader. Bind that
+    # code dependency for standalone prepare/finalize as well as delivery.
+    model_source = files[-1]
+    if 'content/post/shared/prediction_csv.R' in model_source.read_text():
+        files.append(Path(__file__).parents[1]/'content/post/shared/prediction_csv.R')
     # All-official normal inputs need no social handoff. Admission independently
     # verifies the official source; absence is never turned into fake social proof.
     handoff=args.roster/'participation-handoff.json'

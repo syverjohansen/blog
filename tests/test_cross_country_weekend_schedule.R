@@ -1,5 +1,6 @@
 # Actual production CSV loader and route selector; no model or provider activity.
 args <- commandArgs(trailingOnly = TRUE)
+source('content/post/shared/prediction_csv.R')
 expressions <- as.list(parse(args[[1]]))
 for (name in c('read_weekend_schedule', 'validate_weekend_routes',
                'determine_race_type_key', 'race_types')) {

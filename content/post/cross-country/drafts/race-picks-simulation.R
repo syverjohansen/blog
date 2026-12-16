@@ -1,3 +1,8 @@
+# BEGIN SHARED PREDICTION CSV CONTRACT
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/prediction_csv.R"))
+# END SHARED PREDICTION CSV CONTRACT
+
 nn_daily_event_field <- function(startlist, event_number, strict = identical(Sys.getenv("NORDIC_DAILY_STRICT_FIELD"), "true")) {
   if (!strict) return(startlist)
   if (length(event_number) != 1L || is.na(event_number) || event_number < 1L || event_number != as.integer(event_number)) stop("Invalid daily event number")
@@ -1630,7 +1635,7 @@ races_file <- if(TEST_MODE) {
 }
 log_info(paste("Reading races from:", races_file))
 
-races <- read.csv(races_file, stringsAsFactors = FALSE,
+races <- read_prediction_csv(races_file, stringsAsFactors = FALSE,
                   colClasses = c(Technique = "character")) %>%
   mutate(Date = mdy(Date))
 
@@ -1702,11 +1707,11 @@ if (ENHANCED_LOGGING) {
 log_info("=== PART 2: LOADING CHRONOLOGICAL DATA ===")
 
 # Load individual chrono data
-men_chrono <- read.csv(ski_data_path("men_chrono_elevation.csv"),
+men_chrono <- read_prediction_csv(ski_data_path("men_chrono_elevation.csv"),
                        stringsAsFactors = FALSE) %>%
   mutate(Date = as.Date(Date))
 
-ladies_chrono <- read.csv(ski_data_path("ladies_chrono_elevation.csv"),
+ladies_chrono <- read_prediction_csv(ski_data_path("ladies_chrono_elevation.csv"),
                           stringsAsFactors = FALSE) %>%
   mutate(Date = as.Date(Date))
 
@@ -1804,7 +1809,7 @@ if(PROCESS_RELAY || PROCESS_TEAM_SPRINT || PROCESS_MIXED_RELAY) {
   log_info("Loading relay chronological data...")
 
   men_relay_chrono <- tryCatch({
-    read.csv(team_data_path("men_chrono.csv"),
+    read_prediction_csv(team_data_path("men_chrono.csv"),
              stringsAsFactors = FALSE) %>%
       mutate(Date = as.Date(Date))
   }, error = function(e) {
@@ -1813,7 +1818,7 @@ if(PROCESS_RELAY || PROCESS_TEAM_SPRINT || PROCESS_MIXED_RELAY) {
   })
 
   ladies_relay_chrono <- tryCatch({
-    read.csv(team_data_path("ladies_chrono.csv"),
+    read_prediction_csv(team_data_path("ladies_chrono.csv"),
              stringsAsFactors = FALSE) %>%
       mutate(Date = as.Date(Date))
   }, error = function(e) {
@@ -1879,14 +1884,14 @@ log_info("=== PART 3: LOADING STARTLISTS ===")
 # Individual startlists
 if(PROCESS_INDIVIDUAL) {
   men_startlist <- if(file.exists(ski_data_path("startlist_races_men.csv"))) {
-    read.csv(ski_data_path("startlist_races_men.csv"),
+    read_prediction_csv(ski_data_path("startlist_races_men.csv"),
              stringsAsFactors = FALSE)
   } else {
     data.frame(Skier = character(0))
   }
 
   ladies_startlist <- if(file.exists(ski_data_path("startlist_races_ladies.csv"))) {
-    read.csv(ski_data_path("startlist_races_ladies.csv"),
+    read_prediction_csv(ski_data_path("startlist_races_ladies.csv"),
              stringsAsFactors = FALSE)
   } else {
     data.frame(Skier = character(0))
@@ -1912,14 +1917,14 @@ if(PROCESS_INDIVIDUAL) {
 # Relay startlists
 if(PROCESS_RELAY) {
   men_relay_startlist <- if(file.exists(team_data_path("startlist_races_men.csv"))) {
-    read.csv(team_data_path("startlist_races_men.csv"),
+    read_prediction_csv(team_data_path("startlist_races_men.csv"),
              stringsAsFactors = FALSE)
   } else {
     data.frame()
   }
 
   ladies_relay_startlist <- if(file.exists(team_data_path("startlist_races_ladies.csv"))) {
-    read.csv(team_data_path("startlist_races_ladies.csv"),
+    read_prediction_csv(team_data_path("startlist_races_ladies.csv"),
              stringsAsFactors = FALSE)
   } else {
     data.frame()
@@ -1945,14 +1950,14 @@ if(PROCESS_RELAY) {
 # Team sprint startlists
 if(PROCESS_TEAM_SPRINT) {
   men_ts_startlist <- if(file.exists(team_data_path("startlist_ts_men.csv"))) {
-    read.csv(team_data_path("startlist_ts_men.csv"),
+    read_prediction_csv(team_data_path("startlist_ts_men.csv"),
              stringsAsFactors = FALSE)
   } else {
     data.frame()
   }
 
   ladies_ts_startlist <- if(file.exists(team_data_path("startlist_ts_ladies.csv"))) {
-    read.csv(team_data_path("startlist_ts_ladies.csv"),
+    read_prediction_csv(team_data_path("startlist_ts_ladies.csv"),
              stringsAsFactors = FALSE)
   } else {
     data.frame()
@@ -1980,7 +1985,7 @@ if(PROCESS_TEAM_SPRINT) {
 # Mixed relay startlists
 if(PROCESS_MIXED_RELAY) {
   mixed_relay_startlist <- if(file.exists(team_data_path("startlist_mixed_relay.csv"))) {
-    read.csv(team_data_path("startlist_mixed_relay.csv"),
+    read_prediction_csv(team_data_path("startlist_mixed_relay.csv"),
              stringsAsFactors = FALSE)
   } else {
     data.frame()

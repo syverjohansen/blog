@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "nordicnumbers.weekly-recap-inputs/v2"
 MODEL_FILES = tuple(f"content/post/{s}/drafts/race-recap2.R" for s in SUPPORTED_SPORTS) + (
     "content/post/shared/recap_history.R", "content/post/shared/sport_params.R",
+    "content/post/shared/prediction_csv.R",
     "content/post/shared/alpine_feature_state.R", "pipelines/alpine_feature_state.py", "pipelines/alpine_archive_authority.py", "pipelines/alpine_stream_authority.py", "pipelines/alpine_selection_authority.py", "pipelines/alpine_reconciliation_authority.py",
     "pipelines/resources/alpine_reconciliation/witness-transport.json",
     "pipelines/resources/alpine_reconciliation/semantic-obligations.json",

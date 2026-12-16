@@ -48,6 +48,10 @@ class RaceExportTests(unittest.TestCase):
         begin=current.index('# Optional export of the already-computed per-race matrices.')
         end=current.index('# Print summary',begin)
         original=current[:begin]+current[end:]
+        shared_begin=original.index('# BEGIN SHARED PREDICTION CSV CONTRACT')
+        shared_end=original.index('# END SHARED PREDICTION CSV CONTRACT',shared_begin)+len('# END SHARED PREDICTION CSV CONTRACT\n\n')
+        original=original[:shared_begin]+original[shared_end:]
+        original=original.replace('read_prediction_csv(', 'read.csv(')
         start=original.index('# BEGIN WEEKEND SCHEDULE TYPE CONTRACT')
         stop=original.index('# END WEEKEND SCHEDULE TYPE CONTRACT',start)+len('# END WEEKEND SCHEDULE TYPE CONTRACT\n\n')
         original=original[:start]+original[stop:]
@@ -55,6 +59,17 @@ class RaceExportTests(unittest.TestCase):
             'weekends <- read.csv(weekends_file, stringsAsFactors = FALSE)')
         original=original.replace("validated_weekend_routes <- validate_weekend_routes(next_weekend_races)\nlog_info(paste('Validated all individual model routes before fitting:',\n               paste(validated_weekend_routes, collapse = ', ')))\n",'')
         self.assertEqual(hashlib.sha256(original.encode()).hexdigest(),'9a3f96529f046e3da4db4109d9a3f1016b92b90f677bb2801c4d6053e4c27be5')
+
+    def test_shared_prediction_CSV_categorical_contract(self):
+        import shutil, subprocess
+        executable=shutil.which('Rscript')
+        if executable is None:
+            self.skipTest('Rscript is not installed in this Python-only environment')
+        available=subprocess.run([executable,'-e',"quit(status=if(requireNamespace('readr',quietly=TRUE))0 else 1)"],capture_output=True,timeout=30)
+        if available.returncode:
+            self.skipTest('Dedicated CSV contract CI job requires readr; this Python-only job does not')
+        result=subprocess.run([executable,'tests/test_prediction_csv.R'],capture_output=True,text=True,timeout=30)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
 
     def test_actual_R_schedule_csv_to_all_four_routes_before_fitting(self):
         import shutil, subprocess

@@ -1,3 +1,8 @@
+# BEGIN SHARED PREDICTION CSV CONTRACT
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/prediction_csv.R"))
+# END SHARED PREDICTION CSV CONTRACT
+
 # Race Day Predictions: Enhanced with Position Probabilities
 library(dplyr)
 library(tidyr)
@@ -186,7 +191,7 @@ races_file <- if(TEST_MODE) {
   "~/ski/elo/python/ski/polars/excel365/races.csv"
 }
 log_info(paste("Reading races from:", races_file))
-weekends <- read.csv(races_file, stringsAsFactors = FALSE) %>%
+weekends <- read_prediction_csv(races_file, stringsAsFactors = FALSE) %>%
   mutate(Date = mdy(Date))
 
 # Find races happening TODAY
@@ -231,14 +236,14 @@ if(nrow(men_races) == 0 && nrow(ladies_races) == 0) {
 # Read startlists
 log_info("Reading startlists")
 men_startlist <- if(file.exists("~/ski/elo/python/ski/polars/excel365/startlist_races_men.csv")) {
-  read.csv("~/ski/elo/python/ski/polars/excel365/startlist_races_men.csv", 
+  read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_races_men.csv", 
            stringsAsFactors = FALSE)
 } else {
   data.frame(Skier = character(0))
 }
 
 ladies_startlist <- if(file.exists("~/ski/elo/python/ski/polars/excel365/startlist_races_ladies.csv")) {
-  read.csv("~/ski/elo/python/ski/polars/excel365/startlist_races_ladies.csv", 
+  read_prediction_csv("~/ski/elo/python/ski/polars/excel365/startlist_races_ladies.csv", 
            stringsAsFactors = FALSE)
 } else {
   data.frame(Skier = character(0))
@@ -260,7 +265,7 @@ if(nrow(men_startlist) > 0) {
   # Read men's chronological data for probability calculation
   men_chrono_path <- "~/ski/elo/python/ski/polars/excel365/men_chrono_elevation.csv"
   if(file.exists(men_chrono_path)) {
-    men_chrono <- read.csv(men_chrono_path, stringsAsFactors = FALSE) %>%
+    men_chrono <- read_prediction_csv(men_chrono_path, stringsAsFactors = FALSE) %>%
       mutate(Date = as.Date(Date))
     men_startlist <- calculate_participation_probabilities(men_startlist, men_chrono, men_races)
     log_info("Updated men's startlist with realistic participation probabilities")
@@ -271,7 +276,7 @@ if(nrow(ladies_startlist) > 0) {
   # Read ladies' chronological data for probability calculation
   ladies_chrono_path <- "~/ski/elo/python/ski/polars/excel365/ladies_chrono_elevation.csv"
   if(file.exists(ladies_chrono_path)) {
-    ladies_chrono <- read.csv(ladies_chrono_path, stringsAsFactors = FALSE) %>%
+    ladies_chrono <- read_prediction_csv(ladies_chrono_path, stringsAsFactors = FALSE) %>%
       mutate(Date = as.Date(Date))
     ladies_startlist <- calculate_participation_probabilities(ladies_startlist, ladies_chrono, ladies_races)
     log_info("Updated ladies' startlist with realistic participation probabilities")
@@ -294,7 +299,7 @@ preprocess_data <- function(df) {
   } else {
     "~/ski/elo/python/ski/polars/excel365/races.csv"
   }
-  races_data <- read.csv(races_file_preprocess, stringsAsFactors = FALSE) %>%
+  races_data <- read_prediction_csv(races_file_preprocess, stringsAsFactors = FALSE) %>%
     mutate(Date = mdy(Date))
   
   # Determine points system based on today's race
@@ -958,7 +963,7 @@ predict_races <- function(gender) {
   log_info(paste("Processing", gender, "data"))
   
   # Read chronos
-  df <- read.csv(chrono_path, stringsAsFactors = FALSE) %>%
+  df <- read_prediction_csv(chrono_path, stringsAsFactors = FALSE) %>%
     mutate(Date = as.Date(Date)) %>%
     preprocess_data()
   
