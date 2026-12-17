@@ -12,8 +12,8 @@ from pathlib import Path
 import subprocess
 import sys
 
-FILES={'prepare_lookup_transport.py':'aad317e0870fa2781345bc0b338fda0cbd122ccdef521cd05ddf0a97f7ba9aaf',
- 'stage_points.py':'c023e1ce8c3d298bd398146f836be99d3e65b449a7a2b83704eaed7357963075',
+FILES={'prepare_lookup_transport.py':'9ad64a3040a608181424cea68813fd1c42cb7f4d1d660534e1fbccd0c7610600',
+ 'stage_points.py':'56426ee9a9a861f0d3602704af83a9817711a78668a857e41331beb81341ed8a',
  'RULES_MAP.json':'d25c6842768350f6338ea88779706861645c1dc48933895749a4917e20814083'}
 
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -54,10 +54,16 @@ def prepare(*,request,request_sha256,payoff_source,simulator_source,observer_sou
  event=projected['event_template'];actors=projected['typed_actor_order'];n=len(actors)
  require(1<=n<=500 and projected['field_size']==n and [x['rank'] for x in projected['lookup']]==list(range(1,n+1)),'bounded full-field support differs')
  output=Path(output);require(not output.exists(),'first observer lookup transport exists');output.mkdir(parents=True)
- header=dict(sex=event['sex'],event_id=event['event_id'],component_type=event['component_type'],scope='SIMULATED_FULL_FINISHER_POOL',n_columns=n_columns,projection_supported=str(projected['supported']).lower(),
+ header=dict(sex=event['sex'],event_id=event['event_id'],target_rule_season=event['season'],component_type=event['component_type'],scope='SIMULATED_FULL_FINISHER_POOL',n_columns=n_columns,projection_supported=str(projected['supported']).lower(),
+  source_event_day=event['event_date'],scoring_policy=env.get('scoring_policy','DATED_EVENT_RULES'),
+  historical_source_season=env.get('historical_source_season',event['season']),
+  target_rule_reference_date=env.get('target_rule_reference_date',''),
+  field_mask_sha256=body_sha(dict(sex=event['sex'],namespace='SKI_CC_LOCAL_ID',ordered_ids=[a['actor_id'] for a in actors])),
+  label_measure='historical_finish_rescored_under_target_rules' if env.get('scoring_policy')=='HISTORICAL_FINISH_RESCORED_UNDER_TARGET_RULES' else 'hypothetical_component_under_actual_dated_rules',
   rule_body_sha256=event['rule_body_sha256'],shared_api_source_sha256=FILES['stage_points.py'],context_sha256=projected['context_sha256'],
   canonical_model_source_sha256=sha(canonical_source),executed_simulator_source_sha256=sha(simulator_source),observer_source_sha256=sha(observer_source),
   event_column_binding_ref='event-local-order:'+projected['context_sha256']+':'+str(n_columns))
+ header['target_rule_id']='::'.join([event['rules_id'],event['component_type'],header['label_measure'],header['target_rule_reference_date'] or event['event_date']])
  def csv_file(name,rows):
   with (output/name).open('w',newline='') as f:
    writer=csv.DictWriter(f,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)

@@ -1229,7 +1229,7 @@ simulate_race_positions <- function(athlete_distributions, n_simulations = N_SIM
 # ============================================================================
 
 predict_races_simulation <- function(gender, races, startlist, chrono_data, weekend_date,
-                                      points_system = wc_points) {
+                                      points_system = wc_points, rank_observer_factory = NULL) {
   log_info(paste("Processing", gender, "races using Monte Carlo simulation"))
 
   # Preprocess chrono data
@@ -1355,6 +1355,12 @@ predict_races_simulation <- function(gender, races, startlist, chrono_data, week
       )
     })
 
+    # Optional supplied event observer. The factory is read-only and guarded;
+    # no participation law or normal model output is changed.
+    rank_observer <- if (is.null(rank_observer_factory)) NULL else
+      nn_prepare_point_observer(rank_observer_factory, gender, i, race,
+        as.character(race_startlist$ID), athlete_distributions, reference_date)
+
     # Run simulation with race-type-specific SD parameters
     log_info(paste("Running", N_SIMULATIONS, "Monte Carlo simulations"))
     simulation_results <- simulate_race_positions(
@@ -1362,7 +1368,8 @@ predict_races_simulation <- function(gender, races, startlist, chrono_data, week
       n_simulations = N_SIMULATIONS,
       sd_scale_factor = race_params$sd_scale_factor,
       sd_min = race_params$sd_min,
-      sd_max = race_params$sd_max
+      sd_max = race_params$sd_max,
+      rank_observer = rank_observer
     )
 
     # Add athlete info to results
@@ -1545,11 +1552,13 @@ men_results <- NULL
 ladies_results <- NULL
 
 if (nrow(men_races) > 0) {
-  men_results <- predict_races_simulation("men", men_races, men_startlist, men_chrono, next_weekend_date)
+  men_results <- predict_races_simulation("men", men_races, men_startlist, men_chrono, next_weekend_date,
+    rank_observer_factory = getOption("nordicnumbers.point_observer_factory", NULL))
 }
 
 if (nrow(ladies_races) > 0) {
-  ladies_results <- predict_races_simulation("ladies", ladies_races, ladies_startlist, ladies_chrono, next_weekend_date)
+  ladies_results <- predict_races_simulation("ladies", ladies_races, ladies_startlist, ladies_chrono, next_weekend_date,
+    rank_observer_factory = getOption("nordicnumbers.point_observer_factory", NULL))
 }
 
 # ============================================================================

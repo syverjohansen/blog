@@ -53,6 +53,19 @@ class RaceExportTests(unittest.TestCase):
         observer_hook='  # Source-only opt-in passive observer. Default has no additional calls/state.\n  if (!is.null(rank_observer)) {\n    nn_observe_original_ranks(rank_observer, athlete_ids, ranks_matrix)\n  }\n'
         self.assertEqual(current.count(observer_hook),1)
         current=current.replace(observer_hook,'')
+        # Remove only the optional point-comparison caller/export seam too.
+        point_signature='points_system = wc_points, rank_observer_factory = NULL)'
+        self.assertEqual(current.count(point_signature),1)
+        current=current.replace(point_signature,'points_system = wc_points)')
+        point_hook='    # Optional supplied event observer. The factory is read-only and guarded;\n    # no participation law or normal model output is changed.\n    rank_observer <- if (is.null(rank_observer_factory)) NULL else\n      nn_prepare_point_observer(rank_observer_factory, gender, i, race,\n        as.character(race_startlist$ID), athlete_distributions, reference_date)\n\n'
+        self.assertEqual(current.count(point_hook),1)
+        current=current.replace(point_hook,'')
+        call='sd_max = race_params$sd_max,\n      rank_observer = rank_observer'
+        self.assertEqual(current.count(call),1)
+        current=current.replace(call,'sd_max = race_params$sd_max')
+        option=',\n    rank_observer_factory = getOption("nordicnumbers.point_observer_factory", NULL)'
+        self.assertEqual(current.count(option),2)
+        current=current.replace(option,'')
         begin=current.index('# Optional export of the already-computed per-race matrices.')
         end=current.index('# Print summary',begin)
         original=current[:begin]+current[end:]

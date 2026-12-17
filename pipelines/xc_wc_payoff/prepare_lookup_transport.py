@@ -30,7 +30,7 @@ def prepare_lookup(request):
  if event['season'] not in registry['seasons']:raise ValueError('dated rule season required')
  rules=registry['seasons'][event['season']]
  if event['rules_id']!=rules['rules_id'] or event['rule_body_sha256']!=rules['body_sha256']:raise ValueError('event/rules vintage handshake')
- supported=event['component_type']=='STAGE_FINISH' and event['event_kind'] in stage_points.STAGES
+ supported=(event['component_type']=='STAGE_FINISH' and event['event_kind'] in stage_points.STAGES) or (event['component_type']=='ORDINARY_FINISH' and event['event_kind'] in stage_points.ORDINARY_EVENTS)
  lookup=[]
  for rank in range(1,len(actors)+1):
   if supported:

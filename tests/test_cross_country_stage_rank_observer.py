@@ -27,7 +27,9 @@ class ObserverTests(unittest.TestCase):
   x=json.loads((FIXTURES/'FICTIONAL_LOOKUP_REQUEST.json').read_text())
   ids=['42','43','-110925'] if n==3 else [str(i) for i in range(1,n+1)]
   x['typed_actor_order']=[dict(sex=sex,actor_id=i) for i in ids];x['event_template'].update(sex=sex,event_id='FICTIONAL_'+sex+'_FINAL',component_type=component)
-  if component=='ORDINARY_FINISH':x['event_template'].update(event_kind='ORDINARY_INTERVAL',tour_id=None)
+  if component=='ORDINARY_FINISH':
+   x['event_template'].update(event_kind='ORDINARY_INTERVAL',tour_id=None)
+   x['forecast_target']['target_rank_hypothesis']='ORDINARY_FINAL_WC_CLASSIFICATION'
   if component=='TOUR_FINAL_GC':x['event_template'].update(event_kind='TOUR_FINAL_GC')
   x['forecast_target'].update(simulator_source_sha256=sha(MODEL),observer_source_sha256=sha(OBSERVER),lookup_context_id='FICTIONAL_CONTEXT_'+sex+'_'+component)
   return x
@@ -43,7 +45,19 @@ class ObserverTests(unittest.TestCase):
     nn_observe_original_ranks(rank_observer, athlete_ids, ranks_matrix)
   }
 '''
-  self.assertEqual(s.replace(hook,''),CANONICAL.read_text())
+  s=s.replace(hook,'')
+  s=s.replace('points_system = wc_points, rank_observer_factory = NULL)', 'points_system = wc_points)')
+  point_hook="""    # Optional supplied event observer. The factory is read-only and guarded;
+    # no participation law or normal model output is changed.
+    rank_observer <- if (is.null(rank_observer_factory)) NULL else
+      nn_prepare_point_observer(rank_observer_factory, gender, i, race,
+        as.character(race_startlist$ID), athlete_distributions, reference_date)
+
+"""
+  self.assertIn(point_hook,s);s=s.replace(point_hook,'')
+  s=s.replace('sd_max = race_params$sd_max,\n      rank_observer = rank_observer','sd_max = race_params$sd_max')
+  s=s.replace(',\n    rank_observer_factory = getOption("nordicnumbers.point_observer_factory", NULL)', '')
+  self.assertEqual(s,CANONICAL.read_text())
   import re
   self.assertIsNone(re.search(r'\b(rnorm|runif|sample|rank|set\.seed)\s*\(',OBSERVER.read_text()))
  def test_context_once_projection_echo_and_no_raw_rank_transport(self):
@@ -51,8 +65,8 @@ class ObserverTests(unittest.TestCase):
   self.assertEqual([v['points'] for v in p['lookup']],[50,47,44]);self.assertFalse(p['official_results_claimed']);self.assertFalse(p['source_parity_authenticated']);self.assertFalse(m['rank_or_score_dump'])
   self.assertEqual(m['canonical_model_source_sha256'],sha(CANONICAL));self.assertEqual(m['executed_simulator_source_sha256'],sha(MODEL));self.assertNotEqual(sha(MODEL),sha(CANONICAL))
   self.assertTrue(all(p[k] is None for k in ['p_start','conditional_mean_points','unconditional_mean_points']))
- def test_unsupported_ordinary_and_GC_are_not_mis_scored_as_stage(self):
-  for kind in ['ORDINARY_FINISH','TOUR_FINAL_GC']:
+ def test_unsupported_GC_is_not_mis_scored_as_stage(self):
+  for kind in ['TOUR_FINAL_GC']:
    out,_=self.prepare(self.request(kind),kind);p=json.loads((out/'shared_projection.json').read_text());self.assertFalse(p['supported']);self.assertTrue(all(v['points'] is None for v in p['lookup']))
  def test_shared_dated_daily_stage_is_not_ordinary_base(self):
   spec=importlib.util.spec_from_file_location('fixture_shared_stage_api',SHARED/'stage_points.py');shared=importlib.util.module_from_spec(spec);spec.loader.exec_module(shared)
@@ -79,6 +93,13 @@ class ObserverTests(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'projection failed'):self.prepare(x,'official')
   x=self.request();x['forecast_target']['observer_source_sha256']='0'*64
   with self.assertRaisesRegex(ValueError,'source differs'):self.prepare(x,'source')
+ def test_ordinary_lookup_tail_zero_and_hypothesis_guard(self):
+  out,_=self.prepare(self.request('ORDINARY_FINISH',n=60),'ordinary-tail')
+  lookup=json.loads((out/'shared_projection.json').read_text())['lookup']
+  self.assertEqual([r['points'] for r in lookup[:3]],[100,95,90])
+  self.assertTrue(all(r['points']==0 for r in lookup[50:]))
+  wrong=self.request('ORDINARY_FINISH');wrong['forecast_target']['target_rank_hypothesis']='STAGE_DAILY_WC_CLASSIFICATION'
+  with self.assertRaisesRegex(ValueError,'projection failed'):self.prepare(wrong,'wrong-hypothesis')
  def test_manifest_is_independently_pinned_and_outputs_immutable(self):
   out,_=self.prepare(self.request(),'capture');pin=sha(out/'manifest.json');(out/'rank_payoff.csv').write_text('changed')
   with self.assertRaisesRegex(ValueError,'bytes changed'):api.verify_transport(out,pin)
@@ -96,4 +117,16 @@ class ObserverTests(unittest.TestCase):
    cmd=['Rscript',str(FIXTURES/'test_shared_projection.R'),str(OBSERVER),str(out/'actor_context.csv'),str(out/'rank_payoff.csv'),m['context_sha256'],m['canonical_model_source_sha256'],m['executed_simulator_source_sha256'],m['observer_source_sha256'],str(out/'aggregate.csv'),kind]
    r=subprocess.run(cmd,text=True,capture_output=True,timeout=10);self.assertEqual(r.returncode,0,r.stdout+r.stderr)
    self.assertLess((out/'aggregate.csv').stat().st_size,1048576)
+ @unittest.skipUnless(shutil.which('Rscript'),'native R supplied-control runtime required')
+ def test_normal_per_event_caller_and_paired_export_with_supplied_inputs(self):
+  for sex,rescore in [('M',False),('L',False),('L',True)]:
+   request=self.request('ORDINARY_FINISH',sex)
+   if rescore:
+    rules=json.loads((SHARED/'RULES_MAP.json').read_text())['seasons']['2025/26']
+    request['event_template'].update(season='2025/26',rules_id=rules['rules_id'],rule_body_sha256=rules['body_sha256'],event_date='2024-12-15',settlement_utc='2024-12-15T14:00:00Z')
+    request['forecast_target'].update(scoring_policy='HISTORICAL_FINISH_RESCORED_UNDER_TARGET_RULES',historical_source_season='2024/25',target_rule_reference_date='2025-11-28')
+   out,m=self.prepare(request,'caller'+sex+str(rescore))
+   cmd=['Rscript',str(FIXTURES/'test_point_caller.R'),str(OBSERVER),str(CANONICAL),str(MODEL),str(out/'actor_context.csv'),str(out/'rank_payoff.csv'),m['context_sha256'],m['canonical_model_source_sha256'],m['executed_simulator_source_sha256'],m['observer_source_sha256'],str(out),sex]
+   r=subprocess.run(cmd,text=True,capture_output=True,timeout=15)
+   self.assertEqual(r.returncode,0,r.stdout+r.stderr);self.assertIn('no actual fits/draws',r.stdout)
 if __name__=='__main__':unittest.main()
