@@ -1147,7 +1147,7 @@ simulate_race_positions <- function(athlete_distributions, n_simulations = N_SIM
                                      position_thresholds = POSITION_THRESHOLDS,
                                      sd_scale_factor = SD_SCALE_FACTOR,
                                      sd_min = SD_MIN, sd_max = SD_MAX,
-                                     max_points = 100) {
+                                     max_points = 100, rank_observer = NULL) {
 
   valid_distributions <- Filter(function(dist) {
     !is.null(dist) &&
@@ -1185,6 +1185,10 @@ simulate_race_positions <- function(athlete_distributions, n_simulations = N_SIM
 
   # Rank each simulation (column) - higher points = better = rank 1
   ranks_matrix <- apply(all_sims, 2, function(x) rank(-x, ties.method = "random"))
+  # Source-only opt-in passive observer. Default has no additional calls/state.
+  if (!is.null(rank_observer)) {
+    nn_observe_original_ranks(rank_observer, athlete_ids, ranks_matrix)
+  }
 
   # Count position achievements using vectorized rowSums
   position_counts <- matrix(0, nrow = n_athletes, ncol = length(position_thresholds))
