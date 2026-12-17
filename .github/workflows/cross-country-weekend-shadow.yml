@@ -5,6 +5,12 @@ on:
     paths:
       - '.github/workflows/cross-country-weekend-shadow.yml'
       - 'pipelines/cross_country_weekend_delivery.py'
+      - 'pipelines/cross_country_builder_delivery.py'
+      - 'pipelines/cross_country_fantasy_prices.py'
+      - 'pipelines/fantasy_team_builder_export.py'
+      - 'pipelines/cross_country_weekend_publication.py'
+      - 'layouts/shortcodes/fantasy-team-builder.html'
+      - 'tests/test_cross_country_builder_delivery.py'
       - 'pipelines/forecast_event_readiness.py'
       - 'tests/test_forecast_event_readiness.py'
       - 'pipelines/cross_country_weekend_race_export.py'
@@ -83,6 +89,11 @@ jobs:
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: '4.5.1'
+      - name: Set up existing Hugo version for actual builder caller fixture
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.134.1"
+          extended: true
       - name: Install supplied-fixture dependencies
         run: python3 -m pip install -r pipelines/requirements-integration.txt
       - name: Require actual typed-R and single-entrypoint fixtures without skips
@@ -92,6 +103,7 @@ jobs:
           import unittest
           suite=unittest.defaultTestLoader.discover('tests',pattern='test_cross_country_weekend_delivery.py')
           suite.addTests(unittest.defaultTestLoader.discover('tests',pattern='test_forecast_event_readiness.py'))
+          suite.addTests(unittest.defaultTestLoader.discover('tests',pattern='test_cross_country_builder_delivery.py'))
           result=unittest.TextTestRunner(verbosity=2).run(suite)
           raise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)
           PYTEST
@@ -129,6 +141,11 @@ jobs:
             /pipelines/cross_country_weekend_publication.py
             /pipelines/cross_country_weekend_shadow.py
             /pipelines/cross_country_weekend_delivery.py
+            /pipelines/cross_country_builder_delivery.py
+            /pipelines/cross_country_builder_requests/
+            /pipelines/fantasy_builder_dataset.py
+            /pipelines/fantasy_team_builder_export.py
+            /pipelines/registry_display_source.py
             /pipelines/forecast_event_readiness.py
             /pipelines/forecast_coverage.py
             /pipelines/cross_country_weekend_phases/
@@ -143,6 +160,9 @@ jobs:
             /data/cross-country/drafts/race-picks/
             /content/post/weekly-picks/
             /data/cross-country/weekly-picks/
+            /data/fantasy-team-builder/
+            /static/js/fantasy-team-builder.js
+            /static/css/fantasy-team-builder.css
             /layouts/
             /themes/white/
 
@@ -171,6 +191,8 @@ jobs:
           sparse-checkout: |
             /elo/python/ski/polars/cross_country_announced_rosters.py
             /elo/python/ski/polars/cross_country_athlete_registry.py
+            /elo/python/ski/polars/athlete_registry_tools.py
+            /elo/python/ski/polars/athlete_display_names.json
             /elo/python/ski/polars/cross_country_prediction_sources.py
             /elo/python/ski/polars/cross_country_prediction_eligibility.py
             /elo/python/ski/polars/cross_country_prediction_elo_policy.json
@@ -602,12 +624,20 @@ jobs:
             PHASE_AUTHORITY_SHA256=$(git show "HEAD:$PHASE_AUTHORITY" | sha256sum | cut -d ' ' -f1)
             phase_args=(--phase-authority "$PHASE_AUTHORITY" --phase-authority-sha256 "$PHASE_AUTHORITY_SHA256")
           fi
+          builder_args=()
+          # No request is shipped/activated by this change. Accepted-source
+          # requests are exact-date, immutable inputs; missing leaves builder pending.
+          requested="pipelines/cross_country_builder_requests/$LOGICAL_DATE/request.json"
+          if git ls-files --error-unmatch -- "$requested" >/dev/null 2>&1; then
+            builder_sha=$(git show "HEAD:$requested" | sha256sum | cut -d ' ' -f1)
+            builder_args=(--builder-request "$requested" --builder-request-sha256 "$builder_sha")
+          fi
           python3 -m pipelines.cross_country_weekend_delivery run \
             --root "$SHADOW_ROOT" --blog-root "$GITHUB_WORKSPACE" \
             --data-root "$GITHUB_WORKSPACE/external/ski/elo/python/ski/polars/excel365" \
             --ski-repository "$GITHUB_WORKSPACE/external/ski" \
             --source-schedule "$GITHUB_WORKSPACE/external/ski/elo/python/ski/polars/excel365/weekends.csv" \
-            --logical-date "$LOGICAL_DATE" "${phase_args[@]}"
+            --logical-date "$LOGICAL_DATE" "${phase_args[@]}" "${builder_args[@]}"
 
       - name: Retain optional evaluation metadata from delivery
         if: always() && steps.delivery.outcome != 'skipped' && steps.delivery.outcome != '' && inputs.participation_only != true
@@ -690,6 +720,10 @@ jobs:
           git add \
             "data/cross-country/weekly-picks/$date_key" \
             "content/post/weekly-picks/$date_key.md"
+          builder_data="data/fantasy-team-builder/$date_key.json"
+          if [[ -f "$builder_data" ]]; then
+            git add -- "$builder_data"
+          fi
           status=unchanged
           if git diff --cached --quiet; then
             echo "Validated weekend prediction artifacts are already current."
@@ -717,6 +751,9 @@ jobs:
               for objective in ("normal", "safe", "upside", "sprint", "distance")
               if (data_root / f"fantasy-{objective}.json").is_file()
           )
+          builder = Path("data/fantasy-team-builder") / f"{date_key}.json"
+          if builder.is_file():
+              files.append(str(builder))
           report = {
               "schema_version": "nordicnumbers.cross-country-weekend-publication/v1",
               "status": sys.argv[2],

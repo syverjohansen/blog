@@ -422,6 +422,38 @@ def _fantasy_candidate_documents(
     )
 
 
+def _builder_candidate_documents(report_path: Path | None, date_key: str):
+    if report_path is None:
+        return {"included": False, "status": "not_requested"}, {}, []
+    try:
+        from pipelines.fantasy_builder_dataset import validate_dataset
+        from datetime import datetime, timezone
+        receipt = _read_json(report_path, "builder report")
+        if receipt.get("state") != "ready":
+            return {"included":False,"status":receipt.get("state","pending")}, {}, []
+        dataset_path = Path(receipt["dataset"])
+        raw = dataset_path.read_bytes()
+        if _sha256(raw) != receipt["sha256"]:
+            raise WeekendPublicationError("builder dataset differs from normal receipt")
+        dataset = validate_dataset(json.loads(raw))
+        if receipt.get("logical_date", "").replace("-", "") != date_key:
+            raise WeekendPublicationError("builder logical date differs from post")
+        if receipt.get("generated_at") != dataset["generated_at"] or receipt.get("selection_deadline_utc") != dataset["rules"]["selection_deadline_utc"]:
+            raise WeekendPublicationError("builder timing differs from closed normal receipt")
+        if dataset["units"] != "legacy_surrogate":
+            raise WeekendPublicationError("normal builder requires explicit legacy_surrogate units")
+        deadline = datetime.fromisoformat(dataset["rules"]["selection_deadline_utc"].replace("Z","+00:00"))
+        if datetime.now(timezone.utc) >= deadline:
+            raise WeekendPublicationError("builder game deadline passed")
+        destination = Path("data/fantasy-team-builder") / f"{date_key}.json"
+        return ({"included": True, "status": "ready", "dataset":str(destination), "sha256":_sha256(raw)},
+                {destination:raw}, ["## Explore your FantasyXC team", "",
+                 "Performance-point surrogate; conditional candidate pool and personal start assumptions. Joint team risk is unavailable.", "",
+                 f'{{{{< fantasy-team-builder data="fantasy-team-builder/{date_key}.json" >}}}}', ""])
+    except Exception as exc:
+        return {"included":False,"status":"failed","reason":str(exc)}, {}, []
+
+
 def build_weekend_candidate(
     *,
     workbook_path: Path,
@@ -432,6 +464,7 @@ def build_weekend_candidate(
     schedule_path: Path | None = None,
     fantasy_report_path: Path | None = None,
     fantasy_teams_path: Path | None = None,
+    builder_report_path: Path | None = None,
 ) -> dict[str, Any]:
     try:
         from openpyxl import load_workbook
@@ -528,6 +561,9 @@ def build_weekend_candidate(
     )
     documents.update(fantasy_documents)
     sections.extend(fantasy_sections)
+    builder, builder_documents, builder_sections = _builder_candidate_documents(builder_report_path, date_key)
+    documents.update(builder_documents)
+    sections.extend(builder_sections)
 
     source_state, note = _provenance_note(runtime.get("event_modes", {}))
     location, date_span = _weekend_title(
@@ -576,7 +612,7 @@ def build_weekend_candidate(
         str(path): {
             "sha256": _sha256(content),
             **(
-                {"rows": len(json.loads(content)["rows"])}
+                {"rows": len(json.loads(content).get("rows", json.loads(content).get("athletes", [])))}
                 if path.suffix == ".json"
                 else {}
             ),
@@ -589,6 +625,7 @@ def build_weekend_candidate(
         "logical_date": logical_date_text,
         "source_state": source_state,
         "fantasy": fantasy,
+        **({"builder":builder} if builder_report_path is not None else {}),
         "publication": {"status": "disabled"},
         "row_count": total_rows + fantasy_rows,
         "outputs": output_metadata,
@@ -621,6 +658,12 @@ def render_weekend_candidate(
         temporary = Path(directory)
         static_root = temporary / "static"
         static_root.mkdir()
+        candidate_report = _read_json(candidate_root / "publication_candidate_report.json", "candidate report")
+        if candidate_report.get("builder", {}).get("included") is True:
+            for relative in ("js/fantasy-team-builder.js", "css/fantasy-team-builder.css"):
+                target = static_root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(blog_root / "static" / relative, target)
         config = temporary / "hugo.toml"
         config.write_text(
             'baseURL = "https://test.invalid/"\n'
@@ -697,6 +740,11 @@ def render_weekend_candidate(
                     str(document["rows"][0][0]),
                 )
             )
+    if candidate_report.get("builder", {}).get("included") is True:
+        expected_markers.extend(["data-fantasy-builder=", "fantasy-team-builder/v2"])
+        for relative in ("js/fantasy-team-builder.js", "css/fantasy-team-builder.css"):
+            if not (destination / relative).is_file():
+                raise WeekendPublicationError("builder static consumer asset missing")
     missing = [marker for marker in expected_markers if marker not in html]
     if missing:
         raise WeekendPublicationError(
@@ -751,6 +799,14 @@ def install_weekend_candidate(
         )
     elif fantasy.get("status") not in {"not_requested", "skipped", "blocked"}:
         raise WeekendPublicationError("candidate fantasy state is invalid")
+    builder = candidate_report.get("builder", {})
+    if builder.get("included") is True:
+        from pipelines.fantasy_builder_dataset import validate_dataset
+        builder_path = Path("data/fantasy-team-builder") / f"{date_key}.json"
+        if builder.get("dataset") != str(builder_path) or builder_path not in documents:
+            raise WeekendPublicationError("builder output scope differs")
+        validate_dataset(json.loads(documents[builder_path]))
+        expected.add(builder_path)
     if set(documents) != expected:
         raise WeekendPublicationError(
             f"candidate output set does not match publication contract: {sorted(documents)}"
@@ -791,6 +847,10 @@ def install_weekend_candidate(
         raise WeekendPublicationError(
             "refusing to replace an official weekend post with provisional inputs"
         )
+    if candidate_report.get("builder", {}).get("included") is True:
+        relative = Path("data/fantasy-team-builder") / f"{date_key}.json"
+        if (repository_root / relative).exists() and (repository_root / relative).read_bytes() != documents[relative]:
+            raise WeekendPublicationError("accepted first builder dataset exists; never replace")
     installed: list[Path] = []
     for objective in OBJECTIVES:
         optional = (
