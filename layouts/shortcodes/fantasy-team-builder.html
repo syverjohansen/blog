@@ -3,9 +3,12 @@
 {{- if or (not $path) (not (hasPrefix $path "fantasy-team-builder/")) (in $path "..") (not (hasSuffix $path ".json")) -}}
   {{- errorf "fantasy-team-builder requires a data/fantasy-team-builder/*.json path" -}}
 {{- end -}}
-{{- $file := printf "data/%s" $path -}}
-{{- if not (fileExists $file) -}}{{- errorf "Missing team-builder dataset: %s" $file -}}{{- end -}}
-{{- $data := readFile $file | transform.Unmarshal -}}
+{{- /* Use Hugo's configured dataDir, including isolated normal candidates. */ -}}
+{{- $data := .Site.Data -}}
+{{- range (split (strings.TrimSuffix ".json" $path) "/") -}}
+  {{- $data = index $data . -}}
+{{- end -}}
+{{- if not $data -}}{{- errorf "Missing team-builder dataset: %s" $path -}}{{- end -}}
 {{- if not (in (slice "fantasy-team-builder/v1" "fantasy-team-builder/v2") $data.schema_version) -}}{{- errorf "Unsupported team-builder data version" -}}{{- end -}}
 {{- $id := printf "fantasy-builder-data-%d" .Ordinal -}}
 <link rel="stylesheet" href="{{ "css/fantasy-team-builder.css" | relURL }}">

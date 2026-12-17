@@ -26,7 +26,7 @@ from pipelines.cross_country_weekend_shadow import validate_weekend_shadow
 from pipelines.cross_country_weekend_publication import build_weekend_candidate
 
 SCHEMA = 'nordicnumbers.xc-weekend-delivery/v1'
-PRODUCTS = ('race_picks', 'weekly', 'fantasy', 'market')
+PRODUCTS = ('race_picks', 'weekly', 'fantasy', 'market', 'builder')
 
 
 def now():
@@ -104,6 +104,9 @@ def model_once(args, report, save):
     else:
         env.pop('NORDIC_WEEKEND_RACE_EXPORT_PLAN', None)
         env.pop('NORDIC_WEEKEND_RACE_EXPORT_ROOT', None)
+    # The caller reuses the already-written event audit, never activates ambient extra exports.
+    env.pop('NORDIC_WEEKEND_BUILDER_EVENT_PLAN', None)
+    env.pop('NORDIC_WEEKEND_BUILDER_PROJECTIONS', None)
     command = ['Rscript', str(args.blog_root / 'content/post/cross-country/drafts/weekly-picks-simulation.R')]
     report['model'] = {'state': 'started', 'calls': 1, 'started_at': now().isoformat(),
                        'command': command, 'n_simulations': metadata['n_simulations'],
@@ -207,11 +210,24 @@ def fantasy_product(args):
     root = args.root / 'fantasy'
     price_report = args.root / 'reports/fantasy_price_report.json'
     optimizer_report = args.root / 'reports/fantasy_optimizer_report.json'
+    builder_kwargs = {}
+    if (args.root/'delivery/builder/prepared.json').exists():
+        try:
+            from pipelines import cross_country_builder_delivery as builder
+            builder_kwargs = builder.price_kwargs(args)
+            if builder_kwargs: builder_kwargs['now'] = now
+        except Exception as exc:
+            write(args.root/'delivery/builder/status.json', {'state':'failed','reason':str(exc)})
     try:
         prices = capture_and_enrich_prices(
             workbook_path=args.root / f'predictions/{args.logical_date.replace("-", "")}/weekend_fantasy_inputs.xlsx',
             logical_date=date.fromisoformat(args.logical_date), random_seed=meta['random_seed'],
-            n_simulations=meta['n_simulations'], output_dir=root, report_path=price_report)
+            n_simulations=meta['n_simulations'], output_dir=root, report_path=price_report, **builder_kwargs)
+        if builder_kwargs:
+            try:
+                builder.finish(args, prices, clock=now())  # Durable before optional capture/DP.
+            except Exception as exc:
+                write(args.root/'delivery/builder/status.json', {'state':'failed','reason':str(exc)})
     finally:
         # Preserve the before-decision capture even on the optional no-price
         # path. Raw inputs stay local; only the helper's safe metadata is uploaded.
@@ -273,6 +289,7 @@ def run(args):
             args.root / 'runtime/weekends.csv', args.root / 'runtime/startlist_weekend_men.csv',
             args.root / 'runtime/startlist_weekend_ladies.csv']
         source_files += [args.phase_authority.parent / s['file'] for s in authority['sources']]
+
         helper = args.blog_root / 'content/post/shared/prediction_csv.R'
         if helper.is_file():
             source_files.append(helper)
@@ -280,7 +297,8 @@ def run(args):
         # Never refit to fill a missing product if a first forecast already exists.
         key = args.logical_date.replace('-', '')
         occupied = [p for p in [args.blog_root / f'data/cross-country/drafts/race-picks/{key}',
-                    args.blog_root / f'content/post/weekly-picks/{key}.md'] if p.exists()]
+                    args.blog_root / f'content/post/weekly-picks/{key}.md',
+                    args.blog_root / f'data/fantasy-team-builder/{key}.json'] if p.exists()]
         export.require(not occupied, 'accepted first forecast exists; reuse its artifact, do not refit')
         verify_elevation_histories(args.data_root, args.root / 'history-preparation.json',
                                    date.fromisoformat(args.logical_date))
@@ -309,6 +327,13 @@ def run(args):
             report['reason']='one shared weekly call needs admitted inputs for every modeled event'
             save(); return report
         plan = export.select_plan(export.rows(args.root / 'runtime/weekends.csv'), args.logical_date, authority)
+        if getattr(args,'builder_request',None):
+            try:
+                from pipelines import cross_country_builder_delivery as builder
+                report['products']['builder'] = builder.prepare(args, authority, plan, clock=now())
+            except Exception as exc:
+                report['products']['builder'] = {'state':'failed','reason':str(exc)}
+            save()
         if plan:
             export.prepare(export_args(args)); report['export_prepared'] = True
         else:
@@ -352,17 +377,32 @@ def run(args):
                 report['products']['fantasy'] = fantasy_product(args)
         except Exception as exc:
             report['products']['fantasy'] = {'state': 'failed', 'reason': str(exc)}
+        builder_status = args.root/'delivery/builder/status.json'
+        if builder_status.exists():
+            report['products']['builder'] = read(builder_status)
+            if report['products']['builder']['state']=='pending' and authority.get('fantasy_deadline_utc'):
+                end=datetime.fromisoformat(authority['fantasy_deadline_utc'].replace('Z','+00:00'))
+                if now()>=end:
+                    report['products']['builder']={'state':'failed','reason':'game deadline passed before a valid dataset; no actionable output'}
+                    write(builder_status,report['products']['builder'])
         save()
         try:
             fantasy = report['products']['fantasy']['state'] == 'ready'
-            build_weekend_candidate(
+            weekly_candidate = build_weekend_candidate(
                 workbook_path=args.root / f'predictions/{key}/weekend_top_30_predicted_points.xlsx',
                 runtime_report_path=args.root / 'runtime/runtime_report.json', validation_report_path=validation,
                 logical_date=date.fromisoformat(args.logical_date), output_root=root / 'weekly-candidate',
                 schedule_path=args.source_schedule,
                 fantasy_report_path=args.root / 'reports/fantasy_optimizer_report.json' if fantasy else None,
-                fantasy_teams_path=args.root / 'fantasy/fantasy_teams.json' if fantasy else None)
+                fantasy_teams_path=args.root / 'fantasy/fantasy_teams.json' if fantasy else None,
+                **({'builder_report_path':args.root/'delivery/builder/status.json'} if report['products']['builder']['state']=='ready' else {}))
             report['products']['weekly'] = {'state': 'ready', 'candidate': str(root / 'weekly-candidate')}
+            if report['products']['builder']['state']=='ready':
+                included=weekly_candidate.get('builder',{}).get('included',False)
+                report['products']['builder']['post_candidate_included']=included
+                if not included:
+                    report['products']['builder'].update(state='failed',dataset_state='ready',reason=weekly_candidate.get('builder',{}).get('reason','builder not included in validated post candidate'))
+
         except Exception as exc:
             report['products']['weekly'] = {'state': 'failed', 'reason': str(exc)}
         report['products']['market'] = {'state': 'pending', 'reason': 'separate derived-market handoff required; no collection here'}
@@ -380,6 +420,33 @@ def run(args):
     except Exception as exc:
         report['state'] = 'failed'; report['error'] = f'{type(exc).__name__}: {exc}'
         save(); raise
+
+
+def qualify_builder(args):
+    """Read a sealed normal run; package only into a separate fresh output root."""
+    from pipelines import cross_country_builder_delivery as builder
+    report=read(args.root/'delivery/status.json')
+    export.require(report['state']=='closed','qualification needs a closed normal run')
+    export.require(report['logical_date']==args.logical_date and args.phase_authority and args.source_schedule and args.ski_repository,'qualification date/source arguments differ or are missing')
+    export.require(export.digest(args.root/'run_metadata.json')==report['run_metadata_sha256'],'closed model metadata changed')
+    for rel,sha in report['output_pins'].items():
+        export.require(export.digest(args.root/rel)==sha,'sealed normal output changed')
+    for path,sha in report['source_pins'].items():
+        export.require(export.digest(Path(path))==sha,'sealed normal source binding changed')
+    export.require(args.builder_output and args.builder_request and args.builder_request_sha256,'fresh output + reviewed request required')
+    destination=args.builder_output.resolve();original=args.root.resolve()
+    export.require(destination!=original and original not in destination.parents and destination not in original.parents and not destination.exists(),'qualification output must be fresh and outside the sealed run')
+    require_future(report['forecast_deadline_utc'])
+    authority=export.load_authority(export_args(args))
+    plan=export.select_plan(export.rows(args.root/'runtime/weekends.csv'),args.logical_date,authority)
+    status=builder.prepare(args,authority,plan,clock=now())
+    if status.get('prepared'):
+        price_report=args.root/'reports/fantasy_price_report.json'
+        status=builder.finish(args,read(price_report),clock=now()) if price_report.exists() else builder.save(args,{'state':'pending','reason':'saved normal price receipt absent; no acquisition in qualification'})
+    # The new optional artifact cannot mutate or reseal the accepted first forecast.
+    for rel,sha in report['output_pins'].items():
+        export.require(export.digest(args.root/rel)==sha,'qualification changed sealed normal output')
+    return status
 
 
 def stage_races(root, blog):
@@ -410,7 +477,7 @@ def check_weekly_publication(root, blog):
     export.require(report['state'] == 'closed' and report['products']['weekly']['state'] == 'ready',
                    'weekly candidate not ready')
     require_future(report['forecast_deadline_utc'])
-    if report['products']['fantasy']['state'] == 'ready':
+    if report['products']['fantasy']['state'] == 'ready' or report['products'].get('builder',{}).get('state') == 'ready':
         require_future(report['fantasy_deadline_utc'])
     for path, sha in report['source_pins'].items():
         export.require(export.digest(path) == sha, 'accepted producer source changed')
@@ -492,16 +559,19 @@ def admit_market(root, handoff, sha):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('command', choices=['run', 'stage-races', 'check-weekly-publication', 'admit-market'])
+    p.add_argument('command', choices=['run', 'stage-races', 'check-weekly-publication', 'admit-market', 'qualify-builder'])
     for name in ['root', 'blog-root']:
         p.add_argument('--' + name, type=Path, required=True)
     for name in ['data-root', 'source-schedule', 'ski-repository', 'phase-authority']:
         p.add_argument('--' + name, type=Path)
     p.add_argument('--logical-date'); p.add_argument('--phase-authority-sha256')
+    p.add_argument('--builder-request',type=Path); p.add_argument('--builder-request-sha256'); p.add_argument('--builder-output',type=Path)
     p.add_argument('--market-handoff', type=Path); p.add_argument('--market-handoff-sha256')
     a = p.parse_args()
     for key, value in vars(a).items():
         if isinstance(value, Path): setattr(a, key, value.resolve())
+    if a.command == 'qualify-builder':
+        print(json.dumps(qualify_builder(a))); return
     if a.command == 'stage-races':
         print(json.dumps(stage_races(a.root, a.blog_root))); return
     if a.command == 'check-weekly-publication':
@@ -515,7 +585,7 @@ def main():
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
             for product in PRODUCTS:
-                f.write(f'{product}_ready={str(report["products"][product]["state"] == "ready").lower()}\n')
+                f.write(f'{product}_ready={str(report["products"].get(product, {}).get("state") == "ready").lower()}\n')
     print(json.dumps(report, indent=2))
 
 

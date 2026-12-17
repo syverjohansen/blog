@@ -486,7 +486,7 @@ def main() -> int:
     parser.add_argument("--n-simulations", required=True, type=int)
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--report", required=True, type=Path)
-    parser.add_argument("--builder-game-id-field", choices=["id", "game_id"])
+    parser.add_argument("--builder-game-id-field", choices=["id", "game_id", "athlete_id"])
     parser.add_argument("--builder-display-authority", type=Path)
     parser.add_argument("--builder-display-authority-sha256")
     parser.add_argument("--builder-projection-bundle", type=Path)

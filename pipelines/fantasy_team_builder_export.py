@@ -29,7 +29,7 @@ def game_id(value):
 
 def build_after_admission(*, prices, admitted_predictions, game_id_field,
                           price_source, prediction_source, registry_api):
-    require(game_id_field in {'id','game_id'},
+    require(game_id_field in {'id','game_id','athlete_id'},
             'explicit native game key required; provider/local keys cannot substitute')
     require(getattr(registry_api,'SCHEMA',None)==DISPLAY_SCHEMA, 'shared registry display API version required')
     resource=Path(registry_api.__file__).with_name('athlete_display_names.json')
@@ -47,6 +47,8 @@ def build_after_admission(*, prices, admitted_predictions, game_id_field,
         if not source['active'] or source['is_team']:
             excluded+=1;continue
         ident=game_id(source.get(game_id_field));require(ident not in ids,'duplicate game catalogue key');ids.add(ident)
+        if game_id_field=='athlete_id':
+            require(source.get('links',{}).get('self')=='https://www.fantasyxc.se/api/athletes/'+ident, 'literal game resource self-link required for athlete_id namespace')
         require(type(source.get('name')) is str and source['name'],'game source name required')
         sex=_sex(source['gender'],label='game sex');amount=_price(source['price'],label='game price')
         # build_fantasy_plan already certified this provider-key relation. This
@@ -61,7 +63,7 @@ def build_after_admission(*, prices, admitted_predictions, game_id_field,
             local=None;label=source['name'];bridge={'state':'game_only','version':'normal-catalogue-no-local-bridge'}
         actor={'game_id':ident,'label':label,'source_label':label,'game_label':source['name'],
                'sex':sex,'price_units':amount,'local_id':local,
-               'fis_code':row['fis_code'] if row else None,'identity_bridge':bridge,
+               'fis_code':(row['fis_code'] if row and (game_id_field!='athlete_id' or row['identity_match_method'] in {'exact_fis_code','root_curated_official_profile_price_bridge'}) else None),'identity_bridge':bridge,
                'model_status':'admitted_prediction' if row else 'not_in_admitted_prediction_join'}
         before=deepcopy(actor)
         output=registry_api.overlay_actor(actor,names,sector='CC',sex=sex,local_id=local,
@@ -89,4 +91,5 @@ def build_after_admission(*, prices, admitted_predictions, game_id_field,
         'price_source':deepcopy(price_source),'prediction_source':deepcopy(prediction_source),
         'display_api_schema':DISPLAY_SCHEMA,'display_resource_sha256':names.version_sha256,
         'athletes':result,'new_actor_or_rating_admission':False,
+        'native_game_id_namespace':'FantasyXC API resource, never a LocalID/FIS inference',
         'field_assumption':'price eligibility is not race participation; missing projections are not DNS/zero'}
