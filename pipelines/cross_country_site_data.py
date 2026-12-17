@@ -552,7 +552,7 @@ def _file_digest(path: Path) -> str | None:
     return digest.hexdigest()
 
 
-def verify_refresh_inputs(source_root: Path, source_ref: str, paths: list[Path]) -> list[dict]:
+def verify_refresh_inputs(source_root: Path, source_ref: str, paths: list[Path], *, optional_paths: Iterable[Path] = ()) -> list[dict]:
     """Bind the existing CLI's input bytes to one local immutable Ski commit; never fetch."""
     if not re.fullmatch(r"[0-9a-f]{40}", source_ref):
         raise ValueError("refresh source must be an exact Git commit")
@@ -576,6 +576,19 @@ def verify_refresh_inputs(source_root: Path, source_ref: str, paths: list[Path])
         if digest.hexdigest() != expected:
             raise ValueError(f"input differs from pinned source: {relative}")
         records.append({"path": relative, "blob": expected, "sha256": _file_digest(path)})
+    for path in optional_paths:
+        if path.is_symlink():
+            raise ValueError("symlink optional input is not pinned")
+        relative = path.resolve().relative_to(root).as_posix()
+        entry = git("ls-tree", source_ref, "--", relative)
+        if not entry:
+            if path.exists():
+                raise ValueError(f"optional input exists outside pinned source: {relative}")
+            records.append({"path": relative, "blob": None, "sha256": None, "status": "absent_neutral"})
+        else:
+            if not path.is_file():
+                raise ValueError(f"accepted optional input is missing: {relative}")
+            records.extend(verify_refresh_inputs(root, source_ref, [path]))
     return records
 
 
@@ -652,13 +665,18 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--refresh-source-ref")
     parser.add_argument("--published-root", type=Path)
     parser.add_argument("--change-plan", type=Path)
+    parser.add_argument("--input-receipt", type=Path, help="Pin normal export inputs without staging/publishing a refresh")
     parser.add_argument("--allow-change", action="append", default=[])
     parser.add_argument("--stage-changes", type=Path)
     args = parser.parse_args()
     if (args.display_names is None) != (args.registry_source_root is None):
         parser.error("--display-names requires --registry-source-root and vice versa")
     refresh = [args.refresh_source_root, args.refresh_source_ref, args.published_root, args.change_plan]
-    if any(refresh) and (not all(refresh) or not args.allow_change):
+    pin_only = args.input_receipt is not None and args.published_root is None and args.change_plan is None
+    if pin_only:
+        if not args.refresh_source_root or not args.refresh_source_ref:
+            parser.error("--input-receipt requires an exact source root/ref")
+    elif any(refresh) and (not all(refresh) or not args.allow_change):
         parser.error("refresh requires source root/ref, published root, change plan and explicit allowed paths")
     if args.allow_change and not all(refresh):
         parser.error("--allow-change requires refresh mode")
@@ -670,10 +688,17 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     inputs = [value for key, value in vars(args).items() if isinstance(value, Path)
-              and (key.endswith("_history") or key in {"qualification_results", "athlete_registry", "identity_translations", "display_names"})]
+              and (key.endswith("_history") or key in {"qualification_results", "athlete_registry", "identity_translations"})]
     if args.finalized_standings_root and args.finalized_standings_root.exists():
         inputs.extend(sorted(args.finalized_standings_root.rglob("*.csv")))
-    if args.change_plan and args.display_names:
+    pin_inputs = bool(args.change_plan or args.input_receipt)
+    if args.input_receipt:
+        receipt = args.input_receipt.resolve()
+        source = args.refresh_source_root.resolve()
+        if args.input_receipt.exists() or args.input_receipt.is_symlink() or receipt == source or source in receipt.parents:
+            raise ValueError("input receipt must be new and outside the accepted source checkout")
+    optional = [args.display_names] if args.display_names else []
+    if pin_inputs and args.display_names:
         if args.registry_source_root.resolve() != args.refresh_source_root.resolve():
             raise ValueError("display resolver and refresh inputs must use the same accepted source root")
         # Executable label policy and its core dependencies are accepted inputs,
@@ -683,7 +708,7 @@ def main() -> int:
             "athlete_registry_tools.py", "cross_country_athlete_registry.py",
             "cross_country_prediction_sources.py",
         ))
-    pinned = verify_refresh_inputs(args.refresh_source_root, args.refresh_source_ref, inputs) if args.change_plan else []
+    pinned = verify_refresh_inputs(args.refresh_source_root, args.refresh_source_ref, inputs, optional_paths=optional) if pin_inputs else []
     if args.change_plan:
         generated, published = args.output_root.resolve(), args.published_root.resolve()
         if generated == published or generated in published.parents or published in generated.parents:
@@ -708,9 +733,17 @@ def main() -> int:
         display_names=args.display_names,
         registry_source_root=args.registry_source_root,
     )
-    if args.change_plan:
-        if verify_refresh_inputs(args.refresh_source_root, args.refresh_source_ref, inputs) != pinned:
+    if pin_inputs:
+        if verify_refresh_inputs(args.refresh_source_root, args.refresh_source_ref, inputs, optional_paths=optional) != pinned:
             raise ValueError("source inputs changed during export")
+    if args.input_receipt:
+        _atomic_text(args.input_receipt, json.dumps({
+            "status": "exported", "source_ref": args.refresh_source_ref,
+            "inputs": pinned, "generator_sha256": _file_digest(Path(__file__)),
+            "display_resource_absent_neutral": any(row.get("status") == "absent_neutral" for row in pinned),
+            "identity_adoption": False,
+        }, indent=2) + "\n")
+    if args.change_plan:
         plan = plan_refresh(args.output_root, args.published_root, args.allow_change, args.refresh_source_ref)
         plan["inputs"] = pinned
         if args.stage_changes:
