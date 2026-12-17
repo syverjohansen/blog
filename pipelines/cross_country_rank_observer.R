@@ -52,7 +52,7 @@ nn_make_component_rank_observer <- function(context, payoff_api, sink) {
       column<-ranks_matrix[,j]
       if(anyNA(column)||any(!is.finite(column))||any(column<1|column>n)||any(column!=as.integer(column))||any(tabulate(as.integer(column),nbins=n)!=1L))stop('Original column is not full-field permutation')
     }
-    supported <- context$component_type == 'STAGE_FINISH' && context$projection_supported
+    supported <- context$component_type %in% c('STAGE_FINISH','ORDINARY_FINISH') && context$projection_supported
     lookup <- if(supported) payoff_api(seq_len(n),context) else
       data.frame(rank=seq_len(n),points=rep(NA_real_,n),state=rep('UNSUPPORTED_FORECAST_COMPONENT',n),stringsAsFactors=FALSE)
     # One shared-API projection per event; no per-draw IPC or re-ranking.
@@ -107,11 +107,15 @@ nn_observer_from_projected_files <- function(actor_file,payoff_file,expected,sin
   payoff<-read.csv(payoff_file,colClasses='character',check.names=FALSE,stringsAsFactors=FALSE)
   metadata<-c('sex','event_id','component_type','scope','n_columns','projection_supported','rule_body_sha256','shared_api_source_sha256','context_sha256',
               'canonical_model_source_sha256','executed_simulator_source_sha256','observer_source_sha256','event_column_binding_ref')
+  comparison_fields<-c('target_rule_season','source_event_day','scoring_policy','historical_source_season','target_rule_reference_date','field_mask_sha256','label_measure','target_rule_id')
+  metadata<-c(metadata,intersect(comparison_fields,names(actors)))
   if(!nrow(actors)||nrow(actors)>500L||!all(c(metadata,'actor_index','actor_id') %in% names(actors))||
      !all(c(metadata,'rank','points','state') %in% names(payoff))||nrow(payoff)!=nrow(actors))stop('Invalid projected event/actor support')
   for(k in metadata)if(anyNA(actors[[k]])||length(unique(actors[[k]]))!=1L||any(payoff[[k]]!=actors[[k]][1]))stop('Projected context/type/source mismatch')
   for(k in c('context_sha256','canonical_model_source_sha256','executed_simulator_source_sha256','observer_source_sha256'))
     if(!identical(actors[[k]][1],expected[[k]]))stop('Independent projected source binding differs')
+  for(k in intersect(c('sex','event_id',comparison_fields),names(expected)))
+    if(!k %in% names(actors)||!identical(actors[[k]][1],expected[[k]]))stop('Independent projected event/rule binding differs')
   if(!identical(as.integer(actors$actor_index),seq_len(nrow(actors)))||anyDuplicated(actors$actor_id))stop('Original projected actor order differs')
   context<-as.list(actors[1,metadata]);context$n_columns<-as.numeric(context$n_columns);context$actor_ids<-actors$actor_id
   context$lookup_context_sha256<-context$context_sha256
@@ -120,4 +124,92 @@ nn_observer_from_projected_files <- function(actor_file,payoff_file,expected,sin
   frame<-data.frame(rank=as.numeric(payoff$rank),points=as.numeric(ifelse(payoff$points=='',NA,payoff$points)),state=payoff$state,stringsAsFactors=FALSE)
   if(any(payoff$points!='' & is.na(frame$points))||any(!is.na(frame$points)&!is.finite(frame$points)))stop('Invalid projected payoff number')
   nn_make_component_rank_observer(context,function(ranks,ctx)frame,sink)
+}
+
+# Optional normal-caller preparation is guarded as well as the post-rank call.
+# Errors with unchanged RNG/input merely leave this optional export unavailable.
+nn_prepare_point_observer <- function(factory, gender, race_index, race,
+                                       requested_actor_ids, athlete_distributions, reference_date) {
+  before <- nn_rank_rng_state()
+  original <- list(gender,race_index,race,requested_actor_ids,athlete_distributions,reference_date)
+  failure <- NULL; observer <- NULL
+  tryCatch({
+    if(!is.function(factory))stop('Point observer factory must be a function')
+    observer <- factory(gender,race_index,race,requested_actor_ids,athlete_distributions,reference_date)
+    if(!is.null(observer)&&!is.function(observer))stop('Point observer must be a function or NULL')
+  },error=function(e)failure <<- conditionMessage(e))
+  if(!identical(before,nn_rank_rng_state()))stop('Point observer preparation changed RNG; baseline continuation forbidden')
+  if(!identical(original,list(gender,race_index,race,requested_actor_ids,athlete_distributions,reference_date)))stop('Point observer preparation changed input; continuation forbidden')
+  if(!is.null(failure)) {
+    message('Optional point observer preparation unavailable: ',substr(failure,1L,200L))
+    return(NULL)
+  }
+  observer
+}
+
+# Each supplied binding is independently preflighted/pinned by the source owner.
+# This adapter checks its literal per-event mapping and actor mask, not primary
+# history cells, historical issuance or participation/finish authority.
+nn_point_observer_factory <- function(bindings) {
+  if(!is.list(bindings)||!length(bindings)||is.null(names(bindings))||anyDuplicated(names(bindings)))stop('Explicit unique per-event bindings required')
+  force(bindings)
+  function(gender,race_index,race,requested_actor_ids,athlete_distributions,reference_date) {
+    sex <- switch(gender,men='M',ladies='L',stop('Explicit normal gender required'))
+    key <- paste(sex,race_index,sep=':');binding<-bindings[[key]]
+    if(is.null(binding))stop('No supplied binding for normal event')
+    if(!identical(binding$sex,sex)||!identical(as.integer(binding$race_index),as.integer(race_index))||
+       !is.character(binding$event_id)||length(binding$event_id)!=1L||!nzchar(binding$event_id))stop('Event/sex/index binding differs')
+    if(!is.data.frame(race)||nrow(race)!=1L||!is.list(binding$race)||
+       !identical(names(binding$race),names(race))||
+       !all(vapply(names(race),function(k)identical(as.character(race[[k]]),as.character(binding$race[[k]])),logical(1))))stop('Literal model race row differs')
+    ids<-requested_actor_ids
+    if(!is.character(ids)||!length(ids)||length(ids)>500L||anyNA(ids)||any(!grepl('^-?[1-9][0-9]*$',ids))||anyDuplicated(ids)||length(athlete_distributions)!=length(ids))stop('Explicit requested actor field required')
+    valid<-logical(length(ids));locations<-rep(NA_real_,length(ids))
+    for(j in seq_along(ids)) {
+      d<-athlete_distributions[[j]]
+      # Same validity checks as the existing sampler, without altering admission.
+      valid[j]<-!is.null(d)&&!is.null(d$athlete_id)&&!is.na(d$athlete_id)&&!is.null(d$mean)&&!is.na(d$mean)&&!is.null(d$sd)&&!is.na(d$sd)
+      if(valid[j]) {
+        if(!identical(as.character(d$athlete_id),ids[j])||!is.numeric(d$mean)||length(d$mean)!=1L||!is.finite(d$mean))stop('Distribution/field legacy location differs')
+        locations[j]<-d$mean
+      }
+    }
+    if(!all(valid))stop('Declared comparison field cannot shrink to valid distributions')
+    meta<-binding$metadata
+    hashes<-c('source_context_sha256','prefix_receipt_sha256','field_mask_sha256')
+    context_fields<-c('target_rule_season','source_event_day','scoring_policy','historical_source_season','target_rule_reference_date','label_measure','target_rule_id')
+    if(!is.list(meta)||!identical(sort(names(meta)),sort(unique(c(hashes,'cutoff_exclusive',context_fields))))||
+       !all(vapply(meta[hashes],function(v)is.character(v)&&length(v)==1L&&!is.na(v)&&grepl('^[0-9a-f]{64}$',v),logical(1)))||
+       !is.character(meta$cutoff_exclusive)||length(meta$cutoff_exclusive)!=1L||is.na(meta$cutoff_exclusive)||
+       !grepl('^[0-9]{4}-[0-9]{2}-[0-9]{2}$',meta$cutoff_exclusive)||is.na(as.Date(meta$cutoff_exclusive))||
+       !all(vapply(meta[context_fields],function(v)is.character(v)&&length(v)==1L&&!is.na(v),logical(1)))||
+       !grepl('^[0-9]{4}/[0-9]{2}$',meta$target_rule_season)||
+       !grepl('^[0-9]{4}-[0-9]{2}-[0-9]{2}$',meta$source_event_day)||is.na(as.Date(meta$source_event_day))||
+       !identical(as.character(reference_date),meta$cutoff_exclusive)||as.Date(meta$cutoff_exclusive)>as.Date(meta$source_event_day))stop('Explicit actual source cutoff/context/rule binding required')
+    sink<-nn_bounded_component_csv_sink(binding$output)
+    paired_sink<-function(frame) {
+      if(!identical(frame$sex,rep(sex,sum(valid)))||!identical(frame$event_id,rep(binding$event_id,sum(valid)))||
+         !identical(frame$canonical_athlete_id,ids[valid]))stop('Projected actual model field/event differs')
+      # Full declared comparison field only; no smaller-opponent reranking.
+      rows<-frame;rownames(rows)<-NULL
+      rows$modelled_row<-valid
+      rows$legacy_performance_location<-locations
+      rows$legacy_units<-'legacy_surrogate'
+      rows$award_units<-'official_wc_points'
+      rows$p_classified_given_start<-NA_real_
+      rows$participation_authority<-'UNKNOWN';rows$finish_status_authority<-'UNKNOWN'
+      rows$requested_actor_count<-length(ids);rows$modelled_actor_count<-sum(valid)
+      rows$race_index<-race_index
+      rows$forecast_cutoff_exclusive<-paste0(meta$cutoff_exclusive,'T00:00:00Z')
+      for(k in names(meta))rows[[k]]<-meta[[k]]
+      rows$prefix_evidence_scope<-'EXTERNAL_PINNED_RECEIPT_NOT_REPARSED_BY_OBSERVER'
+      rows$issued_forecast_authority<-'NOT_ESTABLISHED_BY_OBSERVER'
+      rows$generated_at<-format(Sys.time(),'%Y-%m-%dT%H:%M:%OS6Z',tz='UTC')
+      sink(rows)
+    }
+    expected<-binding$expected
+    expected$sex<-sex;expected$event_id<-binding$event_id
+    for(k in unique(c(context_fields,'field_mask_sha256')))expected[[k]]<-meta[[k]]
+    nn_observer_from_projected_files(binding$actor_file,binding$payoff_file,expected,paired_sink)
+  }
 }

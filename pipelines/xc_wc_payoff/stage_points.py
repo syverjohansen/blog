@@ -1,7 +1,7 @@
 """Pure dated/type WC component payoff map. No fitting/ranks/RNG/game scorer.
 
 Default mode accepts supplied official component classifications. Explicit forecast
-mode accepts only hypothetical daily-stage target ranks, without official evidence.
+mode accepts only hypothetical ordinary/stage finish target ranks, without official evidence.
 Sprint heat result,
 pursuit elapsed-time order, Tour jersey points and seconds are not substituted.
 """
@@ -10,6 +10,7 @@ WC_TYPES={'ORDINARY_FINISH','STAGE_FINISH','TOUR_FINAL_GC','SPRINT_QUALIFIER_WC'
 NON_WC={'TOUR_BONUS_SECONDS':'SECONDS','TOUR_SPRINT_JERSEY':'TOUR_SPRINT_JERSEY_POINTS','TOUR_CLIMBER_JERSEY':'TOUR_CLIMBER_JERSEY_POINTS','PRIZE_MONEY':'MONEY'}
 STAGES={'STAGE_SPRINT','STAGE_INTERVAL','STAGE_HEAT_MS','STAGE_PURSUIT','STAGE_FINAL_CLIMB'}
 BASE={'ORDINARY_FINISH','STAGE_FINISH'}
+ORDINARY_EVENTS={'ORDINARY_INTERVAL','ORDINARY_MASS_START','ORDINARY_SPRINT'}
 
 
 def utc(s):
@@ -27,8 +28,18 @@ def mapped_component(r,registry,*,input_role='OFFICIAL_CLASSIFICATION'):
  if season not in registry['seasons']:raise ValueError('no cross-season default')
  rules=registry['seasons'][season]
  if r['rules_id']!=rules['rules_id'] or r['rule_body_sha256']!=rules['body_sha256']:raise ValueError('dated event/rule binding required')
- day=date.fromisoformat(r['event_date']);start=int(season[:4])
- if day.year not in {start,start+1}:raise ValueError('event date/season conflict')
+ day=date.fromisoformat(r['event_date']);start=int(season[:4]);rule_day=day
+ if forecast:
+  env=r['forecast_target'];policy=env.get('scoring_policy','DATED_EVENT_RULES')
+  if policy=='HISTORICAL_FINISH_RESCORED_UNDER_TARGET_RULES':
+   source_season=env.get('historical_source_season','')
+   if len(source_season)!=7 or source_season[4]!='/' or not source_season[:4].isdigit() or not source_season[5:].isdigit():raise ValueError('explicit historical source season required')
+   source_year=int(source_season[:4])
+   if int(source_season[5:])!=(source_year+1)%100 or day.year not in {source_year,source_year+1}:raise ValueError('true historical event date/source season conflict')
+   rule_day=date.fromisoformat(env['target_rule_reference_date'])
+   if day>=rule_day:raise ValueError('historical rescore requires earlier true source event date')
+  elif policy!='DATED_EVENT_RULES':raise ValueError('explicit scoring policy required')
+ if rule_day.year not in {start,start+1}:raise ValueError('event/scoring reference date/target season conflict')
  utc(r['settlement_utc'])
  kind=r['component_type'];event_kind=r['event_kind']
  def result(points,state,reason,alternatives=None):
@@ -50,7 +61,7 @@ def mapped_component(r,registry,*,input_role='OFFICIAL_CLASSIFICATION'):
   if utc(r['settlement_utc'])<utc(r['last_stage_settlement_utc']):raise ValueError('GC cannot settle before final stage')
   table=rules['tour_gc_points'];basis='OFFICIAL_FINAL_TOUR_GC'
  elif kind=='ORDINARY_FINISH':
-  if event_kind not in {'ORDINARY_INTERVAL','ORDINARY_MASS_START','ORDINARY_SPRINT'} or r.get('tour_id') is not None:raise ValueError('ordinary base cannot be added to stage base')
+  if event_kind not in ORDINARY_EVENTS or r.get('tour_id') is not None:raise ValueError('ordinary base cannot be added to stage base')
   table=rules['ordinary_finish_points'];basis='OFFICIAL_RACE_FINAL_CLASSIFICATION'
  elif kind=='SPRINT_QUALIFIER_WC':
   if event_kind not in {'ORDINARY_SPRINT','STAGE_SPRINT'}:raise ValueError('sprint qualifier route required')
@@ -82,14 +93,16 @@ def mapped_component(r,registry,*,input_role='OFFICIAL_CLASSIFICATION'):
  if kind=='TOUR_FINAL_GC' and str(rank) in rules['gc_conflicts']:
   return result(None,'SOURCE_CONFLICT','ONE_DATED_GC_CELL_CONFLICT',rules['gc_conflicts'][str(rank)])
  out=result(table[rank-1] if rank<=len(table) else 0,state,reason)
- if forecast:out.update(input_role=input_role,official_result_claimed=False,conditioning=r['forecast_target']['conditioning'])
+ if forecast:
+  out.update(input_role=input_role,official_result_claimed=False,conditioning=r['forecast_target']['conditioning'])
+  if r['forecast_target'].get('scoring_policy')=='HISTORICAL_FINISH_RESCORED_UNDER_TARGET_RULES':out.update(scoring_policy='HISTORICAL_FINISH_RESCORED_UNDER_TARGET_RULES',historical_source_event_date=r['event_date'],historical_source_season=r['forecast_target']['historical_source_season'],target_rule_reference_date=r['forecast_target']['target_rule_reference_date'])
  return out
 
 
 
 def validate_forecast_target(r,input_role):
- """Only per-race stage-finish target conversion, no invented official evidence."""
- if r['component_type']!='STAGE_FINISH':raise ValueError('forecast observer supports stage daily finish ONLY; no GC/bonus/game inference')
+ """Only per-race ordinary/stage-finish target conversion, no invented official evidence."""
+ if r['component_type'] not in {'STAGE_FINISH','ORDINARY_FINISH'}:raise ValueError('forecast observer supports ordinary/stage finish ONLY; no GC/bonus/game inference')
  if r.get('sex') not in {'M','L'}:raise ValueError('explicit typed actor sex')
  for key in ['classification_source_ref','eligibility_source_ref','classification_status','component_eligible','rank_basis']:
   if r.get(key) is not None:raise ValueError('forecast rank cannot manufacture official classification/eligibility evidence')
@@ -97,7 +110,8 @@ def validate_forecast_target(r,input_role):
  if env.get('schema_version')!='xc-stage-forecast-target/v1':raise ValueError('explicit forecast-target envelope')
  if env.get('actor_id_namespace')!='SKI_CC_LOCAL_ID':raise ValueError('explicit original local-ID namespace, no game/FIS bridge inference')
  if env.get('source_rank_kind')!='UNCHANGED_WEEKLY_RANDOM_TIE_FULLFIELD_RANK':raise ValueError('original full-rank observer only, not top-k/count reconstruction')
- if env.get('target_rank_hypothesis')!='STAGE_DAILY_WC_CLASSIFICATION':raise ValueError('explicit target interpretation hypothesis')
+ target_basis='STAGE_DAILY_WC_CLASSIFICATION' if r['component_type']=='STAGE_FINISH' else 'ORDINARY_FINAL_WC_CLASSIFICATION'
+ if env.get('target_rank_hypothesis')!=target_basis:raise ValueError('explicit component target interpretation hypothesis')
  if env.get('conditioning')!='CONDITIONAL_ON_SUPPLIED_SIMULATED_MODEL_FIELD':raise ValueError('no attendance/finish probability inference')
  if env.get('finish_pool_hypothesis')!='ALL_SUPPLIED_ACTORS_CLASSIFIED_FOR_TARGET_CONVERSION_ONLY':raise ValueError('explicit hypothetical full-finisher-pool target assumption')
  keys=['field_binding_ref','source_rank_observer_ref']
