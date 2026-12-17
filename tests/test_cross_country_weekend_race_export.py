@@ -45,6 +45,14 @@ class RaceExportTests(unittest.TestCase):
         import hashlib
         path=Path('content/post/cross-country/drafts/weekly-picks-simulation.R')
         current=path.read_text()
+        # Remove only the exact default-off observer signature/hook. Keep the
+        # original pre-feature hash so unrelated simulator edits still fail.
+        signature='max_points = 100, rank_observer = NULL)'
+        self.assertEqual(current.count(signature),1)
+        current=current.replace(signature,'max_points = 100)')
+        observer_hook='  # Source-only opt-in passive observer. Default has no additional calls/state.\n  if (!is.null(rank_observer)) {\n    nn_observe_original_ranks(rank_observer, athlete_ids, ranks_matrix)\n  }\n'
+        self.assertEqual(current.count(observer_hook),1)
+        current=current.replace(observer_hook,'')
         begin=current.index('# Optional export of the already-computed per-race matrices.')
         end=current.index('# Print summary',begin)
         original=current[:begin]+current[end:]
