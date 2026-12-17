@@ -1,0 +1,43 @@
+{
+  "schema_version": "xc-stage-payoff-lookup-request/v1",
+  "rules_map_sha256": "d25c6842768350f6338ea88779706861645c1dc48933895749a4917e20814083",
+  "typed_actor_order": [
+    {
+      "sex": "L",
+      "actor_id": "42"
+    },
+    {
+      "sex": "L",
+      "actor_id": "7"
+    },
+    {
+      "sex": "L",
+      "actor_id": "100"
+    }
+  ],
+  "event_template": {
+    "season": "2026/27",
+    "rules_id": "CC_2026_27_DATED_STAGE_v1",
+    "rule_body_sha256": "b2b717a4066a6cbaf6bc2882a9a004d5c9ae8507bc08c5667ea923882fe7a83b",
+    "component_type": "STAGE_FINISH",
+    "event_kind": "STAGE_INTERVAL",
+    "tour_id": "FICTIONAL_TOUR",
+    "event_id": "FICTIONAL_STAGE",
+    "event_date": "2027-01-02",
+    "settlement_utc": "2027-01-02T14:00:00Z",
+    "sex": "L"
+  },
+  "forecast_target": {
+    "schema_version": "xc-stage-forecast-target/v1",
+    "actor_id_namespace": "SKI_CC_LOCAL_ID",
+    "source_rank_kind": "UNCHANGED_WEEKLY_RANDOM_TIE_FULLFIELD_RANK",
+    "target_rank_hypothesis": "STAGE_DAILY_WC_CLASSIFICATION",
+    "conditioning": "CONDITIONAL_ON_SUPPLIED_SIMULATED_MODEL_FIELD",
+    "finish_pool_hypothesis": "ALL_SUPPLIED_ACTORS_CLASSIFIED_FOR_TARGET_CONVERSION_ONLY",
+    "field_binding_ref": "fixture:fullfield",
+    "source_rank_observer_ref": "fixture:observer-after-originalrank",
+    "simulator_source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "observer_source_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "lookup_context_id": "FICTIONAL_EVENT_CONTEXT"
+  }
+}
