@@ -12,6 +12,11 @@ on:
         required: true
         default: main
         type: string
+      use_registry_identity:
+        description: Use reviewed IBU updater links; hold unlinked or missing-history actors
+        required: false
+        default: false
+        type: boolean
       run_season_close:
         description: Verify the guarded close (still rejects dates before May 1)
         required: false
@@ -72,6 +77,8 @@ jobs:
           persist-credentials: true
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /elo/python/ski/polars/cross_country_athlete_registry.py
+            /elo/python/ski/polars/cross_country_prediction_sources.py
             /elo/python/biathlon/polars/*.py
             /elo/python/biathlon/polars/*.csv
             /elo/python/biathlon/polars/*.txt
@@ -100,15 +107,182 @@ jobs:
 
       - uses: astral-sh/setup-uv@v6
 
-      - name: Acquire finalized IBU results and rebuild ratings
-        working-directory: external/ski/elo/python/biathlon/polars
+      - name: Pin accepted registry identity authority
+        id: registry_precheck
+        if: inputs.use_registry_identity == true
+        env:
+          SKI_SHA: ${{ steps.ski.outputs.sha }}
         run: |
+          cat > "$RUNNER_TEMP/biathlon-registry-verify.py" <<'PY'
+          import ast, hashlib, json, os, re, subprocess, sys
+          from pathlib import Path
+          phase, root_arg, revision, receipt_arg = sys.argv[1:]
+          root = Path(root_arg).resolve()
+          receipt = Path(receipt_arg)
+          if phase not in {'before', 'after'} or not re.fullmatch('[0-9a-f]{40}', revision):
+              raise SystemExit('invalid registry authority phase/revision')
+          env = {**os.environ, 'GIT_NO_LAZY_FETCH':'1', 'GIT_NO_REPLACE_OBJECTS':'1',
+                 'GIT_ALLOW_PROTOCOL':'', 'GIT_TERMINAL_PROMPT':'0'}
+          def git(*args):
+              return subprocess.check_output(['git', '--no-replace-objects', '-C', str(root),
+                  '-c', 'protocol.allow=never', *args], env=env).decode().strip()
+          paths = (
+              'elo/python/biathlon/polars/excel365/athlete_registry.csv',
+              'elo/python/biathlon/polars/ibu_identity_aliases.csv',
+              'elo/python/biathlon/polars/biathlon_registry_identity.py',
+              'elo/python/biathlon/polars/biathlon_athlete_registry.py',
+              'elo/python/biathlon/polars/biathlon_additive_result_adapter.py',
+              'elo/python/biathlon/polars/biathlon_results_update.py',
+              'elo/python/ski/polars/cross_country_athlete_registry.py',
+              'elo/python/ski/polars/cross_country_prediction_sources.py',
+          )
+          if receipt.is_symlink() or (phase == 'before' and receipt.exists()):
+              raise SystemExit('registry authority receipt must be fresh and regular')
+          previous = json.loads(receipt.read_text()) if phase == 'after' else None
+          if previous is not None and (previous.get('ski_commit') != revision
+                  or previous.get('schema_version') != 'nordicnumbers.biathlon-registry-authority/v1'
+                  or previous.get('source_role') != 'accepted_individual_updater'
+                  or previous.get('status') != 'precheck_passed'
+                  or previous.get('source_root') != str(root)):
+              raise SystemExit('completed matching registry precheck required')
+          try:
+              if git('rev-parse', 'HEAD') != revision:
+                  raise SystemExit('registry checkout is not the accepted Ski revision')
+              files = {}
+              for relative in paths:
+                  path = root / relative
+                  if path.is_symlink() or path.resolve() != path or not path.is_file():
+                      raise SystemExit('unsafe/missing registry authority: ' + relative)
+                  tree = git('ls-tree', revision, '--', relative).split()
+                  if len(tree) != 4 or tree[:2] != ['100644', 'blob'] or tree[3] != relative:
+                      raise SystemExit('untracked/nonregular registry authority: ' + relative)
+                  raw = path.read_bytes()
+                  blob = hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+                  if blob != tree[2]:
+                      raise SystemExit('registry authority differs from accepted Git: ' + relative)
+                  files[relative] = {'git_blob': blob, 'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw)}
+                  if relative.endswith('/biathlon_results_update.py'):
+                      flags = {node.args[0].value for node in ast.walk(ast.parse(raw))
+                               if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                               and node.func.attr == 'add_argument' and node.args
+                               and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)}
+                      if not {'--athlete-registry', '--identity-source-role'} <= flags:
+                          raise SystemExit('accepted Ski command lacks registry flags; merged source required')
+              if previous is not None and previous.get('files') != files:
+                  raise SystemExit('registry authority changed after precheck')
+              result = {'schema_version': 'nordicnumbers.biathlon-registry-authority/v1',
+                        'ski_commit': revision, 'source_root': str(root),
+                        'source_role': 'accepted_individual_updater', 'files': files,
+                        'status': 'precheck_passed' if phase == 'before' else 'postcheck_passed'}
+              if phase == 'after':
+                  outcome = os.environ.get('UPDATER_OUTCOME')
+                  if outcome not in {'success', 'failure', 'cancelled', 'skipped'}:
+                      raise SystemExit('actual updater outcome required')
+                  result['updater_outcome'] = outcome
+                  result['updater_succeeded'] = outcome == 'success'
+                  destination = receipt.with_name(receipt.stem + '.after.json')
+              else:
+                  destination = receipt
+              if destination.exists() or destination.is_symlink():
+                  raise SystemExit('registry authority output already exists')
+              with destination.open('x') as handle:
+                  json.dump(result, handle, indent=2, sort_keys=True)
+                  handle.write('\n')
+              print(result['status'])
+          except (Exception, SystemExit) as error:
+              if phase == 'after' and previous is not None:
+                  failed = receipt.with_name(receipt.stem + '.after.json')
+                  with failed.open('x') as handle:
+                      json.dump({'schema_version': 'nordicnumbers.biathlon-registry-authority/v1',
+                                 'ski_commit': revision, 'source_role': 'accepted_individual_updater',
+                                 'status': 'postcheck_failed', 'updater_outcome': os.environ.get('UPDATER_OUTCOME'),
+                                 'updater_succeeded': os.environ.get('UPDATER_OUTCOME') == 'success',
+                                 'error': str(error)}, handle, indent=2, sort_keys=True)
+                      handle.write('\n')
+              raise
+          PY
+          python3 "$RUNNER_TEMP/biathlon-registry-verify.py" before \
+            "$GITHUB_WORKSPACE/external/ski" "$SKI_SHA" \
+            "$RUNNER_TEMP/biathlon-registry-authority.json"
+
+      - name: Acquire finalized IBU results and rebuild ratings
+        id: results_update
+        working-directory: external/ski/elo/python/biathlon/polars
+        env:
+          USE_REGISTRY_IDENTITY: ${{ inputs.use_registry_identity || false }}
+        run: |
+          registry_args=()
+          if [[ "$USE_REGISTRY_IDENTITY" == "true" ]]; then
+            registry_args+=(--athlete-registry excel365/athlete_registry.csv --identity-source-role accepted_individual_updater)
+          fi
           uv run --isolated --python 3.12 \
             --with polars==0.20.31 --with pandas==2.2.3 --with numpy==2.1.1 \
             python biathlon_results_update.py \
             --as-of "${{ steps.parameters.outputs.as_of }}" \
             --output-root "${{ steps.parameters.outputs.results_root }}" \
-            --allow-network --apply
+            --allow-network --apply "${registry_args[@]}"
+
+      - name: Verify registry authority after updater
+        id: registry_postcheck
+        if: ${{ always() && inputs.use_registry_identity == true && steps.registry_precheck.outcome == 'success' }}
+        env:
+          SKI_SHA: ${{ steps.ski.outputs.sha }}
+          UPDATER_OUTCOME: ${{ steps.results_update.outcome }}
+        run: |
+          python3 "$RUNNER_TEMP/biathlon-registry-verify.py" after \
+            "$GITHUB_WORKSPACE/external/ski" "$SKI_SHA" \
+            "$RUNNER_TEMP/biathlon-registry-authority.json"
+
+      - name: Retain registry authority within results evidence
+        if: ${{ always() && inputs.use_registry_identity == true && steps.parameters.outcome == 'success' }}
+        env:
+          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
+          PRECHECK_OUTCOME: ${{ steps.registry_precheck.outcome }}
+          UPDATER_OUTCOME: ${{ steps.results_update.outcome }}
+          POSTCHECK_OUTCOME: ${{ steps.registry_postcheck.outcome }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          temporary = Path(os.environ['RUNNER_TEMP']).resolve()
+          root = Path(os.environ['RESULTS_ROOT'])
+          if root.parent.resolve() != temporary or root.is_symlink() or root.resolve() != root:
+              raise SystemExit('unsafe registry evidence root')
+          outcomes = {key: os.environ[key] for key in ('PRECHECK_OUTCOME', 'UPDATER_OUTCOME', 'POSTCHECK_OUTCOME')}
+          if any(value not in {'success', 'failure', 'skipped', 'cancelled'} for value in outcomes.values()):
+              raise SystemExit('completed step outcomes required before evidence preparation')
+          # The updater has finished or was skipped; never precreate its root.
+          root.mkdir(exist_ok=True)
+          target = root / 'registry-identity-authority'
+          target.mkdir()  # Reserved fresh subdirectory; never replace existing evidence.
+          copied = {}
+          for source_name, target_name in (
+              ('biathlon-registry-authority.json', 'before.json'),
+              ('biathlon-registry-authority.after.json', 'after.json'),
+          ):
+              source = temporary / source_name
+              if source.is_symlink():
+                  raise SystemExit('unsafe registry authority receipt')
+              if not source.exists():
+                  continue
+              if not source.is_file() or source.stat().st_size > 65536:
+                  raise SystemExit('invalid or oversized registry authority receipt')
+              raw = source.read_bytes()
+              if len(raw) > 65536:
+                  raise SystemExit('registry authority receipt grew beyond bound')
+              with (target / target_name).open('xb') as handle:
+                  handle.write(raw)
+              copied[target_name] = {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
+          with (target / 'outcomes.json').open('x') as handle:
+              json.dump({'schema_version': 'nordicnumbers.biathlon-registry-evidence/v1',
+                         'step_outcomes': outcomes, 'copied_receipts': copied,
+                         'evidence_only': True}, handle, indent=2, sort_keys=True)
+              handle.write('\n')
+          PY
+
+      - name: Seal validated accepted biathlon results
+        if: ${{ success() && steps.results_update.outcome == 'success' && (inputs.use_registry_identity != true || steps.registry_postcheck.outcome == 'success') }}
+        run: |
           # Seal only after the original updater/apply transaction succeeds.
           python3 "$GITHUB_WORKSPACE/pipelines/biathlon_publication_retry.py" seal \
             --role ski-results --root "$GITHUB_WORKSPACE/external/ski" \
