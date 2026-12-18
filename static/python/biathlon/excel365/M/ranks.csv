@@ -154,7 +154,7 @@ Vladimir Gundartsev,Soviet,3349,40.0,20.0,0.0,0.0,60.0,1966,1969,82
 Gottlieb Taschler,Italy,400,5.0,42.5,12.0,0.0,59.5,1982,1992,65
 Alexander Os,Norway,31,0.0,20.0,39.0,0.0,59.0,2003,2016,46
 Herve Flandin,France,291,5.0,20.0,34.0,0.0,59.0,1986,1997,61
-Mathias Jung,Germany,863,10.0,25.0,23.0,0.0,58.0,1979,1984,67
+Mathias Jung,Germany,863,10.0,25.0,23.0,0.0,58.0,1979,1984,68
 Philipp Nawrath,Germany,1091,5.0,5.0,48.0,0.0,58.0,2017,2027,33
 Geir Einang,Norway,396,0.0,5.0,52.0,0.0,57.0,1985,1994,61
 Ivar Nordkild,Norway,3340,0.0,55.0,0.0,0.0,55.0,1965,1974,85
@@ -297,7 +297,7 @@ Andreas Göthel,Germany,3885,0.0,0.0,12.0,0.0,12.0,1982,1982,68
 Filip Fjeld Andersen,Norway,4291,0.0,0.0,12.0,0.0,12.0,2021,2023,27
 Olegs Maluhins,Latvia,201,0.0,0.0,12.0,0.0,12.0,1992,2010,57
 Reinhard Neuner,Austria,243,0.0,0.0,12.0,0.0,12.0,1991,2001,57
-Roger Westling,Sweden,608,0.0,0.0,12.0,0.0,12.0,1983,1989,64
+Roger Westling,Sweden,608,0.0,0.0,12.0,0.0,12.0,1983,1989,65
 Tero Seppälä,Finland,1427,0.0,0.0,12.0,0.0,12.0,2017,2027,30
 Werner Kiem,Italy,607,5.0,2.5,4.0,0.0,11.5,1984,1989,64
 Daniel Graf,Germany,142,0.0,0.0,11.0,0.0,11.0,2003,2012,45
@@ -319,7 +319,7 @@ Holmfrid Olsson,Sweden,3319,5.0,5.0,0.0,0.0,10.0,1965,1972,83
 Ivar Skogsrud,Norway,4188,0.0,10.0,0.0,0.0,10.0,1959,1961,89
 Jan Ziemianin,Poland,274,0.0,10.0,0.0,0.0,10.0,1987,1999,64
 Kalju Ojaste,Estonia,278,0.0,10.0,0.0,0.0,10.0,1992,1998,65
-Luigi Weiss,Italy,861,0.0,10.0,0.0,0.0,10.0,1975,1984,74
+Luigi Weiss,Italy,861,0.0,10.0,0.0,0.0,10.0,1975,1984,75
 Manfred Geyer,Germany,3257,5.0,5.0,0.0,0.0,10.0,1973,1978,75
 Nikolai Muchitov,Soviet,4089,0.0,10.0,0.0,0.0,10.0,1971,1971,84
 Olov Algot Petrusson,Sweden,3330,5.0,5.0,0.0,0.0,10.0,1966,1975,83
@@ -369,7 +369,7 @@ Heikki Flöjt,Finland,3389,0.0,5.0,0.0,0.0,5.0,1967,1974,83
 Jaromir Simunek,Czechia,415,0.0,0.0,5.0,0.0,5.0,1978,1988,71
 Joachim Meischner,Germany,3339,5.0,0.0,0.0,0.0,5.0,1972,1972,80
 Juha Tella,Finland,424,0.0,0.0,5.0,0.0,5.0,1984,1989,66
-Karl-Heinz Menz,Germany,3291,5.0,0.0,0.0,0.0,5.0,1973,1976,76
+Karl-Heinz Menz,Germany,3291,5.0,0.0,0.0,0.0,5.0,1973,1976,77
 Klemen Bauer,Slovenia,33,0.0,5.0,0.0,0.0,5.0,2006,2022,40
 Marko Dolenc,Slovenia,200,0.0,0.0,5.0,0.0,5.0,1994,2004,54
 Matjaz Poklukar,Slovenia,182,0.0,0.0,5.0,0.0,5.0,1993,2006,53
@@ -384,7 +384,7 @@ Anton Lengauer-Stockner,Austria,339,0.0,0.0,4.0,0.0,4.0,1985,1995,63
 Chengye Zhang,China,99,0.0,0.0,4.0,0.0,4.0,2004,2012,44
 Dmitriy Pantov,Kazakhstan,228,0.0,0.0,4.0,0.0,4.0,1993,2002,57
 Hans Ehman,Sweden,3900,0.0,0.0,4.0,0.0,4.0,1981,1981,67
-Jaroslav Pinc,Czechia,3639,0.0,0.0,4.0,0.0,4.0,1987,1990,61
+Jaroslav Pinc,Czechia,3639,0.0,0.0,4.0,0.0,4.0,1987,1990,62
 Jeremy Teela,USA,115,0.0,0.0,4.0,0.0,4.0,1997,2014,50
 Johnny Rognstad,Norway,855,0.0,0.0,4.0,0.0,4.0,1981,1985,67
 Jonas Eriksson,Sweden,288,0.0,0.0,4.0,0.0,4.0,1991,1998,55
@@ -461,7 +461,7 @@ Torstein Stenersen,Sweden,1203,0.0,0.0,2.0,0.0,2.0,2015,2021,38
 Viatcheslav Kounaev,Russia,245,0.0,0.0,2.0,0.0,2.0,1999,2000,49
 Vyacheslav Tolkachev,Soviet,3962,0.0,0.0,2.0,0.0,2.0,1978,1979,70
 Alexander Povarnitsyn,Russia,1086,0.0,0.0,1.0,0.0,1.0,2016,2022,32
-Anton Dudchenko,Ukraine,1691,0.0,0.0,1.0,0.0,1.0,2020,2027,29
+Anton Dudchenko,Ukraine,1691,0.0,0.0,1.0,0.0,1.0,2020,2027,30
 Arto Jääskeläinen,Finland,448,0.0,0.0,1.0,0.0,1.0,1982,1988,66
 Bjarne Thomassen,Norway,1082,0.0,0.0,1.0,0.0,1.0,1984,1987,64
 Bostjan Lekan,Slovenia,316,0.0,0.0,1.0,0.0,1.0,1987,1996,60
