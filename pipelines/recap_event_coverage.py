@@ -61,7 +61,9 @@ def event_coverage(event, *, logical_date, support=None, roster='missing', resul
     policy = weekly_contract(date.fromisoformat(logical_date))
     now = stamp(clock)
     sport, sex = event.get('sport'), event.get('sex')
-    require(sport in SPORTS and sex in ('M', 'L'), 'invalid event namespace')
+    require(sport in SPORTS and sex in ('M', 'L', 'Mixed'), 'invalid event namespace')
+    kind = event.get('entity_kind', 'individual')
+    require(kind in ('individual', 'team'), 'invalid event entity kind')
     day = date.fromisoformat(event['race_date'])
     week = date.fromisoformat(logical_date)
     require(week-timedelta(days=7) <= day < week, 'event outside recap week')
@@ -70,7 +72,10 @@ def event_coverage(event, *, logical_date, support=None, roster='missing', resul
     require(final is None or (isinstance(final, str) and re.fullmatch('[A-Za-z0-9_-]+', final)), 'invalid final event identity')
     expected = f'{sport}:{sex}:{day}:{final if final is not None else "source-"+native}'
     require(event.get('event_key') == expected, 'event key differs')
-    sha(event.get('schedule_sha256')); sha(event.get('phase_sha256'))
+    sha(event.get('schedule_sha256'))
+    phase = event.get('phase_sha256')
+    if phase is not None:
+        sha(phase)
     require(roster in ROSTERS, 'unknown startlist observation')
     out = {'event_key': expected, 'product': 'weekly_recap',
            'roster_observation': roster, 'startlist_requirement': 'not_required',
@@ -78,6 +83,13 @@ def event_coverage(event, *, logical_date, support=None, roster='missing', resul
            'reason': 'accepted complete event results not established',
            'initial_deadline_utc': policy['initial_deadline_utc'],
            'deadline_passed': now > stamp(policy['initial_deadline_utc']), 'execution_authority': False}
+    if sex == 'Mixed' or kind == 'team':
+        out.update(state='unsupported', action='none',
+                   reason='shared mixed/team receipt adapter not yet certified')
+        return out
+    if sport != 'nordic-combined' and phase is None:
+        out['reason'] = 'accepted per-event phase/context proof unavailable'
+        return out
     if sport == 'nordic-combined' or support is None:
         out.update(state='unsupported', action='none', reason=NC_DISCLOSURE if sport == 'nordic-combined' else 'event-format recap support not established')
         return out

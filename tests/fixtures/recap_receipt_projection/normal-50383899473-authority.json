@@ -1,0 +1,50 @@
+{
+  "run": {
+    "id": 50383899473,
+    "head_sha": "20c9b17c0ebad46a7f0acb1cf1000532cb662a8c",
+    "repository": {
+      "full_name": "syverjohansen/blog"
+    },
+    "head_repository": {
+      "full_name": "syverjohansen/blog"
+    },
+    "head_branch": "main",
+    "path": ".github/workflows/alpine-site-data-update.yml",
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "artifact": {
+    "id": 17266315956,
+    "name": "alpine-daily-pipeline-2026-12-17-50383899473",
+    "digest": "sha256:5bccf1b21231a70f571374081b4568b00eab60aa738ec04efd43802ecac0c05a",
+    "expired": false,
+    "size_in_bytes": 16756334,
+    "workflow_run": {
+      "id": 50383899473,
+      "head_sha": "20c9b17c0ebad46a7f0acb1cf1000532cb662a8c"
+    }
+  },
+  "accepted_ski_sha": "b195a7d56aacee04c0f6fc09a893b74d0b40ba41",
+  "accepted_schedule_blob": "7f81ad177999fae13a7a94f9b6d86929bb1a3468",
+  "fixture_members": [
+    {
+      "name": "normal-50383899473-report.json",
+      "member": "alpine-results-update/report.json",
+      "sha256": "1b2da63a9406cb6ca390e8baa244d207bce1b6a11ee8a15c350114cea9161fbf",
+      "bytes": 177
+    },
+    {
+      "name": "normal-50383899473-races.csv",
+      "member": "alpine-schedule-update/candidate/races.csv",
+      "sha256": "a009528b70094c2d2a5633f079483c7ba3199535ba580a2300f03bea3905ec59",
+      "bytes": 11152
+    }
+  ],
+  "provenance": {
+    "kind": "existing independently checked A normal publication closure; no new run API or data capture",
+    "closure_sha256": "ee7414fbafdf98c972cdb637179fb3cbffa065fe46683dceb7e20e17c7471459",
+    "source_sha256": "68147f1c1f4261a172651d83e1f2b890a4e2a1c47527f28f1ca7350952a191c9",
+    "ski_publication_sha256": "9795b70201a01b3b4880bc812b2895153af798456fde2987f8bdfa0957c3dd5c",
+    "event_complete_receipt_retained": false
+  }
+}

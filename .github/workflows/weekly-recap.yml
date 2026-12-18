@@ -61,6 +61,7 @@ jobs:
           sparse-checkout: |
             /pipelines/weekly_recap_readiness.py
             /pipelines/recap_event_coverage.py
+            /pipelines/recap_receipt_projection.py
             /pipelines/weekly_recap_publication.py
             /pipelines/recap_migration_deferral.py
             /pipelines/results_identity_continuation.py

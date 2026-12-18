@@ -108,7 +108,7 @@ RESULTS_RECEIPTS = {
 }
 
 
-def verify_results_receipts(repo: str, logical_date: date, sports: tuple[str, ...], report: Path) -> None:
+def verify_results_receipts(repo: str, logical_date: date, sports: tuple[str, ...], report: Path, *, event_projector=None) -> None:
     cutoff = str(logical_date - timedelta(days=1))
     def get(endpoint):
         result = subprocess.run(["gh", "api", f"repos/{repo}/{endpoint}"], text=True, capture_output=True, check=True, timeout=45)
@@ -122,9 +122,16 @@ def verify_results_receipts(repo: str, logical_date: date, sports: tuple[str, ..
             runs = get(f"actions/workflows/{workflow}/runs?per_page=100&page={page}")["workflow_runs"]
             for run in runs:
                 artifacts = get(f"actions/runs/{run['id']}/artifacts?per_page=100")["artifacts"]
-                if not any(a["name"] == f"{prefix}-{cutoff}-{run['id']}" for a in artifacts):
+                matching = [a for a in artifacts if a["name"] == f"{prefix}-{cutoff}-{run['id']}"]
+                if not matching:
                     continue
+                if len(matching) != 1:
+                    raise WeeklyRecapError("normal results artifact is ambiguous")
                 receipts[sport] = {"status": run["conclusion"], "run_url": run["html_url"]}
+                if event_projector is not None and run["conclusion"] == "success":
+                    projected = event_projector(sport, run, matching[0])
+                    if projected is not None:
+                        receipts[sport]["event_projection"] = projected
                 if run["conclusion"] == "failure" and sport == "alpine":
                     try:
                         receipts[sport] = _quarantined_results(repo, sport, run, logical_date)

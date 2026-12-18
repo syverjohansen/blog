@@ -46,7 +46,7 @@ class ReadinessTests(unittest.TestCase):
     def invoke(self,phase,**extra):
         args=['test',phase,'--logical-date',self.day,'--ski-revision','a'*40,'--blog-revision','b'*40,'--run-id','123','--report',str(self.report),'--results-report',str(self.results),'--input-report',str(self.input),'--prepared-root',str(self.prepared),'--ski-root',str(self.root)]
         for k,v in extra.items():args+=['--'+k.replace('_','-'),str(v)]
-        def receipts(*args):r.write(self.results,self.coverage)
+        def receipts(*args,**kwargs):r.write(self.results,self.coverage)
         detected=[type('Sport',(),{'content_name':s}) for s in self.intended]
         with patch.object(sys,'argv',args),patch.dict(r.os.environ,self.env,clear=True),patch.object(r,'GitHub',return_value=self.api),patch.object(r,'verify_results_receipts',side_effect=receipts),patch.object(r,'detect_recap_sports',return_value=detected),patch.object(r,'attempts',return_value=self.ledger):
             with redirect_stdout(io.StringIO()):code=r.main()

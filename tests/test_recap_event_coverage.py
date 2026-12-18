@@ -97,13 +97,29 @@ class EventRecapCoverageTests(unittest.TestCase):
         checkout=next(s for s in workflow['jobs']['dependency-readiness']['steps'] if s.get('name')=='Check out accepted readiness source')
         paths=checkout['with']['sparse-checkout'].splitlines()
         self.assertIn('/pipelines/recap_event_coverage.py',paths)
+        self.assertIn('/pipelines/recap_receipt_projection.py',paths)
         with tempfile.TemporaryDirectory() as temp:
             target=Path(temp)
             for name in paths:
                 src=root/name.lstrip('/')
                 dst=target/name.lstrip('/');dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(src.read_bytes())
-            run=subprocess.run([sys.executable,'-B','-c','from pipelines.weekly_recap_readiness import report_base; from datetime import date; assert report_base(date(2026,12,14))["product_coverage"]["startlist_requirement"]=="not_required"'],cwd=target,capture_output=True,text=True)
+            run=subprocess.run([sys.executable,'-B','-c','from pipelines.weekly_recap_readiness import report_base, normal_event_projector; from datetime import date; normal_event_projector(object(),"a"*40,date(2026,12,14)); assert report_base(date(2026,12,14))["product_coverage"]["startlist_requirement"]=="not_required"'],cwd=target,capture_output=True,text=True)
             self.assertEqual(run.returncode,0,run.stderr)
+
+    def test_mixed_and_team_events_remain_visible_unsupported_without_coercion(self):
+        for sport,sex,kind in [('biathlon','Mixed','team'),('skijump','Mixed','team'),
+                               ('nordic-combined','Mixed','team'),('cross-country','L','team')]:
+            with self.subTest(sport=sport,sex=sex,kind=kind):
+                event={**self.event,'sport':sport,'sex':sex,'entity_kind':kind,
+                       'event_key':f'{sport}:{sex}:2026-12-13:11'}
+                result=event_coverage(event,logical_date='2026-12-14',support=self.support,
+                    roster='missing',results=None,clock='2026-12-14T04:00:00Z')
+                self.assertEqual(result['event_key'],event['event_key'])
+                self.assertEqual(result['state'],'unsupported')
+                self.assertEqual(result['reason'],'shared mixed/team receipt adapter not yet certified')
+                self.assertEqual(result['lifecycle'],'not_generated')
+                self.assertFalse(result['execution_authority'])
+        self.assertEqual(self.plan()['state'],'ready')
 
     def test_normal_render_has_nc_disclosure_without_claiming_nc_models(self):
         with tempfile.TemporaryDirectory() as temp:
