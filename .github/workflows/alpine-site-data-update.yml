@@ -235,6 +235,12 @@ jobs:
         id: results_candidate
         working-directory: external/ski/elo/python/alpine/polars
         run: |
+          python3 "$GITHUB_WORKSPACE/pipelines/alpine_result_event_receipts.py" capture \
+            --ski-root "$GITHUB_WORKSPACE/external/ski" \
+            --input-revision "${{ steps.ski.outputs.sha }}" \
+            --schedule "$GITHUB_WORKSPACE/external/ski/elo/python/alpine/polars/excel365/races.csv" \
+            --as-of "${{ steps.parameters.outputs.as_of }}" \
+            --binding "$RUNNER_TEMP/alpine-event-receipt-inputs.json"
           participation_args=()
           if [[ -f excel365/alpine_participation_bootstrap.json ]]; then
             prefix=$(git rev-parse --show-prefix)
@@ -260,6 +266,9 @@ jobs:
           --committed-baseline "$RUNNER_TEMP/alpine-committed-baseline.json" \
           "${participation_args[@]}" \
           --allow-network
+          python3 "$GITHUB_WORKSPACE/pipelines/alpine_result_event_receipts.py" verify-schedule \
+            --ski-root "$GITHUB_WORKSPACE/external/ski" \
+            --binding "$RUNNER_TEMP/alpine-event-receipt-inputs.json"
 
       - name: Read results candidate status
         id: candidate
@@ -397,6 +406,15 @@ jobs:
             fi
           fi
           echo "sha=$(git -C external/ski rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Retain accepted Alpine per-event result evidence
+        run: |
+          python3 "$GITHUB_WORKSPACE/pipelines/alpine_result_event_receipts.py" project \
+            --ski-root "$GITHUB_WORKSPACE/external/ski" \
+            --input-revision "${{ steps.ski.outputs.sha }}" \
+            --published-revision "${{ steps.publish_ski.outputs.sha }}" \
+            --binding "$RUNNER_TEMP/alpine-event-receipt-inputs.json" \
+            --report "${{ steps.parameters.outputs.results_root }}/report.json"
 
       - name: Resolve latest raced season
         id: season
