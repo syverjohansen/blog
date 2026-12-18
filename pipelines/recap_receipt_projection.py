@@ -45,7 +45,8 @@ def receipt_members(raw, artifact):
                     for m in members), 'unsafe normal artifact member')
         if not set(MEMBERS) <= set(archive.namelist()):
             raise ProjectionUnavailable('normal per-event source members not retained')
-        require(all(archive.getinfo(n).file_size <= 1024*1024 for n in MEMBERS), 'normal selected receipt exceeds bound')
+        if not all(archive.getinfo(n).file_size <= 1024*1024 for n in MEMBERS):
+            raise ProjectionUnavailable('normal selected receipt exceeds bound')
         # Large patches/histories in the same archive are never read/extracted.
         selected = {name: archive.read(name) for name in MEMBERS}
         require(all(len(selected[name]) == archive.getinfo(name).file_size for name in MEMBERS), 'normal selected receipt length differs')

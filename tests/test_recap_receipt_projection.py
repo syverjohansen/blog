@@ -57,6 +57,47 @@ class NormalReceiptProjectionTests(unittest.TestCase):
         self.assertEqual(result['normal_report_sha256'],p.digest(self.members[p.REPORT]))
         self.assertEqual(result['event_complete_count'],0)
         fetch.assert_called_once();api.content.assert_called_once_with('syverjohansen/ski','elo/python/alpine/polars/excel365/races.csv',self.authority['accepted_ski_sha'])
+    def test_oversized_optional_selected_member_is_pending_without_decompression(self):
+        for member in p.MEMBERS:
+            with self.subTest(member=member):
+                buffer=io.BytesIO()
+                with zipfile.ZipFile(buffer,'w',compression=zipfile.ZIP_DEFLATED) as archive:
+                    for name,body in self.members.items():
+                        archive.writestr(name,b'x'*(1024*1024+1) if name==member else body)
+                raw=buffer.getvalue();artifact=deepcopy(self.artifact)
+                artifact.update(digest='sha256:'+p.digest(raw),size_in_bytes=len(raw))
+                self.assertLess(len(raw),64*1024*1024)
+                api=unittest.mock.Mock()
+                collect=r.normal_event_projector(api,self.authority['accepted_ski_sha'],date(2026,12,21))
+                with patch.object(r.subprocess,'check_output',return_value=raw) as fetch,patch.object(zipfile.ZipFile,'read',side_effect=AssertionError('oversized member must not decompress')) as read:
+                    result=collect('alpine',self.run,artifact)
+                self.assertEqual(result,{'status':'pending','reason':'normal selected receipt exceeds bound','events':None,'no_event_claim':False})
+                fetch.assert_called_once();read.assert_not_called();api.content.assert_not_called()
+
+    def test_selected_member_exact_limit_is_not_treated_as_oversize(self):
+        buffer=io.BytesIO()
+        with zipfile.ZipFile(buffer,'w',compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(p.REPORT,self.members[p.REPORT])
+            archive.writestr(p.SCHEDULE,b'x'*(1024*1024))
+        raw=buffer.getvalue();artifact={**self.artifact,'digest':'sha256:'+p.digest(raw)}
+        self.assertEqual(len(p.receipt_members(raw,artifact)[p.SCHEDULE]),1024*1024)
+
+    def test_oversize_does_not_mask_digest_or_unsafe_inventory_corruption(self):
+        for corrupt in ('digest','path','duplicate'):
+            with self.subTest(corrupt=corrupt):
+                buffer=io.BytesIO()
+                import warnings
+                with warnings.catch_warnings(),zipfile.ZipFile(buffer,'w',compression=zipfile.ZIP_DEFLATED) as archive:
+                    warnings.simplefilter('ignore',UserWarning)
+                    archive.writestr(p.REPORT,self.members[p.REPORT])
+                    archive.writestr(p.SCHEDULE,b'x'*(1024*1024+1))
+                    if corrupt=='path':archive.writestr('../outside.txt',b'unsafe')
+                    if corrupt=='duplicate':archive.writestr(p.REPORT,self.members[p.REPORT])
+                raw=buffer.getvalue();artifact={**self.artifact,'digest':'sha256:'+p.digest(raw)}
+                if corrupt=='digest':artifact['digest']='sha256:'+'0'*64
+                with self.assertRaises(ValueError) as caught:p.receipt_members(raw,artifact)
+                self.assertNotIsInstance(caught.exception,p.ProjectionUnavailable)
+
     def test_other_sports_do_not_get_an_alpine_projection(self):
         api=unittest.mock.Mock();collect=r.normal_event_projector(api,self.authority['accepted_ski_sha'],date(2026,12,21))
         self.assertIsNone(collect('biathlon',self.run,self.artifact));api.content.assert_not_called()
