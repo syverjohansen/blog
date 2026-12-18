@@ -20,6 +20,7 @@ from types import SimpleNamespace
 from pipelines import cross_country_weekend_race_export as export
 from pipelines.forecast_event_readiness import plan_event
 from pipelines.forecast_coverage import consumed_roster
+from pipelines import cross_country_weekend_receipts as output_receipts
 from pipelines.cross_country_individual_publication import verify_elevation_histories
 from pipelines.cross_country_participation_gate import validate_participation, inspect_runtime
 from pipelines.cross_country_weekend_shadow import validate_weekend_shadow
@@ -139,7 +140,7 @@ def event_readiness(args, authority, gate, masks, report, completed=None):
     export.require(gate['status'] == 'participation_dependency_validated' and
                    not gate['public_fantasy_blocked'], 'normal source admission required')
     plans=[]
-    daily={e['event']['final_native_id']:e for e in (completed or {}).get('outputs',[])}
+    receipts = output_receipts.snapshot(args.root, report) if completed is not None else None
     for event in authority['modeled_events']:
         families=[f for f in authority['families'] if f['sex']==event['sex']
                   and f['race_date']==event['race_date']
@@ -172,14 +173,9 @@ def event_readiness(args, authority, gate, masks, report, completed=None):
         sources={'official':{'state':'ready' if official else 'pending','receipt_sha256':source_sha},
                  'fallback':{'state':'ready' if members and not official else 'pending',
                              'basis':'qualified_announced_projected','receipt_sha256':source_sha}}
-        model=None
-        if completed is not None:
-            output=daily.get(family['final_native_id']) if family else None
-            artifact=(output['json_sha256'] if output else export.digest(
-                args.root/f"predictions/{args.logical_date.replace('-','')}/weekend_top_30_predicted_points.xlsx"))
-            model={'state':'ready','event_key':key,'source_sha256':source_sha,'artifact_sha256':artifact,
-                   'generated_at':report['model'].get('completed_at',now().isoformat()),
-                   'race_picks_state':'failed' if capabilities['race_picks'] and output is None else 'ready'}
+        model = (output_receipts.model_receipt(receipts, event_key=key, source_sha256=source_sha,
+                    event=facts, race_picks=capabilities['race_picks'])
+                 if receipts is not None else None)
         fantasy=dict(report['products']['fantasy']) if completed is not None else None
         if fantasy and fantasy['state']=='ready':
             fantasy.update(deadline_utc=authority['fantasy_deadline_utc'],
@@ -187,6 +183,12 @@ def event_readiness(args, authority, gate, masks, report, completed=None):
         planned=plan_event(facts,capabilities=capabilities,model=model,fantasy=fantasy,
                            clock=now().isoformat(),**sources)
         planned['roster']=roster_observation
+        planned['delivery']={'generated': bool(model and model['state']=='ready'),
+                             'published': False, 'live_verified': False}
+        if receipts is not None:
+            planned['model_receipt'] = model
+            planned['output_receipts']={'schema_version':output_receipts.SCHEMA,
+                'weekly':receipts['weekly'], 'daily_error':receipts.get('daily_error')}
         plans.append(planned)
     return plans
 
@@ -281,6 +283,7 @@ def run(args):
             Path(__file__).resolve(), Path(export.__file__).resolve(),
             Path(__file__).with_name('forecast_event_readiness.py'),
             Path(__file__).with_name('forecast_coverage.py'),
+            Path(output_receipts.__file__).resolve(),
             Path(__file__).with_name('cross_country_weekend_shadow.py'),
             args.blog_root / 'content/post/cross-country/drafts/weekly-picks-simulation.R',
             args.blog_root / 'content/post/shared/sport_params.R', args.phase_authority,
@@ -354,6 +357,7 @@ def run(args):
         validate_weekend_shadow(runtime_dir=args.root / 'runtime', prediction_root=args.root / 'predictions',
             logical_date=date.fromisoformat(args.logical_date), n_simulations=meta['n_simulations'],
             random_seed=meta['random_seed'], report_path=validation, validate_fantasy_inputs=False)
+        report['validation_completed_at'] = now().isoformat()
         completed = {'outputs': []}
         if report['export_prepared']:
             try:
@@ -362,6 +366,10 @@ def run(args):
                                                     'events': completed['outputs']}
             except Exception as exc:
                 report['products']['race_picks'] = {'state': 'failed', 'reason': str(exc)}
+        # Persist actual validated event/output bindings BEFORE optional products.
+        report['event_readiness'] = event_readiness(args, authority, after, masks_before, report, completed)
+        report['receipt_projection_version'] = output_receipts.SCHEMA
+        write(root / 'event-readiness-generated.json', report['event_readiness'])
         save()  # Race Picks readiness is durable BEFORE optional network/prices/DP.
         try:
             if not authority.get('fantasy_deadline_utc'):
@@ -458,6 +466,11 @@ def stage_races(root, blog):
         export.require(export.digest(path) == sha, 'accepted producer source changed')
     for relative, sha in report['output_pins'].items():
         export.require(export.digest(root / relative) == sha, 'candidate output changed')
+    if report.get('receipt_projection_version') == output_receipts.SCHEMA:
+        receipts = output_receipts.snapshot(root, report)
+        export.require(receipts['weekly']['state']=='ready' and not receipts.get('daily_error')
+                       and receipts['daily'] and all(v['state']=='ready' for v in receipts['daily'].values()),
+                       'actual normal output receipts no longer validate')
     completion = read(root / 'delivery/export/completion.json')
     source = root / 'delivery/export/publication'
     key = report['logical_date'].replace('-', '')
