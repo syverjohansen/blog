@@ -285,6 +285,36 @@ def attempts(api, week, current_run):
                      'sealed':isinstance(seal,dict),'hashes':seal['artifact_sha256'] if seal else None,'coverage':report['results_coverage']})
     return rows
 
+
+def normal_event_projector(api, ski_revision, week):
+    """Only Alpine currently has a normal receipt/calendar projection adapter.
+
+    Event rows are advisory: the aggregate receipt still goes through all
+    existing source/history/coverage gates. Missing phase context stays pending.
+    """
+    from pipelines import recap_receipt_projection as projection
+    def collect(sport, run, artifact):
+        if sport != 'alpine':
+            return None  # No per-event coverage claim for other sport adapters.
+        projection.validate_origin(run, artifact)
+        require(artifact.get('expired') is False and re.fullmatch('sha256:[0-9a-f]{64}',artifact.get('digest','')), 'normal event artifact authority unavailable')
+        if not (type(artifact.get('size_in_bytes')) is int and 0 < artifact['size_in_bytes'] <= 64*1024*1024):
+            return {'status':'pending','reason':'normal event artifact exceeds bounded reader','events':None,'no_event_claim':False}
+        raw=subprocess.check_output(['gh','api',f'repos/{REPO}/actions/artifacts/{artifact["id"]}/zip'],timeout=90)
+        require(len(raw)<=64*1024*1024,'normal event artifact transport exceeds bound')
+        try:
+            members=projection.receipt_members(raw, artifact)
+        except projection.ProjectionUnavailable as exc:
+            return {'status':'pending','reason':str(exc),'events':None,'no_event_claim':False}
+        accepted=api.content('syverjohansen/ski','elo/python/alpine/polars/excel365/races.csv',ski_revision)
+        try:
+            return projection.normal_alpine_projection(members=members,run=run,artifact=artifact,
+                accepted_schedule=accepted,accepted_ski_sha=ski_revision,logical_date=week.isoformat(),
+                clock=datetime.now(timezone.utc).isoformat())
+        except projection.ProjectionUnavailable as exc:
+            return {'status':'pending','reason':str(exc),'events':None,'no_event_claim':False}
+    return collect
+
 def report_base(week):
     return {'schema_id':SCHEMA,'logical_date':week.isoformat(),'cutoff':str(week-timedelta(days=1)),
         'timezone':'UTC','product_coverage':weekly_contract(week),'excluded_sports':{'nordic-combined':NC},'market':'optional; no acquisition or odds prerequisite; existing qualified settled-field renderer only',
@@ -313,7 +343,7 @@ def main():
                 sports=tuple(s.content_name for s in detect_recap_sports(a.ski_root,week));out['intended_sports']=sports
                 if not sports:out.update(status='no_work_verified_calendars',action='prepare' if a.preflight_only else 'stop')
                 else:
-                    try:verify_results_receipts(REPO,week,sports,a.results_report)
+                    try:verify_results_receipts(REPO,week,sports,a.results_report,event_projector=normal_event_projector(api,a.ski_revision,week))
                     except RuntimeError:pass
                     coverage=json.loads(a.results_report.read_text());out['receipt_authority']=authenticate_receipts(api,sports,coverage);out['sports']=receipt_states(sports,coverage)
                     ready=all(r.get('receipt_ready') for r in out['sports'].values())
