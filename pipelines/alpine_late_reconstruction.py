@@ -191,12 +191,42 @@ def persist_identity_resolution(output,request,request_sha256,ordered,resolved,i
            'resolved':[{k:x.get(k) for k in fields} for x in resolved],
            'normal_resolution':identity,'pre_event_history':{k:{a:request[k][a] for a in ('path','bytes','sha256','revision','repository_path')} for k in ('men_history','ladies_history')},
            'model_inputs_written':False,'R_invocations':0,'fits':0,'simulations':0}
-    encoded=json.dumps(value,ensure_ascii=False,allow_nan=False).encode()
-    require(len(encoded)<=131072,'identity diagnostic exceeds private bound')
-    path=Path(output).with_name(Path(output).name+'-identity-resolution.json')
-    path.parent.mkdir(parents=True,exist_ok=True)
-    with path.open('x') as handle:
-        json.dump(value,handle,indent=2,ensure_ascii=False,allow_nan=False);handle.write('\n');handle.flush();os.fsync(handle.fileno())
+    # Bound the EXACT final UTF-8 bytes, not a compact approximation.
+    payload=(json.dumps(value,indent=2,ensure_ascii=False,allow_nan=False)+'\n').encode('utf-8')
+    require(len(payload)<=131072,'identity diagnostic exceeds private bound')
+    parent=Path(output).parent
+    require(parent.is_dir() and not parent.is_symlink(),'existing attempt parent required')
+    private=parent/(Path(output).name+'-identity-resolution')
+    # The existing attempt parent may be public; this level is private FROM
+    # creation, regardless of a permissive umask, and never reuses a sibling.
+    os.mkdir(private,0o700)
+    return _publish_private_bytes(private,'resolution.json',payload)
+
+def _publish_private_bytes(private,name,payload):
+    """Finite private metadata files; exact bounded bytes, atomic no-clobber."""
+    private=Path(private)
+    require(name in {'resolution.json','completion.json'} and isinstance(payload,bytes) and len(payload)<=131072,'invalid private diagnostic payload')
+    require(private.is_dir() and not private.is_symlink() and private.stat().st_mode & 0o777==0o700,'restrictive private directory required')
+    path=private/name;temporary=None
+    parent_fd=os.open(private.parent,os.O_RDONLY|os.O_DIRECTORY)
+    directory_fd=os.open(private,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        fd,temporary=tempfile.mkstemp(prefix='.resolution-',dir=private)
+        try:
+            with os.fdopen(fd,'wb') as handle:
+                handle.write(payload);handle.flush();os.fsync(handle.fileno())
+            # Hard-link publication on the same filesystem is atomic and
+            # NO-CLOBBER; unlike replace/rename it cannot overwrite evidence.
+            os.link(temporary,path,follow_symlinks=False)
+            os.unlink(temporary);temporary=None
+            os.fsync(directory_fd)
+            os.fsync(parent_fd)
+        finally:
+            if temporary is not None:
+                try:os.unlink(temporary)
+                except FileNotFoundError:pass
+    finally:
+        os.close(directory_fd);os.close(parent_fd)
     return path
 
 def prepare(request_path,request_sha256,output):
