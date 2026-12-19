@@ -133,8 +133,9 @@ class CandidateTests(unittest.TestCase):
         self.manifest.write_text(json.dumps(m));self.execution=self.root/'EXECUTION.json'
         self.execution.write_text(json.dumps({'schema_version':late.SCHEMA,'mode':late.MODE,'state':'ORIGINAL_NORMAL_COMMAND_COMPLETED','normal_model_commands':1,'model_blog_revision':'a'*40,
             'preparation':late.pin(self.prep),'normal_manifest':late.pin(self.manifest),'normal_source_pins':pins,'feature_binding':binding,'controlled_environment':{'NORDIC_ALPINE_FEATURE_MODE':'legacy-classified'}}))
+        self.execution_sha256=late.sha(self.execution)
     def build(self,output=None,**changes):
-        args=dict(execution_path=self.execution,normal_manifest_path=self.manifest,identity_path=self.identity,preparation_path=self.prep,source_json=self.source,normal_checks=normal,output=output or self.root/'candidate',clock=CLOCK)
+        args=dict(execution_path=self.execution,execution_sha256=self.execution_sha256,normal_manifest_path=self.manifest,identity_path=self.identity,preparation_path=self.prep,source_json=self.source,normal_checks=normal,output=output or self.root/'candidate',clock=CLOCK)
         args.update(changes);return late.build_candidate(**args)
     def test_actual_normal_quality_to_distinct_late_namespace_no_backdate_or_data_change(self):
         r=self.build();self.assertFalse(r['as_issued']);self.assertTrue(r['excluded_from_prematch_evaluation'])
@@ -193,6 +194,25 @@ class FeatureBindingTests(unittest.TestCase):
             with self.subTest(section=section,key=key),self.assertRaises(ValueError):self.build()
             self.assertFalse((self.root/'candidate').exists())
         self.manifest.write_text(original);self.execution.write_text(execution)
+
+    def test_fully_rehashed_consumed_history_cannot_replace_closed_execution(self):
+        # Model a producer boundary which already closed the actual execution
+        # digest. Rehash every downstream assertion while leaving preparation
+        # and original snapshot source hashes unchanged, as in E's probe.
+        consumed=self.root/'normal-workspace/input/ladies_chrono.csv'
+        consumed.write_text('ID,Date,Pelo\n1,2026-12-17,99999\n')
+        report=self.root/'normal-workspace/snapshot-materialize.json';r=late.read(report)
+        for row in r['snapshot']['outputs']:
+            if row['file']=='ladies_chrono.csv':row['sha256']=late.sha(consumed)
+        report.write_text(json.dumps(r))
+        manifest=late.read(self.manifest);manifest['feature_state_receipt']['input_history_sha256']['ladies']=late.sha(consumed)
+        self.manifest.write_text(json.dumps(manifest));execution=late.read(self.execution)
+        execution['normal_manifest']=late.pin(self.manifest)
+        execution['feature_binding']=late.validate_feature_binding(late.read(self.prep),manifest,self.root/'normal-workspace',execution['normal_source_pins'])
+        self.execution.write_text(json.dumps(execution))
+        self.assertNotEqual(late.sha(self.execution),self.execution_sha256)
+        with self.assertRaisesRegex(ValueError,'externally admitted execution digest'):self.build()
+        self.assertFalse((self.root/'candidate').exists())
 
     def test_snapshot_source_or_materialized_consumption_cannot_be_rebound(self):
         path=self.root/'normal-workspace/snapshot-create.json';original=path.read_text()

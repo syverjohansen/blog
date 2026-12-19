@@ -297,8 +297,9 @@ def execute_once(preparation_path, *, blog_root, ski_root, source_pins, output, 
     write(output/'EXECUTION.json',receipt);return receipt
 
 
-def build_candidate(*,execution_path,normal_manifest_path,identity_path,preparation_path,source_json,normal_checks,output,clock):
+def build_candidate(*,execution_path,execution_sha256,normal_manifest_path,identity_path,preparation_path,source_json,normal_checks,output,clock):
     """Reuses normal checks, but publishes only a separate explicit late product."""
+    require(re.fullmatch('[a-f0-9]{64}',execution_sha256) and sha(execution_path)==execution_sha256,'externally admitted execution digest differs')
     prep=read(preparation_path);require(prep['schema_version']==SCHEMA and prep['mode']==MODE and prep['state']=='INPUTS_PREPARED_NO_MODEL','bound late preparation required')
     require(prep['source_count']==prep['modeled_count']==62 and prep['as_issued'] is False and prep['excluded_from_prematch_evaluation'] is True,'full late field required')
     for rel,digest in prep['acquisition_files'].items():require(sha(Path(preparation_path).parent/rel)==digest,'prepared normal input changed')
@@ -354,7 +355,7 @@ def build_candidate(*,execution_path,normal_manifest_path,identity_path,preparat
     public_event={k:prep['event'][k] for k in ['sex','native_id','race_date','discipline','earliest_phase_utc']}
     public_meta={'mode':MODE,'as_issued':False,'excluded_from_prematch_evaluation':True,'event':public_event,'generated_at':generated.isoformat(),'preparation_sha256':sha(preparation_path),'normal_model_sha256':sha(normal_manifest_path),'source_capture_was_late':True,'source_count':62,'modeled_count':62}
     meta_file=output/metadata_path;write(meta_file,public_meta)
-    receipt={'schema_version':SCHEMA,'mode':MODE,'as_issued':False,'excluded_from_prematch_evaluation':True,'generated_at':generated.isoformat(),'candidate_created_at':actual.isoformat(),'preparation':pin(preparation_path),'normal_manifest':pin(normal_manifest_path),'allowed_paths':[relative,fragment,metadata_path],'files':{relative:sha(dest),fragment:sha(f),metadata_path:sha(meta_file)},'published':False}
+    receipt={'schema_version':SCHEMA,'mode':MODE,'as_issued':False,'excluded_from_prematch_evaluation':True,'generated_at':generated.isoformat(),'candidate_created_at':actual.isoformat(),'execution_sha256':execution_sha256,'preparation':pin(preparation_path),'normal_manifest':pin(normal_manifest_path),'allowed_paths':[relative,fragment,metadata_path],'files':{relative:sha(dest),fragment:sha(f),metadata_path:sha(meta_file)},'published':False}
     write(output/'CANDIDATE.json',receipt);return receipt
 
 def stage(candidate,repository,*,expected_head):
@@ -388,6 +389,7 @@ def main():
     p.add_argument('--preparation-sha256',required=True);p.add_argument('--source-pins-sha256',required=True)
     p=commands.add_parser('candidate')
     for name in ['execution','normal-manifest','identity','preparation','source-json','output']:p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--execution-sha256',required=True,help='Independent digest from closed actual-run/root handoff; never derive from untrusted adjacent metadata')
     p=commands.add_parser('stage')
     p.add_argument('--candidate',type=Path,required=True);p.add_argument('--repository',type=Path,required=True);p.add_argument('--expected-head',required=True)
     args=parser.parse_args()
@@ -397,7 +399,7 @@ def main():
         execute_once(args.preparation,blog_root=args.blog_root,ski_root=args.ski_root,source_pins=read(args.source_pins),output=args.output)
     elif args.command=='candidate':
         from pipelines import alpine_publication_candidate as normal_checks
-        build_candidate(execution_path=args.execution,normal_manifest_path=args.normal_manifest,identity_path=args.identity,
+        build_candidate(execution_path=args.execution,execution_sha256=args.execution_sha256,normal_manifest_path=args.normal_manifest,identity_path=args.identity,
             preparation_path=args.preparation,source_json=args.source_json,normal_checks=normal_checks,output=args.output,clock=datetime.now(timezone.utc).isoformat())
     else:stage(args.candidate,args.repository,expected_head=args.expected_head)
 if __name__=='__main__':main()
