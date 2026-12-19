@@ -181,6 +181,24 @@ def normal_module(source_files,replay_path):
             if name not in previous_modules:sys.modules.pop(name,None)
             elif sys.modules[name] is not previous_modules[name]:sys.modules[name]=previous_modules[name]
 
+def persist_identity_resolution(output,request,request_sha256,ordered,resolved,identity):
+    """Private bounded source/identity evidence, durably before eligibility throw."""
+    fields=('ID','FISCompetitorID','FisCode','Name','Nation','Bib','Year','IdentityMatchMethod','HistoryMatched')
+    value={'schema_version':'nordicnumbers.alpine-late-identity-resolution/v1','state':'IDENTITY_ONLY_NO_MODEL',
+           'request_sha256':request_sha256,'event':request['event'],'source_count':len(ordered),
+           'resolved_count':len(resolved),'unique_canonical_count':len({str(x['ID']) for x in resolved}),
+           'source_participants':[{k:x.get(k) for k in fields[:7]} for x in ordered],
+           'resolved':[{k:x.get(k) for k in fields} for x in resolved],
+           'normal_resolution':identity,'pre_event_history':{k:{a:request[k][a] for a in ('path','bytes','sha256','revision','repository_path')} for k in ('men_history','ladies_history')},
+           'model_inputs_written':False,'R_invocations':0,'fits':0,'simulations':0}
+    encoded=json.dumps(value,ensure_ascii=False,allow_nan=False).encode()
+    require(len(encoded)<=131072,'identity diagnostic exceeds private bound')
+    path=Path(output).with_name(Path(output).name+'-identity-resolution.json')
+    path.parent.mkdir(parents=True,exist_ok=True)
+    with path.open('x') as handle:
+        json.dump(value,handle,indent=2,ensure_ascii=False,allow_nan=False);handle.write('\n');handle.flush();os.fsync(handle.fileno())
+    return path
+
 def prepare(request_path,request_sha256,output):
     require(sha(request_path)==request_sha256,'independent request pin differs');r=read(request_path)
     require(r['schema_version']==SCHEMA and r['mode']==MODE,'explicit late mode required')
@@ -209,6 +227,7 @@ def prepare(request_path,request_sha256,output):
                    for sex,key in [('M','men_history'),('L','ladies_history')]}
         aliases=normal.load_identity_aliases(Path(r['identity_aliases']['path']))
         resolved,identity=normal.resolve_participant_identities(ordered,histories['L'],'L',aliases,omit_unresolved=True)
+        resolution_path=persist_identity_resolution(output,r,request_sha256,ordered,resolved,identity)
         require(len(resolved)==62 and len({str(x['ID']) for x in resolved})==62 and not identity['omitted_athletes'],'full62 cannot be resolved by existing normal policy; no shrink/new fallback')
         startlist=normal.build_startlist(normal.pd.Series(selected[0]),resolved,histories['L'],'Race1_Prob','historical_result_proxy')
         require(not ({'Place','Rank','Time','Run1','Run2','Points'} & set(startlist.columns)),'target results entered model startlist')
@@ -248,7 +267,7 @@ def prepare(request_path,request_sha256,output):
         'prepared_at':datetime.now(timezone.utc).isoformat(),'normal_model_calls':0,
         'model_execution':'Separate bound original alpine-current-smoke call; no source/RNG/parameter change',
         'retrospective_namespace':NAMESPACE,'normal_source_files':r['normal_source_files'],
-        'accepted_data_revision':r['ladies_history']['revision'],'feature_contract':r['feature_contract']}
+        'accepted_data_revision':r['ladies_history']['revision'],'feature_contract':r['feature_contract'],'identity_resolution_receipt':pin(resolution_path)}
     write(output/'PREPARED.json',receipt);return receipt
 
 def execute_once(preparation_path, *, blog_root, ski_root, source_pins, output, command_runner=subprocess.run):

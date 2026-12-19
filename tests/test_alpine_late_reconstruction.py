@@ -275,6 +275,24 @@ class NormalPreparationBoundaryTests(unittest.TestCase):
             self.assertEqual((out/'acquisition/reports/sources/L-131604.html').read_bytes(),html.read_bytes())
             self.assertEqual(late.read(out/'acquisition/reports/actual-results.json')[0]['Time'],'1:12')
             self.assertNotIn('Time',pd.read_csv(out/'acquisition/startlist_races_ladies.csv').columns)
+            positive=late.read(out.with_name(out.name+'-identity-resolution.json'))
+            self.assertEqual(positive['resolved_count'],62);self.assertEqual(positive['fits'],0)
+            def resolve_missing(*args,**kwargs):
+                actors,stats=resolve(*args,**kwargs);last=actors.pop()
+                stats.update(modeled_athletes=61,omitted_athletes=1,omitted_identities=[{'sex':'L','fis_competitor_id':last['FISCompetitorID'],'fis_code':last['FisCode'],'fis_name':last['Name'],'fis_nation':last['Nation'],'reason':'missing','candidate_identities':[]}])
+                return actors,stats
+            api.resolve_participant_identities=resolve_missing
+            held=root/'late-input-held'
+            with patch.object(late,'extract_pdf',return_value=document()),patch.object(late,'normal_module',return_value=contextlib.nullcontext(api)):
+                with self.assertRaisesRegex(ValueError,'full62 cannot be resolved'):late.prepare(req,late.sha(req),held)
+            diagnostic=late.read(root/'late-input-held-identity-resolution.json')
+            self.assertEqual(diagnostic['source_count'],62);self.assertEqual(diagnostic['resolved_count'],61)
+            self.assertEqual(diagnostic['normal_resolution']['omitted_identities'][0]['fis_name'],'Athlete 62')
+            self.assertEqual(diagnostic['normal_resolution']['omitted_identities'][0]['reason'],'missing')
+            self.assertFalse(diagnostic['model_inputs_written']);self.assertEqual(diagnostic['R_invocations'],0)
+            self.assertFalse(held.exists());self.assertFalse((held/'acquisition').exists())
+            self.assertLess((root/'late-input-held-identity-resolution.json').stat().st_size,131072)
+
             self.assertEqual(receipt['modeled_count'],62)
             with self.assertRaisesRegex(ValueError,'already exists'):
                 late.prepare(req,late.sha(req),out)

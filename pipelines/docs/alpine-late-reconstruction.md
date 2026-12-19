@@ -32,3 +32,5 @@ The byte-identical probability JSON goes to the separate `alpine/drafts/race-pic
 4. `python -B -m pipelines.alpine_late_reconstruction stage --candidate CANDIDATE_ROOT --repository FRESH_PUBLICATION_CHECKOUT --expected-head EXACT_CURRENT_MAIN`
 
 Preparation is source/input work, execution is a real numerical operation, staging is a local generated-content operation. None is inferred from the others. Missing local Git objects, PDFKit, original runtime dependencies, full-field eligibility or exact source pins fail explicitly; no provider refetch or install fallback occurs here.
+
+Before enforcing the unchanged full62 canonical-eligibility gate, preparation now durably writes a bounded PRIVATE `OUTPUT-identity-resolution.json`: source/native IDs, normal resolved IDs and exact original omitted reasons/candidates. It includes no model scores/result predictors. A failed gate retains this diagnostic while creating no model input directory or R/model call. It does not authorize a retry or omission, alter identity policy, or publish that private receipt.
