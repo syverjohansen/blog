@@ -29,6 +29,7 @@ SCHEMA='nordicnumbers.alpine-late-reconstruction/v1'
 DAY='2026-12-18'
 NATIVE='131604'
 NAMESPACE='alpine/drafts/race-picks-retrospective/20261218'
+FEATURE_CONTRACT={'mode':'legacy-classified','cutoff_exclusive':DAY,'terminal_state_coverage':False,'bundle':None}
 
 
 def require(ok,reason):
@@ -44,6 +45,49 @@ def verify(item):
 
 def stamp(value):
     t=datetime.fromisoformat(value.replace('Z','+00:00'));require(t.tzinfo is not None,'explicit timezone required');return t.astimezone(timezone.utc)
+
+def feature_environment():
+    """This finite reconstruction admits only the original classified-history path."""
+    require(os.environ.get('NORDIC_ALPINE_FEATURE_MODE','legacy-classified')=='legacy-classified','ambient alternate feature mode is not admitted')
+    require(not any(k in os.environ for k in ('NORDIC_ALPINE_BUNDLE','NORDIC_ALPINE_BUNDLE_SHA256')),'ambient feature bundle is not admitted')
+    allowed=('PATH','HOME','TMPDIR','TMP','TEMP','LANG','LC_ALL','LC_CTYPE','TZ','PYTHONPATH','R_LIBS','R_LIBS_USER','R_LIBS_SITE')
+    return {**{k:os.environ[k] for k in allowed if k in os.environ},'NORDIC_ALPINE_FEATURE_MODE':'legacy-classified',
+            'GIT_NO_LAZY_FETCH':'1','GIT_NO_REPLACE_OBJECTS':'1','GIT_ALLOW_PROTOCOL':'','GIT_TERMINAL_PROMPT':'0'}
+
+def validate_feature_binding(prep,manifest,workspace,source_pins):
+    """Link normal consumed histories through its original snapshot receipts.
+
+    Parquet materialization can change CSV formatting. Bind the original source
+    digest, the normal materialization result and the actual R-consumed digest;
+    never equate reformatted CSV bytes by assumption or accept a state bundle.
+    """
+    require(prep.get('feature_contract')==FEATURE_CONTRACT,'explicit admitted legacy feature contract required')
+    parameters=manifest['parameters'];feature=manifest.get('feature_state_receipt',{})
+    require(parameters.get('alpine_feature_mode')=='legacy-classified' and parameters.get('alpine_bundle_sha256') is None,'normal feature mode/bundle differs from admission')
+    require(set(feature)=={'mode','cutoff_exclusive','terminal_state_coverage','fields','adapter_R_sha256','input_history_sha256'},'unexpected state/bundle feature receipt')
+    require(feature['mode']=='legacy-classified' and feature['cutoff_exclusive']==DAY and feature['terminal_state_coverage'] is False and feature['fields']==[],'normal feature receipt cutoff/coverage differs')
+    adapter=next((x for x in source_pins if Path(x['path']).as_posix().endswith('/content/post/shared/alpine_feature_state.R')),None)
+    require(adapter is not None and feature['adapter_R_sha256']==adapter['sha256'],'feature adapter source differs')
+    verify(adapter)
+    workspace=Path(workspace)
+    created=read(workspace/'snapshot-create.json');materialized=read(workspace/'snapshot-materialize.json')
+    require(created['status']==materialized['status']=='passed','normal snapshot receipt did not pass')
+    snapshot=created['snapshot'];transport=materialized['snapshot'];recorded=manifest['input_snapshot']
+    require(snapshot['schema_version']==transport['schema_version']==recorded['schema_version']=='nordicnumbers.alpine-input-snapshot/v1' and snapshot['logical_date']==recorded['logical_date']==DAY,'normal snapshot schema/cutoff differs')
+    require(snapshot['snapshot_id']==transport['snapshot_id']==recorded['snapshot_id'] and snapshot['datasets']==recorded['datasets'],'normal snapshot/source binding differs')
+    expected={'races.csv','men_chrono.csv','ladies_chrono.csv','startlist_races_ladies.csv'}
+    datasets=snapshot['datasets'];outputs=transport['outputs']
+    require(len(datasets)==len(outputs)==4 and {x['source_file'] for x in datasets}=={x['file'] for x in outputs}==expected,'normal snapshot input field differs')
+    consumed={}
+    for data in datasets:
+        name=data['source_file'];require(data['source_sha256']==prep['acquisition_files']['acquisition/'+name],'snapshot substituted a prepared input')
+        out=next(x for x in outputs if x['file']==name)
+        require(out['dataset_id']==data['dataset_id'] and out['rows']==data['rows'] and out['sha256']==sha(workspace/'input'/name),'normal materialized input differs')
+        if name in {'men_chrono.csv','ladies_chrono.csv'}:consumed[name.removesuffix('_chrono.csv')]=out['sha256']
+    require(feature['input_history_sha256']==consumed,'R-consumed histories differ from admitted normal snapshot')
+    return {'contract':FEATURE_CONTRACT,'input_history_sha256':consumed,'snapshot_id':snapshot['snapshot_id'],
+            'snapshot_create':pin(workspace/'snapshot-create.json'),'snapshot_materialize':pin(workspace/'snapshot-materialize.json'),
+            'feature_receipt_sha256':hashlib.sha256(json.dumps(feature,sort_keys=True,separators=(',',':')).encode()).hexdigest()}
 
 def write(path,value):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
@@ -140,6 +184,7 @@ def normal_module(source_files,replay_path):
 def prepare(request_path,request_sha256,output):
     require(sha(request_path)==request_sha256,'independent request pin differs');r=read(request_path)
     require(r['schema_version']==SCHEMA and r['mode']==MODE,'explicit late mode required')
+    require(r.get('feature_contract')==FEATURE_CONTRACT,'explicit admitted legacy feature contract required')
     output=Path(output);require(not output.exists(),'late preparation already exists; no retry/overwrite')
     event=r['event'];require(r['as_issued'] is False and r['excluded_from_prematch_evaluation'] is True,'no late-to-prematch promotion')
     raw_pdf=verify(r['published_startlist']);raw_html=verify(r['native_identity_html']);helper=verify(r['pdf_extractor'])
@@ -203,7 +248,7 @@ def prepare(request_path,request_sha256,output):
         'prepared_at':datetime.now(timezone.utc).isoformat(),'normal_model_calls':0,
         'model_execution':'Separate bound original alpine-current-smoke call; no source/RNG/parameter change',
         'retrospective_namespace':NAMESPACE,'normal_source_files':r['normal_source_files'],
-        'accepted_data_revision':r['ladies_history']['revision']}
+        'accepted_data_revision':r['ladies_history']['revision'],'feature_contract':r['feature_contract']}
     write(output/'PREPARED.json',receipt);return receipt
 
 def execute_once(preparation_path, *, blog_root, ski_root, source_pins, output, command_runner=subprocess.run):
@@ -215,13 +260,15 @@ def execute_once(preparation_path, *, blog_root, ski_root, source_pins, output, 
     prep=read(preparation_path);require(prep['schema_version']==SCHEMA and prep['mode']==MODE,'late prepared input required')
     blog_root=Path(blog_root).resolve();ski_root=Path(ski_root).resolve();output=Path(output).resolve()
     require(output!=blog_root and blog_root not in output.parents and output!=ski_root and ski_root not in output.parents,'late model output must be outside source repositories')
-    require(not output.exists(),'late model attempt already exists; no retry');output.mkdir(parents=True)
+    require(not output.exists(),'late model attempt already exists; no retry')
+    require(prep.get('feature_contract')==FEATURE_CONTRACT,'explicit admitted legacy feature contract required')
+    env=feature_environment()
     for item in source_pins:verify(item)
     original={str(item['path']):item['sha256'] for item in source_pins}
     acquisition=Path(preparation_path).parent/'acquisition'
     for rel,digest in prep['acquisition_files'].items():require(sha(Path(preparation_path).parent/rel)==digest,'prepared model input changed')
     script=Path(blog_root)/'pipelines/test_pipeline.py'
-    required=['pipelines/test_pipeline.py','pipelines/alpine_snapshot.py','pipelines/alpine_publication_candidate.py','pipelines/alpine_prediction_quality.py','pipelines/config/alpine-daily-inputs.json','content/post/alpine/drafts/race-picks-simulation.R','content/post/shared/sport_params.R','content/post/shared/alpine_feature_state.R','content/post/shared/logging-utils.R','static/python/excel_to_hugo_multiple_sheets.py']
+    required=['pipelines/test_pipeline.py','pipelines/alpine_snapshot.py','pipelines/alpine_feature_state.py','pipelines/alpine_publication_candidate.py','pipelines/alpine_prediction_quality.py','pipelines/config/alpine-daily-inputs.json','content/post/alpine/drafts/race-picks-simulation.R','content/post/shared/sport_params.R','content/post/shared/alpine_feature_state.R','content/post/shared/logging-utils.R','static/python/excel_to_hugo_multiple_sheets.py']
     require(all(str(Path(blog_root)/rel) in original for rel in required),'normal entrypoint/model/parameters/converter dependency pins incomplete')
     # Prevent the existing converter selector from silently creating/installing
     # an isolated uv environment. Operator must supply the admitted existing
@@ -235,15 +282,18 @@ def execute_once(preparation_path, *, blog_root, ski_root, source_pins, output, 
         '--logical-date',DAY,'--expected-season','2027','--n-simulations','10000',
         '--run-id','alpine-late-131604-20261218','--workspace-root',str(output/'normal-workspace'),
         '--report',str(report),'--manifest',str(manifest)]
-    write(output/'MODEL-ATTEMPT.json',{'mode':MODE,'started_at':datetime.now(timezone.utc).isoformat(),'command':command,'preparation':pin(preparation_path),'source_pins':source_pins})
-    result=command_runner(command,cwd=blog_root,check=False)
+    output.mkdir(parents=True)
+    write(output/'MODEL-ATTEMPT.json',{'mode':MODE,'started_at':datetime.now(timezone.utc).isoformat(),'command':command,'preparation':pin(preparation_path),'source_pins':source_pins,'feature_contract':FEATURE_CONTRACT,'controlled_environment':env})
+    result=command_runner(command,cwd=blog_root,env=env,check=False)
     require(result.returncode==0 and manifest.is_file() and report.is_file(),'normal model failed; no retry or publication')
     for path,digest in original.items():require(sha(path)==digest,'normal source changed during execution')
     for rel,digest in prep['acquisition_files'].items():require(sha(Path(preparation_path).parent/rel)==digest,'normal input changed during execution')
     require(read(report)['status']=='passed','normal current-smoke did not pass')
+    feature_binding=validate_feature_binding(prep,read(manifest),output/'normal-workspace',source_pins)
     receipt={'schema_version':SCHEMA,'mode':MODE,'state':'ORIGINAL_NORMAL_COMMAND_COMPLETED',
         'preparation':pin(preparation_path),'normal_manifest':pin(manifest),'normal_report':pin(report),
-        'command':command,'normal_model_commands':1,'normal_source_pins':source_pins,'model_blog_revision':blog_revision}
+        'command':command,'normal_model_commands':1,'normal_source_pins':source_pins,'model_blog_revision':blog_revision,
+        'feature_binding':feature_binding,'controlled_environment':env}
     write(output/'EXECUTION.json',receipt);return receipt
 
 
@@ -257,6 +307,8 @@ def build_candidate(*,execution_path,normal_manifest_path,identity_path,preparat
     require(execution['preparation']==pin(preparation_path) and execution['normal_manifest']==pin(normal_manifest_path),'normal execution bound to different source/output')
     for item in execution['normal_source_pins']:verify(item)
     manifest=read(normal_manifest_path)
+    require(execution.get('controlled_environment',{}).get('NORDIC_ALPINE_FEATURE_MODE')=='legacy-classified' and not any(k in execution['controlled_environment'] for k in ('NORDIC_ALPINE_BUNDLE','NORDIC_ALPINE_BUNDLE_SHA256')),'execution feature environment differs')
+    require(execution.get('feature_binding')==validate_feature_binding(prep,manifest,Path(execution_path).parent/'normal-workspace',execution['normal_source_pins']),'normal feature consumption receipt differs')
     require(manifest['code']['blog']['commit_sha']==execution['model_blog_revision'] and manifest['code']['ski']['commit_sha']==prep['accepted_data_revision'],'normal code/data revisions differ from admitted execution')
     require(manifest['schema_version']=='nordicnumbers.pipeline-run/v1' and manifest['pipeline_id']=='alpine_current_season_smoke','original normal model manifest required')
     # Transparent shape adapter ONLY for reusing the same normal quality gate.

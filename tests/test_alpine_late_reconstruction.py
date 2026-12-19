@@ -29,6 +29,25 @@ def document():
     rows += ['Generation date : THU 17 DEC 2026','Time : 17:23 Document C51A']
     return {'creation_utc':'2026-12-17T17:23:00Z','pages':['\n'.join(rows)]}
 
+def feature_fixture(workspace,prep,manifest,source_pins):
+    """Fictional normal snapshot transport; no model or numeric computation."""
+    workspace.mkdir(parents=True,exist_ok=True);(workspace/'input').mkdir(exist_ok=True)
+    datasets=[];outputs=[];consumed={}
+    names={'races.csv':'race_schedule','men_chrono.csv':'men_rating_history','ladies_chrono.csv':'ladies_rating_history','startlist_races_ladies.csv':'ladies_startlist'}
+    for name,dataset_id in names.items():
+        digest=prep['acquisition_files']['acquisition/'+name]
+        target=workspace/'input'/name;target.write_text('Supplied materialized '+name+'\n')
+        datasets.append({'dataset_id':dataset_id,'source_file':name,'source_sha256':digest,'rows':1})
+        outputs.append({'dataset_id':dataset_id,'file':name,'rows':1,'sha256':late.sha(target)})
+        if name in {'men_chrono.csv','ladies_chrono.csv'}:consumed[name.removesuffix('_chrono.csv')]=late.sha(target)
+    snapshot={'schema_version':'nordicnumbers.alpine-input-snapshot/v1','snapshot_id':'fictional-content-bound','logical_date':late.DAY,'datasets':datasets}
+    (workspace/'snapshot-create.json').write_text(json.dumps({'status':'passed','snapshot':snapshot}))
+    (workspace/'snapshot-materialize.json').write_text(json.dumps({'status':'passed','snapshot':{'schema_version':snapshot['schema_version'],'snapshot_id':snapshot['snapshot_id'],'outputs':outputs}}))
+    manifest['input_snapshot']=snapshot
+    manifest['parameters'].update(alpine_feature_mode='legacy-classified',alpine_bundle_sha256=None)
+    adapter=next(x for x in source_pins if x['path'].endswith('/content/post/shared/alpine_feature_state.R'))
+    manifest['feature_state_receipt']={'mode':'legacy-classified','cutoff_exclusive':late.DAY,'terminal_state_coverage':False,'fields':[],'adapter_R_sha256':adapter['sha256'],'input_history_sha256':consumed}
+
 class IntakeTests(unittest.TestCase):
     def test_full_published_pdf_order_wins_over_classified_result_order(self):
         field=late.pdf_field(document(),EVENT)
@@ -90,10 +109,12 @@ class CandidateTests(unittest.TestCase):
         identity.write_text(json.dumps(raw));replay=json.loads((acquisition/'reports/replay.json').read_text())
         replay['races']=[{**copy.deepcopy(event),'source':'historical_result_proxy','result_fields_in_prediction_input':False}]
         replay['prediction_identity_report_sha256']=late.sha(identity);(acquisition/'reports/replay.json').write_text(json.dumps(replay))
+        for name in ['men_chrono.csv','ladies_chrono.csv']:
+            (acquisition/name).write_text('ID,Date\n1,2026-12-17\n')
         self.identity=identity;self.pdf=self.root/'published.pdf';self.pdf.write_bytes(b'%PDF supplied prior-startlist authority')
         field=late.pdf_field(document(),EVENT)
         source_rows=event['source_participants']
-        prep={'schema_version':late.SCHEMA,'mode':late.MODE,'state':'INPUTS_PREPARED_NO_MODEL','event':EVENT,'source_count':62,'modeled_count':62,
+        prep={'schema_version':late.SCHEMA,'mode':late.MODE,'state':'INPUTS_PREPARED_NO_MODEL','feature_contract':copy.deepcopy(late.FEATURE_CONTRACT),'event':EVENT,'source_count':62,'modeled_count':62,
             'as_issued':False,'excluded_from_prematch_evaluation':True,'accepted_data_revision':'b'*40,'prepared_at':'2026-12-18T21:58:00Z','normal_identity_receipt':late.pin(identity),
             'published_field':late.pin(self.pdf),'native_identity_source':late.pin(new),'ordered_pdf_rows':field,'ordered_native_identity_rows':late.bind_native_field(field,source_rows),
             'acquisition_files':{str(p.relative_to(self.root)):late.sha(p) for p in acquisition.rglob('*') if p.is_file()}}
@@ -105,9 +126,13 @@ class CandidateTests(unittest.TestCase):
            'outputs':[{'file':self.source.name,'rows':62,'sha256':late.sha(self.source),'semantic_contract':'passed'}],
            'quality_results':{'schema':'passed','probability_bounds':'passed','probability_monotonicity':'passed','hugo_render':{'status':'passed'},'current_input_readiness':{'status':'passed','genders':['ladies']}},
            'parameters':{'n_simulations':10000,'random_seed':'20261218'},'completed_at':'2026-12-18T22:00:00Z','publication':{'status':'disabled'}}
+        adapter=self.root/'content/post/shared/alpine_feature_state.R';adapter.parent.mkdir(parents=True);adapter.write_text('# supplied source-bound feature adapter\n')
+        pins=[late.pin(Path(normal.__file__)),late.pin(adapter)]
+        feature_fixture(self.root/'normal-workspace',prep,m,pins)
+        binding=late.validate_feature_binding(prep,m,self.root/'normal-workspace',pins)
         self.manifest.write_text(json.dumps(m));self.execution=self.root/'EXECUTION.json'
         self.execution.write_text(json.dumps({'schema_version':late.SCHEMA,'mode':late.MODE,'state':'ORIGINAL_NORMAL_COMMAND_COMPLETED','normal_model_commands':1,'model_blog_revision':'a'*40,
-            'preparation':late.pin(self.prep),'normal_manifest':late.pin(self.manifest),'normal_source_pins':[late.pin(Path(normal.__file__))]}))
+            'preparation':late.pin(self.prep),'normal_manifest':late.pin(self.manifest),'normal_source_pins':pins,'feature_binding':binding,'controlled_environment':{'NORDIC_ALPINE_FEATURE_MODE':'legacy-classified'}}))
     def build(self,output=None,**changes):
         args=dict(execution_path=self.execution,normal_manifest_path=self.manifest,identity_path=self.identity,preparation_path=self.prep,source_json=self.source,normal_checks=normal,output=output or self.root/'candidate',clock=CLOCK)
         args.update(changes);return late.build_candidate(**args)
@@ -152,6 +177,33 @@ class CandidateTests(unittest.TestCase):
         with self.assertRaisesRegex(Exception,'completed results'):
             normal.require_safe_actual_results([{'Time':'1:23','sex':'L','race_id':'131604'}],[{'source':'historical_result_proxy','sex':'L','race_id':'131604'}])
 
+class FeatureBindingTests(unittest.TestCase):
+    setUp = CandidateTests.setUp
+    build = CandidateTests.build
+
+    def test_feature_mode_bundle_cutoff_coverage_and_input_mutations_reject(self):
+        original=self.manifest.read_text();execution=self.execution.read_text()
+        changes=[('parameters','alpine_feature_mode','state-v1'),('parameters','alpine_bundle_sha256','f'*64),
+                 ('feature_state_receipt','mode','state-v1'),('feature_state_receipt','cutoff_exclusive','2026-12-19'),
+                 ('feature_state_receipt','terminal_state_coverage',True),('feature_state_receipt','fields',[{'state_date':'2026-12-18'}]),
+                 ('feature_state_receipt','adapter_R_sha256','f'*64),('feature_state_receipt','input_history_sha256',{'men':'f'*64,'ladies':'e'*64})]
+        for section,key,value in changes:
+            m=json.loads(original);m[section][key]=value;self.manifest.write_text(json.dumps(m))
+            e=json.loads(execution);e['normal_manifest']=late.pin(self.manifest);self.execution.write_text(json.dumps(e))
+            with self.subTest(section=section,key=key),self.assertRaises(ValueError):self.build()
+            self.assertFalse((self.root/'candidate').exists())
+        self.manifest.write_text(original);self.execution.write_text(execution)
+
+    def test_snapshot_source_or_materialized_consumption_cannot_be_rebound(self):
+        path=self.root/'normal-workspace/snapshot-create.json';original=path.read_text()
+        created=json.loads(original);created['snapshot']['datasets'][1]['source_sha256']='f'*64
+        path.write_text(json.dumps(created))
+        with self.assertRaisesRegex(ValueError,'snapshot/source|substituted'):self.build()
+        path.write_text(original)
+        consumed=self.root/'normal-workspace/input/ladies_chrono.csv';consumed.write_text('future substituted states\n')
+        with self.assertRaisesRegex(ValueError,'materialized'):self.build()
+        self.assertFalse((self.root/'candidate').exists())
+
 class NormalPreparationBoundaryTests(unittest.TestCase):
     def test_supplied_normal_boundary_keeps_pdf_order_results_separate_and_no_model(self):
         import contextlib, csv, os
@@ -191,7 +243,7 @@ class NormalPreparationBoundaryTests(unittest.TestCase):
                 validate_prediction_source=lambda *a:calls.append('source'),filter_history_before=filter_history,
                 load_identity_aliases=lambda p:{},resolve_participant_identities=resolve,build_startlist=build,
                 atomic_csv=lambda frame,p:frame.to_csv(p,index=False),write_prediction_identity_report=identity_writer)
-            request={'schema_version':late.SCHEMA,'mode':late.MODE,'event':EVENT,'as_issued':False,'excluded_from_prematch_evaluation':True,
+            request={'schema_version':late.SCHEMA,'mode':late.MODE,'feature_contract':copy.deepcopy(late.FEATURE_CONTRACT),'event':EVENT,'as_issued':False,'excluded_from_prematch_evaluation':True,
                 'published_startlist':{**late.pin(pdf),'url':url},'native_identity_html':late.pin(html),'pdf_extractor':late.pin(helper),
                 'pre_race_schedule':authority('races.csv'),'men_history':authority('men.csv'),'ladies_history':authority('ladies.csv'),
                 'identity_aliases':authority('aliases.csv'),'normal_source_files':[],'normal_replay_source':'supplied-api'}
@@ -211,22 +263,32 @@ class ModelCommandTests(unittest.TestCase):
     def test_exact_existing_normal_command_once_and_failed_attempt_not_retried(self):
         with tempfile.TemporaryDirectory() as t:
             root=Path(t);blog=root/'blog';blog.mkdir();ski=root/'ski';ski.mkdir()
-            required=['pipelines/test_pipeline.py','pipelines/alpine_snapshot.py','pipelines/alpine_publication_candidate.py','pipelines/alpine_prediction_quality.py','pipelines/config/alpine-daily-inputs.json','content/post/alpine/drafts/race-picks-simulation.R','content/post/shared/sport_params.R','content/post/shared/alpine_feature_state.R','content/post/shared/logging-utils.R','static/python/excel_to_hugo_multiple_sheets.py']
+            required=['pipelines/test_pipeline.py','pipelines/alpine_snapshot.py','pipelines/alpine_feature_state.py','pipelines/alpine_publication_candidate.py','pipelines/alpine_prediction_quality.py','pipelines/config/alpine-daily-inputs.json','content/post/alpine/drafts/race-picks-simulation.R','content/post/shared/sport_params.R','content/post/shared/alpine_feature_state.R','content/post/shared/logging-utils.R','static/python/excel_to_hugo_multiple_sheets.py']
             pins=[]
             for rel in required:
                 f=blog/rel;f.parent.mkdir(parents=True,exist_ok=True);f.write_text('supplied model-command source boundary\n');pins.append(late.pin(f))
             subprocess.run(['git','init','-q',str(blog)],check=True);subprocess.run(['git','-C',str(blog),'add','.'],check=True)
             subprocess.run(['git','-C',str(blog),'-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-qm','supplied command boundary'],check=True)
-            (root/'acquisition').mkdir();(root/'acquisition/races.csv').write_text('supplied normal inputs\n')
-            prep={'schema_version':late.SCHEMA,'mode':late.MODE,'accepted_data_revision':'b'*40,'acquisition_files':{'acquisition/races.csv':late.sha(root/'acquisition/races.csv')}}
+            (root/'acquisition').mkdir()
+            for name in ['races.csv','men_chrono.csv','ladies_chrono.csv','startlist_races_ladies.csv']:(root/'acquisition'/name).write_text('supplied normal inputs\n')
+            prep={'schema_version':late.SCHEMA,'mode':late.MODE,'feature_contract':copy.deepcopy(late.FEATURE_CONTRACT),'accepted_data_revision':'b'*40,'acquisition_files':{str(p.relative_to(root)):late.sha(p) for p in (root/'acquisition').iterdir()}}
             path=root/'PREPARED.json';path.write_text(json.dumps(prep));calls=[]
             def runner(command,**kwargs):
                 calls.append(command);self.assertEqual(command[3],'alpine-current-smoke')
                 self.assertIn('--n-simulations',command);self.assertEqual(command[command.index('--n-simulations')+1],'10000')
                 self.assertNotIn('--random-seed',command);self.assertNotIn('--allow-network',command)
                 Path(command[command.index('--report')+1]).write_text('{"status":"passed"}')
-                Path(command[command.index('--manifest')+1]).write_text('{"status":"passed"}')
+                self.assertEqual(kwargs['env']['NORDIC_ALPINE_FEATURE_MODE'],'legacy-classified')
+                self.assertNotIn('NORDIC_ALPINE_BUNDLE',kwargs['env']);self.assertNotIn('NORDIC_ALPINE_BUNDLE_SHA256',kwargs['env'])
+                model={'parameters':{}}
+                feature_fixture(Path(command[command.index('--workspace-root')+1]),prep,model,pins)
+                Path(command[command.index('--manifest')+1]).write_text(json.dumps(model))
                 return subprocess.CompletedProcess(command,0)
+            import os
+            for ambient in [{'NORDIC_ALPINE_FEATURE_MODE':'state-v1'},{'NORDIC_ALPINE_BUNDLE':'/unadmitted'},{'NORDIC_ALPINE_BUNDLE_SHA256':'f'*64}]:
+                with patch.dict(os.environ,ambient),self.assertRaisesRegex(ValueError,'ambient'):
+                    late.execute_once(path,blog_root=blog,ski_root=ski,source_pins=pins,output=root/'forbidden',command_runner=runner)
+                self.assertFalse((root/'forbidden').exists());self.assertEqual(calls,[])
             with patch.object(late.shutil,'which',return_value=None):
                 receipt=late.execute_once(path,blog_root=blog,ski_root=ski,source_pins=pins,output=root/'model',command_runner=runner)
                 self.assertEqual(receipt['normal_model_commands'],1)
