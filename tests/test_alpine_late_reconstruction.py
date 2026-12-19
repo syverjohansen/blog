@@ -351,6 +351,38 @@ class IdentityReceiptWriteTests(unittest.TestCase):
         raced=self.root/'raced-identity-resolution'
         self.assertEqual((raced/'resolution.json').read_bytes(),b'preexisting complete evidence')
         self.assertEqual([x.name for x in raced.iterdir()],['resolution.json'])
+    def test_mutable_parent_rejected_before_directory_swap_after_open_hook(self):
+        import os
+        self.root.chmod(0o777);opened=[];original=os.open
+        attacker=self.root/'attacker';attacker.mkdir();(attacker/'resolution.json').write_bytes(b'substituted0644')
+        def swap_after_open(path,*args,**kwargs):
+            opened.append(str(path));fd=original(path,*args,**kwargs)
+            private=self.root/'attempt-identity-resolution'
+            if Path(path)==private:
+                private.rename(self.root/'renamed-original');private.symlink_to(attacker,target_is_directory=True)
+            return fd
+        try:
+            with patch.object(late.os,'open',side_effect=swap_after_open),self.assertRaisesRegex(ValueError,'current-owner0700'):
+                self.emit()
+            self.assertEqual(opened,[]);self.assertFalse((self.root/'attempt-identity-resolution').exists())
+            self.assertEqual((attacker/'resolution.json').read_bytes(),b'substituted0644')
+        finally:self.root.chmod(0o700)
+    def test_mutable_ancestry_and_public_parent_are_not_implicitly_trusted(self):
+        shared=self.root/'shared';shared.mkdir(mode=0o700);inside=shared/'owned';inside.mkdir(mode=0o700);shared.chmod(0o777)
+        with self.assertRaisesRegex(ValueError,'mutable diagnostic ancestry'):
+            late.persist_identity_resolution(inside/'attempt',self.request,'f'*64,[],[],{})
+        self.assertEqual(list(inside.iterdir()),[]);shared.chmod(0o700)
+        self.root.chmod(0o755)
+        try:
+            with self.assertRaisesRegex(ValueError,'current-owner0700'):self.emit()
+        finally:self.root.chmod(0o700)
+    def test_shared_completion_writer_rejects_changed_parent_permissions(self):
+        path=self.emit();before=path.read_bytes();self.root.chmod(0o777)
+        try:
+            with self.assertRaisesRegex(ValueError,'current-owner0700'):
+                late._publish_private_bytes(path.parent,'completion.json',b'{}\n')
+            self.assertFalse((path.parent/'completion.json').exists());self.assertEqual(path.read_bytes(),before)
+        finally:self.root.chmod(0o700)
     def test_complete_file_fsync_then_noclobber_link_and_directory_fsync(self):
         import os,stat
         events=[];original_link=os.link;original_sync=os.fsync

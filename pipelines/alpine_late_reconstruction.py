@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -181,6 +182,21 @@ def normal_module(source_files,replay_path):
             if name not in previous_modules:sys.modules.pop(name,None)
             elif sys.modules[name] is not previous_modules[name]:sys.modules[name]=previous_modules[name]
 
+def _require_private_attempt_parent(parent):
+    """Finite owner-controlled POSIX containment, not an untrusted path sink."""
+    parent=Path(parent)
+    require(parent.is_dir() and not parent.is_symlink(),'existing private attempt parent required')
+    parent=parent.resolve(strict=True);metadata=parent.stat()
+    require(metadata.st_uid==os.geteuid() and stat.S_IMODE(metadata.st_mode)==0o700,'attempt parent must be current-owner0700')
+    # A private child can still be renamed through an unsafe ancestor. Only
+    # trusted owner/root ancestry is admitted; root-owned sticky tmp is safe
+    # against other-user renaming of this owner's entries.
+    for ancestor in parent.parents:
+        item=ancestor.lstat()
+        require(stat.S_ISDIR(item.st_mode) and item.st_uid in {0,os.geteuid()},'untrusted diagnostic ancestry')
+        require(not (item.st_mode & 0o022) or (item.st_uid==0 and item.st_mode & stat.S_ISVTX),'mutable diagnostic ancestry')
+    return parent
+
 def persist_identity_resolution(output,request,request_sha256,ordered,resolved,identity):
     """Private bounded source/identity evidence, durably before eligibility throw."""
     fields=('ID','FISCompetitorID','FisCode','Name','Nation','Bib','Year','IdentityMatchMethod','HistoryMatched')
@@ -194,17 +210,18 @@ def persist_identity_resolution(output,request,request_sha256,ordered,resolved,i
     # Bound the EXACT final UTF-8 bytes, not a compact approximation.
     payload=(json.dumps(value,indent=2,ensure_ascii=False,allow_nan=False)+'\n').encode('utf-8')
     require(len(payload)<=131072,'identity diagnostic exceeds private bound')
-    parent=Path(output).parent
-    require(parent.is_dir() and not parent.is_symlink(),'existing attempt parent required')
+    parent=_require_private_attempt_parent(Path(output).parent)
     private=parent/(Path(output).name+'-identity-resolution')
-    # The existing attempt parent may be public; this level is private FROM
-    # creation, regardless of a permissive umask, and never reuses a sibling.
+    # Both containment and this level are private from creation. No other
+    # user may rename entries through the admitted parent or its ancestry.
     os.mkdir(private,0o700)
     return _publish_private_bytes(private,'resolution.json',payload)
 
 def _publish_private_bytes(private,name,payload):
     """Finite private metadata files; exact bounded bytes, atomic no-clobber."""
     private=Path(private)
+    parent=_require_private_attempt_parent(private.parent)
+    require(private.parent.resolve(strict=True)==parent,'diagnostic parent binding differs')
     require(name in {'resolution.json','completion.json'} and isinstance(payload,bytes) and len(payload)<=131072,'invalid private diagnostic payload')
     require(private.is_dir() and not private.is_symlink() and private.stat().st_mode & 0o777==0o700,'restrictive private directory required')
     path=private/name;temporary=None
