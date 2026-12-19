@@ -141,6 +141,8 @@ def _predicted_winners(repository_root: Path, markdown: str) -> list[dict[str, o
         if not shortcode:
             continue
         reference = shortcode.group("reference")
+        if reference.startswith("alpine/drafts/race-picks-retrospective/"):
+            continue  # A late reconstruction is never a prematch preview claim.
         path = repository_root / "data" / f"{reference}.json"
         document = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(document, dict):
