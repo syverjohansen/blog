@@ -275,9 +275,127 @@ class NormalPreparationBoundaryTests(unittest.TestCase):
             self.assertEqual((out/'acquisition/reports/sources/L-131604.html').read_bytes(),html.read_bytes())
             self.assertEqual(late.read(out/'acquisition/reports/actual-results.json')[0]['Time'],'1:12')
             self.assertNotIn('Time',pd.read_csv(out/'acquisition/startlist_races_ladies.csv').columns)
+            positive=late.read(out.with_name(out.name+'-identity-resolution')/'resolution.json')
+            self.assertEqual(positive['resolved_count'],62);self.assertEqual(positive['fits'],0)
+            def resolve_missing(*args,**kwargs):
+                actors,stats=resolve(*args,**kwargs);last=actors.pop()
+                stats.update(modeled_athletes=61,omitted_athletes=1,omitted_identities=[{'sex':'L','fis_competitor_id':last['FISCompetitorID'],'fis_code':last['FisCode'],'fis_name':last['Name'],'fis_nation':last['Nation'],'reason':'missing','candidate_identities':[]}])
+                return actors,stats
+            api.resolve_participant_identities=resolve_missing
+            held=root/'late-input-held'
+            with patch.object(late,'extract_pdf',return_value=document()),patch.object(late,'normal_module',return_value=contextlib.nullcontext(api)):
+                with self.assertRaisesRegex(ValueError,'full62 cannot be resolved'):late.prepare(req,late.sha(req),held)
+            diagnostic=late.read(root/'late-input-held-identity-resolution/resolution.json')
+            self.assertEqual(diagnostic['source_count'],62);self.assertEqual(diagnostic['resolved_count'],61)
+            self.assertEqual(diagnostic['normal_resolution']['omitted_identities'][0]['fis_name'],'Athlete 62')
+            self.assertEqual(diagnostic['normal_resolution']['omitted_identities'][0]['reason'],'missing')
+            self.assertFalse(diagnostic['model_inputs_written']);self.assertEqual(diagnostic['R_invocations'],0)
+            self.assertFalse(held.exists());self.assertFalse((held/'acquisition').exists())
+            self.assertLess((root/'late-input-held-identity-resolution/resolution.json').stat().st_size,131072)
+
             self.assertEqual(receipt['modeled_count'],62)
             with self.assertRaisesRegex(ValueError,'already exists'):
                 late.prepare(req,late.sha(req),out)
+
+class IdentityReceiptWriteTests(unittest.TestCase):
+    def setUp(self):
+        t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name)
+        ref={'path':'private-input.csv','bytes':1,'sha256':'a'*64,'revision':'b'*40,'repository_path':'history.csv'}
+        self.request={'event':EVENT,'men_history':ref,'ladies_history':ref}
+    def emit(self,name='attempt',identity=None):
+        return late.persist_identity_resolution(self.root/name,self.request,'f'*64,[],[],identity or {})
+    def test_private_permissions_from_creation_under_permissive_umask(self):
+        import os,stat
+        previous=os.umask(0)
+        try:path=self.emit()
+        finally:os.umask(previous)
+        self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode),0o700)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode),0o600)
+    def test_partial_write_failure_leaves_no_partial_final_or_temporary(self):
+        import os
+        original=os.fdopen
+        class BrokenWriter:
+            def __init__(self,fd,mode):self.file=original(fd,mode)
+            def __enter__(self):return self
+            def __exit__(self,*args):self.file.close()
+            def write(self,data):self.file.write(data[:17]);self.file.flush();raise OSError('supplied partial write failure')
+        sibling=self.root/'unrelated';sibling.write_bytes(b'unchanged sibling')
+        with patch.object(late.os,'fdopen',side_effect=BrokenWriter),self.assertRaisesRegex(OSError,'partial write'):
+            self.emit()
+        private=self.root/'attempt-identity-resolution'
+        self.assertTrue(private.is_dir());self.assertEqual(list(private.iterdir()),[])
+        self.assertEqual(sibling.read_bytes(),b'unchanged sibling')
+    def test_exact_pretty_utf8_bound_and_near_boundary(self):
+        base=self.emit('base',{'note':''});base_size=base.stat().st_size
+        # Two-byte characters prove the cap is bytes, not Python character count.
+        remaining=131072-base_size;note='é'*(remaining//2)+'x'*(remaining%2)
+        boundary=self.emit('boundary',{'note':note});self.assertEqual(boundary.stat().st_size,131072)
+        with self.assertRaisesRegex(ValueError,'exceeds private bound'):self.emit('too-large',{'note':note+'x'})
+        self.assertFalse((self.root/'too-large-identity-resolution').exists())
+        compact={'rows':[{'x':'y'} for _ in range(6000)]}
+        self.assertLess(len(json.dumps(compact,separators=(',',':')).encode()),131072)
+        with self.assertRaisesRegex(ValueError,'exceeds private bound'):self.emit('pretty-large',compact)
+        self.assertFalse((self.root/'pretty-large-identity-resolution').exists())
+    def test_existing_evidence_directory_and_symlink_are_never_replaced(self):
+        existing=self.emit();before=existing.read_bytes()
+        with self.assertRaises(FileExistsError):self.emit()
+        self.assertEqual(existing.read_bytes(),before)
+        link=self.root/'linked-identity-resolution';link.symlink_to(existing.parent,target_is_directory=True)
+        with self.assertRaises(FileExistsError):self.emit('linked')
+        self.assertEqual(existing.read_bytes(),before)
+        original=late.os.link
+        def occupied(source,target,**kwargs):
+            Path(target).write_bytes(b'preexisting complete evidence')
+            return original(source,target,**kwargs)
+        with patch.object(late.os,'link',side_effect=occupied),self.assertRaises(FileExistsError):self.emit('raced')
+        raced=self.root/'raced-identity-resolution'
+        self.assertEqual((raced/'resolution.json').read_bytes(),b'preexisting complete evidence')
+        self.assertEqual([x.name for x in raced.iterdir()],['resolution.json'])
+    def test_mutable_parent_rejected_before_directory_swap_after_open_hook(self):
+        import os
+        self.root.chmod(0o777);opened=[];original=os.open
+        attacker=self.root/'attacker';attacker.mkdir();(attacker/'resolution.json').write_bytes(b'substituted0644')
+        def swap_after_open(path,*args,**kwargs):
+            opened.append(str(path));fd=original(path,*args,**kwargs)
+            private=self.root/'attempt-identity-resolution'
+            if Path(path)==private:
+                private.rename(self.root/'renamed-original');private.symlink_to(attacker,target_is_directory=True)
+            return fd
+        try:
+            with patch.object(late.os,'open',side_effect=swap_after_open),self.assertRaisesRegex(ValueError,'current-owner0700'):
+                self.emit()
+            self.assertEqual(opened,[]);self.assertFalse((self.root/'attempt-identity-resolution').exists())
+            self.assertEqual((attacker/'resolution.json').read_bytes(),b'substituted0644')
+        finally:self.root.chmod(0o700)
+    def test_mutable_ancestry_and_public_parent_are_not_implicitly_trusted(self):
+        shared=self.root/'shared';shared.mkdir(mode=0o700);inside=shared/'owned';inside.mkdir(mode=0o700);shared.chmod(0o777)
+        with self.assertRaisesRegex(ValueError,'mutable diagnostic ancestry'):
+            late.persist_identity_resolution(inside/'attempt',self.request,'f'*64,[],[],{})
+        self.assertEqual(list(inside.iterdir()),[]);shared.chmod(0o700)
+        self.root.chmod(0o755)
+        try:
+            with self.assertRaisesRegex(ValueError,'current-owner0700'):self.emit()
+        finally:self.root.chmod(0o700)
+    def test_shared_completion_writer_rejects_changed_parent_permissions(self):
+        path=self.emit();before=path.read_bytes();self.root.chmod(0o777)
+        try:
+            with self.assertRaisesRegex(ValueError,'current-owner0700'):
+                late._publish_private_bytes(path.parent,'completion.json',b'{}\n')
+            self.assertFalse((path.parent/'completion.json').exists());self.assertEqual(path.read_bytes(),before)
+        finally:self.root.chmod(0o700)
+    def test_complete_file_fsync_then_noclobber_link_and_directory_fsync(self):
+        import os,stat
+        events=[];original_link=os.link;original_sync=os.fsync
+        def sync(fd):
+            events.append('directory-sync' if stat.S_ISDIR(os.fstat(fd).st_mode) else 'file-sync')
+            return original_sync(fd)
+        def link(source,target,**kwargs):
+            self.assertFalse(Path(target).exists())
+            self.assertEqual(json.loads(Path(source).read_text())['R_invocations'],0)
+            events.append('atomic-link');return original_link(source,target,**kwargs)
+        with patch.object(late.os,'fsync',side_effect=sync),patch.object(late.os,'link',side_effect=link):path=self.emit()
+        self.assertEqual(events,['file-sync','atomic-link','directory-sync','directory-sync'])
+        self.assertEqual([x.name for x in path.parent.iterdir()],['resolution.json'])
 
 class ModelCommandTests(unittest.TestCase):
     def test_exact_existing_normal_command_once_and_failed_attempt_not_retried(self):

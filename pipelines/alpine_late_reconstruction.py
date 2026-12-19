@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -181,6 +182,70 @@ def normal_module(source_files,replay_path):
             if name not in previous_modules:sys.modules.pop(name,None)
             elif sys.modules[name] is not previous_modules[name]:sys.modules[name]=previous_modules[name]
 
+def _require_private_attempt_parent(parent):
+    """Finite owner-controlled POSIX containment, not an untrusted path sink."""
+    parent=Path(parent)
+    require(parent.is_dir() and not parent.is_symlink(),'existing private attempt parent required')
+    parent=parent.resolve(strict=True);metadata=parent.stat()
+    require(metadata.st_uid==os.geteuid() and stat.S_IMODE(metadata.st_mode)==0o700,'attempt parent must be current-owner0700')
+    # A private child can still be renamed through an unsafe ancestor. Only
+    # trusted owner/root ancestry is admitted; root-owned sticky tmp is safe
+    # against other-user renaming of this owner's entries.
+    for ancestor in parent.parents:
+        item=ancestor.lstat()
+        require(stat.S_ISDIR(item.st_mode) and item.st_uid in {0,os.geteuid()},'untrusted diagnostic ancestry')
+        require(not (item.st_mode & 0o022) or (item.st_uid==0 and item.st_mode & stat.S_ISVTX),'mutable diagnostic ancestry')
+    return parent
+
+def persist_identity_resolution(output,request,request_sha256,ordered,resolved,identity):
+    """Private bounded source/identity evidence, durably before eligibility throw."""
+    fields=('ID','FISCompetitorID','FisCode','Name','Nation','Bib','Year','IdentityMatchMethod','HistoryMatched')
+    value={'schema_version':'nordicnumbers.alpine-late-identity-resolution/v1','state':'IDENTITY_ONLY_NO_MODEL',
+           'request_sha256':request_sha256,'event':request['event'],'source_count':len(ordered),
+           'resolved_count':len(resolved),'unique_canonical_count':len({str(x['ID']) for x in resolved}),
+           'source_participants':[{k:x.get(k) for k in fields[:7]} for x in ordered],
+           'resolved':[{k:x.get(k) for k in fields} for x in resolved],
+           'normal_resolution':identity,'pre_event_history':{k:{a:request[k][a] for a in ('path','bytes','sha256','revision','repository_path')} for k in ('men_history','ladies_history')},
+           'model_inputs_written':False,'R_invocations':0,'fits':0,'simulations':0}
+    # Bound the EXACT final UTF-8 bytes, not a compact approximation.
+    payload=(json.dumps(value,indent=2,ensure_ascii=False,allow_nan=False)+'\n').encode('utf-8')
+    require(len(payload)<=131072,'identity diagnostic exceeds private bound')
+    parent=_require_private_attempt_parent(Path(output).parent)
+    private=parent/(Path(output).name+'-identity-resolution')
+    # Both containment and this level are private from creation. No other
+    # user may rename entries through the admitted parent or its ancestry.
+    os.mkdir(private,0o700)
+    return _publish_private_bytes(private,'resolution.json',payload)
+
+def _publish_private_bytes(private,name,payload):
+    """Finite private metadata files; exact bounded bytes, atomic no-clobber."""
+    private=Path(private)
+    parent=_require_private_attempt_parent(private.parent)
+    require(private.parent.resolve(strict=True)==parent,'diagnostic parent binding differs')
+    require(name in {'resolution.json','completion.json'} and isinstance(payload,bytes) and len(payload)<=131072,'invalid private diagnostic payload')
+    require(private.is_dir() and not private.is_symlink() and private.stat().st_mode & 0o777==0o700,'restrictive private directory required')
+    path=private/name;temporary=None
+    parent_fd=os.open(private.parent,os.O_RDONLY|os.O_DIRECTORY)
+    directory_fd=os.open(private,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        fd,temporary=tempfile.mkstemp(prefix='.resolution-',dir=private)
+        try:
+            with os.fdopen(fd,'wb') as handle:
+                handle.write(payload);handle.flush();os.fsync(handle.fileno())
+            # Hard-link publication on the same filesystem is atomic and
+            # NO-CLOBBER; unlike replace/rename it cannot overwrite evidence.
+            os.link(temporary,path,follow_symlinks=False)
+            os.unlink(temporary);temporary=None
+            os.fsync(directory_fd)
+            os.fsync(parent_fd)
+        finally:
+            if temporary is not None:
+                try:os.unlink(temporary)
+                except FileNotFoundError:pass
+    finally:
+        os.close(directory_fd);os.close(parent_fd)
+    return path
+
 def prepare(request_path,request_sha256,output):
     require(sha(request_path)==request_sha256,'independent request pin differs');r=read(request_path)
     require(r['schema_version']==SCHEMA and r['mode']==MODE,'explicit late mode required')
@@ -209,6 +274,7 @@ def prepare(request_path,request_sha256,output):
                    for sex,key in [('M','men_history'),('L','ladies_history')]}
         aliases=normal.load_identity_aliases(Path(r['identity_aliases']['path']))
         resolved,identity=normal.resolve_participant_identities(ordered,histories['L'],'L',aliases,omit_unresolved=True)
+        resolution_path=persist_identity_resolution(output,r,request_sha256,ordered,resolved,identity)
         require(len(resolved)==62 and len({str(x['ID']) for x in resolved})==62 and not identity['omitted_athletes'],'full62 cannot be resolved by existing normal policy; no shrink/new fallback')
         startlist=normal.build_startlist(normal.pd.Series(selected[0]),resolved,histories['L'],'Race1_Prob','historical_result_proxy')
         require(not ({'Place','Rank','Time','Run1','Run2','Points'} & set(startlist.columns)),'target results entered model startlist')
@@ -248,7 +314,7 @@ def prepare(request_path,request_sha256,output):
         'prepared_at':datetime.now(timezone.utc).isoformat(),'normal_model_calls':0,
         'model_execution':'Separate bound original alpine-current-smoke call; no source/RNG/parameter change',
         'retrospective_namespace':NAMESPACE,'normal_source_files':r['normal_source_files'],
-        'accepted_data_revision':r['ladies_history']['revision'],'feature_contract':r['feature_contract']}
+        'accepted_data_revision':r['ladies_history']['revision'],'feature_contract':r['feature_contract'],'identity_resolution_receipt':pin(resolution_path)}
     write(output/'PREPARED.json',receipt);return receipt
 
 def execute_once(preparation_path, *, blog_root, ski_root, source_pins, output, command_runner=subprocess.run):
