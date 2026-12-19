@@ -12,6 +12,8 @@ on:
       - 'layouts/shortcodes/fantasy-team-builder.html'
       - 'tests/test_cross_country_builder_delivery.py'
       - 'pipelines/forecast_event_readiness.py'
+      - 'pipelines/cross_country_weekend_receipts.py'
+      - 'tests/test_cross_country_weekend_receipts.py'
       - 'tests/test_forecast_event_readiness.py'
       - 'pipelines/cross_country_weekend_race_export.py'
       - 'tests/test_cross_country_weekend_delivery.py'
@@ -103,6 +105,7 @@ jobs:
           import unittest
           suite=unittest.defaultTestLoader.discover('tests',pattern='test_cross_country_weekend_delivery.py')
           suite.addTests(unittest.defaultTestLoader.discover('tests',pattern='test_forecast_event_readiness.py'))
+          suite.addTests(unittest.defaultTestLoader.discover('tests',pattern='test_cross_country_weekend_receipts.py'))
           suite.addTests(unittest.defaultTestLoader.discover('tests',pattern='test_cross_country_builder_delivery.py'))
           result=unittest.TextTestRunner(verbosity=2).run(suite)
           raise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)
@@ -147,6 +150,7 @@ jobs:
             /pipelines/fantasy_team_builder_export.py
             /pipelines/registry_display_source.py
             /pipelines/forecast_event_readiness.py
+            /pipelines/cross_country_weekend_receipts.py
             /pipelines/forecast_coverage.py
             /pipelines/cross_country_weekend_phases/
             /pipelines/cross_country_weekend_race_export.py

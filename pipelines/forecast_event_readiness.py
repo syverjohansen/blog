@@ -140,6 +140,7 @@ def plan_event(event, *, capabilities, official, fallback=None, model=None,
     if model is not None:
         require(model.get('state') in STATES,'invalid model receipt state')
         if generated:
+            require(capabilities['model'], 'saved model/phase compatibility not certified')
             require(model['event_key']==event['event_key'],'model event mismatch')
             require(source['state']=='ready' and model['source_sha256']==source['receipt_sha256'],
                     'model source differs from admitted field')
@@ -148,14 +149,14 @@ def plan_event(event, *, capabilities, official, fallback=None, model=None,
                     'late or future-dated model output cannot become prematch')
     if not capabilities['race_picks']:
         result['products']['race_picks']=state('unsupported','daily phase transport not certified')
-    elif result['generation']['state']!='ready':
-        result['products']['race_picks']=state(result['generation']['state'],result['generation']['reason'])
     elif model is not None and (model['state']=='failed' or model.get('race_picks_state')=='failed'):
         result['products']['race_picks']=state('failed','normal model failed')
     elif generated:
         result['products']['race_picks']=state('ready','validated immutable pre-event output',
                                              artifact_sha256=model['artifact_sha256'])
+    elif result['generation']['state']!='ready':
+        result['products']['race_picks']=state(result['generation']['state'],result['generation']['reason'])
     optional_products(result, capabilities=capabilities, fantasy=fantasy, market=market,
-                      artifact=model['artifact_sha256'] if generated and result['generation']['state']=='ready' else None,
+                      artifact=model['artifact_sha256'] if generated else None,
                       current=current)
     return result

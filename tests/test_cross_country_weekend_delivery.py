@@ -121,7 +121,7 @@ class DeliveryTests(unittest.TestCase):
             with (target/event['output_file']).open('w',newline='') as f:
                 w=csv.DictWriter(f,fieldnames=export.HEADERS);w.writeheader()
                 for i in [1,2]:w.writerow(dict(zip(export.HEADERS,[f'Athlete {i}',str(i),'NOR',event['sex'],100,60 if i==1 else 40,100,100,100,100])))
-        report['model']['state']='completed';save()
+        report['model'].update(state='completed',completed_at=delivery.now().isoformat());save()
 
     def test_one_entrypoint_real_typed_prefit_export_aggregator_and_independent_fantasy(self):
         import contextlib, io, os, sys
@@ -147,6 +147,34 @@ class DeliveryTests(unittest.TestCase):
         fragment=(self.blog/f'race-picks/fragments/{DAY.replace("-","")}/cross-country-individual.md').read_text()
         self.assertIn('official-startlists',fragment);self.assertNotIn('Fantasy recommendations',fragment)
         self.assertNotIn('Davos',fragment)
+
+    def test_real_receipts_durable_before_optional_and_late_clock_cannot_erase_candidate(self):
+        current=[delivery.datetime(2031,1,4,5,tzinfo=delivery.timezone.utc)]
+        def optional(_):
+            persisted=delivery.read(self.root/'delivery/event-readiness-generated.json')
+            daily=[e for e in persisted if e['event']['race_date']==DAY]
+            self.assertTrue(all(e['products']['race_picks']['state']=='ready' for e in daily))
+            self.assertTrue(all(e['delivery']=={'generated':True,'published':False,'live_verified':False} for e in daily))
+            current[0]=delivery.datetime(2031,1,4,10,tzinfo=delivery.timezone.utc)
+            raise ValueError('optional fixture crossed deadline')
+        with patch.object(delivery,'now',side_effect=lambda:current[0]),patch.object(delivery,'fantasy_product',side_effect=optional):
+            report=delivery.run(self.args)
+            self.assertEqual(self.calls,1)
+            self.assertEqual(report['products']['fantasy']['state'],'failed')
+            daily=[e for e in report['event_readiness'] if e['event']['race_date']==DAY]
+            self.assertTrue(all(e['generation']['action']=='no_generation' for e in daily))
+            self.assertTrue(all(e['products']['race_picks']['state']=='ready' for e in daily))
+            with self.assertRaisesRegex(ValueError,'phase has started'):
+                delivery.stage_races(self.root,self.blog)
+
+    def test_actual_receipt_readback_does_not_trust_status_ready(self):
+        from pipelines import cross_country_weekend_receipts as actual
+        report=delivery.run(self.args)
+        self.assertEqual(report['products']['race_picks']['state'],'ready')
+        (self.root/'delivery/weekly-validation.json').unlink()
+        result=actual.snapshot(self.root,report)
+        self.assertEqual(result['weekly']['state'],'failed')
+        self.assertFalse(result['delivery']['generated'])
 
     def test_completed_command_idempotent_never_second_model(self):
         delivery.run(self.args);delivery.run(self.args);self.assertEqual(self.calls,1)
@@ -274,8 +302,10 @@ class DeliveryTests(unittest.TestCase):
             sparse=checkout.get('with',{}).get('sparse-checkout','')
             if '/pipelines/cross_country_weekend_delivery.py' in sparse:
                 self.assertIn('/pipelines/forecast_event_readiness.py',sparse)
+                self.assertIn('/pipelines/cross_country_weekend_receipts.py',sparse)
         all_runs='\n'.join(step.get('run','') for job in workflow['jobs'].values() for step in job.get('steps',[]))
         self.assertIn("pattern='test_forecast_event_readiness.py'",all_runs)
+        self.assertIn("pattern='test_cross_country_weekend_receipts.py'",all_runs)
         self.assertFalse(any('Rscript content/post' in s.get('run','') for s in steps))
         race=by_name['Publish ready daily Race Picks independently of Fantasy']
         self.assertIn('steps.delivery.outputs.race_picks_ready',race['if']);self.assertNotIn('fantasy_ready',race['if'])

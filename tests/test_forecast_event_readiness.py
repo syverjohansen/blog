@@ -118,3 +118,23 @@ class ForecastReadinessTests(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+class SavedCandidateClockTests(unittest.TestCase):
+    plan = ForecastReadinessTests.plan
+    model = ForecastReadinessTests.model
+    def test_timely_generated_candidate_survives_late_observation_not_new_generation(self):
+        result = self.plan(model=self.model(), clock='2031-01-04T10:00:00Z',
+            fantasy={'state':'ready','receipt_sha256':'8'*64,'deadline_utc':'2031-01-04T06:00:00Z'})
+        self.assertEqual(result['generation']['action'],'no_generation')
+        self.assertEqual(result['generation']['state'],'failed')
+        self.assertEqual(result['products']['race_picks']['state'],'ready')
+        self.assertEqual(result['products']['fantasy']['state'],'failed')
+        self.assertNotIn('published',result['products']['race_picks'])
+
+    def test_actual_late_generation_is_still_rejected(self):
+        with self.assertRaisesRegex(ValueError,'late or future-dated'):
+            self.plan(model={**self.model(),'generated_at':'2031-01-04T09:00:00Z'},clock='2031-01-04T10:00:00Z')
+
+    def test_saved_output_cannot_certify_an_unsupported_model(self):
+        with self.assertRaisesRegex(ValueError,'compatibility not certified'):
+            self.plan(model=self.model(), capabilities={**CAP,'model':False},clock='2031-01-04T10:00:00Z')
