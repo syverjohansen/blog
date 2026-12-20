@@ -1,0 +1,27 @@
+{
+  "schema_version": "nordicnumbers.skijump-events/v1",
+  "identity": {
+    "category": "men",
+    "sex": "M",
+    "race_type": "Large",
+    "city": "Engelberg",
+    "country": "Switzerland",
+    "hill_size": "140",
+    "race": 11,
+    "startlist": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7816",
+    "race_id": "7816",
+    "logical_date": "2026-12-20",
+    "final_date": "2026-12-20"
+  },
+  "entry_basis": "official",
+  "source_run_id": "github-50565733910-1",
+  "source_commits": {
+    "blog_commit": "f709672990b2ef6ad7e364ed9d1afaed7e0c28c4",
+    "ski_commit": "391e0879bd9fcda3e39266b52637d82486255470"
+  },
+  "model_sha256": "83e6dad54c69bd19084c61d1133128e79a7b36a975884bd1be6818c16e866f59",
+  "files": {
+    "data/skijump/drafts/race-picks/20261220/fis-7816-men_position_probabilities.json": "da9703207a5288901bdbbc8e18f92fab61f6a2f1c5be89f35d674b1b3b28caec",
+    "race-picks/fragments/20261220/ski-jumping-events/7816.md": "69650ba46043dbabd9bd464216a951f4d6f3985396f84b3af81a683745820ab4"
+  }
+}
