@@ -78,7 +78,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate actual capture workflow expression contexts
         run: |
-          GOBIN="$RUNNER_TEMP/capture-workflow-tools" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          GOBIN="$RUNNER_TEMP/capture-workflow-tools" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.10
           "$RUNNER_TEMP/capture-workflow-tools/actionlint" -shellcheck= -pyflakes= .github/workflows/xc-model-capture.yml .github/workflows/model-run-evidence-tests.yml .github/workflows/cross-country-weekend-shadow.yml
       - uses: actions/setup-python@v5
         with:
