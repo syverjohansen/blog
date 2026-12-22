@@ -20,6 +20,7 @@ from types import SimpleNamespace
 from pipelines import cross_country_weekend_race_export as export
 from pipelines.forecast_event_readiness import plan_event
 from pipelines.forecast_coverage import consumed_roster
+from pipelines.result_intake_observation import runtime_observations
 from pipelines import cross_country_weekend_receipts as output_receipts
 from pipelines.cross_country_individual_publication import verify_elevation_histories
 from pipelines.cross_country_participation_gate import validate_participation, inspect_runtime
@@ -271,6 +272,12 @@ def run(args):
         export.require(meta['logical_date'] == args.logical_date and
                        type(meta['n_simulations']) is int and meta['n_simulations'] > 0 and
                        type(meta['random_seed']) is int, 'run metadata does not match')
+        # Normal result-update receipts describe accepted raw/rating coverage,
+        # not this forecast's roster or model admission. Pending identities in
+        # another source context must not turn a valid forecast into a failed job.
+        report['source_updates'], source_update_paths = runtime_observations(
+            args.root, meta, args.ski_repository)
+        write(root / 'source-update-observations.json', report['source_updates'])
         # No deadline/family is synthesized from today's date or a previous venue.
         if not args.phase_authority or not args.phase_authority.is_file():
             report['state'] = 'pending'
@@ -283,6 +290,8 @@ def run(args):
             Path(__file__).resolve(), Path(export.__file__).resolve(),
             Path(__file__).with_name('forecast_event_readiness.py'),
             Path(__file__).with_name('forecast_coverage.py'),
+            Path(__file__).with_name('result_intake_observation.py'), *source_update_paths,
+            Path(__file__).with_name('result_intake_transport.py'),
             Path(output_receipts.__file__).resolve(),
             Path(__file__).with_name('cross_country_weekend_shadow.py'),
             args.blog_root / 'content/post/cross-country/drafts/weekly-picks-simulation.R',

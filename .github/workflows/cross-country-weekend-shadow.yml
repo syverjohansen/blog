@@ -11,6 +11,10 @@ on:
       - 'pipelines/cross_country_weekend_publication.py'
       - 'layouts/shortcodes/fantasy-team-builder.html'
       - 'tests/test_cross_country_builder_delivery.py'
+      - 'pipelines/result_intake_observation.py'
+      - 'pipelines/result_intake_transport.py'
+      - 'tests/test_result_intake_observation.py'
+      - 'tests/test_result_intake_transport.py'
       - 'pipelines/forecast_event_readiness.py'
       - 'pipelines/cross_country_weekend_receipts.py'
       - 'tests/test_cross_country_weekend_receipts.py'
@@ -68,6 +72,11 @@ on:
         required: false
         type: string
 
+      result_intake_selection:
+        description: Optional independently admitted JSON selection for one exact normal SJ results run/artifact ZIP and final receipt SHA; no latest discovery
+        required: false
+        type: string
+
 permissions:
   contents: write
   actions: write
@@ -104,6 +113,8 @@ jobs:
           python3 - <<'PYTEST'
           import unittest
           suite=unittest.defaultTestLoader.discover('tests',pattern='test_cross_country_weekend_delivery.py')
+          suite.addTests(unittest.defaultTestLoader.discover('tests',pattern='test_result_intake_observation.py'))
+          suite.addTests(unittest.defaultTestLoader.discover('tests',pattern='test_result_intake_transport.py'))
           suite.addTests(unittest.defaultTestLoader.discover('tests',pattern='test_forecast_event_readiness.py'))
           suite.addTests(unittest.defaultTestLoader.discover('tests',pattern='test_cross_country_weekend_receipts.py'))
           suite.addTests(unittest.defaultTestLoader.discover('tests',pattern='test_cross_country_builder_delivery.py'))
@@ -152,6 +163,8 @@ jobs:
             /pipelines/forecast_event_readiness.py
             /pipelines/cross_country_weekend_receipts.py
             /pipelines/forecast_coverage.py
+            /pipelines/result_intake_observation.py
+            /pipelines/result_intake_transport.py
             /pipelines/cross_country_weekend_phases/
             /pipelines/cross_country_weekend_race_export.py
             /pipelines/cross_country_weekend_race_export.R
@@ -197,6 +210,8 @@ jobs:
             /elo/python/ski/polars/cross_country_athlete_registry.py
             /elo/python/ski/polars/athlete_registry_tools.py
             /elo/python/ski/polars/athlete_display_names.json
+            /elo/python/ski/polars/identity_review_queue.json
+            /elo/python/skijump/polars/excel365/raw_result_contexts.json
             /elo/python/ski/polars/cross_country_prediction_sources.py
             /elo/python/ski/polars/cross_country_prediction_eligibility.py
             /elo/python/ski/polars/cross_country_prediction_elo_policy.json
@@ -555,6 +570,55 @@ jobs:
             done < "$provider_args"
           fi
           python3 -m pipelines.cross_country_weekend_consumer "${args[@]}"
+
+      - name: Validate explicit result-intake artifact selection
+        id: result_intake
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
+        env:
+          RESULT_INTAKE_SELECTION: ${{ inputs.result_intake_selection }}
+        run: |
+          python3 - <<'PYSELECT'
+          import os
+          from pathlib import Path
+          from pipelines.result_intake_transport import selection
+          raw=os.environ['RESULT_INTAKE_SELECTION']
+          value=selection(raw,os.environ['GITHUB_REPOSITORY'])
+          if value is not None:
+              control=Path(os.environ['RUNNER_TEMP'])/'result-intake-transport'
+              control.mkdir(mode=0o700,exist_ok=False)
+              (control/'selection.json').write_text(raw)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              out.write('selected='+str(value is not None).lower()+'\n')
+              if value is not None:
+                  out.write('run_id='+value['run_id']+'\nartifact_id='+value['artifact_id']+'\n')
+          PYSELECT
+
+      - name: Bind selected normal result artifact to run metadata
+        if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true && steps.result_intake.outputs.selected == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT_RUN_ID: ${{ steps.result_intake.outputs.run_id }}
+          RESULT_ARTIFACT_ID: ${{ steps.result_intake.outputs.artifact_id }}
+        run: |
+          set -euo pipefail
+          control="$RUNNER_TEMP/result-intake-transport"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RESULT_RUN_ID" > "$control/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$RESULT_ARTIFACT_ID" > "$control/artifact.json"
+          python3 - "$control" <<'PYPROVENANCE'
+          import json,sys,os
+          from pathlib import Path
+          from pipelines.result_intake_transport import selection,validate_github
+          control=Path(sys.argv[1])
+          validate_github(selection((control/'selection.json').read_text(),os.environ['GITHUB_REPOSITORY']),
+              json.loads((control/'run.json').read_bytes()),json.loads((control/'artifact.json').read_bytes()))
+          PYPROVENANCE
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$RESULT_ARTIFACT_ID/zip" | \
+            python3 -m pipelines.result_intake_transport receive --output "$control/artifact.zip"
+          python3 -m pipelines.result_intake_transport bind \
+            --root "$SHADOW_ROOT" --selection "$control/selection.json" \
+            --run "$control/run.json" --artifact "$control/artifact.json" --archive "$control/artifact.zip" \
+            --ski-repository external/ski --repository "$GITHUB_REPOSITORY" \
+            > "$SHADOW_ROOT/result-intake-transport-status.json"
 
       - name: Retain exact pre-model participation masks
         if: steps.bundle.outputs.has_work == 'true' && inputs.participation_only != true
