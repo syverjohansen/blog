@@ -62,6 +62,9 @@ jobs:
             /pipelines/weekly_recap_readiness.py
             /pipelines/recap_event_coverage.py
             /pipelines/recap_receipt_projection.py
+            /pipelines/recap_identity_coverage.py
+            /pipelines/result_intake_observation.py
+            /pipelines/result_intake_transport.py
             /pipelines/weekly_recap_publication.py
             /pipelines/recap_migration_deferral.py
             /pipelines/results_identity_continuation.py
@@ -94,6 +97,8 @@ jobs:
             /elo/python/biathlon/polars/excel365/races.csv
             /elo/python/ski/polars/excel365/races.csv
             /elo/python/skijump/polars/excel365/races.csv
+            /elo/python/skijump/polars/excel365/raw_result_contexts.json
+            /elo/python/ski/polars/identity_review_queue.json
       - name: Evaluate required results readiness
         id: readiness
         env:
@@ -215,6 +220,8 @@ jobs:
             /elo/python/ski/polars/excel365/ladies_chrono.csv
             /elo/python/skijump/polars/standings_scrape.py
             /elo/python/skijump/polars/excel365/races.csv
+            /elo/python/skijump/polars/excel365/raw_result_contexts.json
+            /elo/python/ski/polars/identity_review_queue.json
             /elo/python/skijump/polars/excel365/elevation.csv
             /elo/python/skijump/polars/excel365/fis_identity_aliases.csv
             /elo/python/skijump/polars/relay/excel365/men_chrono.csv
@@ -313,6 +320,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --logical-date "${{ steps.parameters.outputs.logical_date }}" \
             --sports "${{ steps.detect.outputs.sports }}" \
+            --ski-root "$NORDIC_SKI_ROOT" --ski-revision "${{ steps.source.outputs.ski_sha }}" \
             --report "$RUNNER_TEMP/weekly-recap-json/results-receipts.json"
 
       - name: Restore original dependency decision

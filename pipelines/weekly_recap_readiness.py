@@ -64,8 +64,10 @@ def trusted_event(event, name):
 def receipt_semantics(coverage):
     # Execution IDs/proof hashes remain in the retained report, not the content
     # key: a repeated no-op receipt cannot force another calculation.
-    return {sport: {k: row[k] for k in ('status', 'partial_reason', 'accepted_histories',
-            'accepted_schedule_sha256', 'deferred_events') if k in row}
+    from pipelines.recap_identity_coverage import semantics
+    return {sport: dict({k: row[k] for k in ('status', 'partial_reason', 'accepted_histories',
+            'accepted_schedule_sha256', 'deferred_events') if k in row},
+            **({'identity_coverage': semantics(row)} if 'identity_coverage' in row else {}))
             for sport, row in sorted(coverage.get('receipts', {}).items())}
 
 
@@ -75,7 +77,9 @@ def cutoff_receipt_semantics(coverage):
     # Prepared byte hashes below already bind the actual cutoff inputs; later
     # source rows must not invalidate an unchanged calculation. All full source
     # authority remains in the normal input seal and results receipt verifier.
-    return {sport: {k: row[k] for k in ('status', 'partial_reason', 'deferred_events') if k in row}
+    from pipelines.recap_identity_coverage import semantics
+    return {sport: dict({k: row[k] for k in ('status', 'partial_reason', 'deferred_events') if k in row},
+            **({'identity_coverage': semantics(row)} if 'identity_coverage' in row else {}))
             for sport, row in sorted(coverage.get('receipts', {}).items())}
 
 
@@ -114,6 +118,9 @@ def receipt_states(sports, coverage, prepared=None):
             states[sport] = {'status': 'available' if week['status'] == 'available' else 'declared_unavailable',
                 'reason': week.get('reason', 'usable accepted cutoff history verified'),
                 'usable_history_checked': True, 'accepted_week_rows': week['accepted_rows']}
+        if row.get('identity_coverage') is not None:
+            from pipelines.recap_identity_coverage import validate
+            states[sport]['identity_coverage'] = validate(row['identity_coverage'])
     return states
 
 class GitHub:
@@ -225,7 +232,7 @@ def published(api, blog_revision, week, snapshot_key=None, input_key=None, expec
     return True
 
 def prepared_key(root, report):
-    intended=tuple(report['intended_sports']);modeled=model_sports(report,intended)
+    intended=tuple(report['intended_sports']);modeled=model_sports(report,intended,allow_empty=True)
     files={}
     for sport in modeled:
         for name in ('races.csv','elevation.csv','fis_identity_aliases.csv','men_chrono.csv','ladies_chrono.csv'):
@@ -286,14 +293,24 @@ def attempts(api, week, current_run):
     return rows
 
 
-def normal_event_projector(api, ski_revision, week):
-    """Only Alpine currently has a normal receipt/calendar projection adapter.
+def normal_event_projector(api, ski_revision, week, ski_root=None):
+    """Observe Alpine calendars and published SJ intake without phase inference.
 
-    Event rows are advisory: the aggregate receipt still goes through all
-    existing source/history/coverage gates. Missing phase context stays pending.
+    Raw intake acceptance is separate from normal usable rated-history checks.
+    Missing phase context stays pending; Mixed/team is never certified here.
     """
     from pipelines import recap_receipt_projection as projection
     def collect(sport, run, artifact):
+        if sport == 'skijump' and ski_root is not None:
+            from pipelines.recap_identity_coverage import normal_sj_coverage, validate_normal_origin
+            require(type(artifact.get('size_in_bytes')) is int and
+                    0 < artifact['size_in_bytes'] <= 64*1024*1024, 'normal intake artifact exceeds bound')
+            validate_normal_origin(run, artifact, week)
+            raw=subprocess.check_output(['gh','api',f'repos/{REPO}/actions/artifacts/{artifact["id"]}/zip'],timeout=90)
+            require(len(raw)<=64*1024*1024,'normal intake transport exceeds bound')
+            value=normal_sj_coverage(raw=raw,run=run,artifact=artifact,week=week,
+                ski_repository=Path(ski_root).resolve().parents[1],ski_revision=ski_revision)
+            return {'identity_coverage':value} if value is not None else None
         if sport != 'alpine':
             return None  # No per-event coverage claim for other sport adapters.
         projection.validate_origin(run, artifact)
@@ -343,7 +360,7 @@ def main():
                 sports=tuple(s.content_name for s in detect_recap_sports(a.ski_root,week));out['intended_sports']=sports
                 if not sports:out.update(status='no_work_verified_calendars',action='prepare' if a.preflight_only else 'stop')
                 else:
-                    try:verify_results_receipts(REPO,week,sports,a.results_report,event_projector=normal_event_projector(api,a.ski_revision,week))
+                    try:verify_results_receipts(REPO,week,sports,a.results_report,event_projector=normal_event_projector(api,a.ski_revision,week,a.ski_root))
                     except RuntimeError:pass
                     coverage=json.loads(a.results_report.read_text());out['receipt_authority']=authenticate_receipts(api,sports,coverage);out['sports']=receipt_states(sports,coverage)
                     ready=all(r.get('receipt_ready') for r in out['sports'].values())
@@ -358,7 +375,9 @@ def main():
             require(report['results_coverage']==coverage and report['logical_date']==week.isoformat(),'prepared coverage mismatch')
             out['receipt_authority']=authenticate_receipts(api,report['intended_sports'],coverage)
             fingerprint=prepared_key(a.prepared_root,report);out.update(snapshot_key=early['snapshot_key'],input_key=fingerprint,sports=receipt_states(report['intended_sports'],coverage,report))
-            if published(api,a.blog_revision,week,input_key=fingerprint):out.update(status='already_published_verified',action='stop')
+            if not model_sports(report,tuple(report['intended_sports']),allow_empty=True):
+                out.update(status='declared_unavailable_identity_pending',action='stop')
+            elif published(api,a.blog_revision,week,input_key=fingerprint):out.update(status='already_published_verified',action='stop')
             else:
                 prior=attempts(api,week,a.run_id)
                 current=api.content(REPO,f'content/post/weekly-recap/{week:%Y%m%d}.md',a.blog_revision,optional=True)

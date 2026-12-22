@@ -129,7 +129,10 @@ def verify_results_receipts(repo: str, logical_date: date, sports: tuple[str, ..
                 if event_projector is not None and run["conclusion"] == "success":
                     projected = event_projector(sport, run, matching[0])
                     if projected is not None:
-                        receipts[sport]["event_projection"] = projected
+                        if set(projected) == {"identity_coverage"}:
+                            receipts[sport]["identity_coverage"] = projected["identity_coverage"]
+                        else:
+                            receipts[sport]["event_projection"] = projected
                 if run["conclusion"] == "failure" and sport == "alpine":
                     try:
                         receipts[sport] = _quarantined_results(repo, sport, run, logical_date)
@@ -185,8 +188,9 @@ def _coverage(path, logical_date, sports):
     return value
 
 
-def model_sports(inputs, intended):
-    """Derive an explicit model scope; only authenticated migration may lack a week."""
+def model_sports(inputs, intended, *, allow_empty=False):
+    """Derive model scope without fabricating ratings for accepted raw intake."""
+    from pipelines.recap_identity_coverage import pending
     if not inputs or inputs.get("intended_sports", list(intended)) != list(intended):
         raise WeeklyRecapError("recap intended coverage differs")
     weekly = inputs.get("weekly_coverage", {})
@@ -195,16 +199,31 @@ def model_sports(inputs, intended):
         item = weekly.get(sport, {})
         if item.get("status", "available") == "unavailable":
             receipt = inputs["results_coverage"]["receipts"][sport]
-            if (sport != "alpine" or receipt.get("status") != "partial"
-                    or receipt.get("partial_reason") != "migration_deferred"
-                    or item.get("accepted_rows") != 0
-                    or item.get("reason") != "migration_deferred_no_usable_week_results"):
+            migration = (sport == "alpine" and receipt.get("status") == "partial"
+                         and receipt.get("partial_reason") == "migration_deferred"
+                         and item.get("reason") == "migration_deferred_no_usable_week_results")
+            gap = pending(receipt)
+            identity = (sport == 'skijump' and receipt.get("status") == "success" and gap is not None
+                        and gap['logical_date'] == inputs['logical_date'])
+            empty_week = (item.get("reason") == "identity_pending_no_usable_week_results"
+                          and item.get("accepted_rows") == 0)
+            missing = item.get("missing_required_gender_histories", [])
+            missing_evidence = {e['gender'] for e in inputs.get('histories', [])
+                                if e.get('sport') == sport and e.get('rows') == 0}
+            missing_gender = (item.get("reason") == "identity_pending_required_gender_history_unavailable"
+                              and isinstance(missing, list) and bool(missing)
+                              and set(missing) <= set(GENDERS) and set(missing) == missing_evidence
+                              and type(item.get('accepted_rows')) is int and item['accepted_rows'] >= 0)
+            if not ((migration and item.get("accepted_rows") == 0)
+                    or (identity and (empty_week or missing_gender))):
                 raise WeeklyRecapError("unsupported unavailable recap sport")
         elif item.get("status", "available") == "available" and item.get("accepted_rows", 0) > 0:
+            if any(e.get('sport') == sport and e.get('rows') == 0 for e in inputs.get('histories', [])):
+                raise WeeklyRecapError("modeled sport lacks a required gender history")
             modeled.append(sport)
         else:
             raise WeeklyRecapError("no usable accepted results in the recap week")
-    if not modeled or inputs.get("model_sports", modeled) != modeled:
+    if (not modeled and not allow_empty) or inputs.get("model_sports", modeled) != modeled:
         raise WeeklyRecapError("invalid or empty recap model scope")
     return tuple(modeled)
 
@@ -214,6 +233,7 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
     """Use accepted results, excluding Monday and later rows, in an isolated checkout."""
     if output_root.resolve() == ski_root.resolve() or ski_root.resolve() in output_root.resolve().parents:
         raise WeeklyRecapError("prepared histories must be outside the source checkout")
+    from pipelines.recap_identity_coverage import pending, validate
     evidence = []
     prepared = {}
     coverage = _coverage(results_report, logical_date, sports) if results_report else None
@@ -225,6 +245,7 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
         destination = output_root / sport
         destination.mkdir(parents=True, exist_ok=True)
         weekly[sport] = {"accepted_rows": 0, "accepted_through": {}, "status": "available"}
+        missing_required_gender_histories = []
         if coverage and coverage["receipts"][sport]["status"] == "partial":
             schedule = root / "excel365/races.csv"
             if hashlib.sha256(schedule.read_bytes()).hexdigest() != coverage["receipts"][sport]["accepted_schedule_sha256"]:
@@ -241,6 +262,26 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
             source = root / ("relay/excel365" if sport == "skijump" else "excel365") / f"{gender}_chrono.csv"
             target = destination / f"{gender}_chrono.csv"
             original = source.read_bytes()
+            if coverage and coverage["receipts"][sport].get("identity_coverage") is not None:
+                identity = validate(coverage["receipts"][sport]["identity_coverage"])
+                if identity['logical_date'] != str(logical_date):
+                    raise WeeklyRecapError("accepted identity coverage week differs")
+                repository = ski_root.resolve().parents[1]
+                relative = str(source.resolve().relative_to(repository))
+                products = identity['accepted_history_products']
+                matches = [v for v in products if v['path'] == relative]
+                if (source.is_symlink() or len(matches) != 1
+                        or hashlib.sha256(original).hexdigest() != matches[0]['sha256']
+                        or len(original) != matches[0]['bytes']):
+                    raise WeeklyRecapError("accepted identity rating history differs from consumed source")
+                product = matches[0]
+                blob = hashlib.sha1(b'blob '+str(len(original)).encode()+b'\0'+original).hexdigest()
+                git_env = dict(os.environ, GIT_NO_LAZY_FETCH='1', GIT_ALLOW_PROTOCOL='',
+                               GIT_NO_REPLACE_OBJECTS='1', GIT_TERMINAL_PROMPT='0')
+                pins = subprocess.check_output(['git','-C',str(repository),'rev-parse','HEAD',
+                    identity['accepted_ski_commit']+':'+relative], env=git_env, text=True).splitlines()
+                if pins != [identity['accepted_ski_commit'], product['git_blob']] or blob != product['git_blob']:
+                    raise WeeklyRecapError("accepted identity rating product Git binding differs")
             if coverage and coverage["receipts"][sport]["status"] == "partial":
                 declared = coverage["receipts"][sport]["accepted_histories"][gender]
                 if hashlib.sha256(original).hexdigest() != declared["sha256"]:
@@ -281,8 +322,10 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
                                 raise WeeklyRecapError("invalid usable Alpine recap rating")
                     if _history_date(row["Date"]) < logical_date:
                         rows.append(row)
-            if not fields or not rows:
+            if not fields or (not rows and not (coverage and pending(coverage['receipts'][sport]) is not None)):
                 raise WeeklyRecapError(f"empty accepted recap history: {source}")
+            if not rows:
+                missing_required_gender_histories.append(gender)
             with tempfile.NamedTemporaryFile(mode="w", newline="", encoding="utf-8", dir=target.parent, delete=False) as handle:
                 writer = csv.DictWriter(handle, fields); writer.writeheader(); writer.writerows(rows)
                 temporary = Path(handle.name)
@@ -293,13 +336,23 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
             evidence.append({"sport": sport, "gender": gender, "source": str(source),
                              "source_sha256": hashlib.sha256(original).hexdigest(), "rows": len(rows),
                              "latest_result_date": max(real_dates, default=None), "cutoff": str(logical_date - timedelta(days=1))})
-        if coverage and not weekly[sport]["accepted_rows"]:
-            if coverage["receipts"][sport].get("partial_reason") != "migration_deferred":
+        if missing_required_gender_histories:
+            # The existing R/standings/product contract requires both genders.
+            # Retain any usable rows; never mislabel a positive count as zero.
+            weekly[sport].update(status='unavailable',
+                reason='identity_pending_required_gender_history_unavailable',
+                missing_required_gender_histories=missing_required_gender_histories)
+        elif coverage and not weekly[sport]["accepted_rows"]:
+            if pending(coverage["receipts"][sport]) is not None:
+                weekly[sport]["reason"] = "identity_pending_no_usable_week_results"
+            elif coverage["receipts"][sport].get("partial_reason") == "migration_deferred":
+                weekly[sport]["reason"] = "migration_deferred_no_usable_week_results"
+            else:
                 raise WeeklyRecapError("no usable accepted results in the recap week")
             weekly[sport]["status"] = "unavailable"
-            weekly[sport]["reason"] = "migration_deferred_no_usable_week_results"
     modeled = [sport for sport in sports if weekly[sport]["status"] == "available"]
-    if not modeled:
+    if not modeled and not (coverage and any(pending(coverage["receipts"][sport]) is not None for sport in sports)
+                            and all(w['status'] == 'unavailable' for w in weekly.values())):
         raise WeeklyRecapError("no usable accepted results in the recap week")
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps({"logical_date": str(logical_date), "histories": evidence, "prepared_metadata": prepared,
@@ -465,7 +518,9 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path,
     modeled = model_sports(inputs, sports) if coverage else sports
     for sport in modeled:
         validate_sport_artifacts(data_root, sport)
-    partial = coverage and any(r["status"] == "partial" for r in coverage["receipts"].values())
+    from pipelines.recap_identity_coverage import pending
+    partial = coverage and any(r["status"] == "partial" or pending(r) is not None
+                               for r in coverage["receipts"].values())
 
     start = logical_date - timedelta(days=7)
     end = logical_date - timedelta(days=1)
@@ -493,6 +548,41 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path,
     }
     for sport in sports:
         lines.extend([f"## {SPORT_LABELS[sport]}", ""])
+        from pipelines.recap_identity_coverage import pending
+        identity_evidence = coverage['receipts'][sport].get('identity_coverage') if coverage else None
+        if identity_evidence is not None:
+            from pipelines.recap_identity_coverage import validate
+            unsupported = [e for e in validate(identity_evidence)['events'] if e['support'] == 'unsupported']
+            if unsupported:
+                lines += [f"**Unsupported source contexts:** {len(unsupported)} Mixed/team contexts are retained in the intake evidence; "
+                          "this recap adapter does not certify their physical-phase completeness.", ""]
+        identity = pending(coverage['receipts'][sport]) if coverage else None
+        if identity is not None:
+            withheld = [e for e in identity['events'] if e['withheld_reason'] is not None]
+            counts = {}
+            for event in withheld:
+                counts[event['withheld_reason']] = counts.get(event['withheld_reason'], 0) + 1
+            labels = {'identity_pending':'identity review', 'canonical_metadata_pending':'canonical metadata review',
+                      'canonical_consumer_namespace_pending':'canonical namespace review',
+                      'coupled_rating_season_pending':'dependent season rating component'}
+            reasons = '; '.join(f"{labels[k]}: {v} event contexts" for k,v in sorted(counts.items()))
+            through = '; '.join(f"{gender}: {inputs['weekly_coverage'][sport]['accepted_through'][gender] or 'none'}" for gender in GENDERS)
+            lines += [f"**Partial rating coverage.** Accepted raw results are retained; {len(withheld)} source event contexts "
+                      f"({sum(e['raw_count'] for e in withheld)} source appearances) are withheld from ratings: {reasons}. "
+                      "Unresolved entrants are not removed to rate a smaller field. Missing ratings are not zero results. "
+                      f"Accepted rated results through {through}; cutoff: {end}. "
+                      "Physical phase completeness is not certified by this intake receipt.", ""]
+            if sport not in modeled:
+                week = inputs['weekly_coverage'][sport]
+                if week.get('reason') == 'identity_pending_required_gender_history_unavailable':
+                    missing = ', '.join(week['missing_required_gender_histories'])
+                    lines += [f"**Unavailable for {start}–{end}.** The normal two-gender recap lacks a required accepted history ({missing}). "
+                              f"The {week['accepted_rows']} accepted rated week rows remain retained; "
+                              "no Elo changes, standings or projections were calculated for this section.", ""]
+                    continue
+                lines += [f"**Unavailable for {start}–{end}.** No usable accepted rated rows exist for this sport in the week. "
+                          "No Elo changes, standings or projections were calculated for this section.", ""]
+                continue
         if coverage and coverage["receipts"][sport]["status"] == "partial":
             weekly = inputs["weekly_coverage"][sport]
             receipt = coverage["receipts"][sport]
@@ -564,6 +654,8 @@ def parse_args() -> argparse.Namespace:
     verify.add_argument("--logical-date", required=True, type=_logical_date)
     verify.add_argument("--sports", required=True)
     verify.add_argument("--report", required=True, type=Path)
+    verify.add_argument("--ski-root", type=Path)
+    verify.add_argument("--ski-revision")
     histories = subparsers.add_parser("prepare-histories")
     histories.add_argument("--ski-root", required=True, type=Path)
     histories.add_argument("--logical-date", required=True, type=_logical_date)
@@ -596,7 +688,11 @@ def main() -> int:
         print(json.dumps(values, sort_keys=True))
         return 0
     if args.command == "verify-results":
-        verify_results_receipts(args.repo, args.logical_date, tuple(args.sports.split(",")), args.report)
+        projector = None
+        if args.ski_root is not None:
+            from pipelines.weekly_recap_readiness import GitHub, normal_event_projector
+            projector = normal_event_projector(GitHub(), args.ski_revision, args.logical_date, args.ski_root)
+        verify_results_receipts(args.repo, args.logical_date, tuple(args.sports.split(",")), args.report, event_projector=projector)
         return 0
     if args.command == "prepare-histories":
         prepare_recap_histories(args.ski_root, args.logical_date, tuple(args.sports.split(",")), args.report, args.output_root, args.results_report)
