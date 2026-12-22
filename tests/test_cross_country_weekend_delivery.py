@@ -293,7 +293,12 @@ class DeliveryTests(unittest.TestCase):
     def test_real_workflow_uses_single_entrypoint_and_independent_conditions(self):
         import yaml
         workflow=yaml.load((REPO/'.github/workflows/cross-country-weekend-shadow.yml').read_text(),Loader=yaml.BaseLoader)
-        self.assertLessEqual(len(workflow['on']['workflow_dispatch']['inputs']),10)
+        # GitHub raised this platform limit to25 on2025-12-04; actionlint1.7.10 agrees.
+        # https://blog.github.com/changelog/2025-12-04-actions-workflow-dispatch-workflows-now-support-25-inputs/
+        inputs=workflow['on']['workflow_dispatch']['inputs']
+        self.assertLessEqual(len(inputs),25)
+        self.assertEqual(inputs['result_intake_selection']['type'],'string')
+        self.assertEqual(inputs['result_intake_selection']['required'],'false')
         steps=workflow['jobs']['shadow']['steps'];by_name={s.get('name'):s for s in steps}
         calls=[s for s in steps if 'cross_country_weekend_delivery run' in s.get('run','')]
         self.assertEqual(len(calls),1)
