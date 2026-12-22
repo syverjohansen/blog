@@ -22,6 +22,7 @@ MODEL_FILES = tuple(f"content/post/{s}/drafts/race-recap2.R" for s in SUPPORTED_
     "pipelines/resources/alpine_reconciliation/semantic-obligations.json",
     "pipelines/resources/alpine_reconciliation/authority-control-inventory.json",
     "static/python/excel_to_hugo_multiple_sheets.py", "pipelines/weekly_recap_publication.py",
+    "pipelines/recap_identity_coverage.py", "pipelines/result_intake_observation.py", "pipelines/result_intake_transport.py",
     "pipelines/weekly_recap_recovery.py", "pipelines/weekly_recap_inputs.py", "pipelines/results_identity_continuation.py", "pipelines/recap_migration_deferral.py", "pipelines/resources/recap-migration-source.json",
 )
 GENERATION_NAMES = {
