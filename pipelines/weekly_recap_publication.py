@@ -203,7 +203,7 @@ def model_sports(inputs, intended, *, allow_empty=False):
                          and receipt.get("partial_reason") == "migration_deferred"
                          and item.get("reason") == "migration_deferred_no_usable_week_results")
             gap = pending(receipt)
-            identity = (receipt.get("status") == "success" and gap is not None
+            identity = (sport == 'skijump' and receipt.get("status") == "success" and gap is not None
                         and gap['logical_date'] == inputs['logical_date']
                         and item.get("reason") == "identity_pending_no_usable_week_results")
             if item.get("accepted_rows") != 0 or not (migration or identity):
@@ -254,10 +254,22 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
                 identity = validate(coverage["receipts"][sport]["identity_coverage"])
                 if identity['logical_date'] != str(logical_date):
                     raise WeeklyRecapError("accepted identity coverage week differs")
+                repository = ski_root.resolve().parents[1]
+                relative = str(source.resolve().relative_to(repository))
                 products = identity['accepted_history_products']
-                matches = [v for v in products if Path(v['path']).name == f'{gender}_chrono.csv']
-                if len(matches) != 1 or hashlib.sha256(original).hexdigest() != matches[0]['sha256']:
+                matches = [v for v in products if v['path'] == relative]
+                if (source.is_symlink() or len(matches) != 1
+                        or hashlib.sha256(original).hexdigest() != matches[0]['sha256']
+                        or len(original) != matches[0]['bytes']):
                     raise WeeklyRecapError("accepted identity rating history differs from consumed source")
+                product = matches[0]
+                blob = hashlib.sha1(b'blob '+str(len(original)).encode()+b'\0'+original).hexdigest()
+                git_env = dict(os.environ, GIT_NO_LAZY_FETCH='1', GIT_ALLOW_PROTOCOL='',
+                               GIT_NO_REPLACE_OBJECTS='1', GIT_TERMINAL_PROMPT='0')
+                pins = subprocess.check_output(['git','-C',str(repository),'rev-parse','HEAD',
+                    identity['accepted_ski_commit']+':'+relative], env=git_env, text=True).splitlines()
+                if pins != [identity['accepted_ski_commit'], product['git_blob']] or blob != product['git_blob']:
+                    raise WeeklyRecapError("accepted identity rating product Git binding differs")
             if coverage and coverage["receipts"][sport]["status"] == "partial":
                 declared = coverage["receipts"][sport]["accepted_histories"][gender]
                 if hashlib.sha256(original).hexdigest() != declared["sha256"]:

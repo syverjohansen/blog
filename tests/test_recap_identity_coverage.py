@@ -193,3 +193,12 @@ class RecapIdentityTests(unittest.TestCase):
         from pipelines.weekly_recap_inputs import MODEL_FILES
         for name in ('recap_identity_coverage.py','result_intake_observation.py','result_intake_transport.py'):
             self.assertIn('pipelines/'+name,MODEL_FILES)
+
+    def test_rating_product_path_and_git_blob_cannot_float(self):
+        self.fixture();value=self.observe()
+        for field,replacement in [('path','wrong/men_chrono.csv'),('git_blob','0'*40)]:
+            with self.subTest(field=field):
+                mutated=deepcopy(value)
+                product=next(v for v in mutated['accepted_history_products'] if v['path'].endswith('/men_chrono.csv'))
+                product[field]=replacement
+                with self.assertRaises(pub.WeeklyRecapError):self.prepare(mutated)
