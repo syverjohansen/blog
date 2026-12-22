@@ -1,0 +1,831 @@
+{
+  "sheet_name": "Sheet1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Rank",
+    "Points",
+    "Magic #"
+  ],
+  "rows": [
+    [
+      "Lucas Pinheiro Braathen",
+      4748,
+      1,
+      716,
+      2901
+    ],
+    [
+      "Marco Odermatt",
+      3040,
+      2,
+      524,
+      2709
+    ],
+    [
+      "Loic Meillard",
+      2565,
+      3,
+      480,
+      2665
+    ],
+    [
+      "Raphael Haaser",
+      4221,
+      4,
+      317,
+      2502
+    ],
+    [
+      "Marco Schwarz",
+      2561,
+      5,
+      273,
+      2458
+    ],
+    [
+      "Stefan Brennsteiner",
+      2436,
+      6,
+      250,
+      2435
+    ],
+    [
+      "Atle Lie McGrath",
+      4711,
+      7,
+      224,
+      2409
+    ],
+    [
+      "Clement Noel",
+      2758,
+      8,
+      184,
+      2369
+    ],
+    [
+      "Alex Vinatzer",
+      4040,
+      9,
+      179,
+      2364
+    ],
+    [
+      "Henrik Kristoffersen",
+      2391,
+      10,
+      172,
+      2357
+    ],
+    [
+      "River Radamus",
+      2986,
+      11,
+      170,
+      2355
+    ],
+    [
+      "Eduard Hallberg",
+      6820,
+      12,
+      167,
+      2352
+    ],
+    [
+      "Anton Grammel",
+      3004,
+      13,
+      152,
+      2337
+    ],
+    [
+      "Joshua Sturm",
+      5399,
+      13,
+      152,
+      2337
+    ],
+    [
+      "Vincent Kriechmayr",
+      1912,
+      15,
+      142,
+      2327
+    ],
+    [
+      "Leo Anguenot",
+      2997,
+      16,
+      135,
+      2320
+    ],
+    [
+      "Eirik Hystad Solberg",
+      6716,
+      17,
+      124,
+      2309
+    ],
+    [
+      "Timon Haugan",
+      3049,
+      18,
+      123,
+      2308
+    ],
+    [
+      "Dominik Paris",
+      91,
+      19,
+      121,
+      2306
+    ],
+    [
+      "Fabian Gratz",
+      4358,
+      20,
+      113,
+      2298
+    ],
+    [
+      "Franjo von Allmen",
+      5674,
+      21,
+      110,
+      2295
+    ],
+    [
+      "Tanguy Nef",
+      3065,
+      22,
+      108,
+      2293
+    ],
+    [
+      "Armand Marchant",
+      2603,
+      22,
+      108,
+      2293
+    ],
+    [
+      "Paco Rassat",
+      5371,
+      24,
+      107,
+      2292
+    ],
+    [
+      "Victor Muffat-Jeandet",
+      2024,
+      25,
+      104,
+      2289
+    ],
+    [
+      "Thibaut Favrot",
+      2493,
+      26,
+      100,
+      2285
+    ],
+    [
+      "Stefan Rogentin",
+      3505,
+      27,
+      97,
+      2282
+    ],
+    [
+      "Ryan Cochran-Siegle",
+      1918,
+      28,
+      95,
+      2280
+    ],
+    [
+      "Sam Maes",
+      3002,
+      29,
+      89,
+      2274
+    ],
+    [
+      "Michael Matt",
+      2481,
+      30,
+      87,
+      2272
+    ],
+    [
+      "Mattia Casse",
+      158,
+      31,
+      86,
+      2271
+    ],
+    [
+      "Nils Allegre",
+      2395,
+      32,
+      76,
+      2261
+    ],
+    [
+      "Alexis Monney",
+      5493,
+      32,
+      76,
+      2261
+    ],
+    [
+      "Samuel Kolega",
+      3029,
+      34,
+      74,
+      2259
+    ],
+    [
+      "Fredrik Møller",
+      5758,
+      34,
+      74,
+      2259
+    ],
+    [
+      "Daniel Yule",
+      2404,
+      34,
+      74,
+      2259
+    ],
+    [
+      "Giovanni Franzoni",
+      5497,
+      37,
+      73,
+      2258
+    ],
+    [
+      "Laurie Taylor",
+      4143,
+      38,
+      69,
+      2254
+    ],
+    [
+      "Alexander Schmid",
+      2410,
+      39,
+      66,
+      2251
+    ],
+    [
+      "Flavio Vitale",
+      7093,
+      40,
+      65,
+      2250
+    ],
+    [
+      "Auguste Aulnette",
+      5430,
+      41,
+      64,
+      2249
+    ],
+    [
+      "Zan Kranjec",
+      1942,
+      42,
+      60,
+      2245
+    ],
+    [
+      "Filip Zubcic",
+      249,
+      42,
+      60,
+      2245
+    ],
+    [
+      "Alban Elezi Cannaferina",
+      5693,
+      44,
+      58,
+      2243
+    ],
+    [
+      "Cameron Alexander",
+      4306,
+      45,
+      56,
+      2241
+    ],
+    [
+      "Steven Amiez",
+      5409,
+      45,
+      56,
+      2241
+    ],
+    [
+      "Thomas Tumler",
+      2409,
+      47,
+      55,
+      2240
+    ],
+    [
+      "William Hansson",
+      5403,
+      48,
+      52,
+      2237
+    ],
+    [
+      "Luca Aerni",
+      2392,
+      48,
+      52,
+      2237
+    ],
+    [
+      "Johannes Strolz",
+      2401,
+      50,
+      51,
+      2236
+    ],
+    [
+      "Jett Seymour",
+      4992,
+      51,
+      50,
+      2235
+    ],
+    [
+      "Linus Strasser",
+      1932,
+      52,
+      48,
+      2233
+    ],
+    [
+      "Daniel Hemetsberger",
+      4605,
+      53,
+      47,
+      2232
+    ],
+    [
+      "Florian Schieder",
+      3043,
+      54,
+      46,
+      2231
+    ],
+    [
+      "Gustav Wissting",
+      7109,
+      54,
+      46,
+      2231
+    ],
+    [
+      "Cyprien Sarrazin",
+      2428,
+      56,
+      41,
+      2226
+    ],
+    [
+      "Lukas Feurstein",
+      5336,
+      56,
+      41,
+      2226
+    ],
+    [
+      "Jonas Stockinger",
+      3030,
+      58,
+      39,
+      2224
+    ],
+    [
+      "Oscar Andreas Sandvik",
+      6803,
+      59,
+      37,
+      2222
+    ],
+    [
+      "Blaise Giezendanner",
+      2476,
+      60,
+      36,
+      2221
+    ],
+    [
+      "Adrian Smiseth Sejersted",
+      2386,
+      60,
+      36,
+      2221
+    ],
+    [
+      "Miha Hrobat",
+      2633,
+      60,
+      36,
+      2221
+    ],
+    [
+      "Billy Major",
+      2607,
+      60,
+      36,
+      2221
+    ],
+    [
+      "Fabio Gstrein",
+      3066,
+      64,
+      33,
+      2218
+    ],
+    [
+      "Ramon Zenhäusern",
+      2427,
+      65,
+      32,
+      2217
+    ],
+    [
+      "Jan Zabystran",
+      2719,
+      65,
+      32,
+      2217
+    ],
+    [
+      "Diego Orecchioni",
+      5575,
+      67,
+      31,
+      2216
+    ],
+    [
+      "Sandro Manser",
+      7123,
+      68,
+      28,
+      2213
+    ],
+    [
+      "Freddy Carrick-Smith",
+      8011,
+      68,
+      28,
+      2213
+    ],
+    [
+      "Maxence Muzaton",
+      1990,
+      70,
+      26,
+      2211
+    ],
+    [
+      "Patrick Feurstein",
+      5295,
+      70,
+      26,
+      2211
+    ],
+    [
+      "Guglielmo Bosca",
+      2413,
+      70,
+      26,
+      2211
+    ],
+    [
+      "Albert Popov",
+      2597,
+      70,
+      26,
+      2211
+    ],
+    [
+      "Tobias Kastlunger",
+      5321,
+      74,
+      25,
+      2210
+    ],
+    [
+      "Alexander Steen Olsen",
+      5520,
+      74,
+      25,
+      2210
+    ],
+    [
+      "Loevan Parand",
+      5340,
+      74,
+      25,
+      2210
+    ],
+    [
+      "Nickco Palamaras",
+      7114,
+      74,
+      25,
+      2210
+    ],
+    [
+      "Simon Jocher",
+      4305,
+      74,
+      25,
+      2210
+    ],
+    [
+      "Hans Grahl-Madsen",
+      6712,
+      79,
+      23,
+      2208
+    ],
+    [
+      "Lars Rösti",
+      4300,
+      79,
+      23,
+      2208
+    ],
+    [
+      "Lenz Hächler",
+      6883,
+      81,
+      20,
+      2205
+    ],
+    [
+      "James Crawford",
+      2720,
+      81,
+      20,
+      2205
+    ],
+    [
+      "Nils Alphand",
+      4310,
+      83,
+      19,
+      2204
+    ],
+    [
+      "Luis Vogt",
+      5613,
+      83,
+      19,
+      2204
+    ],
+    [
+      "Kyle Negomir",
+      4714,
+      85,
+      18,
+      2203
+    ],
+    [
+      "Shiro Aihara",
+      4980,
+      85,
+      18,
+      2203
+    ],
+    [
+      "Rasmus Bakkevig",
+      7233,
+      85,
+      18,
+      2203
+    ],
+    [
+      "Giovanni Borsotti",
+      114,
+      85,
+      18,
+      2203
+    ],
+    [
+      "Hugo Desgrippes",
+      5508,
+      85,
+      18,
+      2203
+    ],
+    [
+      "Stefan Eichberger",
+      5604,
+      90,
+      16,
+      2201
+    ],
+    [
+      "Stefan Babinsky",
+      3039,
+      90,
+      16,
+      2201
+    ],
+    [
+      "Erik Arvidsson",
+      2717,
+      92,
+      15,
+      2200
+    ],
+    [
+      "Marco Abbruzzese",
+      5426,
+      93,
+      14,
+      2199
+    ],
+    [
+      "Antoine Azzolin",
+      6717,
+      93,
+      14,
+      2199
+    ],
+    [
+      "Benjamin Jacques Alliod",
+      5631,
+      95,
+      13,
+      2198
+    ],
+    [
+      "Tommaso Saccardi",
+      5587,
+      95,
+      13,
+      2198
+    ],
+    [
+      "Matthieu Bailet",
+      2742,
+      97,
+      12,
+      2197
+    ],
+    [
+      "Brodie Seger",
+      2711,
+      98,
+      11,
+      2196
+    ],
+    [
+      "Liam Wallace",
+      4988,
+      99,
+      10,
+      2195
+    ],
+    [
+      "Benjamin Ritchie",
+      5296,
+      100,
+      9,
+      2194
+    ],
+    [
+      "Vincent Wieser",
+      5486,
+      100,
+      9,
+      2194
+    ],
+    [
+      "Jesper Pohjolainen",
+      5401,
+      102,
+      8,
+      2193
+    ],
+    [
+      "Dominik Raschner",
+      2639,
+      102,
+      8,
+      2193
+    ],
+    [
+      "Joan Verdu Sanchez",
+      2551,
+      104,
+      7,
+      2192
+    ],
+    [
+      "Fadri Janutin",
+      5338,
+      105,
+      6,
+      2191
+    ],
+    [
+      "Adrian Pertl",
+      4172,
+      105,
+      6,
+      2191
+    ],
+    [
+      "Raphael Lessard",
+      5312,
+      107,
+      5,
+      2190
+    ],
+    [
+      "Filippo Della Vite",
+      5526,
+      107,
+      5,
+      2190
+    ],
+    [
+      "Guerlain Favre",
+      5499,
+      107,
+      5,
+      2190
+    ],
+    [
+      "Jeffrey Read",
+      2208,
+      110,
+      4,
+      2189
+    ],
+    [
+      "Simon Talacci",
+      5494,
+      110,
+      4,
+      2189
+    ],
+    [
+      "Felix Rösle",
+      7905,
+      112,
+      3,
+      2188
+    ],
+    [
+      "Ryder Sarchett",
+      6284,
+      112,
+      3,
+      2188
+    ],
+    [
+      "Manuel Traninger",
+      2988,
+      114,
+      2,
+      2187
+    ],
+    [
+      "Isaiah Nelson",
+      5504,
+      114,
+      2,
+      2187
+    ],
+    [
+      "Juhan Luik",
+      2613,
+      116,
+      1,
+      2186
+    ],
+    [
+      "Christian Borgnaes",
+      5528,
+      116,
+      1,
+      2186
+    ]
+  ]
+}

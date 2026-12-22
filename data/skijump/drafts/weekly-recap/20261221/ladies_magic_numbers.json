@@ -1,0 +1,334 @@
+{
+  "sheet_name": "Sheet1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Rank",
+    "Points",
+    "Magic #"
+  ],
+  "rows": [
+    [
+      "Nika Prevc",
+      426,
+      1,
+      720,
+      2201
+    ],
+    [
+      "Ingvild Synnøve Midtskogen",
+      479,
+      2,
+      482,
+      1963
+    ],
+    [
+      "Eirin Maria Kvandal",
+      354,
+      3,
+      441,
+      1922
+    ],
+    [
+      "Yuki Ito",
+      5,
+      4,
+      429,
+      1910
+    ],
+    [
+      "Nozomi Maruyama",
+      222,
+      5,
+      421,
+      1902
+    ],
+    [
+      "Anna Odine Strøm",
+      44,
+      6,
+      383,
+      1864
+    ],
+    [
+      "Agnes Reisch",
+      259,
+      7,
+      377,
+      1858
+    ],
+    [
+      "Lisa Eder",
+      337,
+      8,
+      355,
+      1836
+    ],
+    [
+      "Gyda Westvold Hansen",
+      382,
+      9,
+      349,
+      1830
+    ],
+    [
+      "Nika Vodan",
+      266,
+      10,
+      335,
+      1816
+    ],
+    [
+      "Abigail Strate",
+      289,
+      11,
+      285,
+      1766
+    ],
+    [
+      "Frida Westman",
+      296,
+      12,
+      266,
+      1747
+    ],
+    [
+      "Josephine Pagnier",
+      280,
+      13,
+      247,
+      1728
+    ],
+    [
+      "Heidi Dyhre Tråserud",
+      366,
+      14,
+      227,
+      1708
+    ],
+    [
+      "Ping Zeng",
+      438,
+      15,
+      190,
+      1671
+    ],
+    [
+      "Sofia Mattila",
+      441,
+      16,
+      140,
+      1621
+    ],
+    [
+      "Selina Freitag",
+      338,
+      17,
+      134,
+      1615
+    ],
+    [
+      "Jenny Rautionaho",
+      145,
+      18,
+      130,
+      1611
+    ],
+    [
+      "Luisa Görlich",
+      240,
+      19,
+      126,
+      1607
+    ],
+    [
+      "Hannah Wiegele",
+      396,
+      20,
+      118,
+      1599
+    ],
+    [
+      "Yuka Seto",
+      32,
+      21,
+      117,
+      1598
+    ],
+    [
+      "Anna Twardosz",
+      288,
+      22,
+      111,
+      1592
+    ],
+    [
+      "Sara Takanashi",
+      3,
+      23,
+      109,
+      1590
+    ],
+    [
+      "Jessica Malsiner",
+      357,
+      24,
+      83,
+      1564
+    ],
+    [
+      "Alexandria Loutitt",
+      417,
+      25,
+      69,
+      1550
+    ],
+    [
+      "Ringo Miyajima",
+      427,
+      26,
+      68,
+      1549
+    ],
+    [
+      "Julia Mühlbacher",
+      400,
+      27,
+      65,
+      1546
+    ],
+    [
+      "Maja Kovacic",
+      511,
+      28,
+      61,
+      1542
+    ],
+    [
+      "Sina Arnet",
+      448,
+      29,
+      44,
+      1525
+    ],
+    [
+      "Anna-Fay Scharfenberg",
+      450,
+      30,
+      42,
+      1523
+    ],
+    [
+      "Taja Bodlaj",
+      449,
+      31,
+      37,
+      1518
+    ],
+    [
+      "Katra Komar",
+      284,
+      32,
+      33,
+      1514
+    ],
+    [
+      "Bing Dong",
+      320,
+      33,
+      25,
+      1506
+    ],
+    [
+      "Kjersti Græsli",
+      481,
+      33,
+      25,
+      1506
+    ],
+    [
+      "Kira Maria Kapustikova",
+      547,
+      33,
+      25,
+      1506
+    ],
+    [
+      "Juliane Seyfarth",
+      63,
+      33,
+      25,
+      1506
+    ],
+    [
+      "Yuzuki Sato",
+      480,
+      37,
+      22,
+      1503
+    ],
+    [
+      "Oosa Thure",
+      544,
+      38,
+      18,
+      1499
+    ],
+    [
+      "Josie Johnson",
+      446,
+      39,
+      15,
+      1496
+    ],
+    [
+      "Alvine Holz",
+      475,
+      40,
+      11,
+      1492
+    ],
+    [
+      "Thea Minyan Bjørseth",
+      389,
+      41,
+      8,
+      1489
+    ],
+    [
+      "Klara Ulrichova",
+      388,
+      42,
+      6,
+      1487
+    ],
+    [
+      "Mia Ingolic",
+      565,
+      42,
+      6,
+      1487
+    ],
+    [
+      "Nicole Maurer",
+      275,
+      42,
+      6,
+      1487
+    ],
+    [
+      "Eva Pinkelnig",
+      14,
+      45,
+      3,
+      1484
+    ],
+    [
+      "Ajda Kosnjek",
+      477,
+      46,
+      1,
+      1482
+    ]
+  ]
+}

@@ -1,0 +1,663 @@
+{
+  "sheet_name": "Sheet1",
+  "headers": [
+    "Skier",
+    "ID",
+    "Rank",
+    "Points",
+    "Magic #"
+  ],
+  "rows": [
+    [
+      "Emma Aicher",
+      4194,
+      1,
+      290,
+      2801
+    ],
+    [
+      "Cornelia Hütter",
+      94,
+      2,
+      280,
+      2791
+    ],
+    [
+      "Sofia Goggia",
+      331,
+      3,
+      279,
+      2790
+    ],
+    [
+      "Camille Rast",
+      3229,
+      4,
+      254,
+      2765
+    ],
+    [
+      "Mikaela Shiffrin",
+      72,
+      5,
+      231,
+      2742
+    ],
+    [
+      "Sara Hector",
+      133,
+      5,
+      231,
+      2742
+    ],
+    [
+      "Alice Robinson",
+      3891,
+      7,
+      219,
+      2730
+    ],
+    [
+      "Paula Moltzan",
+      294,
+      8,
+      204,
+      2715
+    ],
+    [
+      "Marta Bassino",
+      385,
+      9,
+      185,
+      2696
+    ],
+    [
+      "AJ Hurt",
+      3886,
+      10,
+      181,
+      2692
+    ],
+    [
+      "Zrinka Ljutic",
+      4175,
+      11,
+      174,
+      2685
+    ],
+    [
+      "Ester Ledecka",
+      2957,
+      12,
+      159,
+      2670
+    ],
+    [
+      "Laura Pirovano",
+      2916,
+      13,
+      157,
+      2668
+    ],
+    [
+      "Corinne Suter",
+      177,
+      14,
+      140,
+      2651
+    ],
+    [
+      "Lauren Macuga",
+      4098,
+      15,
+      139,
+      2650
+    ],
+    [
+      "Anna Swenn-Larsson",
+      76,
+      16,
+      137,
+      2648
+    ],
+    [
+      "Ariane Rädler",
+      3633,
+      17,
+      136,
+      2647
+    ],
+    [
+      "Jacqueline Wiles",
+      378,
+      18,
+      122,
+      2633
+    ],
+    [
+      "Ricarda Haaser",
+      260,
+      19,
+      113,
+      2624
+    ],
+    [
+      "Katharina Truppe",
+      1345,
+      20,
+      110,
+      2621
+    ],
+    [
+      "Hanna Aronsson Elfman",
+      4063,
+      21,
+      106,
+      2617
+    ],
+    [
+      "Asja Zenere",
+      1325,
+      21,
+      106,
+      2617
+    ],
+    [
+      "Lara Della Mea",
+      3580,
+      23,
+      97,
+      2608
+    ],
+    [
+      "Marion Chevrier",
+      4203,
+      24,
+      86,
+      2597
+    ],
+    [
+      "Kajsa Vickhoff Lie",
+      2963,
+      25,
+      85,
+      2596
+    ],
+    [
+      "Kira Weidle-Winkelmann",
+      1340,
+      26,
+      83,
+      2594
+    ],
+    [
+      "Allison Mollin",
+      4773,
+      27,
+      80,
+      2591
+    ],
+    [
+      "Stefanie Grob",
+      4970,
+      28,
+      71,
+      2582
+    ],
+    [
+      "Marie Lamure",
+      3993,
+      29,
+      69,
+      2580
+    ],
+    [
+      "Isabella Wright",
+      3934,
+      30,
+      64,
+      2575
+    ],
+    [
+      "Dzenifera Germane",
+      4080,
+      31,
+      57,
+      2568
+    ],
+    [
+      "Breezy Johnson",
+      497,
+      31,
+      57,
+      2568
+    ],
+    [
+      "Neja Dvornik",
+      3890,
+      31,
+      57,
+      2568
+    ],
+    [
+      "Franziska Gritsch",
+      3694,
+      34,
+      55,
+      2566
+    ],
+    [
+      "Lena Dürr",
+      28,
+      35,
+      53,
+      2564
+    ],
+    [
+      "Maryna Gasienica Daniel",
+      289,
+      36,
+      51,
+      2562
+    ],
+    [
+      "Nicol Delago",
+      461,
+      37,
+      50,
+      2561
+    ],
+    [
+      "Roberta Melesi",
+      428,
+      38,
+      48,
+      2559
+    ],
+    [
+      "Nina Ortlieb",
+      386,
+      39,
+      44,
+      2555
+    ],
+    [
+      "Wendy Holdener",
+      78,
+      40,
+      43,
+      2554
+    ],
+    [
+      "Elena Curtoni",
+      33,
+      40,
+      43,
+      2554
+    ],
+    [
+      "Aline Höpli",
+      4226,
+      40,
+      43,
+      2554
+    ],
+    [
+      "Jana Fritz",
+      5269,
+      43,
+      40,
+      2551
+    ],
+    [
+      "Thea Louise Stjernesund",
+      3019,
+      43,
+      40,
+      2551
+    ],
+    [
+      "Mina Fürst Holtmann",
+      480,
+      45,
+      35,
+      2546
+    ],
+    [
+      "Stephanie Brunner",
+      234,
+      45,
+      35,
+      2546
+    ],
+    [
+      "Nina O'Brien",
+      1346,
+      47,
+      33,
+      2544
+    ],
+    [
+      "Madison Hoffman",
+      3997,
+      48,
+      32,
+      2543
+    ],
+    [
+      "Sophie Mathiou",
+      4103,
+      48,
+      32,
+      2543
+    ],
+    [
+      "Nadine Fest",
+      2969,
+      48,
+      32,
+      2543
+    ],
+    [
+      "Marte Monsen",
+      3793,
+      51,
+      31,
+      2542
+    ],
+    [
+      "Keely Cashman",
+      2975,
+      52,
+      30,
+      2541
+    ],
+    [
+      "Eliane Christen",
+      4471,
+      52,
+      30,
+      2541
+    ],
+    [
+      "Katharina Huber",
+      1324,
+      54,
+      29,
+      2540
+    ],
+    [
+      "Romane Miradoli",
+      196,
+      54,
+      29,
+      2540
+    ],
+    [
+      "Cornelia Öhlund",
+      5016,
+      56,
+      25,
+      2536
+    ],
+    [
+      "Teresa Runggaldier",
+      3933,
+      57,
+      24,
+      2535
+    ],
+    [
+      "Jasmina Suter",
+      262,
+      57,
+      24,
+      2535
+    ],
+    [
+      "Caitlin McFarlane",
+      4104,
+      59,
+      23,
+      2534
+    ],
+    [
+      "Katie Hensien",
+      3887,
+      59,
+      23,
+      2534
+    ],
+    [
+      "Petra Vlhova",
+      236,
+      59,
+      23,
+      2534
+    ],
+    [
+      "Estelle Alphand",
+      197,
+      62,
+      22,
+      2533
+    ],
+    [
+      "Charlotte Lingg",
+      3904,
+      63,
+      19,
+      2530
+    ],
+    [
+      "Elisabeth Bocock",
+      4761,
+      64,
+      18,
+      2529
+    ],
+    [
+      "Dania Allenbach",
+      6136,
+      65,
+      16,
+      2527
+    ],
+    [
+      "Selina Egloff",
+      3958,
+      65,
+      16,
+      2527
+    ],
+    [
+      "Hilma Lövblom",
+      3985,
+      65,
+      16,
+      2527
+    ],
+    [
+      "Priska Ming-Nufer",
+      170,
+      65,
+      16,
+      2527
+    ],
+    [
+      "Brett Richardson",
+      4212,
+      69,
+      14,
+      2525
+    ],
+    [
+      "Jasmine Flury",
+      201,
+      69,
+      14,
+      2525
+    ],
+    [
+      "Magdalena Egger",
+      3962,
+      71,
+      12,
+      2523
+    ],
+    [
+      "Lisa Hörhager",
+      4176,
+      71,
+      12,
+      2523
+    ],
+    [
+      "Beatrice Sola",
+      4229,
+      71,
+      12,
+      2523
+    ],
+    [
+      "Nadia Delago",
+      3013,
+      71,
+      12,
+      2523
+    ],
+    [
+      "Martina Dubovska",
+      168,
+      75,
+      11,
+      2522
+    ],
+    [
+      "Amelia Smart",
+      2983,
+      75,
+      11,
+      2522
+    ],
+    [
+      "Marta Rossetti",
+      3945,
+      77,
+      10,
+      2521
+    ],
+    [
+      "Carmen Spielberger",
+      5019,
+      78,
+      9,
+      2520
+    ],
+    [
+      "Laurence St-Germain",
+      379,
+      78,
+      9,
+      2520
+    ],
+    [
+      "Liv Moritz",
+      4744,
+      80,
+      8,
+      2519
+    ],
+    [
+      "Valentina Rings-Wanner",
+      5010,
+      80,
+      8,
+      2519
+    ],
+    [
+      "Anna Schilcher",
+      4215,
+      80,
+      8,
+      2519
+    ],
+    [
+      "Vanessa Kasper",
+      3023,
+      80,
+      8,
+      2519
+    ],
+    [
+      "Martina Peterlini",
+      3892,
+      84,
+      7,
+      2518
+    ],
+    [
+      "Simone Wild",
+      397,
+      84,
+      7,
+      2518
+    ],
+    [
+      "Natalie Falch",
+      4280,
+      86,
+      6,
+      2517
+    ],
+    [
+      "Alice Pazzaglia",
+      4303,
+      86,
+      6,
+      2517
+    ],
+    [
+      "Sara Allemand",
+      4144,
+      88,
+      3,
+      2514
+    ],
+    [
+      "Francesca Baruzzi Farriol",
+      1336,
+      88,
+      3,
+      2514
+    ],
+    [
+      "Delia Durrer",
+      4074,
+      90,
+      2,
+      2513
+    ],
+    [
+      "Laura Gauche",
+      388,
+      90,
+      2,
+      2513
+    ],
+    [
+      "Lisa Grill",
+      3899,
+      92,
+      1,
+      2512
+    ],
+    [
+      "Janine Schmitt",
+      4140,
+      92,
+      1,
+      2512
+    ]
+  ]
+}
