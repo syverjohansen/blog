@@ -17,8 +17,6 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from pipelines.recap_event_coverage import NC_DISCLOSURE
-
 SUPPORTED_SPORTS = {
     "alpine": "alpine",
     "cross-country": "ski",
@@ -449,6 +447,10 @@ def _preview_front_matter(
 
 def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path,
                 results_report: Path | None = None, input_report: Path | None = None) -> str:
+    # Detect runs as a pinned standalone temp script before the Blog checkout.
+    # Only rendering needs the package-backed disclosure.
+    from pipelines.recap_event_coverage import NC_DISCLOSURE
+
     if logical_date.weekday() != 0:
         raise WeeklyRecapError("weekly recap date must be a Monday")
     if not sports:
