@@ -202,3 +202,32 @@ class RecapIdentityTests(unittest.TestCase):
                 product=next(v for v in mutated['accepted_history_products'] if v['path'].endswith('/men_chrono.csv'))
                 product[field]=replacement
                 with self.assertRaises(pub.WeeklyRecapError):self.prepare(mutated)
+
+    def test_one_empty_gender_never_models_the_pending_sport(self):
+        self.fixture('independent-product-partial')
+        path=self.ski/'skijump/polars/relay/excel365/men_chrono.csv'
+        header=path.read_bytes().splitlines(keepends=True)[0]
+        path.write_bytes(header)
+        # Fictional accepted product only, no rating calculation or row synthesis.
+        self.git('add','.');self.git('commit','-qm','Fictional header-only required history')
+        self.revision=self.git('rev-parse','HEAD')
+        self.final['published_ski_commit']=self.final['observed_remote_commit']=self.revision
+        product=next(v for v in self.final['canonical_rating']['accepted_history_products'] if v['path'].endswith('/men_chrono.csv'))
+        product.update(bytes=len(header),sha256=sha(header),git_blob=self.git('hash-object',str(path)),total_rows=0)
+        doc,coverage=self.prepare(self.observe())
+        week=doc['weekly_coverage']['skijump']
+        self.assertEqual(week['accepted_rows'],1)  # Keep the usable ladies row.
+        self.assertEqual(week['missing_required_gender_histories'],['men'])
+        self.assertEqual(week['reason'],'identity_pending_required_gender_history_unavailable')
+        self.assertEqual(doc['model_sports'],['alpine'])
+        self.assertEqual(pub.model_sports(doc,('alpine','skijump')),('alpine',))
+        forged=deepcopy(doc);forged['weekly_coverage']['skijump']['status']='available'
+        forged['model_sports']=['alpine','skijump']
+        with self.assertRaises(pub.WeeklyRecapError):pub.model_sports(forged,('alpine','skijump'))
+        from test_weekly_recap_publication import _write_artifacts
+        data=self.root/'partial-data';_write_artifacts(data,'alpine')
+        text=pub.render_post(WEEK,('alpine','skijump'),data,self.root/'results.json',self.inputs)
+        self.assertEqual(text.count('{{< alpine/datatable'),6)
+        self.assertNotIn('{{< skijump/datatable',text)
+        self.assertIn('1 accepted rated week rows remain retained',text)
+        self.assertIn('required accepted history (men)',text)
