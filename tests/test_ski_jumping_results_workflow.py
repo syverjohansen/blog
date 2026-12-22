@@ -176,7 +176,7 @@ class SkiJumpingResultsRecoveryDispatchTests(unittest.TestCase):
     def test_true_and_legacy_absence_use_exact_old_argv(self):
         expected = ["workflow", "run", "ski-jumping-site-data-update.yml",
                     "--repo", "example/blog", "--ref", "main", "-f", "ski_ref=main"]
-        for choice in ("true", "null", ""):
+        for choice in ("true", "null", "", json.dumps("")):
             with self.subTest(choice=choice):
                 process, argv = self.invoke(choice=choice, cutoff="", git_exit=9)
                 self.assertEqual(process.returncode, 0, process.stderr)

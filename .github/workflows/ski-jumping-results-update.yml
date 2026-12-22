@@ -330,7 +330,7 @@ jobs:
               site_args+=(-f "ski_ref=$published_ski_sha"
                 -f "as_of=$RESULTS_AS_OF" -f run_predictions=false)
               ;;
-            true|null|"")
+            true|null|'""'|"")
               # Preserve the existing normal dispatch and site defaults.
               site_args+=(-f ski_ref=main)
               ;;
