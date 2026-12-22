@@ -29,20 +29,38 @@ class SkiJumpingResultsWorkflowTests(unittest.TestCase):
         self.assertIn("/elo/python/skijump/polars/", self.text)
         self.assertNotIn("/elo/python/alpine/", self.text)
 
-    def test_shared_registry_checkout_includes_only_two_pure_dependencies(self):
+    def test_shared_registry_checkout_includes_queue_and_pure_dependencies(self):
         shared = [line.strip() for line in self.text.splitlines()
                   if "/elo/python/ski/" in line]
         self.assertEqual(shared, [
             "/elo/python/ski/polars/cross_country_athlete_registry.py",
             "/elo/python/ski/polars/cross_country_prediction_sources.py",
+            "/elo/python/ski/polars/athlete_registry_tools.py",
+            "/elo/python/ski/polars/athlete_identity_queue.py",
+            "/elo/python/ski/polars/identity_review_queue.json",
         ])
         self.assertNotIn("/elo/python/ski/polars/excel365/", self.text)
+
+    def test_normal_sparse_layout_covers_native_cli_fixture_reads(self):
+        import yaml
+        workflow = yaml.safe_load(self.text)
+        checkouts = [step for job in workflow["jobs"].values()
+                     for step in job["steps"]
+                     if step.get("uses", "").startswith("actions/checkout@")
+                     and step.get("with", {}).get("repository") == "syverjohansen/ski"]
+        self.assertEqual(len(checkouts), 1)
+        paths = set(checkouts[0]["with"]["sparse-checkout"].splitlines())
+        # Every shared file copied by the genuine NativeCliFixture is explicit.
+        for name in ("athlete_identity_queue.py", "athlete_registry_tools.py",
+                     "cross_country_athlete_registry.py", "cross_country_prediction_sources.py"):
+            self.assertIn("/elo/python/ski/polars/" + name, paths)
+        self.assertIn("/elo/python/skijump/polars/", paths)
 
     def test_pipeline_runs_every_guarded_stage_in_order(self) -> None:
         commands = [
             "skijump_results_gap.py",
             "skijump_results_acquire.py",
-            "skijump_results_identity.py",
+            "skijump_results_intake.py map",
             "skijump_results_elo_replay.py",
             "skijump_results_promote.py",
             "skijump_results_apply.py",
@@ -114,7 +132,7 @@ class SkiJumpingResultsWorkflowTests(unittest.TestCase):
         self.assertIn("--registry excel365/fis_identity_registry.csv", self.text)
         self.assertIn("--allow-network", self.text)
         validation = self.text.index('pytest -q "$root"/test_skijump_*.py')
-        registry = self.text.index('cp "$RESULTS_ROOT/identity/source_id_registry.csv"')
+        registry = self.text.index('cp "$RESULTS_ROOT/intake/identity/source_id_registry.csv"')
         commit = self.text.index('git -C external/ski commit')
         self.assertLess(validation, registry)
         self.assertLess(registry, commit)
@@ -227,6 +245,104 @@ class SkiJumpingResultsRecoveryDispatchTests(unittest.TestCase):
         self.assertNotIn("continue-on-error", self.block)
         self.assertLess(self.text.index("git -C external/ski push origin HEAD:main"),
                         self.text.index("- name: Continue with ski-jumping site publication"))
+
+
+class NonfatalIdentityWorkflowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text=WORKFLOW.read_text()
+
+    def block(self,name):
+        return self.text.split('      - name: '+name+'\n',1)[1].split('\n      - name:',1)[0]
+
+    def test_accepted_runtime_floor_precedes_any_acquisition(self):
+        block=self.block('Verify accepted shared identity intake runtime')
+        self.assertIn('PUBLICATION_SCHEMA',block)
+        for flag in ['--accepted-ski-commit','--queue-input','--raw-ledger-input','--accepted-dir']:
+            self.assertIn(flag,block)
+        self.assertLess(self.text.index('- name: Verify accepted shared identity intake runtime'),self.text.index('- name: Acquire missing FIS results'))
+        self.assertNotIn('--allow-network',block)
+
+    def test_raw_publication_precedes_rating_and_identity_is_not_fail_all(self):
+        intake=self.block('Preserve raw results and queue canonical identity review')
+        self.assertNotIn('--allow-network',intake)
+        self.assertNotIn('--fail-on-unresolved',intake)
+        for flag in ['--queue-input','--raw-ledger-input','--athlete-registry','--accepted-ski-commit','--accepted-dir']:
+            self.assertIn(flag,intake)
+        self.assertLess(self.text.index('skijump_results_intake.py apply'),self.text.index('skijump_results_elo_replay.py'))
+        self.assertIn('git add ../../ski/polars/identity_review_queue.json excel365/raw_result_contexts.json',self.text)
+
+    def test_zero_eligible_skips_every_rating_transaction_but_not_raw_or_site(self):
+        for step in ['Build deterministic five-history replay','Build guarded promotion candidate','Apply atomic results candidate','Validate and publish accepted ski-jumping results']:
+            block=self.block(step)
+            self.assertIn("if: steps.gap.outputs.count != '0' && steps.intake.outputs.rows != '0'",block)
+        for step in ['Atomically publish raw contexts and shared identity queue','Finalize accepted raw and canonical coverage receipt']:
+            self.assertNotIn("if: steps.gap.outputs.count != '0' && steps.intake.outputs.rows",self.block(step))
+        self.assertNotIn('continue-on-error',self.text)
+        self.assertNotIn('if: always()',self.block('Continue with ski-jumping site publication'))
+        self.assertIn("steps.intake.outputs.withheld == '0' || steps.gap.outputs.count == '0'",self.block('Build and stage guarded ski-jumping season close'))
+
+    def test_final_receipt_binds_actual_remote_and_application_not_green_alone(self):
+        block=self.block('Finalize accepted raw and canonical coverage receipt')
+        for token in ['--observed-remote-commit "$remote_sha"','--published-ski-commit "$published_sha"','--intake-application','--rating-application','--expected-report-sha256']:
+            self.assertIn(token,block)
+        self.assertNotIn('if: always()',block)
+        self.assertIn('if [[ "$ELIGIBLE_ROWS" != "0" ]]',block)
+
+
+    def test_component_guard_runs_before_apply_and_calculated_data_is_not_rebased(self):
+        block=self.block('Apply atomic results candidate')
+        self.assertLess(block.index('skijump_results_intake.py guard-rating'),block.index('python3 skijump_results_apply.py'))
+        self.assertIn('--intake-application "$RESULTS_ROOT/intake-application.json"',block)
+        self.assertNotIn('continue-on-error',block)
+        publication=self.block('Validate and publish accepted ski-jumping results')
+        self.assertNotIn('pull --rebase',publication)
+        self.assertNotIn('--force',publication)
+        self.assertIn('git -C external/ski push origin HEAD:main',publication)
+        self.assertIn('--queue-identity-conflicts',self.block('Acquire missing FIS results'))
+
+    def test_actual_apply_shell_never_calls_apply_after_guard_rejection(self):
+        block=self.block('Apply atomic results candidate');script=textwrap.dedent(block.split('        run: |\n',1)[1])
+        for rejected in [False,True]:
+            with self.subTest(rejected=rejected),tempfile.TemporaryDirectory() as directory:
+                root=Path(directory);events=root/'events';results=root/'results'
+                for name in ['promotion','intake']:(results/name).mkdir(parents=True);(results/name/'report.json').write_text('{}')
+                bodies={
+                    'sha256sum':"import hashlib,sys\nfrom pathlib import Path\nprint(hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest()+'  '+sys.argv[1])\n",
+                    'python3':"import os,sys\nfrom pathlib import Path\nkind='guard' if 'guard-rating' in sys.argv else 'apply'\nPath(os.environ['EVENTS']).open('a').write(kind+'\\n')\nif kind=='guard' and os.environ['REJECTED']=='1':sys.exit(7)\n",
+                }
+                for name,body in bodies.items():
+                    path=root/name;path.write_text('#!'+sys.executable+'\n'+body);path.chmod(0o755)
+                env=dict(os.environ,PATH=str(root)+os.pathsep+os.defpath,EVENTS=str(events),RESULTS_ROOT=str(results),SEASON='2027',REJECTED='1' if rejected else '0')
+                result=subprocess.run(['/bin/bash','-e','-o','pipefail','-c',script],env=env,capture_output=True,text=True,timeout=10)
+                self.assertEqual(result.returncode,7 if rejected else 0,result.stderr)
+                self.assertEqual(events.read_text().splitlines(),['guard'] if rejected else ['guard','apply'])
+
+    def test_legacy_artifact_search_paths_unchanged(self):
+        block=self.block('Upload results evidence')
+        self.assertIn('path: |\n            ${{ steps.parameters.outputs.results_root }}/\n            ${{ steps.parameters.outputs.season_close_root }}/report.json\n            ${{ steps.parameters.outputs.season_close_root }}/candidate/men_chrono.csv\n            ${{ steps.parameters.outputs.season_close_root }}/candidate/ladies_chrono.csv',block)
+        self.assertNotIn('intake-application',block)
+
+    def test_actual_raw_shell_cas_apply_and_push_failures_stop(self):
+        block=self.block('Atomically publish raw contexts and shared identity queue')
+        script=textwrap.dedent(block.split('        run: |\n',1)[1])
+        for fail in ['remote','apply','push','none']:
+            with self.subTest(fail=fail),tempfile.TemporaryDirectory() as directory:
+                d=Path(directory);events=d/'events';results=d/'results';(results/'intake').mkdir(parents=True);(results/'intake/report.json').write_text('{}')
+                for name,body in {
+                    'gh':"import os\nprint(('b' if os.environ['FAIL']=='remote' else 'a')*40)\n",
+                    'sha256sum':"import hashlib,sys\nfrom pathlib import Path\nprint(hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest()+'  '+sys.argv[1])\n",
+                    'python3':"import os,sys\nfrom pathlib import Path\np=Path(os.environ['EVENTS']);p.open('a').write('apply\\n');sys.exit(8 if os.environ['FAIL']=='apply' else 0)\n",
+                    'git':"import os,sys\nfrom pathlib import Path\na=sys.argv[1:];Path(os.environ['EVENTS']).open('a').write('git '+str(a)+'\\n');sys.exit(1 if a[:2]==['diff','--cached'] else 9 if a[:1]==['push'] and os.environ['FAIL']=='push' else 0)\n",
+                }.items():
+                    p=d/name;p.write_text('#!'+sys.executable+'\n'+body);p.chmod(0o755)
+                env=dict(os.environ,PATH=str(d)+os.pathsep+os.defpath,FAIL=fail,EVENTS=str(events),RESULTS_ROOT=str(results),INPUT_SKI_SHA='a'*40)
+                run=subprocess.run(['/bin/bash','-e','-o','pipefail','-c',script],env=env,capture_output=True,text=True,timeout=10)
+                log=events.read_text() if events.exists() else ''
+                self.assertEqual(run.returncode==0,fail=='none',(run.stderr,run.stdout,log))
+                if fail=='remote':self.assertEqual(log,'')
+                if fail=='apply':self.assertNotIn("['commit'",log)
+                if fail=='none':self.assertIn("['push', 'origin', 'HEAD:main']",log)
 
 
 if __name__ == "__main__":

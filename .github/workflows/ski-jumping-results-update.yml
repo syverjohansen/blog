@@ -58,9 +58,32 @@ jobs:
           sparse-checkout: |
             /elo/python/ski/polars/cross_country_athlete_registry.py
             /elo/python/ski/polars/cross_country_prediction_sources.py
+            /elo/python/ski/polars/athlete_registry_tools.py
+            /elo/python/ski/polars/athlete_identity_queue.py
+            /elo/python/ski/polars/identity_review_queue.json
             /elo/python/skijump/polars/
 
       - uses: astral-sh/setup-uv@v6
+
+      - name: Verify accepted shared identity intake runtime
+        working-directory: external/ski/elo/python/skijump/polars
+        run: |
+          python3 - <<'PYRUNTIME'
+          import subprocess, sys
+          from skijump_results_intake import SCHEMA, LEDGER, PUBLICATION_SCHEMA
+          if (SCHEMA, LEDGER, PUBLICATION_SCHEMA) != (
+              "nordicnumbers.result-identity-intake/v1",
+              "nordicnumbers.raw-result-contexts/v1",
+              "nordicnumbers.result-intake-publication/v1",
+          ):
+              raise SystemExit("Unsupported accepted Ski identity intake runtime")
+          text = subprocess.check_output(
+              [sys.executable, "skijump_results_intake.py", "map", "--help"], text=True
+          )
+          for flag in ("--accepted-ski-commit", "--queue-input", "--raw-ledger-input", "--accepted-dir"):
+              if flag not in text:
+                  raise SystemExit("Accepted Ski runtime lacks " + flag)
+          PYRUNTIME
 
       - name: Resolve run parameters
         id: parameters
@@ -143,40 +166,72 @@ jobs:
           --as-of "$AS_OF"
           --output-dir "$RESULTS_ROOT/acquisition"
           --allow-network
+          --queue-identity-conflicts
           --fail-on-unresolved
 
-      - name: Resolve canonical athlete identities
+      - name: Preserve raw results and queue canonical identity review
+        id: intake
         if: steps.gap.outputs.count != '0'
         working-directory: external/ski/elo/python/skijump/polars
         env:
+          AS_OF: ${{ steps.parameters.outputs.as_of }}
           RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
         run: |
-          rows=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["acquired_result_rows"])' \
-            "$RESULTS_ROOT/acquisition/report.json")
-          if [[ "$rows" == "0" ]]; then
-            echo "Missing races produced no replayable result rows." >&2
-            exit 1
-          fi
-          uv run --isolated --python 3.12 --with beautifulsoup4 \
-          python skijump_results_identity.py \
+          python3 skijump_results_intake.py map \
             --results "$RESULTS_ROOT/acquisition/results.csv" \
             --men-history excel365/all_men_scrape.csv \
             --ladies-history excel365/all_ladies_scrape.csv \
             --aliases excel365/fis_identity_aliases.csv \
             --registry excel365/fis_identity_registry.csv \
-            --allow-network \
-            --output-dir "$RESULTS_ROOT/identity" \
-            --fail-on-unresolved
+            --athlete-registry excel365/athlete_registry.csv \
+            --queue-input ../../ski/polars/identity_review_queue.json \
+            --raw-ledger-input excel365/raw_result_contexts.json \
+            --accepted-dir relay/excel365 \
+            --as-of "$AS_OF" --accepted-ski-commit "$(git rev-parse HEAD)" \
+            --output-dir "$RESULTS_ROOT/intake"
+          python3 - "$RESULTS_ROOT/intake/report.json" >> "$GITHUB_OUTPUT" <<'PYOUT'
+          import json, sys
+          report = json.load(open(sys.argv[1]))
+          print('rows=' + str(report['canonical_rating']['eligible_input_rows']))
+          print('withheld=' + str(report['canonical_rating']['withheld_input_rows']))
+          PYOUT
+
+      - name: Atomically publish raw contexts and shared identity queue
+        if: steps.gap.outputs.count != '0'
+        working-directory: external/ski/elo/python/skijump/polars
+        env:
+          GH_TOKEN: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
+          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
+          INPUT_SKI_SHA: ${{ steps.ski.outputs.sha }}
+        run: |
+          remote_sha=$(gh api repos/syverjohansen/ski/commits/main --jq .sha)
+          if [[ "$remote_sha" != "$INPUT_SKI_SHA" ]]; then
+            echo "Accepted Ski main advanced before raw publication." >&2
+            exit 1
+          fi
+          report="$RESULTS_ROOT/intake/report.json"
+          python3 skijump_results_intake.py apply \
+            --report "$report" --expected-report-sha256 "$(sha256sum "$report" | cut -d ' ' -f 1)" \
+            --queue-target ../../ski/polars/identity_review_queue.json \
+            --ledger-target excel365/raw_result_contexts.json \
+            --receipt "$RESULTS_ROOT/intake-application.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../../ski/polars/identity_review_queue.json excel365/raw_result_contexts.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Preserve ski-jumping raw results and identity review queue"
+            git push origin HEAD:main
+          fi
 
       - name: Build deterministic five-history replay
-        if: steps.gap.outputs.count != '0'
+        if: steps.gap.outputs.count != '0' && steps.intake.outputs.rows != '0'
         working-directory: external/ski/elo/python/skijump/polars
         env:
           RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
           SEASON: ${{ steps.gap.outputs.season }}
         run: |
           python3 skijump_results_elo_replay.py \
-            --mapped-results "$RESULTS_ROOT/identity/mapped_results.csv" \
+            --mapped-results "$RESULTS_ROOT/intake/canonical_rating_results.csv" \
             --men-chrono relay/excel365/men_chrono.csv \
             --ladies-chrono relay/excel365/ladies_chrono.csv \
             --men-raw excel365/all_men_scrape.csv \
@@ -188,7 +243,7 @@ jobs:
             --output-dir "$RESULTS_ROOT/replay"
 
       - name: Build guarded promotion candidate
-        if: steps.gap.outputs.count != '0'
+        if: steps.gap.outputs.count != '0' && steps.intake.outputs.rows != '0'
         working-directory: external/ski/elo/python/skijump/polars
         env:
           RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
@@ -199,7 +254,7 @@ jobs:
           python3 skijump_results_promote.py \
             --replay-report "$report" \
             --expected-report-sha256 "$report_sha" \
-            --mapped-results "$RESULTS_ROOT/identity/mapped_results.csv" \
+            --mapped-results "$RESULTS_ROOT/intake/canonical_rating_results.csv" \
             --men-chrono relay/excel365/men_chrono.csv \
             --ladies-chrono relay/excel365/ladies_chrono.csv \
             --men-raw excel365/all_men_scrape.csv \
@@ -211,7 +266,7 @@ jobs:
             --output-dir "$RESULTS_ROOT/promotion"
 
       - name: Apply atomic results candidate
-        if: steps.gap.outputs.count != '0'
+        if: steps.gap.outputs.count != '0' && steps.intake.outputs.rows != '0'
         working-directory: external/ski/elo/python/skijump/polars
         env:
           RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
@@ -219,6 +274,12 @@ jobs:
         run: |
           report="$RESULTS_ROOT/promotion/report.json"
           report_sha=$(sha256sum "$report" | cut -d ' ' -f 1)
+          intake_report="$RESULTS_ROOT/intake/report.json"
+          python3 skijump_results_intake.py guard-rating \
+            --report "$intake_report" --expected-report-sha256 "$(sha256sum "$intake_report" | cut -d ' ' -f 1)" \
+            --promotion-report "$report" --expected-promotion-sha256 "$report_sha" \
+            --intake-application "$RESULTS_ROOT/intake-application.json" \
+            --accepted-dir relay/excel365 > "$RESULTS_ROOT/rating-input-guard.json"
           python3 skijump_results_apply.py \
             --promotion-report "$report" \
             --expected-report-sha256 "$report_sha" \
@@ -228,7 +289,7 @@ jobs:
             --receipt "$RESULTS_ROOT/application-receipt.json"
 
       - name: Validate and publish accepted ski-jumping results
-        if: steps.gap.outputs.count != '0'
+        if: steps.gap.outputs.count != '0' && steps.intake.outputs.rows != '0'
         env:
           SEASON: ${{ steps.gap.outputs.season }}
           RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
@@ -238,7 +299,7 @@ jobs:
             pytest -q "$root"/test_skijump_*.py
           git -C external/ski config user.name "github-actions[bot]"
           git -C external/ski config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp "$RESULTS_ROOT/identity/source_id_registry.csv" "$root/excel365/fis_identity_registry.csv"
+          cp "$RESULTS_ROOT/intake/identity/source_id_registry.csv" "$root/excel365/fis_identity_registry.csv"
           git -C external/ski add \
             elo/python/skijump/polars/relay/excel365/men_chrono.csv \
             elo/python/skijump/polars/relay/excel365/ladies_chrono.csv \
@@ -248,11 +309,33 @@ jobs:
             elo/python/skijump/polars/excel365/fis_identity_registry.csv
           if ! git -C external/ski diff --cached --quiet; then
             git -C external/ski commit -m "Update ski-jumping results for $SEASON"
-            git -C external/ski pull --rebase origin main
-            git -C external/ski push origin HEAD:main
+              git -C external/ski push origin HEAD:main
           fi
 
+      - name: Finalize accepted raw and canonical coverage receipt
+        if: steps.gap.outputs.count != '0'
+        working-directory: external/ski/elo/python/skijump/polars
+        env:
+          GH_TOKEN: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
+          RESULTS_ROOT: ${{ steps.parameters.outputs.results_root }}
+          ELIGIBLE_ROWS: ${{ steps.intake.outputs.rows }}
+        run: |
+          report="$RESULTS_ROOT/intake/report.json"
+          published_sha=$(git rev-parse HEAD)
+          remote_sha=$(gh api repos/syverjohansen/ski/commits/main --jq .sha)
+          rating_args=()
+          if [[ "$ELIGIBLE_ROWS" != "0" ]]; then
+            rating_args+=(--rating-application "$RESULTS_ROOT/application-receipt.json")
+          fi
+          python3 skijump_results_intake.py finalize \
+            --report "$report" --expected-report-sha256 "$(sha256sum "$report" | cut -d ' ' -f 1)" \
+            --intake-application "$RESULTS_ROOT/intake-application.json" \
+            --accepted-dir relay/excel365 --published-ski-commit "$published_sha" \
+            --observed-remote-commit "$remote_sha" --output "$RESULTS_ROOT/report.json" \
+            "${rating_args[@]}"
+
       - name: Build and stage guarded ski-jumping season close
+        if: steps.intake.outputs.withheld == '0' || steps.gap.outputs.count == '0'
         id: season_close
         working-directory: external/ski/elo/python/skijump/polars
         env:

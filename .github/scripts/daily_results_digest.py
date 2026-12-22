@@ -9,6 +9,7 @@ from difflib import SequenceMatcher
 import unicodedata
 import html
 import json
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -25,6 +26,12 @@ NEW_METHODS = {
 
 
 def source_key(row):
+    if row.get("queue_item_id"):
+        key = row["queue_item_id"]
+        if (not isinstance(key, str) or not key.startswith("identity:")
+                or len(key) != 73 or any(c not in "0123456789abcdef" for c in key[9:])):
+            raise ValueError("invalid shared registry queue key")
+        return "registry-queue:" + key
     return (row.get("fis_code") or row.get("IBUId")
             or ("fis-competitor:" + row["fis_competitor_id"] if row.get("fis_competitor_id") else ""))
 
@@ -38,6 +45,7 @@ def review_key(sport, row):
 
 def collect(roots):
     reviews, reports, matched = {}, [], set()
+    intake_roots = []
     for root in roots:
         if not root.exists():
             reports.append({"path": str(root), "status": "evidence_not_produced"})
@@ -45,19 +53,50 @@ def collect(roots):
         for path in sorted(root.rglob("*.json")):
             if not (path.name.endswith("report.json") or path.name == "report.json"):
                 continue
-            report = json.loads(path.read_text())
+            report_bytes = path.read_bytes()
+            report = json.loads(report_bytes)
             reports.append(
                 {
                     "path": str(path.relative_to(root)),
                     "status": report.get("status", "unknown"),
                 }
             )
+            if report.get("schema_version") == "nordicnumbers.result-identity-intake/v1":
+                entrants = report.get("entrants")
+                if (not isinstance(entrants, list)
+                        or len(entrants) != report.get("source_appearance_count")
+                        or [e.get("source_record") for e in entrants] != list(range(1, len(entrants) + 1))):
+                    raise ValueError("incomplete shared identity intake appearances")
+                intake_roots.append(path.parent)
+                for entrant in entrants:
+                    if entrant.get("identity_state") not in {"known", "unresolved", "conflict"}:
+                        raise ValueError("invalid shared identity disposition")
+                    row = dict(entrant,
+                        sex=entrant.get("source_sex"),
+                        fis_competitor_id=entrant.get("native_id") or "",
+                        fis_code=entrant.get("provider_code") or "",
+                        fis_name=entrant.get("source_label") or "",
+                        evidence_report_sha256=hashlib.sha256(report_bytes).hexdigest(),
+                        publication_state=report.get("publication_state"),
+                        status="unresolved" if entrant["identity_state"] != "known" else "canonical_pending")
+                    key = (row["sex"], source_key(row))
+                    occurrence = {k: entrant.get(k) for k in ("event_key", "source_record", "occurrence_id")}
+                    if entrant["identity_state"] == "known" and entrant.get("canonical_application_ready") is True:
+                        matched.add(key)
+                    else:
+                        current = reviews.setdefault(key, row)
+                        current.setdefault("source_occurrences", []).append(occurrence)
             for row in report.get("review_required", []):
                 key = (row.get("sex"), source_key(row))
                 reviews[key] = row
         for path in sorted(
             [*root.rglob("identity_map.csv"), *root.rglob("unresolved_identities.csv")]
         ):
+            if any(parent in path.parents for parent in intake_roots):
+                # The new source report already preserves every occurrence,
+                # including genuine no-native claims. Do not collapse those
+                # into the legacy empty-code key or raise a notification error.
+                continue
             with path.open(newline="", encoding="utf-8-sig") as handle:
                 for row in csv.DictReader(handle):
                     row["sex"] = (
@@ -241,7 +280,7 @@ def sync_issues(repo, sport, reviews, matched, run_url):
         if key in indexed:
             # A closed debut stays reviewed; a fresh unresolved blocker does not.
             existing = indexed[key]
-            if row.get("status") == "unresolved":
+            if row.get("status") == "unresolved" or (row.get("queue_item_id") and row.get("status") == "canonical_pending"):
                 body = (existing.get("body") or "").split("\n<!-- identity-last-seen -->", 1)[0]
                 body += f"\n<!-- identity-last-seen -->\nUnresolved again: {run_url}\nReason: {row.get('reason', 'unresolved')}"
                 api(f"repos/{repo}/issues/{existing['number']}", method="PATCH",
@@ -264,8 +303,14 @@ def sync_issues(repo, sport, reviews, matched, run_url):
                     for item in row.get("suggestions", [])
                 ],
                 "",
-                "Resolve by adding a reviewed source-ID alias and replaying affected ratings, "
-                "or confirm this is a real debut and close this issue. A name-only change does not repair Elo history.",
+                ("Review the shared source-qualified registry queue item; approve only an existing reviewed local binding, or reject/retry. "
+                 "Identity, metadata, history and rating application are separate; no state seed or automatic alias is implied. "
+                 f"Physical local binding: {row.get('canonical_local_id') or 'unknown'} / {row.get('source_role') or 'unknown'}; "
+                 f"history={row.get('history_state')}; model={row.get('model_admission')}; "
+                 f"source-report SHA256={row.get('evidence_report_sha256')}."
+                 if row.get("queue_item_id") else
+                 "Resolve by adding a reviewed source-ID alias and replaying affected ratings, "
+                 "or confirm this is a real debut and close this issue. A name-only change does not repair Elo history."),
             ]
         )
         issue = api(
