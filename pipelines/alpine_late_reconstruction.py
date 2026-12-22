@@ -208,9 +208,28 @@ def prepare(request_path,request_sha256,output):
         histories={sex:normal.filter_history_before(normal.pd.read_csv(r[key]['path'],low_memory=False),DAY)
                    for sex,key in [('M','men_history'),('L','ladies_history')]}
         aliases=normal.load_identity_aliases(Path(r['identity_aliases']['path']))
-        resolved,identity=normal.resolve_participant_identities(ordered,histories['L'],'L',aliases,omit_unresolved=True)
+        reviewed=r.get('reviewed_identity_resources')
+        reviewed_files={}
+        if reviewed is not None:
+            helper_path=verify(reviewed['source'])
+            require(helper_path.name=='alpine_reviewed_identity.py','exact reviewed identity helper required')
+            spec=importlib.util.spec_from_file_location('_finite_alpine_reviewed_identity',helper_path)
+            bridge=importlib.util.module_from_spec(spec);spec.loader.exec_module(bridge)
+            require(set(reviewed['files'])==set(bridge.PINS),'complete reviewed identity evidence required')
+            for name,ref in reviewed['files'].items():
+                require(ref['sha256']==bridge.PINS[name],'reviewed identity authority differs')
+                reviewed_files[name]=verify(ref)
+            require(len({p.parent for p in reviewed_files.values()})==1 and all(p.name==name for name,p in reviewed_files.items()),'fixed reviewed evidence directory required')
+            resolved,identity=bridge.resolve_field(normal,ordered,histories['L'],aliases,next(iter(reviewed_files.values())).parent)
+        else:
+            resolved,identity=normal.resolve_participant_identities(ordered,histories['L'],'L',aliases,omit_unresolved=True)
         require(len(resolved)==62 and len({str(x['ID']) for x in resolved})==62 and not identity['omitted_athletes'],'full62 cannot be resolved by existing normal policy; no shrink/new fallback')
         startlist=normal.build_startlist(normal.pd.Series(selected[0]),resolved,histories['L'],'Race1_Prob','historical_result_proxy')
+        if reviewed is not None:
+            source_roles={str(p['ID']):p.get('IdentitySourceRole','') for p in resolved}
+            startlist['IdentitySourceRole']=startlist['ID'].map(lambda value:source_roles.get(str(value),''))
+            canonical_names={str(p['ID']):p.get('CanonicalName','') for p in resolved}
+            startlist['CanonicalName']=startlist['ID'].map(lambda value:canonical_names.get(str(value),''))
         require(not ({'Place','Rank','Time','Run1','Run2','Points'} & set(startlist.columns)),'target results entered model startlist')
         output.mkdir();acquisition=output/'acquisition';acquisition.mkdir()
         normal.atomic_csv(normal.pd.DataFrame(selected)[list(normal.RACES_COLUMNS)],acquisition/'races.csv')
@@ -218,18 +237,33 @@ def prepare(request_path,request_sha256,output):
         normal.atomic_csv(startlist,acquisition/'startlist_races_ladies.csv')
         source=acquisition/'reports/sources/L-131604.html';source.parent.mkdir(parents=True);shutil.copyfile(raw_html,source)
         mapped={str(x['FISCompetitorID']):str(x['ID']) for x in resolved}
+        resolution_by_native={str(x['FISCompetitorID']):x for x in resolved}
+        for name,path in reviewed_files.items():
+            dest=acquisition/'reports/reviewed-identity'/name;dest.parent.mkdir(exist_ok=True)
+            shutil.copyfile(path,dest)
         identity_event={'race_id':NATIVE,'sex':'L','probability_column':'Race1_Prob',
             'schedule_context':{k:str(selected[0][k]) for k in normal.RACES_COLUMNS},
             'source_url':selected[0]['Startlist'],'source_file':'reports/sources/L-131604.html',
             'source_sha256':sha(source),'source_bytes':source.stat().st_size,
-            'source_participants':[{**p,'canonical_id':mapped[str(p['FISCompetitorID'])]} for p in ordered],
+            'source_participants':[{**p,'canonical_id':mapped[str(p['FISCompetitorID'])],**({'canonical_name':resolution_by_native[str(p['FISCompetitorID'])].get('CanonicalName'),'identity_source_role':resolution_by_native[str(p['FISCompetitorID'])].get('IdentitySourceRole')} if reviewed is not None else {})} for p in ordered],
             'modeled_ids':sorted(mapped.values()),**identity}
-        normal.write_prediction_identity_report(acquisition,DAY,[identity_event],status='passed')
+        identity_policy=identity.get('prediction_identity_policy','omit-unresolved-v2')
+        if reviewed is None:
+            normal.write_prediction_identity_report(acquisition,DAY,[identity_event],status='passed')
+        else:
+            # Original schema/queue producer is reused in a separate immutable
+            # staging namespace. The admitted report is written ONCE, honestly
+            # declaring 61 history matches plus one reviewed known-no-history.
+            staged=output/'original-identity-transport'
+            identity_report=normal.write_prediction_identity_report(staged,DAY,[identity_event],status='passed')
+            identity_report.update(policy=identity_policy,as_issued=False,excluded_from_prematch_evaluation=True)
+            write(acquisition/'reports/prediction-identity-report.json',identity_report)
+            shutil.copyfile(staged/'reports/unresolved_identities.csv',acquisition/'reports/unresolved_identities.csv')
         identity_file=acquisition/'reports/prediction-identity-report.json'
         report={'schema_version':'nordicnumbers.alpine-startlist-replay/v1','logical_date':DAY,'status':'passed',
             'publication':{'status':'disabled'},'races':[{'race_id':NATIVE,'sex':'L','source':'historical_result_proxy',
             'athletes':62,**identity,'result_fields_in_prediction_input':False}],
-            'prediction_identity_policy':'omit-unresolved-v2','prediction_identity_report_sha256':sha(identity_file),
+            'prediction_identity_policy':identity_policy,'prediction_identity_report_sha256':sha(identity_file),
             'late_source_transport':{'mode':MODE,'pdf_field_order':True,'raw_source_preserved':True,'direct_normal_functions':True}}
         write(acquisition/'reports/replay.json',report)
         write(acquisition/'reports/actual-results.json',[{'race_id':NATIVE,'sex':'L',**x} for x in actual])
@@ -249,7 +283,37 @@ def prepare(request_path,request_sha256,output):
         'model_execution':'Separate bound original alpine-current-smoke call; no source/RNG/parameter change',
         'retrospective_namespace':NAMESPACE,'normal_source_files':r['normal_source_files'],
         'accepted_data_revision':r['ladies_history']['revision'],'feature_contract':r['feature_contract']}
+    if reviewed is not None:receipt['reviewed_identity_resources']=reviewed
     write(output/'PREPARED.json',receipt);return receipt
+
+def reviewed_pre_model_quality(acquisition, blog_root, source_pins):
+    """Strict reviewed identity validation BEFORE any model command.
+
+    Load only the separately pinned quality/helper postimages, restoring import
+    state. The normal current-smoke caller does not provide this identity gate.
+    """
+    by_path={str(Path(ref['path']).resolve()):ref for ref in source_pins}
+    paths={name:Path(blog_root)/'pipelines'/filename for name,filename in
+           [('helper','alpine_reviewed_identity.py'),('quality','alpine_prediction_quality.py')]}
+    for path in paths.values():
+        require(str(path.resolve()) in by_path,'reviewed preflight source unpinned')
+        verify(by_path[str(path.resolve())])
+    name='pipelines.alpine_reviewed_identity';previous=sys.modules.get(name)
+    try:
+        spec=importlib.util.spec_from_file_location(name,paths['helper'])
+        helper=importlib.util.module_from_spec(spec);spec.loader.exec_module(helper)
+        sys.modules[name]=helper
+        spec=importlib.util.spec_from_file_location('_late_pinned_identity_quality',paths['quality'])
+        quality=importlib.util.module_from_spec(spec);spec.loader.exec_module(quality)
+        identity_path=Path(acquisition)/'reports/prediction-identity-report.json'
+        identity=read(identity_path)
+        require(identity.get('policy')==helper.POLICY and len(identity.get('events',[]))==1 and identity['events'][0].get('sex')=='L' and identity['events'][0].get('race_id')==NATIVE,'reviewed preflight report policy/event differs')
+        result=quality.validate_identity_report(identity_path,DAY)
+        require(result['status']=='passed','reviewed preflight did not pass full field')
+        return result
+    finally:
+        if previous is None:sys.modules.pop(name,None)
+        else:sys.modules[name]=previous
 
 def execute_once(preparation_path, *, blog_root, ski_root, source_pins, output, command_runner=subprocess.run):
     """One ORIGINAL normal model command, only after a separate operator release.
@@ -270,6 +334,10 @@ def execute_once(preparation_path, *, blog_root, ski_root, source_pins, output, 
     script=Path(blog_root)/'pipelines/test_pipeline.py'
     required=['pipelines/test_pipeline.py','pipelines/alpine_snapshot.py','pipelines/alpine_feature_state.py','pipelines/alpine_publication_candidate.py','pipelines/alpine_prediction_quality.py','pipelines/config/alpine-daily-inputs.json','content/post/alpine/drafts/race-picks-simulation.R','content/post/shared/sport_params.R','content/post/shared/alpine_feature_state.R','content/post/shared/logging-utils.R','static/python/excel_to_hugo_multiple_sheets.py']
     require(all(str(Path(blog_root)/rel) in original for rel in required),'normal entrypoint/model/parameters/converter dependency pins incomplete')
+    reviewed_preflight=None
+    if prep.get('reviewed_identity_resources') is not None:
+        require(str(Path(blog_root)/'pipelines/alpine_reviewed_identity.py') in original,'reviewed identity runtime dependency unpinned')
+        reviewed_preflight=reviewed_pre_model_quality(acquisition,blog_root,source_pins)
     # Prevent the existing converter selector from silently creating/installing
     # an isolated uv environment. Operator must supply the admitted existing
     # Python/R PATH (the original selector then uses its existing fallback).
@@ -283,6 +351,7 @@ def execute_once(preparation_path, *, blog_root, ski_root, source_pins, output, 
         '--run-id','alpine-late-131604-20261218','--workspace-root',str(output/'normal-workspace'),
         '--report',str(report),'--manifest',str(manifest)]
     output.mkdir(parents=True)
+    if reviewed_preflight is not None:write(output/'REVIEWED-IDENTITY-PREFLIGHT.json',reviewed_preflight)
     write(output/'MODEL-ATTEMPT.json',{'mode':MODE,'started_at':datetime.now(timezone.utc).isoformat(),'command':command,'preparation':pin(preparation_path),'source_pins':source_pins,'feature_contract':FEATURE_CONTRACT,'controlled_environment':env})
     result=command_runner(command,cwd=blog_root,env=env,check=False)
     require(result.returncode==0 and manifest.is_file() and report.is_file(),'normal model failed; no retry or publication')
@@ -294,6 +363,7 @@ def execute_once(preparation_path, *, blog_root, ski_root, source_pins, output, 
         'preparation':pin(preparation_path),'normal_manifest':pin(manifest),'normal_report':pin(report),
         'command':command,'normal_model_commands':1,'normal_source_pins':source_pins,'model_blog_revision':blog_revision,
         'feature_binding':feature_binding,'controlled_environment':env}
+    if reviewed_preflight is not None:receipt['reviewed_identity_preflight']=pin(output/'REVIEWED-IDENTITY-PREFLIGHT.json')
     write(output/'EXECUTION.json',receipt);return receipt
 
 
@@ -339,6 +409,7 @@ def build_candidate(*,execution_path,execution_sha256,normal_manifest_path,ident
     output=Path(output);require(not output.exists(),'late candidate exists; never replace first reconstruction');output.mkdir(parents=True)
     relative='data/'+NAMESPACE+'/ladies_position_probabilities.json';dest=output/relative;dest.parent.mkdir(parents=True);shutil.copyfile(source_json,dest)
     fragment='race-picks/fragments/20261218/alpine.md'
+    no_history_disclosure=('One reviewed known identity has no rows in this accepted history snapshot; its forecast uses the unchanged normal no-history handling, without creating ratings or state.\n\n' if prep.get('reviewed_identity_resources') is not None else '')
     prose=('---\n'
         'title: "Alpine late reconstruction — December 18, 2026"\n'
         f'date: {generated.isoformat()}\n'
@@ -350,10 +421,14 @@ def build_candidate(*,execution_path,execution_sha256,normal_manifest_path,ident
         'Forecasts remain conditional on that published field; no actual start/finish certainty is implied.\n\n'
         '{{< alpine/datatable "'+NAMESPACE+'/ladies_position_probabilities" >}}\n\n'
         'Men’s Super G 131711 remains pending: it was removed from the latest accepted calendar while its start-list page persists; event status has not been certified.\n')
+    if prep.get('reviewed_identity_resources') is not None:
+        prose=prose.replace('{{< alpine/datatable',no_history_disclosure+'{{< alpine/datatable',1)
     f=output/fragment;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(prose)
     metadata_path='data/'+NAMESPACE+'/reconstruction.json'
     public_event={k:prep['event'][k] for k in ['sex','native_id','race_date','discipline','earliest_phase_utc']}
     public_meta={'mode':MODE,'as_issued':False,'excluded_from_prematch_evaluation':True,'event':public_event,'generated_at':generated.isoformat(),'preparation_sha256':sha(preparation_path),'normal_model_sha256':sha(normal_manifest_path),'source_capture_was_late':True,'source_count':62,'modeled_count':62}
+    if prep.get('reviewed_identity_resources') is not None:
+        public_meta['identity_partition']={'history_matched':61,'reviewed_known_no_history':1,'unknown':0}
     meta_file=output/metadata_path;write(meta_file,public_meta)
     receipt={'schema_version':SCHEMA,'mode':MODE,'as_issued':False,'excluded_from_prematch_evaluation':True,'generated_at':generated.isoformat(),'candidate_created_at':actual.isoformat(),'execution_sha256':execution_sha256,'preparation':pin(preparation_path),'normal_manifest':pin(normal_manifest_path),'allowed_paths':[relative,fragment,metadata_path],'files':{relative:sha(dest),fragment:sha(f),metadata_path:sha(meta_file)},'published':False}
     write(output/'CANDIDATE.json',receipt);return receipt

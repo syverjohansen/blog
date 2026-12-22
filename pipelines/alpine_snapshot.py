@@ -215,7 +215,9 @@ def materialize_snapshot(snapshot_dir: Path, output_root: Path) -> dict[str, Any
         if sha256_file(parquet) != dataset["parquet_sha256"]:
             raise SnapshotError(f"Parquet digest mismatch: {parquet}")
         output = output_root / dataset["source_file"]
-        frame = pl.read_parquet(parquet)
+        # A manifest names one physical file. Directory logical_date/snapshot_id
+        # are snapshot metadata, never additional dataset columns.
+        frame = pl.read_parquet(parquet, hive_partitioning=False)
         if frame.height != dataset["rows"] or frame.width != dataset["columns"]:
             raise SnapshotError(f"Parquet shape mismatch: {parquet}")
         observed_schema = [
