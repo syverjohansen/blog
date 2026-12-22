@@ -719,6 +719,19 @@ def run_generated_site_smoke(
         }
 
 
+def snapshot_failure_details(report_path: Path, process_output: str) -> str:
+    """Keep the structured guard failure ahead of incidental runtime warnings."""
+    try:
+        result = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        result = {}
+    reason = result.get("error") if isinstance(result, dict) else None
+    parts = [reason[:4096]] if isinstance(reason, str) and reason.strip() else []
+    if process_output.strip():
+        parts.append(process_output.strip())
+    return "\n".join(parts)
+
+
 def run_alpine_integration(
     blog_root: Path,
     ski_root: Path,
@@ -886,7 +899,7 @@ def run_alpine_integration(
         if materialize.returncode != 0:
             raise PipelineCheckError(
                 "Alpine Parquet snapshot materialization failed:\n"
-                + materialize.stdout.strip()
+                + snapshot_failure_details(materialize_report_path, materialize.stdout)
             )
 
         env = os.environ.copy()
