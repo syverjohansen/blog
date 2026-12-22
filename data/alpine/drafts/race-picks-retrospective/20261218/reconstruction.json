@@ -1,0 +1,26 @@
+{
+  "mode": "LATE_RECONSTRUCTION",
+  "as_issued": false,
+  "excluded_from_prematch_evaluation": true,
+  "event": {
+    "sex": "L",
+    "native_id": "131604",
+    "race_date": "2026-12-18",
+    "discipline": "Super G",
+    "earliest_phase_utc": "2026-12-18T09:30:00Z"
+  },
+  "generated_at": "2026-12-22T15:53:49.544299+00:00",
+  "preparation_sha256": "dc4543955b6b231b2eae883b4b7e41d056d1dc3c4d9d0e5de80e563b3539b40c",
+  "normal_model_sha256": "bfd48bc92327bfa255726735c69975c7f01465f4b65d5353d14ab7ebda7b884c",
+  "source_capture_was_late": true,
+  "source_count": 62,
+  "modeled_count": 62,
+  "identity_partition": {
+    "history_matched": 61,
+    "reviewed_known_no_history": 1,
+    "unknown": 0
+  },
+  "model_generated_at": "2026-12-22T15:30:58+00:00",
+  "conversion_validated_at": "2026-12-22T15:53:49.544299+00:00",
+  "completion_method": "saved_original_R_plus_separate_conversion"
+}
