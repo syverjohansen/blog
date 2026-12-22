@@ -165,7 +165,18 @@ class NordicNumbersNightlyWorkflowTests(unittest.TestCase):
         }
         for source_name, target_name in expected.items():
             source = (workflows / source_name).read_text(encoding="utf-8")
-            self.assertIn(f"gh workflow run {target_name}", source)
+            if source_name == "ski-jumping-results-update.yml":
+                # The results caller selects an argv array so recovery can
+                # suppress predictions without changing the normal dispatch.
+                block = source.split("      - name: Continue with ski-jumping site publication\n", 1)[1].split("\n      - name:", 1)[0]
+                self.assertIn(f"site_args=(workflow run {target_name}", block)
+                self.assertEqual(block.count('gh "${site_args[@]}"'), 1)
+                self.assertIn("RUN_PREDICTIONS: ${{ toJSON(inputs.run_predictions) }}", block)
+                self.assertIn('site_args+=(-f ski_ref=main)', block)
+                self.assertIn('-f "as_of=$RESULTS_AS_OF" -f run_predictions=false)', block)
+                self.assertNotIn("if: always()", block)
+            else:
+                self.assertIn(f"gh workflow run {target_name}", source)
             self.assertIn("actions: write", source)
         for name in (
             "cross-country-fantasyxc-evidence.yml",

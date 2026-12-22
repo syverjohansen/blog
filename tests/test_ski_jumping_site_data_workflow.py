@@ -69,12 +69,23 @@ class SkiJumpingSiteDataWorkflowTests(unittest.TestCase):
                     self.assertEqual(json.loads(calls.read_text()),['workflow','run','ski-jumping-prediction-shadow.yml','--repo','syverjohansen/blog','--ref','main','-f','ski_ref=main','-f','publish_predictions=true'])
                 else:self.assertFalse(calls.exists())
 
-    def test_existing_results_caller_omits_flag_and_keeps_true_default(self):
+    def test_results_caller_preserves_normal_default_and_explicit_recovery_false(self):
         caller=(ROOT/'.github/workflows/ski-jumping-results-update.yml').read_text()
         workflow=yaml.safe_load(caller)
-        calls=[s for job in workflow['jobs'].values() for s in job['steps'] if 'gh workflow run ski-jumping-site-data-update.yml' in s.get('run','')]
+        calls=[s for job in workflow['jobs'].values() for s in job['steps'] if s.get('name') == 'Continue with ski-jumping site publication']
         self.assertEqual(len(calls),1)
-        self.assertNotIn('run_predictions',calls[0]['run'])
+        call=calls[0]
+        self.assertEqual(call['env']['RUN_PREDICTIONS'], '${{ toJSON(inputs.run_predictions) }}')
+        self.assertIn('site_args=(workflow run ski-jumping-site-data-update.yml',call['run'])
+        self.assertEqual(call['run'].count('gh "${site_args[@]}"'),1)
+        normal=call['run'].split("true|null|'\"\"'|\"\")",1)[1].split(';;',1)[0]
+        self.assertIn('site_args+=(-f ski_ref=main)',normal)
+        self.assertNotIn('run_predictions=',normal)
+        recovery=call['run'].split('false)',1)[1].split(';;',1)[0]
+        self.assertIn('-f "ski_ref=$published_ski_sha"',recovery)
+        self.assertIn('-f "as_of=$RESULTS_AS_OF" -f run_predictions=false',recovery)
+        self.assertNotIn('if',call)
+        self.assertIs(workflow[True]['workflow_dispatch']['inputs']['run_predictions']['default'],True)
         self.assertIs(self.parsed_workflow()[True]['workflow_dispatch']['inputs']['run_predictions']['default'],True)
 
     def test_is_explicitly_dispatched_and_has_manual_recovery(self) -> None:
