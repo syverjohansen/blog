@@ -12,6 +12,11 @@ on:
         required: true
         default: main
         type: string
+      run_predictions:
+        description: Trigger guarded predictions after site publication; false preserves the results cutoff for recovery
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   actions: write
@@ -306,11 +311,35 @@ jobs:
       - name: Continue with ski-jumping site publication
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN_PREDICTIONS: ${{ toJSON(inputs.run_predictions) }}
+          RESULTS_AS_OF: ${{ steps.parameters.outputs.as_of }}
         run: |
-          gh workflow run ski-jumping-site-data-update.yml \
-            --repo "$GITHUB_REPOSITORY" \
-            --ref main \
-            -f ski_ref=main
+          site_args=(workflow run ski-jumping-site-data-update.yml
+            --repo "$GITHUB_REPOSITORY" --ref main)
+          case "$RUN_PREDICTIONS" in
+            false)
+              if ! [[ "$RESULTS_AS_OF" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+                echo "Missing or invalid recovery cutoff: $RESULTS_AS_OF" >&2
+                exit 1
+              fi
+              published_ski_sha=$(git -C external/ski rev-parse HEAD)
+              if ! [[ "$published_ski_sha" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "Invalid accepted ski publication commit." >&2
+                exit 1
+              fi
+              site_args+=(-f "ski_ref=$published_ski_sha"
+                -f "as_of=$RESULTS_AS_OF" -f run_predictions=false)
+              ;;
+            true|null|'""'|"")
+              # Preserve the existing normal dispatch and site defaults.
+              site_args+=(-f ski_ref=main)
+              ;;
+            *)
+              echo "Invalid run_predictions input: $RUN_PREDICTIONS" >&2
+              exit 1
+              ;;
+          esac
+          gh "${site_args[@]}"
 
       - name: Upload results evidence
         if: always()

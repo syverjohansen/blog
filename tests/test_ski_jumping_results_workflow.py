@@ -1,6 +1,12 @@
 from __future__ import annotations
 
 import unittest
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import textwrap
 from pathlib import Path
 
 
@@ -16,7 +22,7 @@ class SkiJumpingResultsWorkflowTests(unittest.TestCase):
     def test_workflow_is_explicitly_dispatched_and_has_manual_recovery(self) -> None:
         self.assertIn("workflow_dispatch:", self.text)
         self.assertNotIn("workflow_run:", self.text)
-        self.assertIn("gh workflow run ski-jumping-site-data-update.yml", self.text)
+        self.assertIn("site_args=(workflow run ski-jumping-site-data-update.yml", self.text)
         self.assertIn("actions: write", self.text)
 
     def test_checkout_is_bounded_to_ski_jumping(self) -> None:
@@ -119,6 +125,108 @@ class SkiJumpingResultsWorkflowTests(unittest.TestCase):
         self.assertIn("actions/upload-artifact@v4", self.text)
         self.assertIn("retention-days: 30", self.text)
         self.assertNotIn("hugo", self.text.casefold())
+
+
+class SkiJumpingResultsRecoveryDispatchTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = WORKFLOW.read_text(encoding="utf-8")
+        cls.block = cls.text.split(
+            "      - name: Continue with ski-jumping site publication\n", 1
+        )[1].split("\n      - name:", 1)[0]
+        cls.script = textwrap.dedent(cls.block.split("        run: |\n", 1)[1])
+
+    def invoke(self, choice="true", cutoff="2026-12-20", sha="a" * 40,
+               git_exit=0, gh_exit=0):
+        # Execute the actual workflow shell, replacing only external transports.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            argv = root / "argv.json"
+            for name, body in {
+                "gh": "import json,os,sys\nfrom pathlib import Path\n"
+                      "Path(os.environ['ARGV_PATH']).write_text(json.dumps(sys.argv[1:]))\n"
+                      "sys.exit(int(os.environ['GH_EXIT']))\n",
+                "git": "import os,sys\n"
+                       "assert sys.argv[1:]==['-C','external/ski','rev-parse','HEAD']\n"
+                       "code=int(os.environ['GIT_EXIT'])\n"
+                       "if code: sys.exit(code)\n"
+                       "print(os.environ['PUBLISHED_SHA'])\n",
+            }.items():
+                executable = root / name
+                executable.write_text(f"#!{sys.executable}\n" + body)
+                executable.chmod(0o755)
+            env = dict(os.environ, PATH=str(root) + os.pathsep + os.defpath,
+                       ARGV_PATH=str(argv), GITHUB_REPOSITORY="example/blog",
+                       RUN_PREDICTIONS=choice, RESULTS_AS_OF=cutoff,
+                       PUBLISHED_SHA=sha, GIT_EXIT=str(git_exit), GH_EXIT=str(gh_exit))
+            process = subprocess.run(
+                ["/bin/bash", "--noprofile", "--norc", "-e", "-o", "pipefail",
+                 "-c", self.script], env=env, capture_output=True, text=True,
+                timeout=10,
+            )
+            return process, json.loads(argv.read_text()) if argv.exists() else None
+
+    def test_new_boolean_preserves_normal_default(self):
+        header = self.text.split("permissions:", 1)[0]
+        flag = header.split("      run_predictions:\n", 1)[1]
+        self.assertIn("default: true", flag)
+        self.assertIn("type: boolean", flag)
+        self.assertIn("toJSON(inputs.run_predictions)", self.block)
+
+    def test_true_and_legacy_absence_use_exact_old_argv(self):
+        expected = ["workflow", "run", "ski-jumping-site-data-update.yml",
+                    "--repo", "example/blog", "--ref", "main", "-f", "ski_ref=main"]
+        for choice in ("true", "null", "", json.dumps("")):
+            with self.subTest(choice=choice):
+                process, argv = self.invoke(choice=choice, cutoff="", git_exit=9)
+                self.assertEqual(process.returncode, 0, process.stderr)
+                self.assertEqual(argv, expected)
+
+    def test_false_forwards_exact_cutoff_commit_and_suppression(self):
+        process, argv = self.invoke(choice="false")
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertEqual(argv, ["workflow", "run", "ski-jumping-site-data-update.yml",
+                               "--repo", "example/blog", "--ref", "main",
+                               "-f", "ski_ref=" + "a" * 40,
+                               "-f", "as_of=2026-12-20", "-f", "run_predictions=false"])
+
+    def test_invalid_cutoff_stops_before_dispatch(self):
+        for cutoff in ("", "today", "2026-12-20; echo bad"):
+            with self.subTest(cutoff=cutoff):
+                process, argv = self.invoke(choice="false", cutoff=cutoff)
+                self.assertNotEqual(process.returncode, 0)
+                self.assertIsNone(argv)
+
+    def test_invalid_publication_or_git_failure_stops_dispatch(self):
+        for options in ({"sha": "main"}, {"sha": "b" * 39}, {"git_exit": 7}):
+            with self.subTest(options=options):
+                process, argv = self.invoke(choice="false", **options)
+                self.assertNotEqual(process.returncode, 0)
+                self.assertIsNone(argv)
+
+    def test_invalid_boolean_is_not_silent_normal_dispatch(self):
+        process, argv = self.invoke(choice="FALSE")
+        self.assertNotEqual(process.returncode, 0)
+        self.assertIsNone(argv)
+
+    def test_transport_failure_still_fails_step(self):
+        process, argv = self.invoke(choice="false", gh_exit=9)
+        self.assertEqual(process.returncode, 9)
+        self.assertIsNotNone(argv)
+
+    def test_existing_site_boundary_uses_forwarded_flag(self):
+        site = (ROOT / ".github/workflows/ski-jumping-site-data-update.yml").read_text()
+        self.assertIn("      run_predictions:", site)
+        self.assertIn("if: success() && (github.event_name != 'workflow_dispatch' || inputs.run_predictions)", site)
+        self.assertIn("REQUESTED_AS_OF: ${{ inputs.as_of || '' }}", site)
+        self.assertIn("as_of=\"${REQUESTED_AS_OF:-$(date -u +%F)}\"", site)
+        self.assertIn('--as-of "${{ steps.parameters.outputs.as_of }}"', site)
+
+    def test_site_still_follows_successful_publication_without_always(self):
+        self.assertNotIn("if: always()", self.block)
+        self.assertNotIn("continue-on-error", self.block)
+        self.assertLess(self.text.index("git -C external/ski push origin HEAD:main"),
+                        self.text.index("- name: Continue with ski-jumping site publication"))
 
 
 if __name__ == "__main__":
