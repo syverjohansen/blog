@@ -60,7 +60,7 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     _require(
         report.get("schema_version") == "nordicnumbers.alpine-prediction-identity/v1"
-        and report.get("policy") in {"omit-unresolved-v1", "omit-unresolved-v2"},
+        and report.get("policy") in {"omit-unresolved-v1", "omit-unresolved-v2", "reviewed-known-identities-v1"},
         "identity policy/schema mismatch",
     )
     _require(
@@ -85,6 +85,12 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
         events and len(events) == len(schedule) == len(replay.get("races", [])),
         "identity event coverage mismatch",
     )
+    reviewed_policy = report["policy"] == "reviewed-known-identities-v1"
+    if reviewed_policy:
+        _require(replay.get("late_source_transport", {}).get("mode") == "LATE_RECONSTRUCTION"
+                 and report.get("as_issued") is False
+                 and report.get("excluded_from_prematch_evaluation") is True,
+                 "reviewed no-history policy is late-only")
     seen = set()
     warnings = []
     for event in events:
@@ -172,6 +178,15 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
             and {p["FISCompetitorID"] for p in participants} == set(native),
             "source native coverage mismatch",
         )
+        # This finite known source actor cannot become history-backed by
+        # retagging producer policy/counts/CSV flags. Omission remains governed
+        # by ordinary v1/v2; modeling the actor requires reviewed admission.
+        finite_known_actor = (logical_date == "2026-12-18" and sex == "L"
+            and rid == "131604" and any(
+                p.get("FISCompetitorID") == "271386" and p.get("canonical_id") is not None
+                for p in participants))
+        _require(not finite_known_actor or reviewed_policy,
+                 "finite known-no-history actor cannot be retagged as ordinary history")
         canonical = []
         omissions = []
         codes = set()
@@ -228,6 +243,13 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
                 )
                 canonical.append(cid)
         n, m = len(participants), len(canonical)
+        known_no_history = set()
+        if reviewed_policy:
+            from pipelines.alpine_reviewed_identity import validate_known_event
+            try:
+                known_no_history = validate_known_event(event, root, logical_date)
+            except (ValueError, KeyError, TypeError, OSError) as exc:
+                raise IdentityQualityError("reviewed no-history evidence invalid") from exc
         _require(
             m > 0 and (report["policy"] == "omit-unresolved-v2" or m / n >= 0.8),
             "identified prediction pool is empty or legacy v1 coverage is below 0.8",
@@ -235,8 +257,8 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
         _require(
             event.get("athletes") == n
             and event.get("modeled_athletes") == m
-            and event.get("history_matches") == m
-            and event.get("history_match_rate") == m / n
+            and event.get("history_matches") == m - len(known_no_history)
+            and event.get("history_match_rate") == (m - len(known_no_history)) / n
             and event.get("omitted_athletes")
             == n - m
             == len(omissions)
@@ -260,6 +282,7 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
                     "omitted_identities",
                     "history_matches",
                     "history_match_rate",
+                    *(["known_no_history_count", "known_no_history_ids", "reviewed_identity_evidence"] if reviewed_policy else []),
                 )
             ),
             "replay event binding mismatch",
@@ -286,7 +309,10 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
                     len(matches) == 1
                     and matches[0].get("FISCompetitorID") == p["FISCompetitorID"]
                     and matches[0].get("FisCode") == p["FisCode"]
-                    and matches[0].get("HistoryMatched", "").lower() == "true",
+                    and matches[0].get("HistoryMatched", "").lower() == ("false" if p["canonical_id"] in known_no_history else "true")
+                    and (p["canonical_id"] not in known_no_history or (
+                        matches[0].get("IdentityMatchMethod") == "reviewed_known_identity_no_history"
+                        and matches[0].get("IdentitySourceRole") == "combined_raw_metadata_only")),
                     "identity CSV native binding mismatch",
                 )
         warnings.append(
