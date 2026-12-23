@@ -319,6 +319,12 @@ def normal_event_projector(api, ski_revision, week, ski_root=None):
             return {'status':'pending','reason':'normal event artifact exceeds bounded reader','events':None,'no_event_claim':False}
         raw=subprocess.check_output(['gh','api',f'repos/{REPO}/actions/artifacts/{artifact["id"]}/zip'],timeout=90)
         require(len(raw)<=64*1024*1024,'normal event artifact transport exceeds bound')
+        if ski_root is not None:
+            from pipelines.recap_identity_coverage import normal_alpine_coverage
+            identity=normal_alpine_coverage(raw=raw,run=run,artifact=artifact,week=week,
+                ski_repository=Path(ski_root).resolve().parents[1],ski_revision=ski_revision)
+            if identity is not None:
+                return {'identity_coverage':identity}
         try:
             members=projection.receipt_members(raw, artifact)
         except projection.ProjectionUnavailable as exc:

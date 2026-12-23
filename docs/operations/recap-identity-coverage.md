@@ -15,3 +15,24 @@ The existing key includes cutoff context dispositions and prepared histories, no
 Requires C PR444 shared reader/transport, never audit-path runtime imports. Sparse layouts include helper source and two named accepted product paths. Exact active Ski equals publication SHA remains required; ancestor compatibility is not silently inferred. Initial operational qualification still requires an actual normal accepted intake publication at the right cutoff. Source merge alone dispatches nothing.
 
 The two fictional schema examples derive from A accepted-source qualification; fixture-only transient paths are sanitized, and ephemeral Git bindings are rebuilt in tests. They are not live evidence. Tests cover the actual normal selector/collector and non-cone sparse layout. Existing live Dec21 12-table/630-row recap stays unchanged; no generation or publication is performed by this unit.
+
+
+## Explicit Alpine intake
+
+The Alpine producer keeps its ordinary legacy report separate from the typed registry source/final pair. The recap adapter must try the explicitly allowlisted AL pair without reinterpreting it as SJ: source `alpine-results-update/participation/registry-intake/report.json`, final `alpine-results-update/registry-publication.json`, ordinary artifact `alpine-daily-pipeline-<cutoff>-<run>`. If neither typed member exists, the existing Alpine report/calendar projection remains unchanged. A malformed or incomplete typed pair is an error, not a reason to fall back to legacy success.
+
+AL source keys remain the six-field `[AL, sex, season, date, race, event_id]` tuple and ordered observations retain DNS1 internally. Counts are raw source appearances, not asserted starters or rated rows. No final native phase, parser, complete context or model eligibility is invented. The two consumed chrono products remain separate from three participation products. Both sparse checkout layouts include the AL raw ledger and shared queue. Existing exact active-Ski/source/final/Git-role checks and required-gender handling apply without changing rating dependencies or laws.
+
+Producer/source merges keep `registry_intake` default false. This consumer source does not turn it on, dispatch a workflow, replay old incidents, or demonstrate actual pending/resumption behavior. A genuine authorized event and coherent runtime/evidence binding are still required for operational qualification.
+
+The Alpine final contract has no `bytes` field on its two history role records.
+Preparation verifies the exact accepted Git blob/size plus the consumed SHA; it
+does not borrow the SJ receipt shape. An explicitly absent Alpine role requires
+both null product hashes and absence in that exact accepted Git tree and working
+checkout. No replacement CSV or result row is created. That required gender is
+recorded with zero usable rows and `source_state=absent_in_bound_commit`; the
+whole Alpine model scope is unavailable while an unaffected sport can continue.
+Full preflight preparation binds this absence explicitly. Header-only accepted
+histories likewise stay outside model scope; a forged available scope still
+fails the unchanged two-gender output gate. No previous input seal is waived by
+these source changes.

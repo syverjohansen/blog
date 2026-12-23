@@ -94,6 +94,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /elo/python/alpine/polars/excel365/races.csv
+            /elo/python/alpine/polars/excel365/raw_result_contexts.json
             /elo/python/biathlon/polars/excel365/races.csv
             /elo/python/ski/polars/excel365/races.csv
             /elo/python/skijump/polars/excel365/races.csv
@@ -208,6 +209,7 @@ jobs:
             /elo/python/standings_contract.py
             /elo/python/alpine/polars/standings_scrape.py
             /elo/python/alpine/polars/excel365/races.csv
+            /elo/python/alpine/polars/excel365/raw_result_contexts.json
             /elo/python/alpine/polars/excel365/elevation.csv
             /elo/python/alpine/polars/excel365/fis_identity_aliases.csv
             /elo/python/alpine/polars/excel365/men_chrono.csv

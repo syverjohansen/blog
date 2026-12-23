@@ -129,16 +129,46 @@ def preparation_bindings(report, *, prepared_root, logical_date, sports):
     if len(observed) != len(histories) or len(observed) != len(expected) or set(observed) != expected:
         raise WeeklyRecapError("preflight intended history evidence incomplete")
     cutoff = str(logical_date - timedelta(days=1))
+    # An authenticated pending sport can have no usable required history, but
+    # may never pass that exception into the unchanged two-gender model scope.
+    if model_sports(report, tuple(intended), allow_empty=True) != tuple(sports):
+        raise WeeklyRecapError("preflight modeled history scope differs")
+    absent = set()
+    from pipelines.recap_identity_coverage import pending
     for row in histories:
         source_sha = row.get("source_sha256")
-        if (not isinstance(source_sha, str) or len(source_sha) != 64
-                or any(c not in "0123456789abcdef" for c in source_sha)
-                or type(row.get("rows")) is not int or row["rows"] <= 0
+        count = row.get("rows")
+        sport, gender = row["sport"], row["gender"]
+        receipt = report.get("results_coverage", {}).get("receipts", {}).get(sport, {})
+        gap = pending(receipt)
+        unmodeled_pending = sport not in sports and gap is not None
+        missing = row.get("source_state") == "absent_in_bound_commit"
+        if missing:
+            relative = f"elo/python/alpine/polars/excel365/{gender}_chrono.csv"
+            products = [] if gap is None else [p for p in gap['accepted_history_products'] if p['path'] == relative]
+            if (sport != 'alpine' or not unmodeled_pending or source_sha is not None
+                    or count != 0 or len(products) != 1
+                    or products[0].get('sha256') is not None or products[0].get('git_blob') is not None):
+                raise WeeklyRecapError("preflight absent history evidence invalid")
+            absent.add(f"{sport}/{gender}_chrono.csv")
+        elif (not isinstance(source_sha, str) or len(source_sha) != 64
+                or any(c not in "0123456789abcdef" for c in source_sha)):
+            raise WeeklyRecapError("preflight history evidence invalid")
+        if (type(count) is not int or count < 0 or (count == 0 and not unmodeled_pending)
                 or row.get("cutoff") != cutoff):
             raise WeeklyRecapError("preflight history evidence invalid")
     names = ["races.csv"] + [f"{gender}_chrono.csv" for gender in GENDERS]
-    prepared = {f"{sport}/{name}": digest(prepared_root / sport / name)
-                for sport in intended for name in names}
+    prepared = {}
+    for sport in intended:
+        for name in names:
+            key = f"{sport}/{name}"
+            path = prepared_root / key
+            if key in absent:
+                if path.exists() or path.is_symlink():
+                    raise WeeklyRecapError("preflight absent prepared history appeared")
+                prepared[key] = {"status": "absent"}
+            else:
+                prepared[key] = digest(path)
     evidence = {key: report.get(key) for key in ("logical_date", "intended_sports",
                 "model_sports", "weekly_coverage", "results_coverage", "histories")}
     return {"evidence": evidence, "prepared_files": prepared}
