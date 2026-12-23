@@ -1,4 +1,4 @@
-"""Bind one explicitly selected normal SJ artifact to existing run metadata.
+"""Bind one explicitly selected normal SJ or Alpine artifact to run metadata.
 
 No discovery or acquisition here: the normal workflow supplies exact downloaded
 GitHub metadata and ZIP, and an independently admitted selection/digest. Result
@@ -16,7 +16,8 @@ import sys
 import tempfile
 import zipfile
 
-from pipelines.result_intake_observation import observe_result_intake, require, pin
+from pipelines.result_intake_observation import (
+    observe_result_intake, require, pin, AL_WORKFLOW, AL_CONTRACT, AL_MEMBERS)
 
 SCHEMA = 'nordicnumbers.result-intake-transport-selection/v1'
 RECEIPT = 'nordicnumbers.result-intake-artifact-transport/v1'
@@ -26,6 +27,20 @@ MEMBERS = {'report':'ski-jumping-results-update/intake/report.json',
            'publication':'ski-jumping-results-update/report.json'}
 MAX_ARCHIVE = 256 * 1024 * 1024
 MAX_MEMBER = 8 * 1024 * 1024
+
+
+def producer_profile(workflow_path=WORKFLOW):
+    """Return a fresh copy of one exact admitted producer contract.
+
+    The SJ constants and default API remain unchanged. An Alpine caller must
+    explicitly select its workflow; callers cannot supply arbitrary ZIP members.
+    """
+    if workflow_path == WORKFLOW:
+        return dict(workflow_path=WORKFLOW, sector='JP', contract_sha256=CONTRACT,
+                    members=dict(MEMBERS), artifact_prefix='ski-jumping-results', namespace='sj')
+    require(workflow_path == AL_WORKFLOW, 'unreviewed producer workflow')
+    return dict(workflow_path=AL_WORKFLOW, sector='AL', contract_sha256=AL_CONTRACT,
+                members=dict(AL_MEMBERS), artifact_prefix='alpine-daily-pipeline', namespace='al')
 
 
 def encoded(value):
@@ -51,19 +66,21 @@ def selection(raw, repository):
     pin(value['head_sha'],40);pin(value['archive_sha256'])
     if value['publication_sha256'] is not None:
         pin(value['publication_sha256'])
-    require(value['workflow_path']==WORKFLOW and value['producer_contract_sha256']==CONTRACT,
+    profile = producer_profile(value['workflow_path'])
+    require(value['producer_contract_sha256']==profile['contract_sha256'],
             'reviewed producer workflow/contract differs')
     require(date.fromisoformat(value['cutoff']).isoformat()==value['cutoff'], 'canonical cutoff required')
-    require(value['artifact_name']==f"ski-jumping-results-{value['cutoff']}-{value['run_id']}",
+    require(value['artifact_name']==f"{profile['artifact_prefix']}-{value['cutoff']}-{value['run_id']}",
             'exact normal producer artifact name required')
     return value
 
 
 def validate_github(value, run, artifact):
+    profile = producer_profile(value['workflow_path'])
     require(type(run['id']) is int and str(run['id'])==value['run_id'] and
             run['repository']['full_name']==value['repository'] and
             run['head_repository']['full_name']==value['repository'] and
-            run['path']==WORKFLOW and run['head_sha']==value['head_sha'] and
+            run['path']==profile['workflow_path'] and run['head_sha']==value['head_sha'] and
             run['event']=='workflow_dispatch' and run['status']=='completed' and
             run['conclusion']=='success', 'normal producer run provenance differs')
     require(type(artifact['id']) is int and str(artifact['id'])==value['artifact_id'] and
@@ -89,8 +106,9 @@ def receive_archive(stream, output):
         handle.flush();os.fsync(handle.fileno())
 
 
-def selected_members(path, expected_sha256):
+def selected_members(path, expected_sha256, *, workflow_path=WORKFLOW):
     """Hash the opaque archive, then read only two bounded JSON members."""
+    members = producer_profile(workflow_path)['members']
     h=hashlib.sha256()
     require(not path.is_symlink(), 'archive symlink forbidden')
     with path.open('rb') as stream:
@@ -108,13 +126,16 @@ def selected_members(path, expected_sha256):
                 require(info.filename not in names,'duplicate artifact member')
                 require((info.external_attr>>16)&0o170000 != 0o120000,'artifact symlink forbidden')
                 names[info.filename]=info
-            present=set(MEMBERS.values()) & names.keys()
+            present=set(members.values()) & names.keys()
+            foreign = AL_MEMBERS if workflow_path == WORKFLOW else MEMBERS
+            require(not (set(foreign.values()) & names.keys()),
+                    'artifact contains a different producer receipt namespace')
             if not present:
                 result=None  # Normal no-gap success has no new intake report.
             else:
-                require(present==set(MEMBERS.values()),'incomplete source/final artifact pair')
+                require(present==set(members.values()),'incomplete source/final artifact pair')
                 result={}
-                for role,name in MEMBERS.items():
+                for role,name in members.items():
                     info=names[name]
                     require(info.file_size<=MAX_MEMBER and not info.flag_bits&1,'bounded unencrypted JSON member required')
                     with archive.open(info) as member:
@@ -147,10 +168,12 @@ def atomic_metadata(path, raw, expected_raw):
 def bind(*, root, selection_raw, repository, run_raw, artifact_raw, archive_path, ski_repository):
     value=selection(selection_raw,repository)
     require(value is not None,'explicit selection required')
+    profile=producer_profile(value['workflow_path'])
     require(len(run_raw)<=1024*1024 and len(artifact_raw)<=1024*1024,'bounded GitHub metadata required')
     run=json.loads(run_raw);artifact=json.loads(artifact_raw)
     validate_github(value,run,artifact)
-    members=selected_members(Path(archive_path),value['archive_sha256'])
+    members=selected_members(Path(archive_path),value['archive_sha256'],
+                             workflow_path=value['workflow_path'])
     root=Path(root).resolve();metadata=root/'run_metadata.json'
     require(metadata.is_file() and not metadata.is_symlink(),'normal run metadata required')
     original=metadata.read_bytes();meta=json.loads(original)
@@ -172,8 +195,8 @@ def bind(*, root, selection_raw, repository, run_raw, artifact_raw, archive_path
     observed=observe_result_intake(report_raw=members['report'],report_sha256=final['source_report_sha256'],
         expected_cutoff=value['cutoff'],publication_raw=members['publication'],
         publication_sha256=value['publication_sha256'],ski_repository=ski_repository,
-        accepted_ski_commit=meta['ski_commit'])
-    target=root/'result-intakes'/('sj-'+value['run_id'])
+        accepted_ski_commit=meta['ski_commit'], expected_sector=profile['sector'])
+    target=root/'result-intakes'/(profile['namespace']+'-'+value['run_id'])
     require(not (root/'result-intakes').is_symlink(),'receipt parent symlink forbidden')
     target.mkdir(parents=True,exist_ok=False,mode=0o700)
     refs={}
@@ -199,9 +222,12 @@ def bind(*, root, selection_raw, repository, run_raw, artifact_raw, archive_path
         fd=os.open(directory,os.O_RDONLY)
         try:os.fsync(fd)
         finally:os.close(fd)
-    meta['result_intakes']=[dict(schema_version='nordicnumbers.result-intake-handoff/v1',**refs,
+    handoff=dict(schema_version='nordicnumbers.result-intake-handoff/v1',**refs,
         cutoff=value['cutoff'],accepted_ski_commit=meta['ski_commit'],
-        transport_receipt=dict(file=str(receipt_path.relative_to(root)),sha256=digest(encoded(receipt))))]
+        transport_receipt=dict(file=str(receipt_path.relative_to(root)),sha256=digest(encoded(receipt))))
+    if profile['sector'] == 'AL':
+        handoff['sector'] = 'AL'
+    meta['result_intakes']=[handoff]
     atomic_metadata(metadata,encoded(meta),original)
     return receipt
 

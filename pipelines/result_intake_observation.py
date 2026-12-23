@@ -21,6 +21,21 @@ PUBLICATION = 'nordicnumbers.result-intake-publication/v1'
 IDENTITIES = {'known', 'unresolved', 'conflict'}
 PENDING = {'identity_pending', 'canonical_metadata_pending',
            'canonical_consumer_namespace_pending', 'coupled_rating_season_pending'}
+AL_WORKFLOW = '.github/workflows/alpine-site-data-update.yml'
+AL_CONTRACT = '98b6dc95bf3a9bdcda75022ccf7224d402c23f78f550ef5932776a9135e86b96'
+AL_PRODUCER = 'ad3d279fa332cc92c17252b3e6efcdc9adf2b6bacad8412d64701d22bfeb37e3'
+AL_MEMBERS = {'report': 'alpine-results-update/participation/registry-intake/report.json',
+              'publication': 'alpine-results-update/registry-publication.json'}
+AL_ROOT = 'elo/python/alpine/polars/excel365/'
+AL_INTAKE_ROLES = {'queue': 'elo/python/ski/polars/identity_review_queue.json',
+                   'raw_ledger': AL_ROOT + 'raw_result_contexts.json'}
+AL_HISTORY_ROLES = {AL_ROOT + n for n in ('men_chrono.csv', 'ladies_chrono.csv')}
+AL_PARTICIPATION_ROLES = {AL_ROOT + n for n in (
+    'alpine_participation_observations.jsonl', 'alpine_participation_transitions.jsonl',
+    'alpine_participation_state.json')}
+AL_PENDING = {'identity_pending', 'canonical_state_authority_pending',
+              'coupled_rating_season_pending', 'rating_season_boundary_pending',
+              'unsupported_zero_rating_cohort', 'source_context_conflict'}
 
 
 class IntakeObservationError(ValueError):
@@ -117,10 +132,217 @@ def source_event(event):
             'support_reason': 'no certified physical-phase adapter from this result-intake report'}
 
 
+def alpine_source_event(event):
+    """Keep the accepted AL six-tuple and source final ID, without phase admission."""
+    key = event['event_key']
+    values = json.loads(key)
+    require(isinstance(values, list) and len(values) == 6 and values[0] == 'AL'
+            and json.dumps(values, separators=(',', ':')) == key,
+            'uncertified Alpine source event namespace')
+    _, sex, season, day, race, event_id = values
+    require(sex in {'M', 'L'} and type(season) is int and season > 0
+            and type(race) is int and race > 0
+            and isinstance(day, str) and date.fromisoformat(day).isoformat() == day
+            and isinstance(event_id, str) and re.fullmatch(r'FIS:AL:[1-9][0-9]*', event_id),
+            'invalid typed Alpine source event')
+    native = event_id.removeprefix('FIS:AL:')
+    require((event['sex'], event['season'], event['date'], event['event_id'],
+             event['source_native_event_id']) == (sex, season, day, event_id, native),
+            'Alpine source event key/context conflict')
+    return dict(source_event_key=key,
+        event_key=f'alpine:{sex}:{day}:source-{native}', event_key_kind='source_context',
+        sport='alpine', sex=sex, race_date=day, source_native_id=native,
+        source_event_kind=None, entity_kind='individual', final_native_id=None,
+        phase_sha256=None, parser_sha256=None, support='pending',
+        support_reason='no certified physical-phase adapter from this result-intake report')
+
+
+def alpine_product(repository, revision, product, *, read_bytes=False):
+    """Check exact Git identity; only queue/raw products are read, never histories.
+
+    AL pins do not contain a byte count. Obtain that count from the accepted Git
+    object metadata before using the existing stable-FD byte verifier for intake
+    products. Missing history/participation pins retain explicit absence.
+    """
+    root = Path(repository).resolve()
+    relative = product['path']
+    require(relative in set(AL_INTAKE_ROLES.values()) | AL_HISTORY_ROLES |
+            AL_PARTICIPATION_ROLES, 'unreviewed Alpine product role')
+    pin(revision, 40)
+    env = {**os.environ, 'GIT_NO_LAZY_FETCH': '1', 'GIT_ALLOW_PROTOCOL': '',
+           'GIT_NO_REPLACE_OBJECTS': '1', 'GIT_TERMINAL_PROMPT': '0'}
+    def git(*args):
+        result = subprocess.run(['git', '-C', str(root), *args], env=env,
+                                text=True, capture_output=True, check=False)
+        require(result.returncode == 0, 'accepted Alpine Git product unavailable')
+        return result.stdout.strip()
+    require(git('rev-parse', 'HEAD') == revision, 'active accepted source differs')
+    entry = git('ls-tree', revision, '--', relative)
+    if product['git_blob'] is None or product['sha256'] is None:
+        require(product['git_blob'] is None and product['sha256'] is None
+                and not read_bytes and entry == '', 'absent Alpine product differs')
+        return
+    pin(product['git_blob'], 40); pin(product['sha256'])
+    require(entry == f"100644 blob {product['git_blob']}\t{relative}",
+            'published Alpine Git product differs')
+    if read_bytes:
+        size = int(git('cat-file', '-s', product['git_blob']))
+        committed_product(root, revision, dict(product, bytes=size))
+
+
+def observe_alpine_intake(*, report, report_sha256, expected_cutoff,
+                          publication_raw, publication_sha256,
+                          ski_repository, accepted_ski_commit):
+    """Observe AL's published raw/rating accounting; do not reconstruct its law."""
+    require(report.get('schema_version') == INTAKE and report.get('sector') == 'AL'
+            and report.get('status') == 'success'
+            and report.get('publication_state') == 'candidate_not_published',
+            'normal Alpine intake schema/state differs')
+    require(report.get('rating_producer_sha256') == AL_PRODUCER,
+            'reviewed Alpine rating producer differs')
+    require(date.fromisoformat(expected_cutoff).isoformat() == expected_cutoff
+            and report['cutoff'] == expected_cutoff, 'normal update cutoff differs')
+    pin(report['accepted_ski_input_commit'], 40)
+    n = count(report['source_appearance_count'])
+    raw_context = report['raw_result_context']
+    require(raw_context['format'] == 'ordered_alpine_observations_json'
+            and count(raw_context['row_count']) == n
+            and raw_context['state'] == 'normalized_candidate'
+            and raw_context['complete_context'] is None
+            and report['complete_context'] is None, 'Alpine raw observation format differs')
+    proof = report['correspondence_validation']
+    require(proof['schema_version'] == 'nordicnumbers.identity-intake-correspondence/v1'
+            and proof['status'] == 'passed' and count(proof['source_appearance_count']) == n,
+            'Alpine producer correspondence assertion differs')
+    for key, expected in [('normalized_input_sha256', raw_context['sha256']),
+                          ('queue_sha256', report['queue']['sha256']),
+                          ('raw_ledger_sha256', report['raw_ledger']['sha256'])]:
+        pin(expected)
+        require(proof[key] == expected, 'Alpine producer correspondence input differs')
+    actors, events = report['entrants'], report['events']
+    require(isinstance(actors, list) and len(actors) == n and
+            all(type(a['source_record']) is int for a in actors) and
+            [a['source_record'] for a in actors] == list(range(1, n + 1)),
+            'all ordered Alpine source appearances must remain present')
+    by_key = {e['event_key']: e for e in events}
+    grouped = Counter(a['event_key'] for a in actors)
+    require(len(by_key) == len(events) and set(grouped) == set(by_key),
+            'Alpine source event/entrant inventory differs')
+    for a in actors:
+        event = by_key[a['event_key']]
+        require(a['sector'] == 'AL' and a['provider'] == 'FIS'
+                and a['source_sex'] == event['sex']
+                and a['source_native_event_id'] == event['source_native_event_id'],
+                'typed Alpine source actor differs')
+        require(a['identity_state'] in IDENTITIES and a['model_admission'] == 'pending'
+                and a['history_state'] in {'unchecked', 'present', 'absent_in_bound_prefix'}
+                and a['history_role'] == 'alpine_normal_chronology_strict_prefix'
+                and type(a['canonical_application_ready']) is bool
+                and type(a['elo_eligible']) is bool, 'Alpine identity/history admission differs')
+        require(a['elo_eligible'] == (a['result_status'] != 'DNS1'),
+                'Alpine raw/rating appearance disposition differs')
+    require(dict(Counter(a['identity_state'] for a in actors)) == report['identity_counts'],
+            'Alpine source identity counts differ')
+    observations = []
+    for event in events:
+        facts = alpine_source_event(event)
+        members = [a for a in actors if a['event_key'] == event['event_key']]
+        require(facts['race_date'] <= expected_cutoff and
+                count(event['source_rows']) == grouped[event['event_key']],
+                'Alpine source event cutoff/appearance count differs')
+        require([a['event_record'] for a in members] == list(range(1, len(members) + 1))
+                and all(type(a['event_record']) is int for a in members),
+                'Alpine source event appearance order differs')
+        held, reason = event['withheld_from_rating'], event['withheld_reason']
+        require(type(held) is bool and ((held and reason in AL_PENDING)
+                or (not held and reason is None)), 'Alpine withholding reason differs')
+        require(held or all(a['identity_state'] == 'known' and
+                a['canonical_application_ready'] for a in members if a['elo_eligible']),
+                'unresolved Alpine rating input cannot claim eligibility')
+        observations.append(dict(facts, update_state='pending',
+            raw_state='candidate_not_published', raw_count=event['source_rows'],
+            withheld_reason=reason, canonical_rating_state=None,
+            accepted_history_application='not_run', rated_accepted_rows=None,
+            complete_context=None, entrants=[dict(a) for a in members]))
+    rating = report['canonical_rating']
+    held_keys = {e['event_key'] for e in events if e['withheld_from_rating']}
+    require(count(rating['withheld_events']) == len(held_keys)
+            and count(rating['eligible_events']) == len(events) - len(held_keys)
+            and count(rating['withheld_input_rows']) == sum(
+                a['elo_eligible'] for a in actors if a['event_key'] in held_keys)
+            and count(rating['eligible_input_rows']) == sum(
+                a['elo_eligible'] for a in actors if a['event_key'] not in held_keys)
+            and proof['blocked_season_sex_components'] == rating['blocked_season_sex_components'],
+            'Alpine canonical input disposition counts differ')
+    keys = ('eligible_input_rows', 'withheld_input_rows', 'eligible_events',
+            'withheld_events', 'blocked_season_sex_components')
+    result = dict(schema_version=SCHEMA, sector='AL', role='result_history_update_observation',
+        cutoff=expected_cutoff, state='pending', source_report_sha256=report_sha256,
+        reason='source candidate has no accepted publication receipt', appearance_count=n,
+        reported_correspondence_validation=dict(proof), events=observations,
+        model_input_admission='not_assessed', forecast_roster_admission=False,
+        rated_accepted_rows=None, reported_rating_input_disposition={k: rating[k] for k in keys})
+    if publication_raw is None:
+        require(publication_sha256 is None, 'publication digest without receipt')
+        return result
+    final = load(publication_raw, publication_sha256)
+    pin(accepted_ski_commit, 40)
+    require(final['schema_version'] == PUBLICATION and final['sector'] == 'AL'
+            and final['status'] == 'success' and final['publication_state'] == 'published'
+            and final['published_ski_commit'] == final['observed_remote_commit'] == accepted_ski_commit
+            and final['accepted_ski_input_commit'] == report['accepted_ski_input_commit']
+            and final['source_report_sha256'] == report_sha256
+            and final['cutoff'] == expected_cutoff, 'accepted Alpine publication binding differs')
+    require(final['source_appearance_count'] == n and final['identity_counts'] == report['identity_counts']
+            and final['correspondence_validation'] == proof
+            and final['raw_result_context'] == dict(raw_context, state='accepted')
+            and final['complete_context'] is None, 'published Alpine source inventory differs')
+    pin(final['intake_application_sha256'])
+    products = final['accepted_intake_products']
+    require(set(products) == set(AL_INTAKE_ROLES), 'published Alpine intake inventory differs')
+    for role, path in AL_INTAKE_ROLES.items():
+        require(products[role]['path'] == path and
+                products[role]['sha256'] == report[role]['sha256'],
+                'published Alpine intake role differs')
+        alpine_product(ski_repository, accepted_ski_commit, products[role], read_bytes=True)
+    final_rating = final['canonical_rating']
+    for name, paths in [('accepted_history_products', AL_HISTORY_ROLES),
+                         ('accepted_participation_products', AL_PARTICIPATION_ROLES)]:
+        values = final_rating[name]
+        require(isinstance(values, list) and len(values) == len(paths)
+                and {p['path'] for p in values} == paths, 'published Alpine product roles differ')
+        for product in values:
+            alpine_product(ski_repository, accepted_ski_commit, product)
+    require(all(final_rating[k] == rating[k] for k in keys),
+            'published Alpine rating input disposition changed')
+    rated = count(final_rating['rated_accepted_rows'])
+    require(rated <= rating['eligible_input_rows'], 'Alpine applied rows exceed eligible input')
+    expected_events = [dict(e, raw_state='accepted', accepted_history_application=(
+        'withheld' if e['withheld_from_rating'] else 'normal_application_receipted')) for e in events]
+    require(final['events'] == expected_events, 'published Alpine event dispositions changed')
+    for observed, event in zip(observations, final['events']):
+        observed.update(raw_state='accepted', accepted_history_application=event['accepted_history_application'])
+    result.update(reason='raw intake accepted; phase/context and per-event history completeness remain unproven',
+        publication_sha256=publication_sha256, accepted_ski_commit=accepted_ski_commit,
+        rated_accepted_rows=rated, reported_history_products=final_rating['accepted_history_products'],
+        reported_participation_products=final_rating['accepted_participation_products'])
+    return result
+
+
 def observe_result_intake(*, report_raw, report_sha256, expected_cutoff,
                           publication_raw=None, publication_sha256=None,
-                          ski_repository=None, accepted_ski_commit=None):
+                          ski_repository=None, accepted_ski_commit=None,
+                          expected_sector=None):
     report = load(report_raw, report_sha256)
+    sector = report.get('sector', 'JP')
+    require(sector in {'JP', 'AL'} and
+            (expected_sector is None or expected_sector == sector),
+            'result intake sector differs from selected producer')
+    if sector == 'AL':
+        return observe_alpine_intake(report=report, report_sha256=report_sha256,
+            expected_cutoff=expected_cutoff, publication_raw=publication_raw,
+            publication_sha256=publication_sha256, ski_repository=ski_repository,
+            accepted_ski_commit=accepted_ski_commit)
     require(report.get('schema_version') == INTAKE and report.get('status') == 'success'
             and report.get('publication_state') == 'candidate_not_published',
             'normal intake report schema/state differs')
@@ -292,7 +514,10 @@ def runtime_observations(runtime_root, metadata, ski_repository):
             expected_cutoff=binding['cutoff'], publication_raw=final_raw,
             publication_sha256=publication['sha256'] if publication is not None else None,
             ski_repository=ski_repository,
-            accepted_ski_commit=binding.get('accepted_ski_commit'))
+            accepted_ski_commit=binding.get('accepted_ski_commit'),
+            expected_sector=binding.get('sector'))
+        if observed.get('sector') == 'AL':
+            require(binding.get('sector') == 'AL', 'explicit Alpine handoff sector required')
         if binding.get('transport_receipt') is not None:
             ref = binding['transport_receipt']
             receipt = load(input_file(ref), ref['sha256'])
@@ -305,12 +530,34 @@ def runtime_observations(runtime_root, metadata, ski_repository):
                     'artifact transport receipt differs from normal handoff')
             require(set(receipt['evidence_files']) == {'run', 'artifact', 'selection'},
                     'artifact provenance inventory differs')
+            provenance = {}
             for role, expected in [('run', receipt['run_metadata_sha256']),
                                    ('artifact', receipt['artifact_metadata_sha256']),
                                    ('selection', receipt['selection_sha256'])]:
                 proof = receipt['evidence_files'][role]
                 require(proof['sha256'] == expected, 'artifact provenance digest differs')
-                load(input_file(proof), expected)
+                provenance[role] = load(input_file(proof), expected)
+            if observed.get('sector') == 'AL':
+                selected = receipt['selection']
+                run, artifact = provenance['run'], provenance['artifact']
+                require(provenance['selection'] == selected
+                        and selected['workflow_path'] == AL_WORKFLOW
+                        and selected['producer_contract_sha256'] == AL_CONTRACT
+                        and selected['artifact_name'] ==
+                        f"alpine-daily-pipeline-{selected['cutoff']}-{selected['run_id']}"
+                        and run['path'] == AL_WORKFLOW
+                        and str(run['id']) == selected['run_id']
+                        and run['repository']['full_name'] == selected['repository']
+                        and run['head_repository']['full_name'] == selected['repository']
+                        and run['head_sha'] == selected['head_sha']
+                        and run['event'] == 'workflow_dispatch' and run['status'] == 'completed'
+                        and run['conclusion'] == 'success'
+                        and str(artifact['id']) == selected['artifact_id']
+                        and artifact['name'] == selected['artifact_name']
+                        and artifact['expired'] is False
+                        and str(artifact['workflow_run']['id']) == selected['run_id']
+                        and artifact['workflow_run']['head_sha'] == selected['head_sha'],
+                        'Alpine artifact provenance differs from admitted profile')
             observed['reported_artifact_transport'] = receipt
         if final_raw is not None:
             final = json.loads(final_raw)

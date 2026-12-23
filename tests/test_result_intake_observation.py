@@ -300,4 +300,185 @@ class Observations(unittest.TestCase):
                     self.assertEqual(result['source_updates'][0]['appearance_count'],3)
                     self.assertFalse(result['source_updates'][0]['forecast_roster_admission'])
 
+def alpine_fixture(test):
+    """Accepted AL serialized shape on tiny fictional products, with no rating run.
+
+    Field names and publication construction follow the accepted normal producer;
+    this is a supplied receipt fixture, not a claimed live producer execution.
+    The unresolved DNS1 appearance is retained even in the independently applied
+    men's context; only elo_eligible rows enter producer rating-input counts.
+    """
+    test.tmp = tempfile.TemporaryDirectory(); test.addCleanup(test.tmp.cleanup)
+    test.repo = Path(test.tmp.name)
+    test.git('init', '-q'); test.git('config', 'user.email', 'fixture@example.invalid')
+    test.git('config', 'user.name', 'Fictional Alpine Fixture')
+    products = {}
+    names = set(observer.AL_INTAKE_ROLES.values()) | observer.AL_HISTORY_ROLES | observer.AL_PARTICIPATION_ROLES
+    for name in sorted(names):
+        path = test.repo / name; path.parent.mkdir(parents=True, exist_ok=True)
+        raw = encoded({'fictional_product': name}); path.write_bytes(raw)
+        products[name] = dict(path=name, sha256=observer.digest(raw),
+                             git_blob=test.git('hash-object', str(path)))
+    test.git('add', '.'); test.git('commit', '-qm', 'fictional Alpine products only')
+    test.commit = test.git('rev-parse', 'HEAD')
+    events, actors = [], []
+    for sex, native, race in [('M', '9901', 1), ('L', '9902', 2)]:
+        key = json.dumps(['AL', sex, 2031, '2031-01-04', race, 'FIS:AL:'+native], separators=(',', ':'))
+        held = sex == 'L'
+        events.append(dict(event_key=key, event_id='FIS:AL:'+native, sex=sex,
+            season=2031, date='2031-01-04', source_native_event_id=native, source_rows=2,
+            withheld_from_rating=held, withheld_reason='identity_pending' if held else None))
+        for position in (1, 2):
+            known = position == 1 if sex == 'M' else position == 2
+            dns = sex == 'M' and position == 2
+            actors.append(dict(source_record=len(actors)+1, event_record=position,
+                event_key=key, source_native_event_id=native, sector='AL', provider='FIS',
+                source_sex=sex, native_id=str(100+len(actors)), provider_code='001'+str(position),
+                source_label='Observed name '+str(len(actors)), source_nation='SUI',
+                source_year='', source_year_status='unknown', source_url='https://example.invalid/'+native,
+                source_sha256='c'*64, canonical_local_id='0042' if known else None,
+                canonical_name='Canonical name' if known else None,
+                canonical_nation='Switzerland' if known else None,
+                source_role='canonical_local' if known else None,
+                identity_state='known' if known else 'unresolved',
+                history_state='present' if known else 'unchecked',
+                history_role='alpine_normal_chronology_strict_prefix', model_admission='pending',
+                canonical_application_ready=known, elo_eligible=not dns,
+                result_status='DNS1' if dns else 'FINISHED'))
+    intake = {role: products[name] for role, name in observer.AL_INTAKE_ROLES.items()}
+    rating = dict(state='partial', eligible_events=1, withheld_events=1,
+        eligible_input_rows=1, withheld_input_rows=2, blocked_season_sex_components=[[2031, 'L']],
+        rated_accepted_rows=None, accepted_history_products=[])
+    raw_context = dict(path='observations.json', sha256='d'*64, row_count=4,
+        complete_context=None, state='normalized_candidate', format='ordered_alpine_observations_json')
+    proof = dict(schema_version='nordicnumbers.identity-intake-correspondence/v1', status='passed',
+        normalized_input_sha256=raw_context['sha256'], queue_sha256=intake['queue']['sha256'],
+        raw_ledger_sha256=intake['raw_ledger']['sha256'], source_appearance_count=4,
+        blocked_season_sex_components=rating['blocked_season_sex_components'])
+    test.report = dict(schema_version=observer.INTAKE, sector='AL', status='success',
+        publication_state='candidate_not_published', cutoff='2031-01-04',
+        rating_producer_sha256=observer.AL_PRODUCER,
+        accepted_ski_input_commit=test.commit, source_appearance_count=4, unique_native_count=4,
+        identity_counts={'known':2, 'unresolved':2}, coverage_state='identity_pending',
+        events=events, entrants=actors, canonical_rating=rating, complete_context=None,
+        raw_result_context=raw_context, correspondence_validation=proof,
+        queue=dict(path='queue.json', sha256=intake['queue']['sha256']),
+        raw_ledger=dict(path='raw.json', sha256=intake['raw_ledger']['sha256']))
+    test.final = dict(schema_version=observer.PUBLICATION, sector='AL', status='success',
+        publication_state='published', cutoff='2031-01-04', accepted_ski_input_commit=test.commit,
+        published_ski_commit=test.commit, observed_remote_commit=test.commit,
+        source_report_sha256=seal(test.report)[1], intake_application_sha256='e'*64,
+        source_appearance_count=4, unique_native_count=4, identity_counts=test.report['identity_counts'],
+        coverage_state='identity_pending', correspondence_validation=copy.deepcopy(proof),
+        complete_context=None, raw_result_context=dict(raw_context, state='accepted'),
+        accepted_intake_products=intake,
+        events=[dict(e, raw_state='accepted', accepted_history_application=(
+            'withheld' if e['withheld_from_rating'] else 'normal_application_receipted')) for e in events],
+        canonical_rating=dict(rating, rated_accepted_rows=1,
+            accepted_history_products=[dict(products[n], total_rows=None) for n in sorted(observer.AL_HISTORY_ROLES)],
+            accepted_participation_products=[products[n] for n in sorted(observer.AL_PARTICIPATION_ROLES)]))
+
+
+class AlpineObservations(unittest.TestCase):
+    git = Observations.git
+    observe = Observations.observe
+
+    def setUp(self):
+        alpine_fixture(self)
+
+    def test_partial_publication_retains_raw_dns_and_pending_history(self):
+        value = self.observe(True)
+        self.assertEqual(value['appearance_count'], 4)
+        self.assertEqual(value['rated_accepted_rows'], 1)
+        self.assertEqual(sum(e['raw_count'] for e in value['events']), 4)
+        self.assertEqual(value['reported_rating_input_disposition']['eligible_input_rows'], 1)
+        self.assertEqual(value['reported_rating_input_disposition']['withheld_input_rows'], 2)
+        self.assertEqual([a for e in value['events'] for a in e['entrants']], self.report['entrants'])
+        self.assertFalse(value['forecast_roster_admission'])
+        self.assertEqual(value['model_input_admission'], 'not_assessed')
+        self.assertEqual(len(value['reported_history_products']), 2)
+        self.assertEqual(len(value['reported_participation_products']), 3)
+        for e in value['events']:
+            self.assertEqual(e['sport'], 'alpine')
+            self.assertEqual(e['update_state'], 'pending')
+            for k in ['complete_context', 'phase_sha256', 'parser_sha256', 'final_native_id']:
+                self.assertIsNone(e[k])
+
+    def test_zero_rated_is_accepted_raw_not_complete_or_model_ready(self):
+        self.report['events'][0].update(withheld_from_rating=True,
+            withheld_reason='coupled_rating_season_pending')
+        self.report['canonical_rating'].update(eligible_events=0, withheld_events=2,
+            eligible_input_rows=0, withheld_input_rows=3)
+        for key in ['eligible_events', 'withheld_events', 'eligible_input_rows', 'withheld_input_rows']:
+            self.final['canonical_rating'][key] = self.report['canonical_rating'][key]
+        self.final['canonical_rating']['rated_accepted_rows'] = 0
+        self.final['events'] = [dict(e, raw_state='accepted', accepted_history_application='withheld')
+                                for e in self.report['events']]
+        self.final['source_report_sha256'] = seal(self.report)[1]
+        value = self.observe(True)
+        self.assertEqual(value['appearance_count'], 4)
+        self.assertEqual(value['rated_accepted_rows'], 0)
+        self.assertTrue(all(e['raw_state'] == 'accepted' and e['update_state'] == 'pending'
+                            for e in value['events']))
+
+    def test_candidate_alone_never_promotes_products(self):
+        value = self.observe()
+        self.assertIsNone(value['rated_accepted_rows'])
+        self.assertTrue(all(e['raw_state'] == 'candidate_not_published' for e in value['events']))
+
+    def test_explicit_alpine_producer_pin_is_required(self):
+        self.assertEqual(self.observe(True)['rated_accepted_rows'], 1)
+        for value in [None, 'f'*64]:
+            self.report['rating_producer_sha256'] = value
+            with self.assertRaisesRegex(ValueError, 'rating producer differs'):self.observe()
+
+    def test_wrong_namespace_actor_format_and_source_order_reject(self):
+        original = copy.deepcopy(self.report)
+        mutations = [lambda:self.report.update(sector='JP'),
+            lambda:self.report['entrants'][0].update(sector='JP'),
+            lambda:self.report['entrants'][0].update(source_native_event_id='other'),
+            lambda:self.report['entrants'][0].update(source_record=2),
+            lambda:self.report['entrants'][0].update(model_admission='ready'),
+            lambda:self.report['raw_result_context'].update(format='csv'),
+            lambda:self.report['events'][0].update(source_native_event_id='other'),
+            lambda:self.report['events'][0].update(event_id='FIS:JP:9901')]
+        for change in mutations:
+            self.report = copy.deepcopy(original); change()
+            with self.subTest(change=change), self.assertRaises((ValueError, KeyError)):
+                raw, sha = seal(self.report)
+                observer.observe_result_intake(report_raw=raw, report_sha256=sha,
+                    expected_cutoff='2031-01-04', expected_sector='AL')
+
+    def test_wrong_cutoff_and_raw_vs_eligible_accounting_reject(self):
+        for change in [lambda:self.report.update(cutoff='2031-01-03'),
+                       lambda:self.report['canonical_rating'].update(eligible_input_rows=2),
+                       lambda:self.report['entrants'][1].update(elo_eligible=True)]:
+            original=copy.deepcopy(self.report);change()
+            with self.assertRaises(ValueError):self.observe()
+            self.report=original
+
+    def test_published_roles_are_exact_and_do_not_read_history_bodies(self):
+        # A sparse checkout need not materialize chrono or participation bodies.
+        # Their exact committed identities remain reported, not read/admitted as model inputs.
+        for name in observer.AL_HISTORY_ROLES | observer.AL_PARTICIPATION_ROLES:
+            (self.repo/name).unlink()
+        self.assertEqual(self.observe(True)['rated_accepted_rows'], 1)
+        for key in ['accepted_history_products', 'accepted_participation_products']:
+            original=copy.deepcopy(self.final['canonical_rating'][key])
+            self.final['canonical_rating'][key][0]['path']=observer.AL_INTAKE_ROLES['queue']
+            with self.assertRaises(ValueError):self.observe(True)
+            self.final['canonical_rating'][key]=original
+
+    def test_wrong_queue_raw_git_and_published_snapshot_reject(self):
+        original=copy.deepcopy(self.final)
+        for change in [lambda:self.final.update(sector='JP'),
+                       lambda:self.final.update(published_ski_commit='f'*40),
+                       lambda:self.final['accepted_intake_products']['raw_ledger'].update(
+                           path='elo/python/skijump/polars/excel365/raw_result_contexts.json'),
+                       lambda:self.final['accepted_intake_products']['queue'].update(git_blob='f'*40),
+                       lambda:self.final['events'][0].update(accepted_history_application='complete')]:
+            self.final=copy.deepcopy(original);change()
+            with self.subTest(change=change),self.assertRaises(ValueError):self.observe(True)
+
+
 if __name__ == '__main__':unittest.main()
