@@ -6,6 +6,7 @@ import argparse
 import base64
 import csv
 import hashlib
+import io
 import json
 import math
 import os
@@ -203,8 +204,9 @@ def model_sports(inputs, intended, *, allow_empty=False):
                          and receipt.get("partial_reason") == "migration_deferred"
                          and item.get("reason") == "migration_deferred_no_usable_week_results")
             gap = pending(receipt)
-            identity = (sport == 'skijump' and receipt.get("status") == "success" and gap is not None
-                        and gap['logical_date'] == inputs['logical_date'])
+            identity = (sport in {'alpine', 'skijump'} and receipt.get("status") == "success" and gap is not None
+                        and gap['logical_date'] == inputs['logical_date']
+                        and gap.get('sport', 'skijump') == sport)
             empty_week = (item.get("reason") == "identity_pending_no_usable_week_results"
                           and item.get("accepted_rows") == 0)
             missing = item.get("missing_required_gender_histories", [])
@@ -261,32 +263,56 @@ def prepare_recap_histories(ski_root: Path, logical_date: date, sports: tuple[st
         for gender in GENDERS:
             source = root / ("relay/excel365" if sport == "skijump" else "excel365") / f"{gender}_chrono.csv"
             target = destination / f"{gender}_chrono.csv"
-            original = source.read_bytes()
+            original = None
             if coverage and coverage["receipts"][sport].get("identity_coverage") is not None:
                 identity = validate(coverage["receipts"][sport]["identity_coverage"])
-                if identity['logical_date'] != str(logical_date):
+                if identity['logical_date'] != str(logical_date) or identity.get('sport', 'skijump') != sport:
                     raise WeeklyRecapError("accepted identity coverage week differs")
                 repository = ski_root.resolve().parents[1]
                 relative = str(source.resolve().relative_to(repository))
                 products = identity['accepted_history_products']
                 matches = [v for v in products if v['path'] == relative]
-                if (source.is_symlink() or len(matches) != 1
-                        or hashlib.sha256(original).hexdigest() != matches[0]['sha256']
-                        or len(original) != matches[0]['bytes']):
-                    raise WeeklyRecapError("accepted identity rating history differs from consumed source")
+                if source.is_symlink() or len(matches) != 1:
+                    raise WeeklyRecapError("accepted identity rating history role differs")
                 product = matches[0]
-                blob = hashlib.sha1(b'blob '+str(len(original)).encode()+b'\0'+original).hexdigest()
                 git_env = dict(os.environ, GIT_NO_LAZY_FETCH='1', GIT_ALLOW_PROTOCOL='',
                                GIT_NO_REPLACE_OBJECTS='1', GIT_TERMINAL_PROMPT='0')
-                pins = subprocess.check_output(['git','-C',str(repository),'rev-parse','HEAD',
-                    identity['accepted_ski_commit']+':'+relative], env=git_env, text=True).splitlines()
-                if pins != [identity['accepted_ski_commit'], product['git_blob']] or blob != product['git_blob']:
+                head = subprocess.check_output(['git','-C',str(repository),'rev-parse','HEAD'],
+                    env=git_env, text=True).strip()
+                if head != identity['accepted_ski_commit']:
+                    raise WeeklyRecapError("accepted identity rating history checkout differs")
+                if sport == 'alpine' and product.get('sha256') is None and product.get('git_blob') is None:
+                    listed = subprocess.check_output(['git','-C',str(repository),'ls-tree',head,'--',relative],
+                        env=git_env, text=True)
+                    if listed or source.exists() or pending(coverage['receipts'][sport]) is None:
+                        raise WeeklyRecapError("unproven absent Alpine rating history")
+                    # No placeholder history or rows: this sport cannot enter the
+                    # unchanged two-gender model contract. Bind absence explicitly.
+                    if target.exists() or target.is_symlink():
+                        raise WeeklyRecapError("unexpected prepared absent history")
+                    missing_required_gender_histories.append(gender)
+                    weekly[sport]['accepted_through'][gender] = None
+                    evidence.append(dict(sport=sport, gender=gender, source=str(source),
+                        source_sha256=None, source_state='absent_in_bound_commit', rows=0,
+                        latest_result_date=None, cutoff=str(logical_date-timedelta(days=1))))
+                    continue
+                original = source.read_bytes()
+                expected_size = product.get('bytes') if sport == 'skijump' else int(subprocess.check_output(
+                    ['git','-C',str(repository),'cat-file','-s',head+':'+relative], env=git_env, text=True))
+                blob = hashlib.sha1(b'blob '+str(len(original)).encode()+b'\0'+original).hexdigest()
+                pins = subprocess.check_output(['git','-C',str(repository),'rev-parse',head+':'+relative],
+                    env=git_env, text=True).strip()
+                if (hashlib.sha256(original).hexdigest() != product['sha256']
+                        or len(original) != expected_size or pins != product['git_blob']
+                        or blob != product['git_blob']):
                     raise WeeklyRecapError("accepted identity rating product Git binding differs")
+            if original is None:
+                original = source.read_bytes()
             if coverage and coverage["receipts"][sport]["status"] == "partial":
                 declared = coverage["receipts"][sport]["accepted_histories"][gender]
                 if hashlib.sha256(original).hexdigest() != declared["sha256"]:
                     raise WeeklyRecapError("quarantine accepted history differs from consumed source")
-            with source.open(newline="", encoding="utf-8-sig") as handle:
+            with io.TextIOWrapper(io.BytesIO(original), newline="", encoding="utf-8-sig") as handle:
                 reader = csv.DictReader(handle)
                 fields = reader.fieldnames
                 if not fields or len(set(fields)) != len(fields) or not {"Date", "ID"} <= set(fields):
@@ -564,7 +590,11 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path,
                 counts[event['withheld_reason']] = counts.get(event['withheld_reason'], 0) + 1
             labels = {'identity_pending':'identity review', 'canonical_metadata_pending':'canonical metadata review',
                       'canonical_consumer_namespace_pending':'canonical namespace review',
-                      'coupled_rating_season_pending':'dependent season rating component'}
+                      'coupled_rating_season_pending':'dependent season rating component',
+                      'canonical_state_authority_pending':'canonical state authority review',
+                      'unsupported_zero_rating_cohort':'unsupported zero-rating cohort',
+                      'rating_season_boundary_pending':'rating season boundary review',
+                      'source_context_conflict':'retained source-context conflict review'}
             reasons = '; '.join(f"{labels[k]}: {v} event contexts" for k,v in sorted(counts.items()))
             through = '; '.join(f"{gender}: {inputs['weekly_coverage'][sport]['accepted_through'][gender] or 'none'}" for gender in GENDERS)
             lines += [f"**Partial rating coverage.** Accepted raw results are retained; {len(withheld)} source event contexts "

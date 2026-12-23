@@ -8,6 +8,10 @@ import tempfile
 SCHEMA = 'nordicnumbers.recap-identity-coverage/v1'
 REASONS = {'identity_pending', 'canonical_metadata_pending',
            'canonical_consumer_namespace_pending', 'coupled_rating_season_pending'}
+AL_REASONS = {'identity_pending', 'coupled_rating_season_pending',
+              'canonical_state_authority_pending', 'unsupported_zero_rating_cohort',
+                        'rating_season_boundary_pending', 'source_context_conflict'}
+
 
 
 def require(ok, message):
@@ -28,6 +32,8 @@ def validate(value):
             and value['reported_global_rated_rows'] >= 0
             and isinstance(value.get('accepted_history_products'), list),
             'accepted rating product scope missing')
+    sport = value.get('sport', 'skijump')
+    require(sport in {'alpine', 'skijump'}, 'unsupported recap intake sport')
     day = date.fromisoformat(value['logical_date'])
     require(value['cutoff'] == str(day-timedelta(days=1)), 'identity coverage cutoff differs')
     events = value['events']
@@ -35,17 +41,28 @@ def validate(value):
             'duplicate identity coverage event')
     for e in events:
         key = json.loads(e['source_event_key'])
-        require(isinstance(key, list) and len(key) == 7 and key[0] == 'JP'
-                and (key[1], key[2], key[6]) == (e['date'], e['sex'], e['source_native_id'])
-                and key[5] == e['source_event_kind']
-                and (key[5] != 'team' or e['support'] == 'unsupported'),
-                'source identity coverage key/context differs')
+        if sport == 'alpine':
+            require(isinstance(key, list) and len(key) == 6 and key[0] == 'AL'
+                    and type(key[2]) is int and key[2] > 0
+                    and type(key[4]) is int and key[4] > 0
+                    and re.fullmatch('[0-9]+', e['source_native_id'])
+                    and e['source_event_kind'] is None and e['support'] == 'pending'
+                    and (key[1], key[3], key[5]) ==
+                    (e['sex'], e['date'], 'FIS:AL:'+e['source_native_id'])
+                    and e['sex'] in {'M', 'L'},
+                    'Alpine source identity coverage key/context differs')
+        else:
+            require(isinstance(key, list) and len(key) == 7 and key[0] == 'JP'
+                    and (key[1], key[2], key[6]) == (e['date'], e['sex'], e['source_native_id'])
+                    and key[5] == e['source_event_kind']
+                    and (key[5] != 'team' or e['support'] == 'unsupported'),
+                    'source identity coverage key/context differs')
         require(str(day-timedelta(days=7)) <= e['date'] < str(day)
                 and e['sex'] in {'M', 'L', 'Mixed'}
                 and e['support'] in {'pending', 'unsupported'}
                 and (e['sex'] != 'Mixed' or e['support'] == 'unsupported')
                 and type(e['raw_count']) is int and e['raw_count'] > 0
-                and (e['withheld_reason'] in REASONS or e['withheld_reason'] is None),
+                and (e['withheld_reason'] in (AL_REASONS if sport == 'alpine' else REASONS) or e['withheld_reason'] is None),
                 'invalid identity coverage event')
     return value
 
@@ -68,7 +85,7 @@ def semantics(receipt):
     return {'events': value['events']}
 
 
-def project(observed, week):
+def project(observed, week, *, sport='skijump'):
     require(observed.get('role') == 'result_history_update_observation'
             and observed.get('accepted_ski_commit')
             and observed.get('publication_sha256')
@@ -84,7 +101,7 @@ def project(observed, week):
         events.append({
             'source_event_key': event['source_event_key'], 'date': event['race_date'],
             'sex': event['sex'], 'source_native_id': event['source_native_id'],
-            'support': event['support'], 'source_event_kind': event['source_event_kind'],
+            'support': event['support'], 'source_event_kind': event.get('source_event_kind') if sport == 'alpine' else event['source_event_kind'],
             'raw_count': event['raw_count'], 'withheld_reason': event['withheld_reason'],
         })
     result = dict(schema_version=SCHEMA, logical_date=str(week),
@@ -95,17 +112,20 @@ def project(observed, week):
         accepted_ski_commit=observed['accepted_ski_commit'],
         reported_global_rated_rows=observed['rated_accepted_rows'],
         accepted_history_products=observed['reported_history_products'])
+    if sport != 'skijump':
+        result['sport'] = sport
     return validate(result)
 
 
-def validate_normal_origin(run, artifact, week):
+def validate_normal_origin(run, artifact, week, *, workflow_path=None):
     from pipelines import result_intake_transport as transport
     cutoff = str(week-timedelta(days=1))
+    profile = transport.producer_profile(workflow_path or transport.WORKFLOW)
     value = dict(schema_version=transport.SCHEMA, repository='syverjohansen/blog',
-        run_id=str(run['id']), head_sha=run['head_sha'], workflow_path=transport.WORKFLOW,
+        run_id=str(run['id']), head_sha=run['head_sha'], workflow_path=profile['workflow_path'],
         cutoff=cutoff, artifact_id=str(artifact['id']), artifact_name=artifact['name'],
         archive_sha256=artifact['digest'].removeprefix('sha256:'),
-        publication_sha256=None, producer_contract_sha256=transport.CONTRACT)
+        publication_sha256=None, producer_contract_sha256=profile['contract_sha256'])
     transport.selection(json.dumps(value), value['repository'])
     transport.validate_github(value, run, artifact)
     require(run.get('head_branch') == 'main', 'normal recap requires main producer')
@@ -126,5 +146,26 @@ def normal_sj_coverage(*, raw, run, artifact, week, ski_repository, ski_revision
     observed = observe_result_intake(report_raw=members['report'],
         report_sha256=transport.digest(members['report']), expected_cutoff=cutoff,
         publication_raw=members['publication'], publication_sha256=transport.digest(members['publication']),
-        ski_repository=ski_repository, accepted_ski_commit=ski_revision)
+        ski_repository=ski_repository, accepted_ski_commit=ski_revision, expected_sector='JP')
     return project(observed, week)
+
+
+def normal_alpine_coverage(*, raw, run, artifact, week, ski_repository, ski_revision):
+    """Read the explicit AL typed pair; absence leaves the legacy path intact."""
+    from pipelines import result_intake_transport as transport
+    from pipelines.result_intake_observation import observe_result_intake
+    # Existing Alpine run/artifact/digest guards run in the caller before I/O.
+    # Check presence before requiring the new typed-producer metadata closure:
+    # an older legitimate legacy report is not a new registry receipt.
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory)/'normal.zip'; path.write_bytes(raw)
+        members = transport.selected_members(path, artifact['digest'].removeprefix('sha256:'),
+                                             workflow_path=transport.AL_WORKFLOW)
+    if members is None:
+        return None
+    validate_normal_origin(run, artifact, week, workflow_path=transport.AL_WORKFLOW)
+    observed = observe_result_intake(report_raw=members['report'],
+        report_sha256=transport.digest(members['report']), expected_cutoff=str(week-timedelta(days=1)),
+        publication_raw=members['publication'], publication_sha256=transport.digest(members['publication']),
+        ski_repository=ski_repository, accepted_ski_commit=ski_revision, expected_sector='AL')
+    return project(observed, week, sport='alpine')
