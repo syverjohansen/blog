@@ -351,4 +351,160 @@ class TransportTests(unittest.TestCase):
         self.assertTrue(all((self.repo/p).is_file() for p in paths.values()))
         self.test_actual_workflow_shell_downloads_only_exact_endpoints_and_binds()
 
+class AlpineTransportTests(unittest.TestCase):
+    git = base.Observations.git
+    bind = TransportTests.bind
+    workflow_script = TransportTests.workflow_script
+
+    def setUp(self):
+        base.alpine_fixture(self)
+        self.root=self.repo/'normal-runtime';self.root.mkdir()
+        self.meta=dict(schema_version='nordicnumbers.cross-country-weekend-run/v1',
+            ski_commit=self.commit,logical_date='2031-01-05',as_of_date='2031-01-05',
+            n_simulations=1000,random_seed=123,publication={'status':'disabled'})
+        self.metadata=self.root/'run_metadata.json';self.metadata.write_bytes(base.encoded(self.meta))
+        self.original=self.metadata.read_bytes()
+        self.selection=dict(schema_version=transport.SCHEMA,repository='fixture/blog',run_id='123',
+            head_sha='b'*40,workflow_path=transport.AL_WORKFLOW,cutoff='2031-01-04',artifact_id='456',
+            artifact_name='alpine-daily-pipeline-2031-01-04-123',archive_sha256='a'*64,
+            publication_sha256=base.seal(self.final)[1],producer_contract_sha256=transport.AL_CONTRACT)
+        self.run=dict(id=123,repository={'full_name':'fixture/blog','id':12},
+            head_repository={'full_name':'fixture/blog'},path=transport.AL_WORKFLOW,head_sha='b'*40,
+            event='workflow_dispatch',status='completed',conclusion='success')
+        self.artifact=dict(id=456,name=self.selection['artifact_name'],expired=False,size_in_bytes=100,
+            workflow_run=dict(id=123,head_sha='b'*40,repository_id=12,head_repository_id=12))
+        self.archive=self.repo/'download.zip'
+        self.pack()
+
+    def pack(self, members=None):
+        if members is None:
+            members={transport.AL_MEMBERS['report']:base.seal(self.report)[0],
+                     transport.AL_MEMBERS['publication']:base.seal(self.final)[0],
+                     'alpine-results-update/report.json':b'{"legacy_report_untouched":true}',
+                     'alpine-results-update/candidate/men_chrono.csv':b'UNREAD opaque history\n'}
+        with zipfile.ZipFile(self.archive,'w') as archive:
+            for name,raw in members.items():archive.writestr(name,raw)
+        self.selection['archive_sha256']=transport.digest(self.archive.read_bytes())
+
+    def test_allowlisted_profile_is_explicit_and_sj_default_is_unchanged(self):
+        sj=transport.producer_profile()
+        self.assertEqual(sj['workflow_path'],transport.WORKFLOW)
+        self.assertEqual(sj['members'],transport.MEMBERS)
+        self.assertEqual(sj['sector'],'JP')
+        al=transport.producer_profile(transport.AL_WORKFLOW)
+        self.assertEqual(al['members'],transport.AL_MEMBERS)
+        self.assertEqual(al['sector'],'AL')
+        al['members']['report']='changed'
+        self.assertNotEqual(transport.producer_profile(transport.AL_WORKFLOW)['members']['report'],'changed')
+        with self.assertRaises(ValueError):transport.producer_profile('unreviewed.yml')
+
+    def test_bound_alpine_runtime_retains_all_raw_and_rated_subset_without_admission(self):
+        self.assertEqual(self.bind()['state'],'bound')
+        after=json.loads(self.metadata.read_bytes())
+        self.assertEqual({k:v for k,v in after.items() if k!='result_intakes'},self.meta)
+        self.assertEqual(after['result_intakes'][0]['sector'],'AL')
+        reader=transport.observe_result_intake.__globals__['runtime_observations']
+        values,paths=reader(self.root,after,self.repo)
+        self.assertEqual(values[0]['appearance_count'],4)
+        self.assertEqual(values[0]['rated_accepted_rows'],1)
+        self.assertEqual(len(values[0]['events']),2)
+        self.assertFalse(values[0]['forecast_roster_admission'])
+        self.assertEqual(len(paths),8)
+        self.assertTrue(all(e['raw_state']=='accepted' and e['complete_context'] is None
+                            for e in values[0]['events']))
+        for key in ['roster','participation','event_modes','model_admission']:
+            self.assertNotIn(key,after)
+
+    def test_wrong_workflow_contract_artifact_and_event_are_not_no_gap(self):
+        original=copy.deepcopy(self.selection)
+        for key,value in [('workflow_path',transport.WORKFLOW),
+                          ('producer_contract_sha256',transport.CONTRACT),
+                          ('artifact_name','ski-jumping-results-2031-01-04-123')]:
+            self.selection=copy.deepcopy(original);self.selection[key]=value
+            with self.subTest(key=key),self.assertRaises(ValueError):self.bind()
+        self.selection=original
+        self.report['events'][0]['source_native_event_id']='9999'
+        self.final['source_report_sha256']=base.seal(self.report)[1]
+        self.selection['publication_sha256']=base.seal(self.final)[1];self.pack()
+        with self.assertRaisesRegex(ValueError,'actor differs|context conflict'):self.bind()
+        self.assertEqual(self.metadata.read_bytes(),self.original)
+
+    def test_run_and_artifact_provenance_rejects_wrong_sport_and_relation(self):
+        TransportTests.test_run_and_artifact_provenance_negatives(self)
+
+    def test_future_cutoff_and_wrong_published_ski_reject(self):
+        TransportTests.test_later_update_and_different_pinned_ski_reject(self)
+
+    def test_repacked_source_and_external_digest_substitution_reject(self):
+        TransportTests.test_source_and_external_final_digests_are_required(self)
+        TransportTests.test_repacked_source_substitution_rejects_under_final_source_digest(self)
+
+    def test_wrong_members_partial_pair_and_legacy_absence_are_distinct(self):
+        self.pack({transport.MEMBERS['report']:b'{}',transport.MEMBERS['publication']:b'{}'})
+        with self.assertRaisesRegex(ValueError,'different producer'):self.bind()
+        self.pack({transport.AL_MEMBERS['report']:base.seal(self.report)[0]})
+        with self.assertRaisesRegex(ValueError,'incomplete'):self.bind()
+        self.pack({'alpine-results-update/report.json':b'{"status":"no_changes"}'})
+        with self.assertRaisesRegex(ValueError,'expected publication missing'):self.bind()
+        self.selection['publication_sha256']=None
+        self.assertEqual(self.bind()['state'],'unavailable')
+        self.assertEqual(self.metadata.read_bytes(),self.original)
+        self.assertFalse((self.root/'result-intakes').exists())
+
+    def test_only_alpine_pair_is_read_legacy_and_history_are_opaque(self):
+        opened=[];original=zipfile.ZipFile.open
+        def record(archive,name,*args,**kwargs):
+            opened.append(name.filename if isinstance(name,zipfile.ZipInfo) else name)
+            return original(archive,name,*args,**kwargs)
+        with patch.object(zipfile.ZipFile,'open',record):self.bind()
+        self.assertEqual(set(opened),set(transport.AL_MEMBERS.values()))
+
+    def test_runtime_rejects_wrong_explicit_handoff_sector_and_provenance(self):
+        self.bind();after=json.loads(self.metadata.read_bytes())
+        reader=transport.observe_result_intake.__globals__['runtime_observations']
+        wrong=copy.deepcopy(after);wrong['result_intakes'][0]['sector']='JP'
+        with self.assertRaisesRegex(ValueError,'sector'):reader(self.root,wrong,self.repo)
+        path=self.root/'result-intakes/al-123/run-provenance.json'
+        path.write_bytes(path.read_bytes()+b' ')
+        with self.assertRaisesRegex(ValueError,'digest differs'):reader(self.root,after,self.repo)
+
+    def test_real_normal_caller_retains_phase_gate_and_no_model_calls(self):
+        self.bind()
+        result=base.Observations.caller(self,self.root,[],initialize=False)
+        self.assertEqual(result['reason'],'missing independently verified phase/deadline plan')
+        self.assertEqual(result['model'],{'state':'not_started','calls':0})
+        self.assertEqual(result['source_updates'][0]['appearance_count'],4)
+
+    def test_pending_alpine_does_not_change_independent_xc_readiness(self):
+        TransportTests.test_pending_other_sport_does_not_change_normal_xc_event_readiness(self)
+
+    def test_actual_sparse_workflow_shell_uses_alpine_roles_and_exact_endpoints(self):
+        # Products use their actual accepted AL paths; no alternative root files.
+        source=self.repo/'elo/python/ski/polars/schedule_contract.py'
+        source.write_text('# fictional normal runtime source\n')
+        self.git('add',str(source));self.git('commit','-qm','fictional normal source')
+        self.commit=self.git('rev-parse','HEAD')
+        self.final.update(published_ski_commit=self.commit,observed_remote_commit=self.commit)
+        self.meta['ski_commit']=self.commit;self.metadata.write_bytes(base.encoded(self.meta))
+        self.selection['publication_sha256']=base.seal(self.final)[1];self.pack()
+        workflow=(ROOT/'.github/workflows/cross-country-weekend-shadow.yml').read_text()
+        step=workflow.split('      - name: Check out bounded ski runtime\n',1)[1].split('\n      - name:',1)[0]
+        rules=textwrap.dedent(step.split('          sparse-checkout: |\n',1)[1])
+        raw_role=base.observer.AL_INTAKE_ROLES['raw_ledger']
+        self.assertIn('/'+raw_role+'\n',rules)
+        env={**os.environ,'GIT_NO_LAZY_FETCH':'1','GIT_ALLOW_PROTOCOL':'',
+             'GIT_NO_REPLACE_OBJECTS':'1','GIT_TERMINAL_PROMPT':'0'}
+        def sparse(patterns):
+            subprocess.run(['git','-C',str(self.repo),'sparse-checkout','set','--no-cone','--stdin'],
+                input=patterns.encode(),env=env,check=True,capture_output=True)
+        sparse(rules.replace('/'+raw_role+'\n',''))
+        with self.assertRaises(FileNotFoundError):self.bind()
+        self.assertEqual(json.loads(self.metadata.read_bytes()),self.meta)
+        self.assertFalse((self.root/'result-intakes').exists())
+        sparse(rules)
+        self.assertTrue((self.repo/raw_role).is_file())
+        self.assertTrue(all(not (self.repo/p).exists() for p in base.observer.AL_HISTORY_ROLES))
+        TransportTests.test_actual_workflow_shell_downloads_only_exact_endpoints_and_binds(self)
+
+
 if __name__=='__main__':unittest.main()

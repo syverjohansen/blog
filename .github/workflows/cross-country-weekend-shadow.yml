@@ -73,7 +73,7 @@ on:
         type: string
 
       result_intake_selection:
-        description: Optional independently admitted JSON selection for one exact normal SJ results run/artifact ZIP and final receipt SHA; no latest discovery
+        description: Optional independently admitted JSON selection for one exact normal SJ or Alpine results run/artifact ZIP and final receipt SHA; no latest discovery
         required: false
         type: string
 
@@ -212,6 +212,7 @@ jobs:
             /elo/python/ski/polars/athlete_display_names.json
             /elo/python/ski/polars/identity_review_queue.json
             /elo/python/skijump/polars/excel365/raw_result_contexts.json
+            /elo/python/alpine/polars/excel365/raw_result_contexts.json
             /elo/python/ski/polars/cross_country_prediction_sources.py
             /elo/python/ski/polars/cross_country_prediction_eligibility.py
             /elo/python/ski/polars/cross_country_prediction_elo_policy.json
