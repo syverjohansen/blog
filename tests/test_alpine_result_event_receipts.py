@@ -77,6 +77,16 @@ class EventReceiptTests(unittest.TestCase):
         return receipts.project(ski_root=self.root,input_revision=self.input_revision,
             published_revision=published or self.input_revision,binding=self.bind,report=self.report)
 
+    def test_nonfatal_identity_pending_remains_honest_pending_without_phase_claim(self):
+        self.summary['status']='identity_pending'
+        self.summary['canonical_rating_pending']=True
+        self.report.write_text(json.dumps(self.summary))
+        self.capture()
+        out=self.project()
+        self.assertEqual(out['status'],'identity_pending')
+        self.assertTrue(all(r['result']['state']=='pending' and r['result']['complete_context'] is False for r in out['event_results']))
+        self.assertTrue(all(r['result']['parser_sha256'] is None for r in out['event_results']))
+
     def test_exact_raw_line_event_digests_include_dns1_and_persisted_order(self):
         self.capture();out=self.project();records=out['event_results']
         self.assertEqual(len(records),2)

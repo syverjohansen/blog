@@ -21,6 +21,11 @@ on:
         required: true
         default: true
         type: boolean
+      registry_intake:
+        description: Opt in to reviewed shared queue and dependency-aware result quarantine
+        required: true
+        default: false
+        type: boolean
       run_season_close:
         description: Attempt the guarded season close (still rejects dates before May 1)
         required: true
@@ -81,6 +86,9 @@ jobs:
             /elo/python/alpine/polars/
             /elo/python/ski/polars/cross_country_athlete_registry.py
             /elo/python/ski/polars/cross_country_prediction_sources.py
+            /elo/python/ski/polars/athlete_identity_queue.py
+            /elo/python/ski/polars/athlete_registry_tools.py
+            /elo/python/ski/polars/identity_review_queue.json
             /ranks/alpine/excel365/men_scrape_update.csv
             /ranks/alpine/excel365/ladies_scrape_update.csv
 
@@ -242,6 +250,9 @@ jobs:
             --as-of "${{ steps.parameters.outputs.as_of }}" \
             --binding "$RUNNER_TEMP/alpine-event-receipt-inputs.json"
           participation_args=()
+          if [[ "${{ inputs.registry_intake || false }}" == "true" ]]; then
+            participation_args+=(--registry-queue ../../ski/polars/identity_review_queue.json)
+          fi
           if [[ -f excel365/alpine_participation_bootstrap.json ]]; then
             prefix=$(git rev-parse --show-prefix)
             bootstrap_sha=$(GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL='' git show "HEAD:${prefix}excel365/alpine_participation_bootstrap.json" | sha256sum | cut -d ' ' -f1)
@@ -276,7 +287,26 @@ jobs:
           report="${{ steps.parameters.outputs.results_root }}/report.json"
           status=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$report")
           echo "status=$status" >> "$GITHUB_OUTPUT"
+          python3 - "$report" >> "$GITHUB_OUTPUT" <<'PYCOVERAGE'
+          import json,sys
+          from pathlib import Path
+          path=Path(sys.argv[1]);report=json.loads(path.read_bytes())
+          source=path.parent/report['registry_intake'] if report.get('registry_intake') else None
+          pending=bool(source and json.loads(source.read_bytes())['canonical_rating']['withheld_events'])
+          print('rating_pending='+str(pending).lower())
+          PYCOVERAGE
           cat "$report" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stage durable raw observations and identity queue
+        run: |
+          report="${{ steps.parameters.outputs.results_root }}/report.json"
+          source="${{ steps.parameters.outputs.results_root }}/participation/registry-intake/report.json"
+          if [[ -f "$source" ]]; then
+            expected=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["registry_intake_sha256"])' "$report")
+            python3 external/ski/elo/python/alpine/polars/alpine_registry_queue.py apply \
+              --report "$source" --expected-report-sha256 "$expected" \
+              > "${{ steps.parameters.outputs.results_root }}/registry-raw-application.json"
+          fi
 
       - name: Stage validated results candidate
         env:
@@ -291,7 +321,8 @@ jobs:
               uv run --isolated --python 3.12 --with-requirements "$code_root/requirements-startlist-replay.txt" \
                 python "$code_root/alpine_results_participation.py" \
                 --apply "${{ steps.parameters.outputs.results_root }}/participation/promotion" \
-                --accepted "$root" --expected-report-sha256 "$participation_sha"
+                --accepted "$root" --expected-report-sha256 "$participation_sha" \
+                > "${{ steps.parameters.outputs.results_root }}/registry-rating-application.json"
             else
               cp "${{ steps.parameters.outputs.results_root }}/promotion/men_chrono.csv" "$root/men_chrono.csv"
               cp "${{ steps.parameters.outputs.results_root }}/promotion/ladies_chrono.csv" "$root/ladies_chrono.csv"
@@ -305,6 +336,11 @@ jobs:
           FORCE_CLOSE: ${{ inputs.run_season_close || false }}
           SEASON: ${{ steps.schedule_candidate.outputs.season }}
         run: |
+          if [[ "${{ steps.candidate.outputs.rating_pending }}" == "true" ]]; then
+            echo "status=identity_pending" >> "$GITHUB_OUTPUT"
+            echo "finalized=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           close_date="$SEASON-05-01"
           if [[ "$AS_OF" < "$close_date" && "$FORCE_CLOSE" != "true" ]]; then
             echo "status=skipped" >> "$GITHUB_OUTPUT"
@@ -369,7 +405,7 @@ jobs:
           STANDINGS_CHANGED: ${{ steps.standings.outputs.changed || 'false' }}
         run: |
           root="external/ski/elo/python/alpine/polars"
-          if [[ "$SCHEDULE_CHANGED" == "true" || "$RESULTS_STATUS" == "candidate" || "$SEASON_CLOSE_STATUS" == "candidate" || "$STANDINGS_CHANGED" == "true" ]]; then
+          if [[ "$SCHEDULE_CHANGED" == "true" || "$RESULTS_STATUS" == "candidate" || "$RESULTS_STATUS" == "identity_pending" || "$SEASON_CLOSE_STATUS" == "candidate" || "$STANDINGS_CHANGED" == "true" ]]; then
             uv run --isolated --python 3.12 \
               --with-requirements "$root/requirements-startlist-replay.txt" \
               python3 -m unittest discover -s "$root" -p 'test_*.py'
@@ -389,6 +425,20 @@ jobs:
             if [[ -d "$root/excel365/ranking_standings" ]]; then
               git -C external/ski add elo/python/alpine/polars/excel365/ranking_standings
             fi
+            source="${{ steps.parameters.outputs.results_root }}/participation/registry-intake/report.json"
+            if [[ -f "$source" ]]; then
+              git -C external/ski add \
+                elo/python/ski/polars/identity_review_queue.json \
+                elo/python/alpine/polars/excel365/raw_result_contexts.json
+              expected=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["registry_intake_sha256"])' "${{ steps.parameters.outputs.results_root }}/report.json")
+              rating_args=()
+              if [[ -f "${{ steps.parameters.outputs.results_root }}/registry-rating-application.json" ]]; then
+                rating_args+=(--promotion "${{ steps.parameters.outputs.results_root }}/participation/promotion" --application "${{ steps.parameters.outputs.results_root }}/registry-rating-application.json")
+              fi
+              python3 "$root/alpine_registry_queue.py" publish --report "$source" \
+                --expected-report-sha256 "$expected" "${rating_args[@]}" \
+                --message "Update Alpine data through $AS_OF"
+            else
             git -C external/ski commit -m "Update Alpine data through $AS_OF"
             published=false
             for attempt in 1 2 3; do
@@ -404,8 +454,29 @@ jobs:
               echo "Unable to publish accepted Alpine data after 3 attempts" >&2
               exit 1
             fi
+            fi
           fi
           echo "sha=$(git -C external/ski rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Finalize published registry and rating coverage
+        run: |
+          result="${{ steps.parameters.outputs.results_root }}"
+          source="$result/participation/registry-intake/report.json"
+          if [[ -f "$source" ]]; then
+            expected=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["registry_intake_sha256"])' "$result/report.json")
+            published="${{ steps.publish_ski.outputs.sha }}"
+            remote=$(git -C external/ski ls-remote origin refs/heads/main | cut -f1)
+            args=()
+            if [[ -f "$result/registry-rating-application.json" ]]; then
+              args+=(--promotion "$result/participation/promotion" --application "$result/registry-rating-application.json")
+            fi
+            python3 external/ski/elo/python/alpine/polars/alpine_registry_queue.py finalize \
+              --report "$source" --expected-report-sha256 "$expected" \
+              --published "$published" --remote "$remote" \
+              --accepted external/ski/elo/python/alpine/polars/excel365 \
+              --output "$result/registry-publication.json" \
+              --raw-application "$result/registry-raw-application.json" "${args[@]}"
+          fi
 
       - name: Retain accepted Alpine per-event result evidence
         run: |
@@ -517,8 +588,17 @@ jobs:
           git push origin HEAD:main
           echo "Published season $SEASON from ski commit $SKI_SHA." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Retain affected combined forecast coverage
+        if: steps.candidate.outputs.rating_pending == 'true'
+        run: |
+          python3 - "${{ steps.parameters.outputs.results_root }}/registry-forecast-coverage.json" <<'PYFORECAST'
+          import json,sys
+          from pathlib import Path
+          Path(sys.argv[1]).write_text(json.dumps({'schema_version':'nordicnumbers.alpine-forecast-input-coverage/v1','state':'pending','reason':'coupled_rating_inputs_pending','combined_forecast_dispatched':False,'independent_history_and_site_products':'continued','model_admission':'not_assessed'})+'\n')
+          PYFORECAST
+
       - name: Trigger today's prediction workflow
-        if: github.event_name == 'schedule' || inputs.run_predictions == true
+        if: (github.event_name == 'schedule' || inputs.run_predictions == true) && steps.candidate.outputs.rating_pending != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SEASON: ${{ steps.season.outputs.season }}
@@ -629,6 +709,10 @@ jobs:
             ${{ steps.parameters.outputs.schedule_root }}/candidate/weekends.csv
             ${{ runner.temp }}/alpine-site-publication-output.patch
             ${{ steps.parameters.outputs.results_root }}/report.json
+            ${{ steps.parameters.outputs.results_root }}/registry-publication.json
+            ${{ steps.parameters.outputs.results_root }}/registry-forecast-coverage.json
+            ${{ steps.parameters.outputs.results_root }}/registry-raw-application.json
+            ${{ steps.parameters.outputs.results_root }}/registry-rating-application.json
             ${{ steps.parameters.outputs.results_root }}/forecast-accepted-snapshot.json
             ${{ steps.parameters.outputs.results_root }}/forecast-continuation.json
             ${{ steps.parameters.outputs.results_root }}/gap-report.json
