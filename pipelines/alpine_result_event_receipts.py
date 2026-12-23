@@ -183,7 +183,7 @@ def project(*, ski_root, input_revision, published_revision, binding, report):
     summary = parse(report_raw)
     require(summary.get('schema_version') == 'nordicnumbers.alpine-results-update/v1'
             and summary.get('as_of') == document['as_of'], 'normal updater report/cutoff differs')
-    require(summary.get('status') in {'no_changes', 'candidate'}, 'successful normal report required')
+    require(summary.get('status') in {'no_changes', 'candidate', 'identity_pending'}, 'successful normal report required')
     require('event_results' not in summary and 'event_results_provenance' not in summary, 'event report already projected')
     events = document['events']
     require(type(summary.get('completed_schedule_races')) is int and summary['completed_schedule_races'] == len(events), 'normal completed schedule count differs')
