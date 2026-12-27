@@ -41,7 +41,7 @@ def preflight(*, hugo_version: str | None = None,
         if not hugo:
             raise RuntimeDefect('missing required executable: hugo')
         version = run_check([hugo, 'version']).strip()
-        if not re.search(r'\bv' + re.escape(hugo_version) + r'\+extended\b', version):
+        if not re.search(r'\bv' + re.escape(hugo_version) + r'(?:-[0-9a-f]{7,40})?\+extended\b', version):
             raise RuntimeDefect(f'expected Hugo {hugo_version} extended, got {version}')
         checks.append({'kind': 'executable', 'name': 'hugo', 'version': version})
     for entrypoint in entrypoints:

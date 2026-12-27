@@ -33,6 +33,21 @@ class WorkflowRuntimeTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeDefect, 'expected Hugo'):
                     preflight(hugo_version='0.134.1')
 
+    def test_official_hugo_release_build_hash_preserves_exact_version_guard(self):
+        official = ('hugo v0.134.1-2f89169baa87a9db47e288b60705f4e99e21a945+extended '
+                    'linux/amd64 BuildDate=2024-09-05T10:17:50Z VendorInfo=gohugoio')
+        with patch('shutil.which', return_value='/toy/hugo'), patch(
+                'pipelines.workflow_runtime.run_check', return_value=official):
+            self.assertEqual(preflight(hugo_version='0.134.1')['status'], 'passed')
+        for invalid in [official.replace('0.134.1-', '0.134.2-'),
+                        official.replace('+extended', ''),
+                        official.replace('2f89169baa87a9db47e288b60705f4e99e21a945', 'unknown'),
+                        official.replace('0.134.1-', '0.134.10-')]:
+            with self.subTest(invalid=invalid), patch('shutil.which', return_value='/toy/hugo'), patch(
+                    'pipelines.workflow_runtime.run_check', return_value=invalid):
+                with self.assertRaisesRegex(RuntimeDefect, 'expected Hugo'):
+                    preflight(hugo_version='0.134.1')
+
     def test_actual_hugo_version_and_render(self):
         self.assertEqual(preflight(hugo_version='0.134.1')['status'], 'passed')
         with tempfile.TemporaryDirectory() as d:
