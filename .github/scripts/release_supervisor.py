@@ -6,6 +6,8 @@ import argparse
 import csv
 import hashlib
 import html
+import importlib.util
+import re
 import json
 import os
 import subprocess
@@ -13,6 +15,11 @@ import time
 from datetime import UTC, date, datetime, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
+
+# Fixed sibling source from this accepted checkout, never ambient PYTHONPATH.
+_policy_spec = importlib.util.spec_from_file_location('release_recovery_policy', Path(__file__).with_name('recovery_policy.py'))
+recovery_policy = importlib.util.module_from_spec(_policy_spec)
+_policy_spec.loader.exec_module(recovery_policy)
 
 SPECS = {
     "alpine": ("alpine-site-data-update.yml", "alpine-site-data-update.yml", "alpine-production-shadow.yml", "alpine", "alpine-daily-pipeline"),
@@ -47,7 +54,7 @@ def api(repo, endpoint, *, method="GET", payload=None, allow_missing=False):
             return json.loads(result.stdout) if result.stdout.strip() else None
         if allow_missing and "HTTP 404" in result.stderr:
             return None
-        if method != "GET" or attempt == 2:
+        if method != "GET" or attempt == 2 or not re.search(r"HTTP (429|502|503|504)\b", result.stderr):
             raise RuntimeError(f"GitHub API failed: {method} {endpoint}: {result.stderr[-800:]}")
         time.sleep(2 ** attempt)
 
@@ -131,17 +138,27 @@ def evaluate(snapshot, state, now, policy):
     deadline = datetime.combine(day, datetime.min.time(), UTC) + timedelta(hours=policy["deadline_hour_utc"])
     actions, problems, statuses = [], [], {}
     attempts = state.get("attempts", {})
-    def recover(key, workflow, inputs, detail):
+    def recover(key, workflow, inputs, detail, fact=None):
         if key.endswith("/forecasts") and now >= deadline:
             problems.append({"stage": key, "reason": "forecast_deadline_passed", "detail": detail})
             return "needs_attention"
         old = attempts.get(key, {})
-        if old.get("count", 0) >= policy["max_recoveries"]:
-            problems.append({"stage": key, "reason": "automatic_recovery_exhausted", "detail": detail})
-            return "needs_attention"
+        observed_failure=snapshot.get('workflow_failures',{}).get(workflow)
+        decision, category = recovery_policy.decision(state, workflow, key, observed_failure or fact or {}, policy)
+        if decision == 'waiting_for_results':
+            return 'waiting_for_results'
+        if decision == 'blocked':
+            problems.append({'stage':key, 'reason':category, 'detail':detail})
+            return 'blocked'
+        if key.endswith('/results') and key.split('/')[0] not in {'alpine','biathlon'}:
+            problems.append({'stage':key,'reason':'blocked_unsafe_continuation',
+                'detail':{'workflow':workflow,'upstream':detail,
+                    'contract':'normal maintenance wrapper has no accepted forecast opt-out; requires an explicitly bound safe entrypoint'}})
+            return 'blocked_unsafe_continuation'
         if old.get("at") and (now - stamp(old["at"])).total_seconds() < policy["retry_minutes"] * 60:
             return "retry_cooldown"
-        actions.append({"key": key, "workflow": workflow, "inputs": inputs})
+        actions.append({"key": key, "workflow": workflow, "inputs": inputs,
+                        "observed_run_id": (fact or {}).get("run_id")})
         return "recovering"
     for sport, spec in SPECS.items():
         runs = snapshot["active"].get(sport, [])
@@ -156,17 +173,17 @@ def evaluate(snapshot, state, now, policy):
         fact = snapshot["results"].get(sport, {})
         if fact.get("status") != "success":
             inputs = {"as_of": snapshot["cutoff"]}
-            if sport == "cross-country":
-                inputs["force_site_refresh"] = "true"
-            statuses[sport] = recover(f"{sport}/results", spec[0], inputs, fact.get("run_url", "No completed results receipt for cutoff"))
+            if sport in {'alpine','biathlon'}:
+                inputs.update(run_predictions='false',run_season_close='false')
+            statuses[sport] = recover(f"{sport}/results", spec[0], inputs, fact.get("run_url", "No completed results receipt for cutoff"), fact)
             continue
         if sport in SITE_WORKFLOWS and snapshot.get("site", {}).get(sport, {}).get("status") != "success":
             if fact.get("completed_at") and (now - stamp(fact["completed_at"])).total_seconds() < 600:
                 statuses[sport] = "waiting_for_child"; continue
             site = snapshot.get("site", {}).get(sport, {})
             statuses[sport] = recover(f"{sport}/site", SITE_WORKFLOWS[sport],
-                                      {"as_of": snapshot["cutoff"], "ski_ref": "main"},
-                                      site.get("run_url", "No successful site publication after results processing"))
+                                      {"as_of": snapshot["cutoff"], "ski_ref": "main", "run_predictions":"false"},
+                                      site.get("run_url", "No successful site publication after results processing"), site)
             continue
         names = snapshot["required"].get(sport, [])
         missing = [name for name in names if name not in snapshot["fragments"]]
@@ -182,7 +199,7 @@ def evaluate(snapshot, state, now, policy):
             inputs.update(logical_date=snapshot["date"])
         else:
             inputs.update(logical_date=snapshot["date"], publish_predictions="true")
-        statuses[sport] = recover(f"{sport}/forecasts", spec[2], inputs, "Missing fragments: " + ", ".join(missing))
+        statuses[sport] = recover(f"{sport}/forecasts", spec[2], inputs, "Missing fragments: " + ", ".join(missing), snapshot.get("forecasts", {}).get(sport))
     # Immutable forecast fragments can be published while an independent
     # results-maintenance retry remains incomplete. Never manufacture a
     # missing fragment from an updater job's success status.
@@ -214,26 +231,86 @@ def evaluate(snapshot, state, now, policy):
                      else "running" if weekly.get("active") else "pending")
     if now >= deadline and weekly_status not in {"published", "no_work"}:
         problems.append({"stage": "weekly-recap", "reason": "weekly_publication_deadline_missed", "detail": weekly_status})
+    for workflow, hold in state.get('holds',{}).items():
+        problems.append({'stage':workflow,'reason':'persisted_defect_unqualified','detail':hold})
     if problems:
         overall = "needs_attention"
     results_status = {sport: snapshot["results"].get(sport, {}).get("status", "unknown") for sport in SPECS}
-    maintenance = {"status": "ready" if all(value == "success" for value in results_status.values()) else "incomplete", "sports": results_status}
+    maintenance = {"status": "ready" if all(value == "success" for value in results_status.values()) else "incomplete", "sports": results_status,
+                   "evidence_scope":"authenticated normal workflow job and cutoff artifact; not event-finality, rating admission or publication",
+                   "rated_history_admitted":None}
     return {"date": snapshot["date"], "cutoff": snapshot["cutoff"], "status": overall,
             "publication": publication, "results_maintenance": maintenance, "weekly_status": weekly_status,
             "sports": statuses, "actions": actions, "problems": problems,
-            "checked_at": now.isoformat(), "public_url": snapshot["public_url"]}
+            "checked_at": now.isoformat(), "public_url": snapshot["public_url"],
+            "recovery_holds": state.get("holds", {}),
+            "product_evidence_scope":"read-only committed-path/public-heading observations; generated/exported/numeric live parity require independent output receipts",
+            "product_outcomes": {
+                "race_picks": recovery_policy.product_outcome(required=snapshot['required'],
+                    committed=snapshot['post'],public=snapshot['public'],
+                    pending=any(statuses.get(s)=='waiting_for_results' for s in publication['missing_fragments']),
+                    blocked=any(p['stage'].split('/')[0] in publication['missing_fragments'] for p in problems),
+                    already_published=snapshot['post'],
+                    live_verified=snapshot.get('live_verified')),
+                "weekly_recap": recovery_policy.product_outcome(required=weekly.get('required'),
+                    committed=weekly.get('post',False),public=weekly.get('public',False),
+                    pending=weekly.get('waiting_for_results',False),
+                    already_published=weekly.get('post',False),
+                    live_verified=weekly.get('live_verified'))}}
 
 
-def collect(repo, ski_root, blog_root, day, now):
+def collect(repo, ski_root, blog_root, day, now, held_workflows=None):
     cutoff = day - timedelta(days=1)
     start = datetime.combine(day, datetime.min.time(), UTC)
-    cache = {}
+    cache, job_cache, lookup_complete = {}, {}, {}
+    allowed={name for names in RELATED.values() for name in names}
+    held_workflows=held_workflows or {}
+    if not isinstance(held_workflows,dict) or set(held_workflows)-allowed:
+        raise ValueError('persisted hold workflow outside supervisor allowlist')
+    def trusted(run,workflow):
+        return (run.get('repository',{}).get('full_name') == repo
+                and run.get('head_repository',{}).get('full_name') == repo
+                and run.get('head_branch') == 'main'
+                and run.get('path','').split('@')[0] == '.github/workflows/'+workflow
+                and run.get('event') in {'schedule','workflow_dispatch','workflow_run'})
     def runs(workflow):
         if workflow not in cache:
-            cache[workflow] = api(repo, f"actions/workflows/{workflow}/runs?per_page=10")["workflow_runs"]
+            # Holds survive UTC rollover. A bounded latest-run lookup for a
+            # held workflow must include older runs and later rerun attempts.
+            since='' if workflow in held_workflows else f'created=>={cutoff.isoformat()}&'
+            rows = api(repo, f"actions/workflows/{workflow}/runs?{since}per_page=10")["workflow_runs"]
+            lookup_complete[workflow] = len(rows) < 10
+            cache[workflow] = [r for r in rows if trusted(r,workflow)]
         return cache[workflow]
+    def steps(run):
+        attempt=run.get('run_attempt')
+        key=(run['id'],attempt)
+        if key not in job_cache:
+            suffix=f'/attempts/{attempt}' if type(attempt) is int and attempt>0 else ''
+            doc=api(repo, f"actions/runs/{run['id']}{suffix}/jobs?per_page=100")
+            if doc.get('total_count',len(doc['jobs'])) > len(doc['jobs']):
+                raise ValueError('incomplete recovery job evidence')
+            job_cache[key]=[step for job in doc['jobs'] for step in job.get('steps',[])]
+        return job_cache[key]
+    def fact(run):
+        evidence=steps(run)
+        failed=[step['name'] for step in evidence if step.get('conclusion') == 'failure']
+        if any(any(token in name.lower() for token in ('preflight','runtime')) for name in failed):
+            category='runtime_defect'
+        elif any('test suite' in name.lower() for name in failed):
+            category='code_defect'
+        else:
+            category='unknown_failure'
+        return {'status':run['conclusion'],'run_url':run['html_url'],'head_sha':run['head_sha'],
+                'run_id':str(run['id']),'run_attempt':run.get('run_attempt'),
+                'created_at':run['created_at'],'completed_at':run.get('updated_at'),
+                'terminal':run['status']=='completed',
+                'workflow':run['path'].split('@')[0].rsplit('/',1)[-1],
+                'failed_steps':failed,
+                'successful_steps':[step['name'] for step in evidence if step.get('conclusion') == 'success'],
+                'failure_class':category,'evidence_authenticated':True}
     snapshot = {"date": day.isoformat(), "cutoff": cutoff.isoformat(), "required": required_fragments(ski_root, day),
-                "results": {}, "site": {}, "active": {}, "failures": {}, "fragments": [], "post": False, "public": False,
+                "results": {}, "site": {}, "forecasts": {}, "workflow_failures": {}, "workflow_observations": {}, "active": {}, "failures": {}, "fragments": [], "post": False, "public": False,
                 "public_url": f"https://www.daehl-e.com/post/race-picks/{day:%Y%m%d}/"}
     for sport, (_, workflow, _, _, prefix) in SPECS.items():
         snapshot["active"][sport] = [r for name in RELATED[sport] for r in runs(name)
@@ -241,23 +318,67 @@ def collect(repo, ski_root, blog_root, day, now):
         failures = []
         for related in RELATED[sport]:
             latest = runs(related)
-            if latest and latest[0]["conclusion"] == "failure" and stamp(latest[0]["created_at"]) >= start:
+            if latest and latest[0]['status']=='completed' and latest[0]["conclusion"] == "failure":
                 failed_run = latest[0]
-                jobs = api(repo, f"actions/runs/{failed_run['id']}/jobs?per_page=100")["jobs"]
-                failed_steps = [f"{job['name']}: {step['name']}" for job in jobs for step in job.get("steps", []) if step.get("conclusion") == "failure"]
-                failures.append({"workflow": related, "run_url": failed_run["html_url"], "failed_steps": failed_steps})
+                observed=fact(failed_run)
+                snapshot['workflow_failures'][related]=dict(observed,scope='workflow_failure_only')
+                failures.append({'workflow':related,'run_url':failed_run['html_url'],
+                                 'failed_steps':observed['failed_steps']})
+                if related == SPECS[sport][2]:
+                    # This establishes a workflow failure, never an event/date or
+                    # generated-product claim. Conservatively stop re-dispatch
+                    # until a qualified later normal receipt resolves the defect.
+                    snapshot['forecasts'][sport]=dict(observed,scope='workflow_failure_only')
         snapshot["failures"][sport] = failures
         for run in runs(workflow):
             artifacts = api(repo, f"actions/runs/{run['id']}/artifacts?per_page=100")["artifacts"]
-            if any(a["name"].startswith(f"{prefix}-{cutoff.isoformat()}-") for a in artifacts):
-                snapshot["results"][sport] = {"status": run["conclusion"], "run_url": run["html_url"],
-                                              "completed_at": run["updated_at"], "created_at": run["created_at"]}
+            matching=[a for a in artifacts if a['name'] == f'{prefix}-{cutoff.isoformat()}-{run["id"]}']
+            if matching:
+                if len(matching) != 1:
+                    raise ValueError('ambiguous normal result artifact')
+                artifact=matching[0];origin=artifact.get('workflow_run',{})
+                if (artifact.get('expired') is not False or origin.get('id') != run['id']
+                        or origin.get('head_sha') != run['head_sha']):
+                    raise ValueError('normal result artifact origin differs')
+                result_fact=dict(fact(run),completed_at=run['updated_at'],created_at=run['created_at'])
+                if sport=='alpine' and run['conclusion']=='success':
+                    size=artifact.get('size_in_bytes')
+                    if type(size) is not int or not 0<size<=64*1024*1024:
+                        hint={'pending':True,'reason':'normal Alpine report archive exceeds bounded reader'}
+                    else:
+                        raw=subprocess.check_output(['gh','api',f'repos/{repo}/actions/artifacts/{artifact["id"]}/zip'],timeout=90)
+                        if len(raw)>64*1024*1024:
+                            raise ValueError('normal Alpine report transport exceeds bound')
+                        hint=recovery_policy.alpine_pending_hint(raw,artifact)
+                    result_fact['provider_pending_hint']=hint
+                    if hint['pending']:
+                        result_fact.update(status='unavailable',job_status=run['conclusion'],
+                                           detail=hint['reason'],context_matched=False)
+                snapshot["results"][sport] = result_fact
                 break
-        if sport in SITE_WORKFLOWS and sport in snapshot["results"]:
+        if sport not in snapshot['results'] and not lookup_complete.get(workflow,False):
+            snapshot['results'][sport] = {'status':'unavailable','evidence_authenticated':True,
+                'detail':'normal run lookup bound reached; missing cutoff receipt is not established'}
+        if sport in SITE_WORKFLOWS and snapshot['results'].get(sport,{}).get('created_at'):
             result_started = stamp(snapshot["results"][sport]["created_at"])
             recent = [r for r in runs(SITE_WORKFLOWS[sport]) if stamp(r["created_at"]) >= result_started]
             if recent:
-                snapshot["site"][sport] = {"status": recent[0]["conclusion"], "run_url": recent[0]["html_url"]}
+                snapshot["site"][sport] = fact(recent[0])
+    # Successful forecast/secondary workflow receipts are needed to qualify
+    # persisted defects, independently of product/date or cutoff artifacts.
+    for workflow, hold in held_workflows.items():
+        candidates={r['id']:r for r in runs(workflow) if r['status']=='completed'}
+        held_id=hold.get('run_id') if isinstance(hold,dict) else None
+        if isinstance(held_id,str) and re.fullmatch('[1-9][0-9]*',held_id):
+            exact=api(repo,f'actions/runs/{held_id}',allow_missing=True)
+            if exact is not None:
+                if not trusted(exact,workflow) or str(exact['id'])!=held_id:
+                    raise ValueError('held run origin differs')
+                if exact['status']=='completed':candidates[exact['id']]=exact
+        if candidates:
+            ordered=sorted(candidates.values(),key=lambda r:(stamp(r['updated_at']),r['id'],r.get('run_attempt',0)))
+            snapshot['workflow_observations'][workflow]=[
+                dict(fact(run),scope='workflow_defect_qualification_only') for run in ordered]
     folder = blog_root / f"race-picks/fragments/{day:%Y%m%d}"
     for path in folder.glob("*.md"):
         snapshot["fragments"].append(path.stem)
@@ -309,7 +430,7 @@ def incident(repo, report, state, email):
     body += "\n".join(f"- **{p['stage']}**: {p['reason']} — {p['detail']}" for p in report["problems"])
     failures = report.get("snapshot", {}).get("failures", {})
     body += "\n\nLatest failed steps:\n" + "\n".join(f"- {s}: {f['run_url']} — {', '.join(f['failed_steps'])}" for s, rows in failures.items() for f in rows)
-    body += "\n\nReview the linked run's first failed step and retained evidence. Identity ambiguity requires a reviewed ID mapping; never bypass validation. After resolving it, rerun the linked failed workflow. The supervisor will observe recovery and close this incident automatically.\n"
+    body += "\n\nReview the linked run's first failed step and retained evidence. Identity ambiguity requires a reviewed ID mapping; never bypass validation. After resolving it, use a reviewed, explicitly bound normal recovery. Unknown/code/runtime failures are not automatically retried. The supervisor will observe recovery and close this incident automatically.\n"
     payload = {"title": f"[Daily release] {report['date']}: {subject}", "body": body}
     if existing:
         api(repo, f"issues/{existing[0]['number']}", method="PATCH", payload={**payload, "state": "open"})
@@ -325,39 +446,77 @@ def incident(repo, report, state, email):
 
 def find_issues(repo, marker):
     # Paginate: a large athlete-review queue must not hide the retry budget.
+    found = []
     for page in range(1, 101):
         rows = api(repo, f"issues?state=all&per_page=100&sort=updated&direction=desc&page={page}")
-        found = [row for row in rows if marker in (row.get("body") or "")]
-        if found or len(rows) < 100:
+        if not isinstance(rows,list):
+            raise ValueError('invalid issue lookup response')
+        found.extend(row for row in rows if marker in (row.get("body") or ""))
+        # A first match is insufficient: a duplicate on a later page must stop
+        # state admission, not silently choose a smaller recovery budget.
+        if len(rows) < 100:
             return found
     raise RuntimeError("issue lookup exceeded its bound; refusing to reset recovery state")
 
 
 def remote_state(repo, day):
-    marker = f"<!-- daily-release-state:{day} -->"
-    found = find_issues(repo, marker)
-    if not found:
-        return {"date": str(day), "attempts": {}}, None
-    if len(found) != 1:
-        raise ValueError("duplicate release state records; refusing to reset retry budgets")
-    state = json.loads(found[0]["body"].split("```json\n", 1)[1].split("\n```", 1)[0])
-    if state["date"] != str(day) or not isinstance(state["attempts"], dict):
-        raise ValueError("invalid persisted release state; refusing to reset retry budgets")
-    return state, found[0]["number"]
+    found = find_issues(repo, recovery_policy.MARKER)
+    if len(found) > 1:
+        raise ValueError('duplicate durable recovery state; refusing reset')
+    def document(row):
+        return json.loads(row['body'].split('```json\n',1)[1].split('\n```',1)[0])
+    current = document(found[0]) if found else None
+    legacy_rows = find_issues(repo, f'<!-- daily-release-state:{day} -->')
+    if len(legacy_rows) > 1:
+        raise ValueError('duplicate legacy release state; refusing reset')
+    legacy = document(legacy_rows[0]) if legacy_rows else None
+    if current is None and (not legacy_rows or '<!-- daily-release-migrated:' in legacy_rows[0]['body']):
+        raise ValueError('durable recovery state missing; refusing initialization/reset without unmigrated legacy proof')
+    state=recovery_policy.load_state(current,day,legacy)
+    if current is None:
+        state['_legacy_migration']={'number':legacy_rows[0]['number'],'body':legacy_rows[0]['body']}
+    return state, found[0]['number'] if found else None
 
 
 def persist_remote(repo, day, state, number):
-    # One global workflow concurrency group serializes this record's writers.
-    # An issue avoids deployment-triggering commits and evictable Actions caches.
-    body = (f"<!-- daily-release-state:{day} -->\nMachine-maintained recovery budget; no action required. "
-            "Do not delete: the supervisor saves attempts here before dispatch.\n\n```json\n" +
-            json.dumps(state, indent=2) + "\n```\n")
+    # Existing global workflow concurrency serializes the single durable record.
+    # Old per-date records remain intact; exhausted counts migrate by maximum.
+    saved = recovery_policy.store_state(state,day)
+    body = (recovery_policy.MARKER+'\nMachine-maintained recovery counters and defect holds. '
+            'Do not delete or reset.\n\n```json\n'+json.dumps(saved,indent=2)+'\n```\n')
+    if len(body.encode()) > 60000:
+        raise ValueError('durable recovery record exceeds issue bound; refusing truncation/reset')
     if number is None:
-        created = api(repo, "issues", method="POST", payload={
-            "title": f"[Operations state] Daily release {day}", "body": body})
-        number = created["number"]
-    api(repo, f"issues/{number}", method="PATCH", payload={"body": body, "state": "closed"})
+        legacy=state.get('_legacy_migration')
+        if legacy is None:
+            raise ValueError('new durable recovery state lacks legacy migration proof')
+        created=api(repo,'issues',method='POST',payload={
+            'title':'[Operations state] Daily release recovery','body':body})
+        number=created['number']
+        # Preserve every legacy byte/counter and seal its one-time migration.
+        # Deleting the new global issue can never silently recreate zero budgets.
+        marker=f'<!-- daily-release-migrated:{number} -->'
+        api(repo,f'issues/{legacy["number"]}',method='PATCH',
+            payload={'body':legacy['body']+'\n'+marker+'\n','state':'closed'})
+        state.pop('_legacy_migration',None)
+    api(repo,f'issues/{number}',method='PATCH',payload={'body':body,'state':'closed'})
     return number
+
+
+def observe_recovery(snapshot, state):
+    for sport, spec in SPECS.items():
+        for workflow, fact in ((spec[0],snapshot['results'].get(sport,{})),
+                               (SITE_WORKFLOWS.get(sport),snapshot.get('site',{}).get(sport,{})),
+                               (spec[2],snapshot.get('forecasts',{}).get(sport,{}))):
+            if workflow and fact:
+                recovery_policy.observe_failure(state,fact.get('workflow',workflow),fact)
+    # A newer runtime failure without a cutoff artifact must not disappear
+    # behind an older usable result receipt. It is a workflow hold only.
+    for workflow, fact in snapshot.get('workflow_failures',{}).items():
+        recovery_policy.observe_failure(state,workflow,fact)
+    for workflow, facts in snapshot.get('workflow_observations',{}).items():
+        for fact in facts:
+            recovery_policy.observe_failure(state,workflow,fact)
 
 
 def main():
@@ -379,16 +538,23 @@ def main():
     report = {"date": str(args.date), "status": "supervisor_failed"}
     try:
         state, state_number = remote_state(repo, args.date)
-        snapshot = collect(repo, args.ski_root, args.blog_root, args.date, now)
+        snapshot = collect(repo, args.ski_root, args.blog_root, args.date, now,
+                           held_workflows=state.get('holds',{}))
+        observe_recovery(snapshot, state)
         report = evaluate(snapshot, state, now, policy)
         report["snapshot"] = snapshot
         if args.apply:
+            # Persist observed defect holds before any side effect or alert failure.
+            state_number = persist_remote(repo,args.date,state,state_number)
             for action in report["actions"]:
                 previous = state["attempts"].get(action["key"], {})
-                state["attempts"][action["key"]] = {"count": previous.get("count", 0)+1, "at": now.isoformat()}
+                state["attempts"][action["key"]] = {"count": previous.get("count", 0)+1, "at": now.isoformat(),
+                    "dispatch_state":"pending", "preceding_run_id":action.get("observed_run_id")}
                 # Save before dispatch; never repeat an uncertain POST automatically.
                 state_number = persist_remote(repo, args.date, state, state_number)
                 api(repo, f"actions/workflows/{action['workflow']}/dispatches", method="POST", payload={"ref": "main", "inputs": action["inputs"]})
+                state["attempts"][action["key"]]["dispatch_state"]="accepted"
+                state_number = persist_remote(repo,args.date,state,state_number)
             incident(repo, report, state, os.environ.get("FANTASYXC_EMAIL_ADDRESS"))
             if report["actions"] or report["problems"] or state_number:
                 persist_remote(repo, args.date, state, state_number)

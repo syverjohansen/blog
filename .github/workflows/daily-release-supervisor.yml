@@ -102,6 +102,7 @@ jobs:
           sparse-checkout: |
             /.github/scripts/daily_publication_monitor.py
             /.github/scripts/release_supervisor.py
+            /.github/scripts/recovery_policy.py
 
       - name: Check out latest published page and fragments
         continue-on-error: true

@@ -51,7 +51,7 @@ class ReleaseSupervisorTests(unittest.TestCase):
 
     def test_complete_saved_fragments_can_aggregate_during_maintenance_failure(self):
         self.snapshot['post'] = self.snapshot['public'] = False
-        self.snapshot['results']['alpine'] = {'status': 'failure'}
+        self.snapshot['results']['alpine'] = {'status':'failure','failure_class':'transient_transport','evidence_authenticated':True}
         report = self.evaluate()
         self.assertEqual({a['key'] for a in report['actions']}, {'alpine/results', 'combined/publication'})
         self.assertEqual(report['results_maintenance']['status'], 'incomplete')
@@ -63,18 +63,19 @@ class ReleaseSupervisorTests(unittest.TestCase):
         self.assertEqual(self.evaluate()['status'], 'deploying')
         self.assertEqual(self.evaluate()['actions'], [])
 
-    def test_failed_results_restart_at_entry_with_explicit_cutoff(self):
-        self.snapshot['results']['skijump'] = {'status': 'failure', 'run_url': 'failed-run'}
-        action, = self.evaluate()['actions']
-        self.assertEqual(action['workflow'], 'ski-jumping-schedule-update.yml')
-        self.assertEqual(action['inputs'], {'as_of': '2026-11-28'})
+    def test_unsafe_schedule_entry_never_invents_prediction_optout(self):
+        self.snapshot['results']['skijump'] = {'status': 'failure', 'run_url': 'failed-run', 'failure_class':'transient_transport','evidence_authenticated':True}
+        report=self.evaluate()
+        self.assertEqual(report['actions'],[])
+        self.assertEqual(report['sports']['skijump'],'blocked_unsafe_continuation')
+        self.assertEqual(report['problems'][0]['detail']['workflow'],'ski-jumping-schedule-update.yml')
 
-    def test_xc_retry_rebuilds_site_after_results_were_already_committed(self):
-        self.snapshot['results']['cross-country'] = {'status': 'failure', 'run_url': 'failed-site-run'}
-        action, = self.evaluate()['actions']
-        self.assertEqual(action['inputs'], {'as_of': '2026-11-28', 'force_site_refresh': 'true'})
-        workflow = (ROOT / '.github/workflows' / action['workflow']).read_text()
-        self.assertIn('      force_site_refresh:', workflow)
+    def test_xc_maintenance_without_forecast_optout_is_held(self):
+        self.snapshot['results']['cross-country'] = {'status': 'failure', 'run_url': 'failed-site-run', 'failure_class':'transient_transport','evidence_authenticated':True}
+        report=self.evaluate()
+        self.assertEqual(report['actions'],[])
+        self.assertEqual(report['sports']['cross-country'],'blocked_unsafe_continuation')
+        self.assertIn('forecast opt-out',report['problems'][0]['detail']['contract'])
 
     def test_forecast_dispatches_match_workflow_input_contracts(self):
         self.snapshot['fragments'] = []
@@ -87,7 +88,7 @@ class ReleaseSupervisorTests(unittest.TestCase):
         self.assertNotIn('ski_ref', bia['inputs'])
 
     def test_failed_site_publication_recovers_before_forecasting(self):
-        self.snapshot['site']['skijump'] = {'status': 'failure', 'run_url': 'site-run'}
+        self.snapshot['site']['skijump'] = {'status': 'failure', 'run_url': 'site-run', 'failure_class':'transient_transport','evidence_authenticated':True}
         action, = self.evaluate()['actions']
         self.assertEqual(action['key'], 'skijump/site')
         self.assertEqual(action['inputs']['as_of'], '2026-11-28')
@@ -114,7 +115,7 @@ class ReleaseSupervisorTests(unittest.TestCase):
         self.assertEqual(report['problems'][0]['reason'], 'stalled_run')
 
     def test_retry_budget_and_cooldown(self):
-        self.snapshot['results']['alpine'] = {}
+        self.snapshot['results']['alpine'] = {'status':'failure','failure_class':'transient_transport','evidence_authenticated':True}
         self.state['attempts']['alpine/results'] = {'count': 1, 'at': self.now.isoformat()}
         self.assertEqual(self.evaluate()['actions'], [])
         self.now += timedelta(minutes=21)
@@ -158,7 +159,7 @@ class ReleaseSupervisorTests(unittest.TestCase):
         self.snapshot.update(date='2026-12-07', cutoff='2026-12-06', required={}, fragments=[], post=False, public=False)
         self.state = {'date': '2026-12-07', 'attempts': {}}
         for sport in ('alpine', 'nordic-combined'):
-            self.snapshot['results'][sport] = {'status': 'failure', 'run_url': 'retained-'+sport}
+            self.snapshot['results'][sport] = {'status':'failure','run_url':'retained-'+sport,'failure_class':'transient_transport','evidence_authenticated':True}
             self.state['attempts'][sport+'/results'] = {'count': 3}
 
     def test_offday_maintenance_failures_remain_visible_without_false_daily_deadline(self):
@@ -176,7 +177,8 @@ class ReleaseSupervisorTests(unittest.TestCase):
         self.quiet_failure(); self.state['attempts'] = {}
         report = self.evaluate()
         self.assertEqual(report['publication']['status'], 'no_work')
-        self.assertEqual({a['key'] for a in report['actions']}, {'alpine/results','nordic-combined/results'})
+        self.assertEqual({a['key'] for a in report['actions']}, {'alpine/results'})
+        self.assertEqual(report['sports']['nordic-combined'],'blocked_unsafe_continuation')
         self.assertTrue(all(a['inputs']['as_of']=='2026-12-06' for a in report['actions']))
         self.assertFalse(any('publication' in a['key'] or 'forecasts' in a['key'] for a in report['actions']))
 
@@ -193,7 +195,7 @@ class ReleaseSupervisorTests(unittest.TestCase):
 
     def test_published_daily_page_does_not_hide_failed_results_or_gain_false_deadline(self):
         self.now += timedelta(hours=4)
-        self.snapshot['results']['alpine'] = {'status':'failure'}
+        self.snapshot['results']['alpine'] = {'status':'failure','failure_class':'transient_transport','evidence_authenticated':True}
         self.state['attempts']['alpine/results'] = {'count':3}
         report = self.evaluate()
         self.assertEqual(report['publication']['status'], 'published')
@@ -203,7 +205,7 @@ class ReleaseSupervisorTests(unittest.TestCase):
     def test_live_page_without_required_fragments_is_not_complete(self):
         self.now += timedelta(hours=4)
         self.snapshot.update(required={'alpine': ['alpine']}, fragments=[])
-        self.snapshot['results']['alpine'] = {'status': 'failure'}
+        self.snapshot['results']['alpine'] = {'status':'failure','failure_class':'transient_transport','evidence_authenticated':True}
         self.state['attempts']['alpine/results'] = {'count': 3}
         report = self.evaluate()
         self.assertEqual(report['publication']['status'], 'waiting_for_fragments')
@@ -287,10 +289,10 @@ class ReleaseSupervisorTests(unittest.TestCase):
         self.state['attempts']['alpine/results'] = {'count': 3}
         api.return_value = [{'number': 8, 'body': '<!-- daily-release-state:2026-11-29 -->\n```json\n' + json.dumps(self.state) + '\n```'}]
         state, number = m.remote_state('owner/repo', date(2026, 11, 29))
-        self.assertEqual(number, 8)
+        self.assertIsNone(number)  # Legacy record remains untouched; migrate max count.
         self.assertEqual(state['attempts']['alpine/results']['count'], 3)
-        api.reset_mock()
-        self.assertEqual(m.persist_remote('owner/repo', date(2026, 11, 29), state, number), 8)
+        api.reset_mock();api.return_value={'number':9}
+        self.assertEqual(m.persist_remote('owner/repo', date(2026, 11, 29), state, number), 9)
         self.assertEqual(api.call_args.kwargs['method'], 'PATCH')
         self.assertEqual(api.call_args.kwargs['payload']['state'], 'closed')
 
