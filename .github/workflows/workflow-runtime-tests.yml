@@ -1,0 +1,56 @@
+name: Pipeline runtime contracts
+on:
+  pull_request:
+    paths:
+      - '.github/actions/setup-blog-test-runtime/**'
+      - '.github/workflows/workflow-runtime-tests.yml'
+      - '.github/workflows/nordic-combined-site-data-update.yml'
+      - '.github/workflows/cross-country-final-climb-shadow.yml'
+      - 'pipelines/workflow_runtime.py'
+      - 'tests/test_workflow_runtime.py'
+      - 'integration_tests/test_sparse_workflow_runtime.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: ./.github/actions/setup-blog-test-runtime
+      - name: Check out accepted source-code-only Ski fixture
+        uses: actions/checkout@v4
+        with:
+          repository: syverjohansen/ski
+          ref: c6806455bd4d4399310f267f37fd9fc9cc9bd8ff
+          path: runtime-ski-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /elo/python/ski/polars/cross_country_announced_rosters.py
+            /elo/python/ski/polars/cross_country_archive_identity.py
+            /elo/python/ski/polars/cross_country_athlete_registry.py
+            /elo/python/ski/polars/cross_country_final_climb_contract.py
+            /elo/python/ski/polars/cross_country_final_climb_inputs.py
+            /elo/python/ski/polars/cross_country_prediction_sources.py
+            /elo/python/ski/polars/cross_country_results_identity.py
+            /elo/python/ski/polars/cross_country_source_identity_curation.py
+            /elo/python/ski/polars/cross_country_tour_contract.py
+            /elo/python/ski/polars/cross_country_tour_inputs.py
+            /elo/python/ski/polars/cross_country_weekend_inputs.py
+            /elo/python/ski/polars/cross_country_world_cup_quotas.py
+            /elo/python/ski/polars/schedule_contract.py
+      - name: Prove actual sparse entrypoints and installed Hugo contracts
+        env:
+          RUNTIME_SKI_SOURCE: ${{ github.workspace }}/runtime-ski-source
+        run: |
+          python3 -m unittest discover -s integration_tests -p 'test_sparse_workflow_runtime.py' -v
+          python3 -m unittest discover -s tests -p 'test_workflow_runtime.py' -v
+          python3 -m unittest discover -s tests -p 'test_nordic_combined_site_data_workflow.py' -v
+          python3 -m unittest discover -s tests -p 'test_cross_country_final_climb_shadow_workflow.py' -v
+          python3 -m unittest discover -s tests -p 'test_custom_stylesheet_version.py' -v
+          python3 -m unittest discover -s tests -p 'test_recap_canonical_id_render.py' -v

@@ -1,0 +1,15 @@
+name: Set up blog test runtime
+description: Install the full-suite tool requirements before any generation or tests
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v6
+    - uses: peaceiris/actions-hugo@v3
+      with:
+        hugo-version: "0.134.1"
+        extended: true
+    - name: Verify blog test runtime
+      shell: bash
+      run: |
+        uv --version
+        python3 -m pipelines.workflow_runtime --hugo-version 0.134.1 --report "$RUNNER_TEMP/blog-test-runtime.json"
