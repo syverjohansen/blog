@@ -75,6 +75,30 @@ class WorkflowRuntimeTests(unittest.TestCase):
                       (ROOT / '.github/workflows/workflow-runtime-tests.yml').read_text())
         self.assertIn('${{ runner.temp }}/blog-test-runtime.json', source)
 
+    def test_nc_site_only_recovery_can_disable_exact_downstream_dispatch(self):
+        import ast
+        import re
+        source = NC.read_text()
+        definition = source.split('      run_predictions:\n', 1)[1].split('      ski_ref:', 1)[0]
+        parsed = dict(re.findall(r'^        (required|default|type): (.+)$', definition, re.M))
+        self.assertEqual(parsed, {'required': 'true', 'default': 'true', 'type': 'boolean'})
+        step = source.split('- name: Continue with guarded Nordic Combined predictions\n', 1)[1]
+        step = step.split('\n      - name:', 1)[0]
+        condition = re.search(r'^        if: (.+)$', step, re.M).group(1)
+        tree = ast.parse(condition, mode='eval')
+        self.assertEqual(ast.dump(tree.body),
+                         ast.dump(ast.Attribute(value=ast.Name(id='inputs', ctx=ast.Load()),
+                                                attr='run_predictions', ctx=ast.Load())))
+        for value in (False, True):
+            from types import SimpleNamespace
+            admitted = eval(compile(tree, '<workflow if>', 'eval'), {'__builtins__': {}},
+                            {'inputs': SimpleNamespace(run_predictions=value)})
+            self.assertIs(admitted, value)
+        self.assertIn('-f publish_predictions=true', step)
+        # The new option guards only prediction continuation, never validation or site publication.
+        self.assertEqual(source.count('if: inputs.run_predictions'), 1)
+        self.assertLess(source.index('git push origin HEAD:main'), source.index('if: inputs.run_predictions'))
+
     def test_final_climb_preflight_precedes_any_plan_or_input_open(self):
         source = FC.read_text()
         pre = source.index('name: Preflight sparse Python entrypoints')
