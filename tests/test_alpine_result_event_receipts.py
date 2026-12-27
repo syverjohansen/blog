@@ -77,6 +77,86 @@ class EventReceiptTests(unittest.TestCase):
         return receipts.project(ski_root=self.root,input_revision=self.input_revision,
             published_revision=published or self.input_revision,binding=self.bind,report=self.report)
 
+    def test_actual_workflow_provider_guard_shell_emits_only_bound_clearance(self):
+        import shlex
+        import yaml
+        blog=Path(__file__).resolve().parents[1]
+        workflow=yaml.safe_load((blog/'.github/workflows/alpine-site-data-update.yml').read_text())
+        steps=[step for job in workflow['jobs'].values() for step in job.get('steps',[])]
+        gate=next(step for step in steps if step.get('id')=='provider_continuation')
+        script=gate['run'].replace('${{ steps.parameters.outputs.results_root }}',str(self.report.parent)).replace('${{ steps.parameters.outputs.as_of }}',self.summary['as_of']).replace('${{ steps.ski.outputs.sha }}',self.input_revision)
+        script=script.replace('python3 - ',shlex.quote(sys.executable)+' - ',1)
+        source=self.report.parent/'provider-readiness/report.json';source.parent.mkdir()
+        self.summary['provider_readiness']='provider-readiness/report.json'
+        evidence=dict(schema_version='nordicnumbers.provider-result-readiness/v1',accepted_input_revision=self.input_revision,
+            as_of=self.summary['as_of'],fatal=False,rating_pending=False,calendar_promotion_ready=True,
+            rating_withheld_events=0,outcome='ready')
+        output=self.base/'github-output'
+        for pending,expected in [(False,'clear=true'),(True,'clear=false')]:
+            evidence['rating_pending']=pending;source.write_text(json.dumps(evidence))
+            self.summary['provider_readiness_sha256']=receipts.digest(source.read_bytes());self.report.write_text(json.dumps(self.summary))
+            output.unlink(missing_ok=True)
+            result=subprocess.run(['bash','-e','-u','-o','pipefail','-c',script],cwd=blog,
+                env={**os.environ,'GITHUB_OUTPUT':str(output),'PYTHONPATH':str(blog)},capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(output.read_text().strip(),expected)
+
+    def test_provider_pending_cannot_use_identity_only_continuation(self):
+        source=self.report.parent/'provider-readiness/report.json';source.parent.mkdir()
+        self.summary['provider_readiness']='provider-readiness/report.json'
+        evidence=dict(schema_version='nordicnumbers.provider-result-readiness/v1',
+            accepted_input_revision=self.input_revision,as_of=self.summary['as_of'],fatal=False,
+            rating_pending=False,calendar_promotion_ready=True,rating_withheld_events=0,outcome='ready')
+        def save():
+            source.write_text(json.dumps(evidence));self.summary['provider_readiness_sha256']=receipts.digest(source.read_bytes())
+            self.report.write_text(json.dumps(self.summary))
+        save()
+        self.assertTrue(receipts.provider_continuation_clear(report=self.report,as_of=self.summary['as_of'],input_revision=self.input_revision))
+        for changes in [dict(rating_pending=True),dict(calendar_promotion_ready=False),dict(fatal=True),
+                dict(outcome='waiting_for_results'),dict(rating_withheld_events=1),dict(rating_withheld_events=False),
+                dict(accepted_input_revision='f'*40),dict(as_of='2026-12-18')]:
+            old=dict(evidence);evidence.update(changes);save()
+            with self.subTest(changes=changes),self.assertRaises(ValueError):
+                receipts.provider_continuation_clear(report=self.report,as_of=self.summary['as_of'],input_revision=self.input_revision)
+            evidence=old
+        save();source.write_bytes(source.read_bytes()+b' ')
+        with self.assertRaisesRegex(ValueError,'digest differs'):
+            receipts.provider_continuation_clear(report=self.report,as_of=self.summary['as_of'],input_revision=self.input_revision)
+
+    def test_historical_calendar_hold_requires_exact_observed_and_accepted_roles(self):
+        weekends=self.root/receipts.PREFIX/'weekends.csv'
+        weekends.write_bytes(b'fictional accepted weekends\n');self.accept()
+        accepted=self.schedule.read_bytes();accepted_weekends=weekends.read_bytes()
+        self.schedule_rows.insert(0,dict(Date='12/15/2026',Sex='M',Distance='Slalom',Startlist=self.url('999')))
+        self.save_schedule();observed=self.schedule.read_bytes();document=self.capture()
+        directory=self.report.parent/'provider-readiness';directory.mkdir()
+        (directory/'observed_schedule.csv').write_bytes(observed)
+        (directory/'accepted_schedule.csv').write_bytes(accepted)
+        (directory/'accepted_weekends.csv').write_bytes(accepted_weekends)
+        evidence=dict(schema_version='nordicnumbers.provider-result-readiness/v1',
+            accepted_input_revision=self.input_revision,as_of=self.summary['as_of'],fatal=False,
+            calendar_promotion_ready=False,calendar=dict(observed_file='observed_schedule.csv',
+            accepted_file='accepted_schedule.csv',accepted_weekends_file='accepted_weekends.csv',
+            observed_sha256=receipts.digest(observed),roles={name:dict(path=receipts.PREFIX+name,
+            sha256=receipts.digest(raw),git_blob=self.git('rev-parse','HEAD:'+receipts.PREFIX+name))
+            for name,raw in [('races.csv',accepted),('weekends.csv',accepted_weekends)]}))
+        source=directory/'report.json';source.write_text(json.dumps(evidence))
+        self.summary.update(status='waiting_for_results',completed_schedule_races=3,
+            calendar_promotion_ready=False,provider_rating_pending=True,
+            provider_readiness='provider-readiness/report.json',provider_readiness_sha256=receipts.digest(source.read_bytes()))
+        self.report.write_text(json.dumps(self.summary))
+        self.schedule.write_bytes(accepted)
+        self.assertEqual(receipts.verify_calendar_boundary(ski_root=self.root,binding=self.bind,report=self.report),document)
+        self.schedule.write_bytes(observed)
+        with self.assertRaisesRegex(ValueError,'restoration differs'):
+            receipts.verify_calendar_boundary(ski_root=self.root,binding=self.bind,report=self.report)
+        self.schedule.write_bytes(accepted)
+        evidence['calendar']['roles']['races.csv']['git_blob']='f'*40
+        source.write_text(json.dumps(evidence));self.summary['provider_readiness_sha256']=receipts.digest(source.read_bytes())
+        self.report.write_text(json.dumps(self.summary))
+        with self.assertRaisesRegex(ValueError,'authority/restoration differs'):
+            receipts.verify_calendar_boundary(ski_root=self.root,binding=self.bind,report=self.report)
+
     def test_nonfatal_identity_pending_remains_honest_pending_without_phase_claim(self):
         self.summary['status']='identity_pending'
         self.summary['canonical_rating_pending']=True

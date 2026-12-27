@@ -275,6 +275,7 @@ jobs:
           --as-of "${{ steps.parameters.outputs.as_of }}" \
           --output-root "${{ steps.parameters.outputs.results_root }}" \
           --committed-baseline "$RUNNER_TEMP/alpine-committed-baseline.json" \
+          --provider-readiness \
           "${participation_args[@]}" \
           --allow-network
           python3 "$GITHUB_WORKSPACE/pipelines/alpine_result_event_receipts.py" verify-schedule \
@@ -292,7 +293,7 @@ jobs:
           from pathlib import Path
           path=Path(sys.argv[1]);report=json.loads(path.read_bytes())
           source=path.parent/report['registry_intake'] if report.get('registry_intake') else None
-          pending=bool(source and json.loads(source.read_bytes())['canonical_rating']['withheld_events'])
+          pending=bool(report.get('provider_rating_pending') or (source and json.loads(source.read_bytes())['canonical_rating']['withheld_events']))
           print('rating_pending='+str(pending).lower())
           PYCOVERAGE
           cat "$report" >> "$GITHUB_STEP_SUMMARY"
@@ -395,12 +396,31 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Preserve admitted calendar prefix when historical observations need review
+        id: calendar_boundary
+        working-directory: external/ski/elo/python/alpine/polars
+        run: |
+          report="${{ steps.parameters.outputs.results_root }}/report.json"
+          uv run --isolated --python 3.12 --with-requirements requirements-startlist-replay.txt \
+            python3 - "$report" "${{ steps.schedule_candidate.outputs.changed }}" >> "$GITHUB_OUTPUT" <<'PYCALENDAR'
+          import json,sys
+          from pathlib import Path
+          from alpine_provider_readiness import restore_calendar
+          report=Path(sys.argv[1]);summary=json.loads(report.read_bytes())
+          if summary.get('calendar_promotion_ready',True):
+            print('changed='+sys.argv[2])
+          else:
+            source=report.parent/summary['provider_readiness']
+            restore_calendar(source,summary['provider_readiness_sha256'])
+            print('changed=false')
+          PYCALENDAR
+
       - name: Validate and publish accepted ski data
         id: publish_ski
         env:
           AS_OF: ${{ steps.parameters.outputs.as_of }}
           RESULTS_STATUS: ${{ steps.candidate.outputs.status }}
-          SCHEDULE_CHANGED: ${{ steps.schedule_candidate.outputs.changed }}
+          SCHEDULE_CHANGED: ${{ steps.calendar_boundary.outputs.changed }}
           SEASON_CLOSE_STATUS: ${{ steps.season_close.outputs.status }}
           STANDINGS_CHANGED: ${{ steps.standings.outputs.changed || 'false' }}
         run: |
@@ -634,9 +654,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+      - name: Verify provider boundary before identity-only forecast continuation
+        id: provider_continuation
+        if: always() && steps.results_candidate.outcome == 'failure' && steps.accepted_forecast.outcome == 'success'
+        run: |
+          python3 - "${{ steps.parameters.outputs.results_root }}/report.json" "${{ steps.parameters.outputs.as_of }}" "${{ steps.ski.outputs.sha }}" >> "$GITHUB_OUTPUT" <<'PYPROVIDER'
+          import sys
+          from pipelines.alpine_result_event_receipts import provider_continuation_clear
+          try:
+            clear=provider_continuation_clear(report=sys.argv[1],as_of=sys.argv[2],input_revision=sys.argv[3])
+          except (OSError,ValueError,KeyError,TypeError):
+            clear=False
+          print('clear='+str(clear).lower())
+          PYPROVIDER
+
       - name: Classify identity-only result quarantine for accepted-history forecast
         id: identity_continuation
-        if: always() && steps.results_candidate.outcome == 'failure' && steps.accepted_forecast.outcome == 'success'
+        if: always() && steps.results_candidate.outcome == 'failure' && steps.accepted_forecast.outcome == 'success' && steps.provider_continuation.outputs.clear == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SKI_SHA: ${{ steps.ski.outputs.sha }}
@@ -685,7 +719,7 @@ jobs:
             --output "$RESULTS_ROOT/forecast-proof-verification.json"
 
       - name: Continue forecast only from verified accepted identity-quarantine source
-        if: always() && steps.identity_continuation.outputs.eligible == 'true' && steps.continuation_proof.outcome == 'success' && steps.continuation_verified.outcome == 'success' && (github.event_name == 'schedule' || inputs.run_predictions == true)
+        if: always() && steps.identity_continuation.outputs.eligible == 'true' && steps.continuation_proof.outcome == 'success' && steps.continuation_verified.outcome == 'success' && (github.event_name == 'schedule' || inputs.run_predictions == true) && steps.provider_continuation.outputs.clear == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SKI_SHA: ${{ steps.ski.outputs.sha }}
@@ -716,6 +750,7 @@ jobs:
             ${{ steps.parameters.outputs.results_root }}/forecast-accepted-snapshot.json
             ${{ steps.parameters.outputs.results_root }}/forecast-continuation.json
             ${{ steps.parameters.outputs.results_root }}/gap-report.json
+            ${{ steps.parameters.outputs.results_root }}/provider-readiness/
             ${{ steps.parameters.outputs.results_root }}/acquisition/report.json
             ${{ steps.parameters.outputs.results_root }}/acquisition/results.csv
             ${{ steps.parameters.outputs.results_root }}/acquisition/raw/

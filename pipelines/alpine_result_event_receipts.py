@@ -165,6 +165,66 @@ def verify_schedule(*, ski_root, binding):
     return document
 
 
+def verify_calendar_boundary(*,ski_root,binding,report):
+    """Allow only a sealed, explicit historical calendar-admission hold.
+
+    The consumed source calendar stays bound; restored accepted ordinals are a
+    different role and cannot be passed off as the consumed source observation.
+    """
+    _,document=load_binding(binding)
+    summary=parse(read(report))
+    if summary.get('calendar_promotion_ready',True):
+        return verify_schedule(ski_root=ski_root,binding=binding)
+    require(summary.get('provider_readiness')=='provider-readiness/report.json', 'closed readiness report member required')
+    path=Path(report).resolve().parent/'provider-readiness/report.json'
+    raw=read(path)
+    require(digest(raw)==summary.get('provider_readiness_sha256'),'readiness report digest differs')
+    evidence=parse(raw)
+    require(evidence.get('schema_version')=='nordicnumbers.provider-result-readiness/v1'
+            and evidence.get('accepted_input_revision')==document['input_revision']
+            and evidence.get('as_of')==document['as_of'] and evidence.get('fatal') is False
+            and evidence.get('calendar_promotion_ready') is False,
+            'readiness calendar authority differs')
+    c=evidence['calendar']
+    require(c['observed_file']=='observed_schedule.csv' and c['accepted_file']=='accepted_schedule.csv'
+            and c['accepted_weekends_file']=='accepted_weekends.csv','closed calendar evidence roles required')
+    observed=read(path.parent/c['observed_file'])
+    require(digest(observed)==c['observed_sha256']==document['schedule_sha256']
+            and calendar(observed,date.fromisoformat(document['as_of']))==document['events'],
+            'original consumed calendar observation changed')
+    for name,filename in [('races.csv','accepted_schedule.csv'),('weekends.csv','accepted_weekends.csv')]:
+        item=c['roles'][name];relative=PREFIX+name
+        baseline=read(path.parent/filename)
+        require(item['path']==relative and role(ski_root,document['input_revision'],relative)==item['git_blob']
+                and digest(baseline)==item['sha256']
+                and hashlib.sha1(b'blob '+str(len(baseline)).encode()+b'\0'+baseline).hexdigest()==item['git_blob']
+                and read(regular(ski_root,relative))==baseline,
+                'accepted calendar prefix authority/restoration differs')
+    return document
+
+def provider_continuation_clear(*,report,as_of,input_revision):
+    """Negative provider/coupling guard for the existing identity-only fallback.
+
+    A true result is not identity, state, forecast or phase authorization: every
+    existing identity-continuation classification/seal/verification still runs.
+    """
+    summary=parse(read(report))
+    require(isinstance(summary,dict) and summary.get('schema_version')=='nordicnumbers.alpine-results-update/v1'
+            and summary.get('as_of')==as_of and summary.get('provider_readiness')=='provider-readiness/report.json',
+            'bound provider evidence missing for identity continuation')
+    source=Path(report).resolve().parent/'provider-readiness/report.json';raw=read(source)
+    require(digest(raw)==summary.get('provider_readiness_sha256'),'provider continuation digest differs')
+    evidence=parse(raw)
+    require(evidence.get('schema_version')=='nordicnumbers.provider-result-readiness/v1'
+            and evidence.get('accepted_input_revision')==input_revision and evidence.get('as_of')==as_of,
+            'provider continuation source/cutoff differs')
+    require(evidence.get('fatal') is False and evidence.get('rating_pending') is False
+            and evidence.get('calendar_promotion_ready') is True
+            and type(evidence.get('rating_withheld_events')) is int
+            and evidence.get('rating_withheld_events')==0 and evidence.get('outcome')=='ready',
+            'provider or coupled calendar/rating boundary is pending')
+    return True
+
 def project(*, ski_root, input_revision, published_revision, binding, report):
     root = Path(ski_root).resolve()
     binding_raw, document = load_binding(binding)
@@ -173,7 +233,6 @@ def project(*, ski_root, input_revision, published_revision, binding, report):
     revision(root, published_revision)
     require(git(root, 'rev-parse', 'HEAD') == published_revision, 'published checkout differs')
     git(root, 'merge-base', '--is-ancestor', input_revision, published_revision)
-    verify_schedule(ski_root=root, binding=binding)
     for relative, expected in document['roles'].items():
         require(role(root, input_revision, relative) == expected, 'original role binding differs')
     require(not Path(report).is_symlink(), 'unsafe report symlink')
@@ -183,7 +242,8 @@ def project(*, ski_root, input_revision, published_revision, binding, report):
     summary = parse(report_raw)
     require(summary.get('schema_version') == 'nordicnumbers.alpine-results-update/v1'
             and summary.get('as_of') == document['as_of'], 'normal updater report/cutoff differs')
-    require(summary.get('status') in {'no_changes', 'candidate', 'identity_pending'}, 'successful normal report required')
+    require(summary.get('status') in {'no_changes', 'candidate', 'identity_pending', 'waiting_for_results'}, 'successful normal report required')
+    verify_calendar_boundary(ski_root=root,binding=binding,report=report)
     require('event_results' not in summary and 'event_results_provenance' not in summary, 'event report already projected')
     events = document['events']
     require(type(summary.get('completed_schedule_races')) is int and summary['completed_schedule_races'] == len(events), 'normal completed schedule count differs')
