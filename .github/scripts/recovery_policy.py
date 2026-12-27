@@ -1,8 +1,9 @@
 """Failure-aware decisions and durable state; no dispatch or publication authority."""
 from copy import deepcopy
-from datetime import datetime
+from datetime import datetime, timezone
 import hashlib
 import json
+import re
 
 SCHEMA = 'nordicnumbers.release-recovery/v2'
 MARKER = '<!-- daily-release-recovery-state:v2 -->'
@@ -31,6 +32,8 @@ def load_state(document, day, legacy=None):
             or not isinstance(document.get('holds'),dict)):
         raise ValueError('invalid durable recovery state')
     state=deepcopy(document); prefix=str(day)+'|'
+    if not isinstance(state.setdefault('qualified_successes',{}),dict):
+        raise ValueError('invalid persisted workflow qualifications')
     if state.get('alert_date') != str(day):
         state['alert_digest']=''
     state['alert_date']=str(day)
@@ -78,21 +81,76 @@ def failure_class(fact):
     return 'unknown_failure'
 
 
+def _ordering(value):
+    """A terminal GitHub run/attempt bound; malformed/legacy metadata cannot clear."""
+    if not isinstance(value,dict):
+        return None
+    run_id=value.get('run_id');attempt=value.get('run_attempt')
+    if (not isinstance(run_id,str) or not re.fullmatch('[1-9][0-9]*',run_id)
+            or type(attempt) is not int or attempt < 1):
+        return None
+    try:
+        created=datetime.fromisoformat(value['created_at'].replace('Z','+00:00'))
+        terminal=datetime.fromisoformat(value['completed_at'].replace('Z','+00:00'))
+        if created.tzinfo is None or terminal.tzinfo is None or terminal < created:
+            return None
+    except (KeyError,TypeError,ValueError,AttributeError):
+        return None
+    return dict(run_id=run_id,run_attempt=attempt,
+                created_at=created.astimezone(timezone.utc).isoformat(),
+                completed_at=terminal.astimezone(timezone.utc).isoformat())
+
+
+def _after(success, failure):
+    success=_ordering(success);failure=_ordering(failure)
+    if success is None or failure is None:
+        return False
+    if success['run_id']==failure['run_id']:
+        return (success['run_attempt']>failure['run_attempt']
+                and success['created_at']==failure['created_at']
+                and success['completed_at']>failure['completed_at'])
+    return (int(success['run_id'])>int(failure['run_id'])
+            and success['created_at']>failure['completed_at'])
+
+
 def observe_failure(state, workflow, fact):
-    """Preserve defect holds across dates; unrelated main commits do not clear them."""
+    """Clear only ordered, exercised defects; old receipts never erase new holds."""
+    order=(_ordering(fact) if fact.get('evidence_authenticated') is True
+           and fact.get('terminal') is True and fact.get('workflow',workflow)==workflow else None)
+    holds=state.setdefault('holds',{});old=holds.get(workflow)
     if fact.get('job_status',fact.get('status')) == 'success':
-        old=state.get('holds',{}).get(workflow)
-        # A successful no-op does not exercise a previously failed runtime step.
-        if (old and fact.get('evidence_authenticated') is True and old.get('failed_steps')
-                and set(old['failed_steps']) <= set(fact.get('successful_steps',[]))):
-            state['holds'].pop(workflow)
+        # A new run/attempt must be provably after the held failure. A no-op,
+        # older cutoff artifact or missing ordering remains unqualified.
+        if (old and order and fact.get('evidence_authenticated') is True
+                and old.get('failed_steps')
+                and set(old['failed_steps']) <= set(fact.get('successful_steps',[]))
+                and _after(order,old.get('ordering'))):
+            state.setdefault('qualified_successes',{})[workflow]={
+                'ordering':order,'qualified_steps':sorted(set(old['failed_steps'])),
+                'run_url':fact.get('run_url'),'head_sha':fact.get('head_sha')}
+            holds.pop(workflow)
         return
     category=failure_class(fact)
     if category not in STOP_CLASSES or category == 'source_unavailable':
         return
-    material={k:fact.get(k) for k in ('run_url','head_sha','failed_steps')}
-    fingerprint=hashlib.sha256(json.dumps(dict(material, failure_class=category),sort_keys=True).encode()).hexdigest()
-    state.setdefault('holds',{})[workflow]=dict(material,failure_class=category,fingerprint=fingerprint)
+    failed=sorted(set(fact.get('failed_steps') or []))
+    resolved=state.get('qualified_successes',{}).get(workflow,{})
+    if (failed and order and _after(resolved.get('ordering'),order)
+            and set(failed)<=set(resolved.get('qualified_steps',[]))):
+        return  # An old cutoff artifact cannot resurrect an exercised resolution.
+    fields=('run_url','head_sha','failed_steps','run_id','run_attempt','created_at','completed_at')
+    material={k:fact.get(k) for k in fields}
+    if old:
+        failed=sorted(set(failed)|set(old.get('failed_steps') or []))
+        previous=_ordering(old.get('ordering'))
+        if previous is not None and order is not None:
+            if (order['completed_at'],int(order['run_id']),order['run_attempt']) <= (previous['completed_at'],int(previous['run_id']),previous['run_attempt']):
+                material={k:old.get(k) for k in fields};order=previous;category=old['failure_class']
+        else:
+            order=None  # Unknown chronology cannot be upgraded by guessing.
+    material.update(failed_steps=failed,ordering=order,failure_class=category)
+    fingerprint=hashlib.sha256(json.dumps(material,sort_keys=True).encode()).hexdigest()
+    holds[workflow]=dict(material,fingerprint=fingerprint)
 
 
 def decision(state, workflow, key, fact, policy):

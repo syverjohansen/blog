@@ -259,28 +259,39 @@ def evaluate(snapshot, state, now, policy):
                     live_verified=weekly.get('live_verified'))}}
 
 
-def collect(repo, ski_root, blog_root, day, now):
+def collect(repo, ski_root, blog_root, day, now, held_workflows=None):
     cutoff = day - timedelta(days=1)
     start = datetime.combine(day, datetime.min.time(), UTC)
     cache, job_cache, lookup_complete = {}, {}, {}
+    allowed={name for names in RELATED.values() for name in names}
+    held_workflows=held_workflows or {}
+    if not isinstance(held_workflows,dict) or set(held_workflows)-allowed:
+        raise ValueError('persisted hold workflow outside supervisor allowlist')
+    def trusted(run,workflow):
+        return (run.get('repository',{}).get('full_name') == repo
+                and run.get('head_repository',{}).get('full_name') == repo
+                and run.get('head_branch') == 'main'
+                and run.get('path','').split('@')[0] == '.github/workflows/'+workflow
+                and run.get('event') in {'schedule','workflow_dispatch','workflow_run'})
     def runs(workflow):
         if workflow not in cache:
-            rows = api(repo, f"actions/workflows/{workflow}/runs?created=>={cutoff.isoformat()}&per_page=10")["workflow_runs"]
+            # Holds survive UTC rollover. A bounded latest-run lookup for a
+            # held workflow must include older runs and later rerun attempts.
+            since='' if workflow in held_workflows else f'created=>={cutoff.isoformat()}&'
+            rows = api(repo, f"actions/workflows/{workflow}/runs?{since}per_page=10")["workflow_runs"]
             lookup_complete[workflow] = len(rows) < 10
-            cache[workflow] = [r for r in rows if
-                r.get('repository',{}).get('full_name') == repo
-                and r.get('head_repository',{}).get('full_name') == repo
-                and r.get('head_branch') == 'main'
-                and r.get('path','').split('@')[0] == '.github/workflows/'+workflow
-                and r.get('event') in {'schedule','workflow_dispatch','workflow_run'}]
+            cache[workflow] = [r for r in rows if trusted(r,workflow)]
         return cache[workflow]
     def steps(run):
-        if run['id'] not in job_cache:
-            doc=api(repo, f"actions/runs/{run['id']}/jobs?per_page=100")
+        attempt=run.get('run_attempt')
+        key=(run['id'],attempt)
+        if key not in job_cache:
+            suffix=f'/attempts/{attempt}' if type(attempt) is int and attempt>0 else ''
+            doc=api(repo, f"actions/runs/{run['id']}{suffix}/jobs?per_page=100")
             if doc.get('total_count',len(doc['jobs'])) > len(doc['jobs']):
                 raise ValueError('incomplete recovery job evidence')
-            job_cache[run['id']]=[step for job in doc['jobs'] for step in job.get('steps',[])]
-        return job_cache[run['id']]
+            job_cache[key]=[step for job in doc['jobs'] for step in job.get('steps',[])]
+        return job_cache[key]
     def fact(run):
         evidence=steps(run)
         failed=[step['name'] for step in evidence if step.get('conclusion') == 'failure']
@@ -291,11 +302,15 @@ def collect(repo, ski_root, blog_root, day, now):
         else:
             category='unknown_failure'
         return {'status':run['conclusion'],'run_url':run['html_url'],'head_sha':run['head_sha'],
-                'run_id':str(run['id']),'created_at':run['created_at'],'failed_steps':failed,
+                'run_id':str(run['id']),'run_attempt':run.get('run_attempt'),
+                'created_at':run['created_at'],'completed_at':run.get('updated_at'),
+                'terminal':run['status']=='completed',
+                'workflow':run['path'].split('@')[0].rsplit('/',1)[-1],
+                'failed_steps':failed,
                 'successful_steps':[step['name'] for step in evidence if step.get('conclusion') == 'success'],
                 'failure_class':category,'evidence_authenticated':True}
     snapshot = {"date": day.isoformat(), "cutoff": cutoff.isoformat(), "required": required_fragments(ski_root, day),
-                "results": {}, "site": {}, "forecasts": {}, "workflow_failures": {}, "active": {}, "failures": {}, "fragments": [], "post": False, "public": False,
+                "results": {}, "site": {}, "forecasts": {}, "workflow_failures": {}, "workflow_observations": {}, "active": {}, "failures": {}, "fragments": [], "post": False, "public": False,
                 "public_url": f"https://www.daehl-e.com/post/race-picks/{day:%Y%m%d}/"}
     for sport, (_, workflow, _, _, prefix) in SPECS.items():
         snapshot["active"][sport] = [r for name in RELATED[sport] for r in runs(name)
@@ -303,7 +318,7 @@ def collect(repo, ski_root, blog_root, day, now):
         failures = []
         for related in RELATED[sport]:
             latest = runs(related)
-            if latest and latest[0]["conclusion"] == "failure" and stamp(latest[0]["created_at"]) >= start:
+            if latest and latest[0]['status']=='completed' and latest[0]["conclusion"] == "failure":
                 failed_run = latest[0]
                 observed=fact(failed_run)
                 snapshot['workflow_failures'][related]=dict(observed,scope='workflow_failure_only')
@@ -349,6 +364,21 @@ def collect(repo, ski_root, blog_root, day, now):
             recent = [r for r in runs(SITE_WORKFLOWS[sport]) if stamp(r["created_at"]) >= result_started]
             if recent:
                 snapshot["site"][sport] = fact(recent[0])
+    # Successful forecast/secondary workflow receipts are needed to qualify
+    # persisted defects, independently of product/date or cutoff artifacts.
+    for workflow, hold in held_workflows.items():
+        candidates={r['id']:r for r in runs(workflow) if r['status']=='completed'}
+        held_id=hold.get('run_id') if isinstance(hold,dict) else None
+        if isinstance(held_id,str) and re.fullmatch('[1-9][0-9]*',held_id):
+            exact=api(repo,f'actions/runs/{held_id}',allow_missing=True)
+            if exact is not None:
+                if not trusted(exact,workflow) or str(exact['id'])!=held_id:
+                    raise ValueError('held run origin differs')
+                if exact['status']=='completed':candidates[exact['id']]=exact
+        if candidates:
+            ordered=sorted(candidates.values(),key=lambda r:(stamp(r['updated_at']),r['id'],r.get('run_attempt',0)))
+            snapshot['workflow_observations'][workflow]=[
+                dict(fact(run),scope='workflow_defect_qualification_only') for run in ordered]
     folder = blog_root / f"race-picks/fragments/{day:%Y%m%d}"
     for path in folder.glob("*.md"):
         snapshot["fragments"].append(path.stem)
@@ -479,11 +509,14 @@ def observe_recovery(snapshot, state):
                                (SITE_WORKFLOWS.get(sport),snapshot.get('site',{}).get(sport,{})),
                                (spec[2],snapshot.get('forecasts',{}).get(sport,{}))):
             if workflow and fact:
-                recovery_policy.observe_failure(state,workflow,fact)
+                recovery_policy.observe_failure(state,fact.get('workflow',workflow),fact)
     # A newer runtime failure without a cutoff artifact must not disappear
     # behind an older usable result receipt. It is a workflow hold only.
     for workflow, fact in snapshot.get('workflow_failures',{}).items():
         recovery_policy.observe_failure(state,workflow,fact)
+    for workflow, facts in snapshot.get('workflow_observations',{}).items():
+        for fact in facts:
+            recovery_policy.observe_failure(state,workflow,fact)
 
 
 def main():
@@ -505,7 +538,8 @@ def main():
     report = {"date": str(args.date), "status": "supervisor_failed"}
     try:
         state, state_number = remote_state(repo, args.date)
-        snapshot = collect(repo, args.ski_root, args.blog_root, args.date, now)
+        snapshot = collect(repo, args.ski_root, args.blog_root, args.date, now,
+                           held_workflows=state.get('holds',{}))
         observe_recovery(snapshot, state)
         report = evaluate(snapshot, state, now, policy)
         report["snapshot"] = snapshot

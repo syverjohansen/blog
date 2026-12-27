@@ -22,7 +22,14 @@ class RecoveryPolicyTests(unittest.TestCase):
         return m.load_state(None,date.fromisoformat(day))
     def failure(self,category='runtime_defect'):
         return dict(status='failure',failure_class=category,evidence_authenticated=True,
-                    failed_steps=['Run complete blog test suite'],run_url='https://example.invalid/run/1',head_sha='a'*40)
+                    failed_steps=['Run complete blog test suite'],run_url='https://example.invalid/run/1',head_sha='a'*40,
+                    terminal=True,run_id='100',run_attempt=1,
+                    created_at='2026-12-27T01:00:00Z',completed_at='2026-12-27T01:10:00Z')
+    def success(self,**changes):
+        value=dict(self.failure(),status='success',failed_steps=[],
+                    successful_steps=['Run complete blog test suite'],run_id='200',
+                    created_at='2026-12-27T02:00:00Z',completed_at='2026-12-27T02:10:00Z')
+        value.update(changes);return value
     def test_defect_is_persisted_across_restart_and_next_date(self):
         state=self.state();m.observe_failure(state,'nc.yml',self.failure())
         saved=m.store_state(state,date(2026,12,27));fresh=m.load_state(json.loads(json.dumps(saved)),date(2026,12,28))
@@ -37,7 +44,7 @@ class RecoveryPolicyTests(unittest.TestCase):
             self.assertIn('nc.yml',state['holds'])
         m.observe_failure(state,'nc.yml',dict(status='success',successful_steps=['Run complete blog test suite']))
         self.assertIn('nc.yml',state['holds'])
-        m.observe_failure(state,'nc.yml',dict(status='success',successful_steps=['Run complete blog test suite'],evidence_authenticated=True))
+        m.observe_failure(state,'nc.yml',self.success())
         self.assertNotIn('nc.yml',state['holds'])
     def test_transient_budget_survives_restart_and_cannot_decrease(self):
         state=self.state();state['attempts']['al/results']={'count':3}
@@ -121,7 +128,7 @@ class RecoveryPolicyTests(unittest.TestCase):
                 return dict(id=sum(map(ord,workflow)),path='.github/workflows/'+workflow,
                     repository={'full_name':repo},head_repository={'full_name':repo},
                     head_branch='main',event='workflow_dispatch',head_sha='a'*40,
-                    status='completed',conclusion='failure' if workflow in {'nordic-combined-site-data-update.yml','alpine-production-shadow.yml'} else 'success',
+                    status='completed',run_attempt=1,conclusion='failure' if workflow in {'nordic-combined-site-data-update.yml','alpine-production-shadow.yml'} else 'success',
                     html_url='https://example.invalid/'+workflow,created_at='2026-12-27T03:00:00Z',updated_at='2026-12-27T04:00:00Z')
             def api(repository,endpoint,**kwargs):
                 self.assertEqual(repository,repo)
@@ -148,7 +155,9 @@ class RecoveryPolicyTests(unittest.TestCase):
             self.assertTrue(snapshot['site']['nordic-combined']['evidence_authenticated'])
             self.assertEqual(snapshot['forecasts']['alpine']['scope'],'workflow_failure_only')
             self.assertTrue(all(not rows for rows in snapshot['active'].values()))
-            state={'holds':{'alpine-site-data-update.yml':dict(failed_steps=['Check required runtime preflight'],failure_class='runtime_defect')},'attempts':{}}
+            state=self.state()
+            old=dict(self.failure(),failed_steps=['Check required runtime preflight'],run_id='1')
+            supervisor.recovery_policy.observe_failure(state,'alpine-site-data-update.yml',old)
             supervisor.observe_recovery(snapshot,state)
             self.assertNotIn('alpine-site-data-update.yml',state['holds'])
             self.assertEqual(snapshot['results']['alpine']['status'],'unavailable')  # Data hold survives code-step qualification.
@@ -283,5 +292,105 @@ class RecoveryPolicyTests(unittest.TestCase):
         self.assertEqual(result['product_outcomes']['race_picks']['outcome'],'already_published')
         self.assertEqual(result['status'],'needs_attention')
         self.assertEqual(result['actions'],[])
+
+    def test_ordered_success_only_and_old_failure_cannot_resurrect_hold(self):
+        state=self.state();failure=self.failure();m.observe_failure(state,'nc.yml',failure)
+        for changes in ({'run_id':'99'}, {'run_attempt':None}, {'terminal':False},
+                        {'created_at':'2026-12-27T01:05:00Z'}, {'workflow':'other.yml'},
+                        {'successful_steps':[]}):
+            m.observe_failure(state,'nc.yml',self.success(**changes))
+            self.assertIn('nc.yml',state['holds'])
+        # A later attempt of the same immutable run has the same creation time.
+        success=self.success(run_id='100',run_attempt=2,created_at=failure['created_at'])
+        m.observe_failure(state,'nc.yml',success);self.assertNotIn('nc.yml',state['holds'])
+        fresh=m.load_state(m.store_state(state,date(2026,12,27)),date(2026,12,28))
+        m.observe_failure(fresh,'nc.yml',failure);self.assertNotIn('nc.yml',fresh['holds'])
+        # Missing historical ordering is conservative, never reconstructed.
+        fresh['holds']['legacy.yml']={'failed_steps':failure['failed_steps'],'failure_class':'runtime_defect'}
+        m.observe_failure(fresh,'legacy.yml',self.success());self.assertIn('legacy.yml',fresh['holds'])
+
+    def _caller_lifecycle(self,workflow,*,rollover_artifact=False,rerun=False):
+        """Actual CLI caller/collector plus serialized durable state, fake GH only."""
+        from contextlib import redirect_stdout
+        from unittest.mock import patch
+        from datetime import datetime,timezone
+        from test_release_supervisor import m as supervisor
+        repo='fixture/repo';step='Check required runtime preflight';phase=[0];queries=[]
+        def run(rid,created,updated,conclusion,attempt=1,wf=workflow):
+            return dict(id=rid,run_attempt=attempt,path='.github/workflows/'+wf,
+                repository={'full_name':repo},head_repository={'full_name':repo},
+                head_branch='main',event='workflow_dispatch',head_sha='a'*40,
+                status='completed',conclusion=conclusion,html_url=f'https://example.invalid/{rid}',
+                created_at=created,updated_at=updated)
+        old=run(100,'2026-12-27T22:00:00Z','2026-12-27T22:10:00Z','success')
+        failed=run(200,'2026-12-27T23:50:00Z','2026-12-27T23:55:00Z','failure')
+        later=run(200 if rerun else 300,failed['created_at'] if rerun else '2026-12-28T00:10:00Z',
+                  '2026-12-28T00:20:00Z','success',2 if rerun else 1)
+        def api(repository,endpoint,**kwargs):
+            self.assertEqual(repository,repo);self.assertEqual(kwargs.get('method','GET'),'GET');queries.append(endpoint)
+            if endpoint.startswith('actions/workflows/'):
+                wf=endpoint.split('/')[2]
+                rows=([failed,old] if rollover_artifact or phase[0]==0 else [later,old]) if wf==workflow else []
+                if rows and phase[0]==2 and not rollover_artifact and not rerun:
+                    rows=[run(400,'2026-12-28T00:30:00Z','2026-12-28T00:35:00Z','success')]+rows
+                # A newer fork is never a valid qualification receipt.
+                if rows:rows=[dict(rows[0],id=999,head_branch='feature')]+rows
+                return {'workflow_runs':rows}
+            if endpoint=='actions/runs/200':return later if rerun and phase[0] else failed
+            if '/artifacts?' in endpoint:
+                rid=int(endpoint.split('/')[2])
+                rows=[dict(id=10,name='alpine-daily-pipeline-2026-12-27-100',expired=False,
+                           size_in_bytes=len(archive_raw),digest='sha256:'+hashlib.sha256(archive_raw).hexdigest(),
+                           workflow_run={'id':100,'head_sha':'a'*40})] if rollover_artifact and rid==100 else []
+                return {'artifacts':rows}
+            if '/jobs?' in endpoint:
+                rid=int(endpoint.split('/')[2])
+                attempt=int(endpoint.split('/')[4]) if '/attempts/' in endpoint else 1
+                conclusion=('skipped' if rid==400 else 'failure' if rid==200 and attempt==1 else
+                            'skipped' if phase[0]==1 and not rollover_artifact and not rerun else 'success')
+                return {'total_count':1,'jobs':[{'steps':[{'name':step,'conclusion':conclusion}]}]}
+            self.fail(endpoint)
+        stream=io.BytesIO()
+        with zipfile.ZipFile(stream,'w') as z:z.writestr('alpine-results-update/report.json','{"status":"no_changes"}')
+        archive_raw=stream.getvalue();saved=[None]
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);ski=root/'ski';blog=root/'blog';blog.mkdir()
+            for _,(_,_,_,folder,_) in supervisor.SPECS.items():
+                path=ski/f'elo/python/{folder}/polars/excel365/races.csv';path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_text('Date,Distance\n01/01/2027,Sprint\n')
+            for index in range(2 if rollover_artifact or rerun else 3):
+                phase[0]=index;day=date(2026,12,27) if index==0 else date(2026,12,28)
+                class Clock(datetime):
+                    @classmethod
+                    def now(cls,tz=None):return cls(day.year,day.month,day.day,23 if index==0 else 1,tzinfo=timezone.utc)
+                args=['release_supervisor.py','--date',str(day),'--ski-root',str(ski),'--blog-root',str(blog),
+                      '--state',str(root/'state.json'),'--report',str(root/'report.json')]
+                with patch.object(supervisor,'api',side_effect=api),patch.object(supervisor,'datetime',Clock), \
+                     patch.object(supervisor,'remote_state',side_effect=lambda repo,day:(supervisor.recovery_policy.load_state(saved[0],day),1)), \
+                     patch.object(supervisor.subprocess,'check_output',return_value=archive_raw), \
+                     patch.dict(os.environ,{'GITHUB_REPOSITORY':repo}),patch.object(sys,'argv',args),redirect_stdout(io.StringIO()):
+                    supervisor.main()
+                state=json.loads((root/'state.json').read_text());report=json.loads((root/'report.json').read_text())
+                self.assertNotEqual(report['status'],'supervisor_failed')
+                saved[0]=json.loads(json.dumps(supervisor.recovery_policy.store_state(state,day)))
+                if index==0 or rollover_artifact or (index==1 and not rerun):
+                    self.assertIn(workflow,state['holds'])
+                    if rollover_artifact and index:self.assertEqual(state['holds'][workflow]['run_id'],'200')
+                else:self.assertNotIn(workflow,state['holds'])
+                if rollover_artifact and index:
+                    self.assertEqual(report['snapshot']['results']['alpine']['run_id'],'100')
+                    self.assertIn('actions/workflows/'+workflow+'/runs?per_page=10',queries)
+            self.assertIn('actions/runs/200',queries)
+            if rerun:self.assertIn('actions/runs/200/attempts/2/jobs?per_page=100',queries)
+
+    def test_actual_caller_rollover_retains_newer_no_artifact_failure(self):
+        self._caller_lifecycle('alpine-site-data-update.yml',rollover_artifact=True)
+
+    def test_actual_caller_repaired_forecast_and_secondary_success_clear_but_noop_does_not(self):
+        for workflow in ('alpine-production-shadow.yml','cross-country-individual-predictions.yml'):
+            with self.subTest(workflow=workflow):self._caller_lifecycle(workflow)
+
+    def test_actual_caller_same_run_later_attempt_uses_attempt_scoped_jobs(self):
+        self._caller_lifecycle('alpine-production-shadow.yml',rerun=True)
 
 if __name__=='__main__':unittest.main()

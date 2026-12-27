@@ -15,7 +15,17 @@ Unknown failures, code/test defects, runtime preflight failures, schema errors,
 identity mismatches and invalid source stop automatic dispatch and remain visible.
 A new unrelated main commit does not clear a hold. Only a trusted normal success
 that actually executes every previously failed step can clear that observed
-hold; a successful no-op cannot. Independently ready fragments can still enter
+hold; a successful no-op cannot. Qualification also requires authenticated
+terminal run/attempt ordering: a different run must have a larger run ID and
+start after the held failure's terminal observation; a rerun must have a higher
+attempt of the same run and a later terminal observation. Missing or legacy
+ordering remains held. Job steps are read from the exact attempt endpoint.
+Held workflows are queried without the daily creation-time filter, including
+their exact retained run, so UTC rollover does not hide an unresolved failure.
+Bounded lookup is retained; finding no qualifying success cannot clear a hold.
+A small persisted successful-step/order watermark prevents an older cutoff
+artifact from resurrecting a defect that a later exercised success resolved.
+Independently ready fragments can still enter
 the normal combined publisher during an unrelated maintenance failure.
 
 Explicit authenticated transport failures use the configured finite retry
@@ -82,6 +92,10 @@ does not certify a logical event/date, a failed model, a generated product or a
 publication. A missing fragment must not cause another automatic dispatch of the
 same known failing workflow. Producer-specific finality and compatible saved
 output recovery still require their own exact context/seal evidence.
+For held forecast and secondary workflows, authenticated later normal successes
+feed the same ordered qualification path even when no result-cutoff artifact is
+expected. A green run that skips the failed steps remains insufficient; clearing
+a runtime hold does not certify any event, forecast or published product.
 
 The normal Alpine success-artifact root report is additionally checked by a
 bounded reader (64MiB archive, 512KiB selected JSON; no history decompression).
