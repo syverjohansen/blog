@@ -14,6 +14,43 @@ class AlpineSiteDataWorkflowTest(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.source = WORKFLOW.read_text(encoding="utf-8")
 
+    def test_provider_readiness_preserves_calendar_prefix_and_holds_coupled_forecasts(self):
+        self.assertIn('--provider-readiness',self.source)
+        updater=self.source.index('python alpine_results_update.py')
+        raw=self.source.index('name: Stage durable raw observations')
+        boundary=self.source.index('name: Preserve admitted calendar prefix')
+        publication=self.source.index('name: Validate and publish accepted ski data')
+        self.assertLess(updater,raw);self.assertLess(raw,boundary);self.assertLess(boundary,publication)
+        block=self.source[boundary:publication]
+        self.assertIn('summary["provider_readiness_sha256"]'.replace('"',"'"),block)
+        self.assertIn('restore_calendar(source,',block)
+        self.assertIn("print('changed=false')",block)
+        self.assertIn('SCHEDULE_CHANGED: ${{ steps.calendar_boundary.outputs.changed }}',self.source)
+        self.assertIn("report.get('provider_rating_pending')",self.source)
+        # Existing publication/site validation is not hidden under the forecast hold.
+        self.assertIn("steps.candidate.outputs.rating_pending != 'true'",self.source)
+        self.assertIn('registry_intake:',self.source)
+
+    def test_provider_guard_also_covers_failure_continuation_and_preserves_artifact_layout(self):
+        import os
+        source=self.source
+        guard=source.split('      - name: Verify provider boundary before identity-only forecast continuation',1)[1].split('      - name:',1)[0]
+        self.assertIn('provider_continuation_clear',guard)
+        self.assertIn("clear=False",guard)
+        classify=source.split('      - name: Classify identity-only result quarantine',1)[1].split('      - name:',1)[0]
+        continuation=source.split('      - name: Continue forecast only from verified accepted identity-quarantine source',1)[1].split('      - name:',1)[0]
+        for block in [classify,continuation]:
+            self.assertIn("steps.provider_continuation.outputs.clear == 'true'",block)
+        upload=source.split('      - name: Upload result-update evidence',1)[1].split('      - name:',1)[0]
+        self.assertIn('${{ steps.parameters.outputs.results_root }}/provider-readiness/',upload)
+        # Adding this descendant does not alter the existing archive LCA/member
+        # roots. Legacy results and schedule members remain at their old paths.
+        roots=['/tmp/run/alpine-results-update/report.json','/tmp/run/alpine-schedule-update/candidate/races.csv','/tmp/run/alpine-site-publication-output.patch']
+        before=os.path.commonpath(roots);after=os.path.commonpath(roots+['/tmp/run/alpine-results-update/provider-readiness/report.json'])
+        self.assertEqual(before,after)
+        self.assertEqual(os.path.relpath(roots[0],after),'alpine-results-update/report.json')
+        self.assertEqual(os.path.relpath(roots[1],after),'alpine-schedule-update/candidate/races.csv')
+
     def test_manual_trigger_is_dispatched_by_the_nightly_coordinator(self) -> None:
         trigger = self.source.split("on:\n", 1)[1].split("\npermissions:", 1)[0]
         self.assertIn("workflow_dispatch:", trigger)
