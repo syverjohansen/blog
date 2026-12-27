@@ -32,6 +32,9 @@ jobs:
           ref: main
           fetch-depth: 1
 
+      - name: Set up and preflight complete blog test runtime
+        uses: ./.github/actions/setup-blog-test-runtime
+
       - name: Verify cross-repository automation credential
         env:
           GH_TOKEN: ${{ secrets.BLOG_AUTOMATION_TOKEN }}
@@ -102,8 +105,6 @@ jobs:
           PY
           )
           echo "season=$season" >> "$GITHUB_OUTPUT"
-
-      - uses: astral-sh/setup-uv@v6
 
       - name: Generate isolated nordic-combined site candidate
         run: |
@@ -189,12 +190,6 @@ jobs:
             --with-requirements pipelines/requirements-integration.txt \
             python3 -m unittest discover -s tests -p 'test_*.py'
 
-      - name: Set up Hugo
-        uses: peaceiris/actions-hugo@v3
-        with:
-          hugo-version: "0.134.1"
-          extended: true
-
       - name: Render site candidate
         run: python3 -m pipelines.sport_site_smoke --sport nordic-combined
 
@@ -239,7 +234,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nordic-combined-site-candidate-${{ github.run_id }}
-          path: ${{ steps.parameters.outputs.candidate_root }}
+          path: |
+            ${{ steps.parameters.outputs.candidate_root }}
+            ${{ runner.temp }}/blog-test-runtime.json
           if-no-files-found: warn
           retention-days: 30
 

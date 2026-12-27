@@ -51,6 +51,7 @@ jobs:
           sparse-checkout: |
             /content/post/shared/prediction_csv.R
             /.github/workflows/cross-country-final-climb-shadow.yml
+            /pipelines/workflow_runtime.py
             /pipelines/__init__.py
             /pipelines/cross_country_tour_shadow.py
             /pipelines/cross_country_final_climb_shadow.py
@@ -93,6 +94,10 @@ jobs:
             /elo/python/ski/polars/cross_country_weekend_inputs.py
             /elo/python/ski/polars/cross_country_announced_rosters.py
             /elo/python/ski/polars/cross_country_world_cup_quotas.py
+            /elo/python/ski/polars/cross_country_athlete_registry.py
+            /elo/python/ski/polars/cross_country_prediction_sources.py
+            /elo/python/ski/polars/cross_country_archive_identity.py
+            /elo/python/ski/polars/cross_country_source_identity_curation.py
             /elo/python/ski/polars/cross_country_results_identity.py
             /elo/python/ski/polars/schedule_contract.py
             /elo/python/ski/polars/excel365/weekends.csv
@@ -100,6 +105,13 @@ jobs:
             /elo/python/ski/polars/excel365/men_chrono_elevation.csv
             /elo/python/ski/polars/excel365/ladies_chrono_elevation.csv
             /elo/python/ski/polars/excel365/fis_identity_aliases.csv
+
+      - name: Preflight sparse Python entrypoints before reading inputs
+        run: |
+          python3 -m pipelines.workflow_runtime \
+            --python-entrypoint external/ski/elo/python/ski/polars/cross_country_final_climb_contract.py \
+            --python-entrypoint external/ski/elo/python/ski/polars/cross_country_final_climb_inputs.py \
+            --report "$RUNNER_TEMP/final-climb-runtime.json"
 
       - name: Prepare immutable shadow parameters
         env:
@@ -408,4 +420,6 @@ jobs:
           name: cross-country-final-climb-shadow-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: error
           retention-days: 30
-          path: ${{ runner.temp }}/cross-country-final-climb-shadow/
+          path: |
+            ${{ runner.temp }}/cross-country-final-climb-shadow/
+            ${{ runner.temp }}/final-climb-runtime.json
