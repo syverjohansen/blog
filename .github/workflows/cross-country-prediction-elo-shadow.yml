@@ -44,6 +44,15 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /content/post/shared/prediction_csv.R
+            /pipelines/__init__.py
+            /pipelines/cross_country_history.py
+            /pipelines/cross_country_individual_publication.py
+            /pipelines/cross_country_site_data.py
+            /pipelines/site_all_time.py
+            /pipelines/site_athletes.py
+            /pipelines/site_head_to_head.py
+            /pipelines/site_rankings.py
+            /pipelines/site_season_snapshot.py
             /pipelines/cross_country_prediction_elo_comparison.py
             /pipelines/cross_country_weekend_consumer.py
             /pipelines/cross_country_weekend_shadow.py
@@ -93,8 +102,9 @@ jobs:
             /elo/python/ski/polars/schedule_sources.py
             /elo/python/ski/polars/excel365/races.csv
             /elo/python/ski/polars/excel365/weekends.csv
-            /elo/python/ski/polars/excel365/men_chrono_elevation.csv
-            /elo/python/ski/polars/excel365/ladies_chrono_elevation.csv
+            /elo/python/ski/polars/excel365/men_chrono.csv
+            /elo/python/ski/polars/excel365/ladies_chrono.csv
+            /elo/python/ski/polars/excel365/elevation.csv
             /elo/python/ski/polars/excel365/fis_identity_aliases.csv
 
       - name: Prepare immutable comparison parameters
@@ -199,6 +209,14 @@ jobs:
           )
           PY
 
+      - name: Resolve comparison histories from the exact canonical base
+        run: |
+          python3 -m pipelines.cross_country_history \
+            --source-root external/ski --source-ref "${{ steps.ski.outputs.sha }}" \
+            --data-root external/ski/elo/python/ski/polars/excel365 \
+            --output-root external/ski/elo/python/ski/polars/excel365 \
+            --cutoff "$LOGICAL_DATE" --receipt "$SHADOW_ROOT/history-source.json"
+
       - name: Build official weekend comparison bundle
         working-directory: external/ski/elo/python/ski/polars
         run: |
@@ -268,8 +286,8 @@ jobs:
             --season "$FIS_SEASON" \
             --as-of "$LOGICAL_DATE" \
             --accepted-schedule excel365/races.csv \
-            --men-chrono excel365/men_chrono_elevation.csv \
-            --ladies-chrono excel365/ladies_chrono_elevation.csv \
+            --men-chrono excel365/men_chrono.csv \
+            --ladies-chrono excel365/ladies_chrono.csv \
             --aliases excel365/fis_identity_aliases.csv \
             --policy cross_country_prediction_elo_policy.json \
             --output-dir "$LEDGER_ROOT" \
@@ -286,8 +304,8 @@ jobs:
             fi
             python3 cross_country_prediction_elo_shadow.py \
               --startlist "$startlist" \
-              --men-chrono excel365/men_chrono_elevation.csv \
-              --ladies-chrono excel365/ladies_chrono_elevation.csv \
+              --men-chrono excel365/men_chrono.csv \
+              --ladies-chrono excel365/ladies_chrono.csv \
               --prediction-ledger "$LEDGER_ROOT/fis-prediction-ledger.csv" \
               --policy cross_country_prediction_elo_policy.json \
               --output-dir "$RATING_ROOT/$gender"

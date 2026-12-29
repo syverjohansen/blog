@@ -371,15 +371,21 @@ def write_site_data(
     identity_translations: Path | None = None,
     display_names: Path | None = None,
     registry_source_root: Path | None = None,
+    source_ref: str | None = None,
 ) -> None:
     if (display_names is None) != (registry_source_root is None):
         raise ValueError("display names require their accepted registry source root")
+    from pipelines.cross_country_history import base_snapshot, write_manifest
+    source_snapshot = base_snapshot(men_history, ladies_history, source_ref=source_ref)
     names = load_shared_display_names(registry_source_root, display_names) if display_names is not None else None
     histories = {
         "M": _read_history(men_history, "M"),
         "L": _read_history(ladies_history, "L"),
     }
     output_root = output_root.expanduser().resolve()
+    # A failed repeat may leave mixed products, but must not certify them with
+    # the previous successful export's source snapshot.
+    (output_root / "history-source.json").unlink(missing_ok=True)
     ranking_histories = {"M": men_ranking_history, "L": ladies_ranking_history}
     relay_histories = {"M": men_relay_history, "L": ladies_relay_history}
     team_sprint_rows = (
@@ -538,6 +544,13 @@ def write_site_data(
         team_rows=[*team_sprint_rows, *(r for p in relay_histories.values() if p for r in read_csv(p, {'TeamMembers', 'MemberIDs'}))],
         output=output_root / 'official_results.json',
     )
+    if base_snapshot(men_history, ladies_history, source_ref=source_ref) != source_snapshot:
+        raise SiteDataError("base history changed during site export")
+    write_manifest(output_root / "history-source.json", {
+        **source_snapshot, "product": "site_projection", "season": season,
+        "display_as_of": as_of.isoformat() if as_of else None,
+        "model_cutoff_exclusive": None,
+    })
 
 
 def _file_digest(path: Path) -> str | None:
@@ -732,6 +745,7 @@ def main() -> int:
         identity_translations=args.identity_translations,
         display_names=args.display_names,
         registry_source_root=args.registry_source_root,
+        source_ref=args.refresh_source_ref,
     )
     if pin_inputs:
         if verify_refresh_inputs(args.refresh_source_root, args.refresh_source_ref, inputs, optional_paths=optional) != pinned:
