@@ -92,6 +92,41 @@ class RecoveryTests(unittest.TestCase):
                                 sports=("alpine",), data_root=self.root / "output", input_report=self.input,
                                 prepared_root=self.prepared, ski_root=self.ski, blog_root=self.blog)
 
+    def test_optional_standings_receipt_recovers_full_and_elo_only_then_repeats(self):
+        from pipelines.weekly_recap_standings import SCHEMA, RECEIPT
+        import hashlib
+        for mode in ('full','elo-only'):
+            with self.subTest(mode=mode):
+                raw=json.dumps([{'Skier':'Fixture','ID':'1','Nation':'AUT','Ranking':1,'Points':100}]).encode()
+                genders={}
+                for gender in recovery.GENDERS:
+                    pending=mode=='elo-only' and gender=='men'
+                    (self.prepared/'alpine'/f'{gender}_standings-source.json').write_bytes(raw)
+                    genders[gender]={'status':'identity_pending' if pending else 'available',
+                        'reason':'standings_identity_unresolved' if pending else None,
+                        'source_url':'https://www.fis-ski.com/DB/alpine-skiing/cup-standings.html?cupcode=WC&gendercode='+gender,
+                        'captured_at':'2026-12-29T14:00:00+00:00','provider_as_of':None,
+                        'rows_sha256':hashlib.sha256(raw).hexdigest(),'row_count':1}
+                receipt={'schema':SCHEMA,'mode':mode,'logical_date':str(self.day),'genders':genders}
+                for root in (self.prepared,self.source):
+                    (root/'alpine'/RECEIPT).write_text(json.dumps(receipt))
+                if mode=='elo-only':
+                    for gender in recovery.GENDERS:
+                        for kind in ('standings_predictions','magic_numbers'):
+                            (self.source/'alpine'/f'{gender}_{kind}.json').unlink()
+                self.record()
+                material.seal_inputs(input_report=self.input,data_root=self.source,producer=self.producer,**self.binding_args())
+                shutil.copyfile(self.input,self.source/'input-report.json')
+                self.record()
+                shutil.rmtree(self.root/'output',ignore_errors=True)
+                first=self.recover()
+                before={p.name:p.read_bytes() for p in (self.root/'output/alpine').iterdir()}
+                second=self.recover()
+                self.assertEqual(first,second)
+                self.assertEqual(before,{p.name:p.read_bytes() for p in (self.root/'output/alpine').iterdir()})
+                self.assertEqual(json.loads(before[RECEIPT]),receipt)
+                self.assertEqual(len(first['artifact_sha256']),7 if mode=='full' else 3)
+
     def assert_rejected(self, message):
         with self.assertRaisesRegex(WeeklyRecapError, message):
             self.recover()

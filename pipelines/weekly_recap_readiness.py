@@ -181,12 +181,18 @@ class GitHub:
             if seal is None:return report
             require(isinstance(seal,dict) and seal.get('status')=='generated_validated', 'invalid generated seal')
             modeled=model_sports(report,tuple(report['intended_sports']))
-            expected={f'{sport}/{gender}_{kind}.json' for sport in modeled for gender in ('men','ladies') for kind in ('elo_change','standings_predictions','magic_numbers')}
+            from pipelines.weekly_recap_standings import expected_artifacts
+            availability=m['bindings'].get('optional_standings')
+            if availability is not None:
+                require(availability['logical_date']==artifact_day.isoformat(),'standings receipt week differs')
+            expected=expected_artifacts(modeled,availability)
             require(set(seal.get('artifact_sha256',{}))==expected,'incomplete generated seal')
             for name,h in seal['artifact_sha256'].items():
-                require(SHA.fullmatch(h) and re.fullmatch(r'(alpine|biathlon|cross-country|skijump)/(men|ladies)_(elo_change|standings_predictions|magic_numbers)\.json',name), 'output seal scope')
+                require(SHA.fullmatch(h) and name in expected, 'output seal scope')
                 raw=archive.read('weekly-recap-json/'+name)
                 require(digest(raw)==h, 'original output bytes differ')
+                if name=='alpine/standings-availability.json':
+                    require(json.loads(raw)==availability,'standings output receipt differs from bound input')
             return report
 
 def snapshot(api, revision, sports):
@@ -219,13 +225,20 @@ def published(api, blog_revision, week, snapshot_key=None, input_key=None, expec
     else:hashes=expected_hashes
     require(isinstance(hashes,dict) and hashes, 'published output seal missing')
     modeled={name.split('/')[0] for name in hashes}
-    expected={f'{sport}/{gender}_{kind}.json' for sport in modeled for gender in ('men','ladies') for kind in ('elo_change','standings_predictions','magic_numbers')}
+    from pipelines.weekly_recap_standings import expected_artifacts, validate_availability
+    availability=None
+    if 'alpine/standings-availability.json' in hashes:
+        raw=api.content(REPO,f'data/alpine/drafts/weekly-recap/{week:%Y%m%d}/standings-availability.json',blog_revision)
+        require(digest(raw)==hashes['alpine/standings-availability.json'],'published standings coverage changed')
+        availability=validate_availability(json.loads(raw))
+        require(availability['logical_date']==week.isoformat(),'published standings week differs')
+    expected=expected_artifacts(modeled,availability)
     require(set(hashes)==expected,'incomplete published output seal')
     refs=re.findall(r'\{\{<\s*([\w-]+)/datatable\s+"([^"]+)"\s*>\}\}',post.decode())
-    required=[(s,f'{s}/drafts/weekly-recap/{week:%Y%m%d}/{g}_{k}') for s in sorted(modeled) for g in ('men','ladies') for k in ('elo_change','standings_predictions','magic_numbers')]
+    required=[(s,f'{s}/drafts/weekly-recap/{week:%Y%m%d}/{g}_{k}') for s in sorted(modeled) for g in ('men','ladies') for k in ('elo_change','standings_predictions','magic_numbers') if f'{s}/{g}_{k}.json' in expected]
     require(refs==required,'published modeled table coverage differs')
     for name,h in hashes.items():
-        require(SHA.fullmatch(h) and re.fullmatch(r'(alpine|biathlon|cross-country|skijump)/(men|ladies)_(elo_change|standings_predictions|magic_numbers)\.json',name), 'published output scope')
+        require(SHA.fullmatch(h) and name in expected, 'published output scope')
         sport,file=name.split('/')
         raw=api.content(REPO,f'data/{sport}/drafts/weekly-recap/{week:%Y%m%d}/{file}',blog_revision)
         require(digest(raw)==h, 'accepted publication output changed')

@@ -205,8 +205,11 @@ def recover(*, repo: str, run_id: str, logical_date: date, sports: tuple[str, ..
         for sport in sports:
             for path in validate_sport_artifacts(source, sport):
                 document = json.loads(path.read_text())
-                if any(isinstance(value, (int, float)) and not math.isfinite(value)
-                       for row in document["rows"] for value in row):
+                if sport == "alpine" and path.name == "standings-availability.json":
+                    if document != fresh.get("optional_standings"):
+                        raise WeeklyRecapError("recovered standings receipt differs from bound input")
+                elif any(isinstance(value, (int, float)) and not math.isfinite(value)
+                         for row in document["rows"] for value in row):
                     raise WeeklyRecapError(f"nonfinite recovered scores: {path.name}")
                 files.append((sport, path))
         sealed_hashes = source_material["seal"].get("artifact_sha256")

@@ -448,14 +448,20 @@ def _load_artifact(path: Path, *, allow_empty: bool = False) -> dict:
 
 def validate_sport_artifacts(data_root: Path, sport: str) -> tuple[Path, ...]:
     sport_root = data_root / sport
+    from pipelines.weekly_recap_standings import artifact_types, read_availability, RECEIPT
+    kinds = artifact_types(sport_root) if sport == "alpine" else ARTIFACT_TYPES
+    if kinds != ARTIFACT_TYPES:
+        stale = [sport_root / f"{g}_{k}.json" for g in GENDERS for k in ARTIFACT_TYPES if k not in kinds]
+        if any(p.exists() for p in stale):
+            raise WeeklyRecapError("unavailable standings artifacts must be absent")
     expected = tuple(
         sport_root / f"{gender}_{artifact_type}.json"
         for gender in GENDERS
-        for artifact_type in ARTIFACT_TYPES
+        for artifact_type in kinds
     )
     for path in expected:
         _load_artifact(path, allow_empty=path.name.endswith("_elo_change.json"))
-    return expected
+    return expected + ((sport_root / RECEIPT,) if sport == "alpine" and read_availability(sport_root) else ())
 
 
 def _weekly_elo_preview(
@@ -588,7 +594,7 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path,
             counts = {}
             for event in withheld:
                 counts[event['withheld_reason']] = counts.get(event['withheld_reason'], 0) + 1
-            labels = {'identity_pending':'identity review', 'canonical_metadata_pending':'canonical metadata review',
+            labels = {'result_observation_conflict':'conflicting source results', 'identity_pending':'identity review', 'canonical_metadata_pending':'canonical metadata review',
                       'canonical_consumer_namespace_pending':'canonical namespace review',
                       'coupled_rating_season_pending':'dependent season rating component',
                       'canonical_state_authority_pending':'canonical state authority review',
@@ -632,9 +638,21 @@ def render_post(logical_date: date, sports: tuple[str, ...], data_root: Path,
                       f"(last accepted result dates: {through}; cutoff: {end}). Latest standings and projections may be incomplete. "
                       "Missing results remain unknown and are not counted as zero. "
                       f"[Results update and retained deferral evidence]({coverage['receipts'][sport]['run_url']}).", ""]
+        from pipelines.weekly_recap_standings import artifact_types, read_availability
+        availability = read_availability(data_root / sport) if sport == "alpine" else None
+        kinds = artifact_types(data_root / sport) if sport == "alpine" else ARTIFACT_TYPES
+        if availability and availability["logical_date"] != str(logical_date):
+            raise WeeklyRecapError("standings coverage logical date differs")
+        if availability and availability["mode"] == "elo-only":
+            lines += ["Standings and standings-dependent projections are unavailable for this recap. "
+                      "Accepted weekly Elo changes remain available; missing standings are not zero points.", ""]
+            for sex, item in availability["genders"].items():
+                state = "identity pending" if item["status"] == "identity_pending" else "source identity validated; projections withheld with incomplete standings inputs"
+                lines += [f"- {sex.title()}: {state}. Source captured {item['captured_at']}; provider standings as-of unknown. "
+                          f"[Official standings]({item['source_url']}).", ""]
         for gender in GENDERS:
             lines.extend([f"### {'Men' if gender == 'men' else 'Ladies'}", ""])
-            for artifact_type in ARTIFACT_TYPES:
+            for artifact_type in kinds:
                 lines.extend(
                     [
                         f"#### {headings[artifact_type]}",
