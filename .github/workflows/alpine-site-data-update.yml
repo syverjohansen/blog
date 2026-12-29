@@ -609,6 +609,7 @@ jobs:
           echo "Published season $SEASON from ski commit $SKI_SHA." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Bind component-specific prediction holds
+        if: github.event_name == 'schedule' || inputs.run_predictions == true
         run: |
           python3 -m pipelines.alpine_prediction_scope \
             --normal-report "${{ steps.parameters.outputs.results_root }}/report.json" \
