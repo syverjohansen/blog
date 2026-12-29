@@ -1,0 +1,25 @@
+{
+  "genders": {
+    "ladies": {
+      "captured_at": "2026-12-29T15:09:54.270155+00:00",
+      "provider_as_of": null,
+      "reason": null,
+      "row_count": 100,
+      "rows_sha256": "83f34d3c6825bf307564fd430fd9f30d00f58a5be657352f92bc9a97f5a4c7ab",
+      "source_url": "https://www.fis-ski.com/DB/alpine-skiing/cup-standings.html?cupcode=WC&disciplinecode=ALL&gendercode=W&nationcode=&seasoncode=2027&sectorcode=AL",
+      "status": "available"
+    },
+    "men": {
+      "captured_at": "2026-12-29T15:09:52.824702+00:00",
+      "provider_as_of": null,
+      "reason": "standings_identity_unresolved",
+      "row_count": 126,
+      "rows_sha256": "e20d0a0f3b8b7645a04d89c6669ccd40b8879eafa46becfbf1a3d7c2599baf3f",
+      "source_url": "https://www.fis-ski.com/DB/alpine-skiing/cup-standings.html?cupcode=WC&disciplinecode=ALL&gendercode=M&nationcode=&seasoncode=2027&sectorcode=AL",
+      "status": "identity_pending"
+    }
+  },
+  "logical_date": "2026-12-28",
+  "mode": "elo-only",
+  "schema": "nordicnumbers.recap-optional-standings/v1"
+}
