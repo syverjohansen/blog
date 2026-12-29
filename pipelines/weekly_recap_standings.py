@@ -83,7 +83,23 @@ def refresh(ski_root, output_root, logical_date, *, session=None, captured_at=No
     genders={}; canonical={}
     for gender in GENDERS:
         url=scraper.standings_url(scraper.season_for_date(logical_date),gender)
-        rows=scraper.scrape(url,session=session)
+        # The accepted parser skips malformed DOM rows. Observe the same HTTP
+        # response and require every candidate row to survive before full coverage.
+        class ObservedHTTP:
+            def __init__(self):
+                import requests
+                self.client=session if session is not None else requests.Session()
+                self.body=None
+            def get(self, requested, **kwargs):
+                response=self.client.get(requested,**kwargs)
+                self.body=response.text
+                return response
+        observed=ObservedHTTP()
+        rows=scraper.scrape(url,session=observed)
+        from bs4 import BeautifulSoup
+        candidate_rows=BeautifulSoup(observed.body,'html.parser').select('a.table-row')
+        if len(candidate_rows) != len(rows):
+            raise ValueError('malformed standings source rows were skipped by accepted parser')
         scraper.validate_standings(rows,gender)  # Malformed/empty/duplicate provider rows STOP.
         raw=json.dumps(rows,sort_keys=True,allow_nan=False,ensure_ascii=False).encode()
         (output_root/f'{gender}_standings-source.json').write_bytes(raw)

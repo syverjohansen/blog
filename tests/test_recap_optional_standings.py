@@ -31,8 +31,8 @@ def html(name, number):
 
 
 class HTTP:
-    def __init__(self, men='PIZIO Alessandro', error=None, ladies='Lady Fixture 0', empty=False):
-        self.men=men;self.error=error;self.urls=[];self.ladies=ladies;self.empty=empty
+    def __init__(self, men='PIZIO Alessandro', error=None, ladies='Lady Fixture 0', empty=False, malformed=False):
+        self.men=men;self.error=error;self.urls=[];self.ladies=ladies;self.empty=empty;self.malformed=malformed
     def get(self,url,**kwargs):
         self.urls.append(url)
         if self.error:
@@ -41,6 +41,8 @@ class HTTP:
             def raise_for_status(self): pass
         response=Response()
         response.text='' if self.empty else (html(self.ladies,1000) if 'gendercode=W' in url else html(self.men,2000))
+        if self.malformed:
+            response.text += '<a class="table-row" href="?competitorid=999"><span class="justify-left bold align-xs-top">Malformed Actor</span></a>'
         return response
 
 
@@ -166,6 +168,9 @@ class OptionalStandings(unittest.TestCase):
                 self.assertFalse((self.data/standings.RECEIPT).exists())
         with self.assertRaisesRegex(RuntimeError,'no men standings rows'):
             self.refresh(HTTP(empty=True))
+        with self.assertRaisesRegex(ValueError,'malformed standings source rows'):
+            self.refresh(HTTP(men='Man Fixture 0',malformed=True))
+        self.assertFalse((self.data/standings.RECEIPT).exists())
         both=self.refresh(HTTP(ladies='Unknown Lady'))
         self.assertEqual(both['mode'],'elo-only')
         self.assertTrue(all(x['status']=='identity_pending' for x in both['genders'].values()))
