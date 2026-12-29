@@ -31,6 +31,12 @@ AL_REVIEWED_PRODUCERS = frozenset({
     'ad3d279fa332cc92c17252b3e6efcdc9adf2b6bacad8412d64701d22bfeb37e3',
     AL_PRODUCER,
 })
+AL_NORMALIZED_PRODUCER = 'c9c7b70855c8b6316163150870f65bf03a949cf939e58eea2a4d30531d9b984d'
+AL_OBSERVATION_PROFILE = 'nordicnumbers.alpine-normalized-result-admission/v1'
+AL_LOGICAL_SEMANTICS = 'logical_selected_final_input_observations_after_typed_normalization'
+AL_ACCOUNTING_FIELDS = ('observation_profile', 'source_appearance_count_semantics',
+    'physical_source_occurrence_count', 'auxiliary_phase_occurrence_count',
+    'normalized_outcome_counts')
 AL_MEMBERS = {'report': 'alpine-results-update/participation/registry-intake/report.json',
               'publication': 'alpine-results-update/registry-publication.json'}
 AL_ROOT = 'elo/python/alpine/polars/excel365/'
@@ -197,6 +203,89 @@ def alpine_product(repository, revision, product, *, read_bytes=False):
         committed_product(root, revision, dict(product, bytes=size))
 
 
+def validate_alpine_normalized_actor(actor):
+    require(actor.get('observation_profile') == AL_OBSERVATION_PROFILE
+            and actor.get('result_phase') == 'selected_final',
+            'Alpine normalized actor profile/phase differs')
+    resolution = actor.get('outcome_resolution')
+    alternatives = count(actor.get('source_alternative_count'))
+    require(alternatives >= 1, 'Alpine normalized alternatives missing')
+    if resolution == 'unresolved':
+        require(alternatives > 1 and actor['result_status'] == 'UNRESOLVED_SOURCE_RESULT'
+                and actor['elo_eligible'] is False
+                and actor['canonical_application_ready'] is False
+                and all(actor.get(k) is None for k in ('canonical_local_id',
+                    'canonical_sex', 'canonical_name', 'canonical_nation', 'source_role')),
+                'unresolved Alpine outcome cannot carry numerical admission')
+    else:
+        require(resolution == 'resolved' and alternatives == 1
+                and isinstance(actor['result_status'], str) and actor['result_status'] in {'FINISHED', 'DNQ', 'DNF1', 'DNF2',
+                    'DNS1', 'DNS2', 'DSQ1', 'DSQ2'}
+                and actor['elo_eligible'] == (actor['result_status'] != 'DNS1'),
+                'Alpine resolved outcome disposition differs')
+
+
+def validate_alpine_normalized_accounting(report, actors):
+    require(report.get('observation_profile') == AL_OBSERVATION_PROFILE
+            and report.get('source_appearance_count_semantics') == AL_LOGICAL_SEMANTICS,
+            'Alpine normalized logical count semantics differ')
+    expected = dict(resolved_eligible=sum(a['elo_eligible'] for a in actors),
+        resolved_nonstarter=sum(a['result_status'] == 'DNS1' for a in actors),
+        unresolved=sum(a['outcome_resolution'] == 'unresolved' for a in actors))
+    counts = report.get('normalized_outcome_counts')
+    require(type(counts) is dict and counts.keys() == expected.keys()
+            and all(type(v) is int and v >= 0 for v in counts.values())
+            and counts == expected and sum(counts.values()) == count(report['source_appearance_count']),
+            'Alpine normalized outcome partition differs')
+    require(count(report.get('physical_source_occurrence_count')) >=
+            sum(a['source_alternative_count'] for a in actors),
+            'Alpine normalized physical count smaller than alternatives')
+    count(report.get('auxiliary_phase_occurrence_count'))
+
+
+def alpine_normalized_ledger(repository, report, actors):
+    """Reconcile accounting against the already verified accepted raw product.
+
+    Only selected source contexts named by this receipt are projected. Existing
+    unrelated contexts and chronology/state bodies are not interpreted here.
+    """
+    path = Path(repository).resolve() / AL_INTAKE_ROLES['raw_ledger']
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(fd, 'rb') as handle:
+        raw = handle.read()
+    ledger = load(raw, report['raw_ledger']['sha256'])
+    physical = auxiliary = 0
+    for event in report['events']:
+        members = [a for a in actors if a['event_key'] == event['event_key']]
+        contexts = [c for c in ledger['contexts'] if c['event_key'] == event['event_key']
+                    and c['source_sha256'] == members[0]['source_sha256']]
+        require(len(contexts) == 1, 'Alpine normalized accepted source context differs')
+        context = contexts[0]
+        rows = context['rows']
+        require(len(rows) == len(members), 'Alpine normalized accepted row count differs')
+        summary = context['event'].get('source_normalization', {})
+        require(summary.get('profile') == AL_OBSERVATION_PROFILE,
+                'Alpine normalized accepted event profile differs')
+        auxiliary += count(summary.get('other_phase_occurrence_count'))
+        for actor, row in zip(members, rows):
+            require(all(actor.get(k) == row.get(k) for k in ('observation_profile',
+                'outcome_resolution', 'result_phase', 'source_alternative_count',
+                'elo_eligible', 'result_status')),
+                'Alpine normalized raw/entrant disposition differs')
+            require(type(row.get('source_occurrences')) is list,
+                    'Alpine normalized source occurrences missing')
+            physical += len(row['source_occurrences'])
+            if actor['outcome_resolution'] == 'unresolved':
+                require(row.get('official_place') is None
+                        and type(row.get('result_alternatives')) is list
+                        and len(row['result_alternatives']) == actor['source_alternative_count']
+                        and row.get('placing_points_eligible') is False,
+                        'Alpine unresolved accepted alternatives/numerical null differs')
+    require(physical == report['physical_source_occurrence_count']
+            and auxiliary == report['auxiliary_phase_occurrence_count'],
+            'Alpine normalized accepted physical/auxiliary accounting differs')
+
+
 def observe_alpine_intake(*, report, report_sha256, expected_cutoff,
                           publication_raw, publication_sha256,
                           ski_repository, accepted_ski_commit):
@@ -206,8 +295,15 @@ def observe_alpine_intake(*, report, report_sha256, expected_cutoff,
             and report.get('publication_state') == 'candidate_not_published',
             'normal Alpine intake schema/state differs')
     producer = report.get('rating_producer_sha256')
-    require(isinstance(producer, str) and producer in AL_REVIEWED_PRODUCERS,
+    require(isinstance(producer, str) and producer in AL_REVIEWED_PRODUCERS | {AL_NORMALIZED_PRODUCER},
             'reviewed Alpine rating producer differs')
+    # The same reviewed C producer supports its unchanged flag-off legacy
+    # report as well as the explicitly versioned opt-in profile. A hash alone
+    # cannot select observation semantics.
+    normalized = report.get('observation_profile') == AL_OBSERVATION_PROFILE
+    require((producer == AL_NORMALIZED_PRODUCER) if normalized
+            else not any(k in report for k in AL_ACCOUNTING_FIELDS),
+            'Alpine producer/profile binding differs')
     require(date.fromisoformat(expected_cutoff).isoformat() == expected_cutoff
             and report['cutoff'] == expected_cutoff, 'normal update cutoff differs')
     pin(report['accepted_ski_input_commit'], 40)
@@ -247,10 +343,18 @@ def observe_alpine_intake(*, report, report_sha256, expected_cutoff,
                 and a['history_role'] == 'alpine_normal_chronology_strict_prefix'
                 and type(a['canonical_application_ready']) is bool
                 and type(a['elo_eligible']) is bool, 'Alpine identity/history admission differs')
-        require(a['elo_eligible'] == (a['result_status'] != 'DNS1'),
-                'Alpine raw/rating appearance disposition differs')
+        if normalized:
+            validate_alpine_normalized_actor(a)
+        else:
+            require(not any(k in a for k in ('observation_profile', 'outcome_resolution',
+                    'source_alternative_count', 'result_phase')) and
+                    a['result_status'] != 'UNRESOLVED_SOURCE_RESULT' and
+                    a['elo_eligible'] == (a['result_status'] != 'DNS1'),
+                    'Alpine raw/rating appearance disposition differs')
     require(dict(Counter(a['identity_state'] for a in actors)) == report['identity_counts'],
             'Alpine source identity counts differ')
+    if normalized:
+        validate_alpine_normalized_accounting(report, actors)
     observations = []
     for event in events:
         facts = alpine_source_event(event)
@@ -262,8 +366,11 @@ def observe_alpine_intake(*, report, report_sha256, expected_cutoff,
                 and all(type(a['event_record']) is int for a in members),
                 'Alpine source event appearance order differs')
         held, reason = event['withheld_from_rating'], event['withheld_reason']
-        require(type(held) is bool and ((held and reason in AL_PENDING)
+        require(type(held) is bool and ((held and reason in (AL_PENDING | ({'result_observation_conflict'} if normalized else set())))
                 or (not held and reason is None)), 'Alpine withholding reason differs')
+        require(not normalized or not any(a['outcome_resolution'] == 'unresolved' for a in members)
+                or (held and reason == 'result_observation_conflict'),
+                'unresolved Alpine source result requires whole-event hold')
         require(held or all(a['identity_state'] == 'known' and
                 a['canonical_application_ready'] for a in members if a['elo_eligible']),
                 'unresolved Alpine rating input cannot claim eligibility')
@@ -290,6 +397,8 @@ def observe_alpine_intake(*, report, report_sha256, expected_cutoff,
         reported_correspondence_validation=dict(proof), events=observations,
         model_input_admission='not_assessed', forecast_roster_admission=False,
         rated_accepted_rows=None, reported_rating_input_disposition={k: rating[k] for k in keys})
+    if normalized:
+        result.update({k: report[k] for k in AL_ACCOUNTING_FIELDS})
     if publication_raw is None:
         require(publication_sha256 is None, 'publication digest without receipt')
         return result
@@ -305,6 +414,11 @@ def observe_alpine_intake(*, report, report_sha256, expected_cutoff,
             and final['correspondence_validation'] == proof
             and final['raw_result_context'] == dict(raw_context, state='accepted')
             and final['complete_context'] is None, 'published Alpine source inventory differs')
+    require(all(final.get(k) == report.get(k) for k in AL_ACCOUNTING_FIELDS)
+            and (normalized or not any(k in final for k in AL_ACCOUNTING_FIELDS)),
+            'published Alpine observation profile/accounting differs')
+    if normalized:
+        validate_alpine_normalized_accounting(final, actors)
     pin(final['intake_application_sha256'])
     products = final['accepted_intake_products']
     require(set(products) == set(AL_INTAKE_ROLES), 'published Alpine intake inventory differs')
@@ -313,6 +427,8 @@ def observe_alpine_intake(*, report, report_sha256, expected_cutoff,
                 products[role]['sha256'] == report[role]['sha256'],
                 'published Alpine intake role differs')
         alpine_product(ski_repository, accepted_ski_commit, products[role], read_bytes=True)
+    if normalized:
+        alpine_normalized_ledger(ski_repository, report, actors)
     final_rating = final['canonical_rating']
     for name, paths in [('accepted_history_products', AL_HISTORY_ROLES),
                          ('accepted_participation_products', AL_PARTICIPATION_ROLES)]:
