@@ -1,0 +1,74 @@
+name: Tour full-field query E2E
+on:
+  pull_request:
+    paths:
+      - 'content/post/cross-country/drafts/tds-picks-simulation.R'
+      - 'content/post/shared/tour_field_query_feature.R'
+      - '.github/workflows/cross-country-tour-shadow.yml'
+      - '.github/workflows/tour-field-query-tests.yml'
+      - 'tests/test_tour_field_query_e2e.py'
+      - 'tests/fixtures/tour_field_query/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-tour-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out accepted source-only Tour input producer
+        uses: actions/checkout@v4
+        with:
+          repository: syverjohansen/ski
+          ref: 4fb01831f60bdd1b1388177414d4e87b9773f33b
+          path: tour-ski-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /elo/python/ski/polars/cross_country_tour_inputs.py
+            /elo/python/ski/polars/cross_country_tour_contract.py
+            /elo/python/ski/polars/cross_country_weekend_inputs.py
+            /elo/python/ski/polars/cross_country_announced_rosters.py
+            /elo/python/ski/polars/cross_country_world_cup_quotas.py
+            /elo/python/ski/polars/cross_country_results_identity.py
+            /elo/python/ski/polars/cross_country_athlete_registry.py
+            /elo/python/ski/polars/cross_country_prediction_sources.py
+            /elo/python/ski/polars/cross_country_archive_identity.py
+            /elo/python/ski/polars/cross_country_source_identity_curation.py
+            /elo/python/ski/polars/schedule_contract.py
+            /elo/python/ski/polars/tests/fixtures/cross_country_tour_contract/2027-tour.csv
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install openpyxl==3.1.5
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::dplyr
+            any::leaps
+            any::logger
+            any::lubridate
+            any::mgcv
+            any::purrr
+            any::tidyr
+            any::writexl
+      - name: Actual prepare, fit, sampler, XLSX validation and offline consumer
+        env:
+          RUNTIME_SKI_SOURCE: ${{ github.workspace }}/tour-ski-source
+          TOUR_E2E_WORKSPACE: ${{ runner.temp }}/tour-field-query-e2e
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+          VECLIB_MAXIMUM_THREADS: '1'
+        run: python3 -m unittest discover -s tests -p 'test_tour_field_query_e2e.py' -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tour-field-query-e2e
+          path: ${{ runner.temp }}/tour-field-query-e2e
+          if-no-files-found: warn
+          retention-days: 7

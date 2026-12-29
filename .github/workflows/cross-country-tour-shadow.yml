@@ -51,6 +51,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /content/post/shared/prediction_csv.R
+            /content/post/shared/tour_field_query_feature.R
             /.github/workflows/cross-country-tour-shadow.yml
             /pipelines/__init__.py
             /pipelines/cross_country_tour_publication.py
