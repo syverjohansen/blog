@@ -10,7 +10,7 @@ REASONS = {'identity_pending', 'canonical_metadata_pending',
            'canonical_consumer_namespace_pending', 'coupled_rating_season_pending'}
 AL_REASONS = {'identity_pending', 'coupled_rating_season_pending',
               'canonical_state_authority_pending', 'unsupported_zero_rating_cohort',
-                        'rating_season_boundary_pending', 'source_context_conflict'}
+                        'rating_season_boundary_pending', 'source_context_conflict', 'result_observation_conflict'}
 
 
 
@@ -32,6 +32,22 @@ def validate(value):
             and value['reported_global_rated_rows'] >= 0
             and isinstance(value.get('accepted_history_products'), list),
             'accepted rating product scope missing')
+    accounting = value.get('reported_global_observation_accounting')
+    if accounting is not None:
+        from pipelines.result_intake_observation import (AL_OBSERVATION_PROFILE, AL_LOGICAL_SEMANTICS, count)
+        require(value.get('sport') == 'alpine' and type(accounting) is dict
+                and accounting.get('observation_profile') == AL_OBSERVATION_PROFILE
+                and accounting.get('source_appearance_count_semantics') == AL_LOGICAL_SEMANTICS,
+                'invalid recap observation accounting profile')
+        partition = accounting.get('normalized_outcome_counts')
+        require(type(partition) is dict and set(partition) ==
+                {'resolved_eligible', 'resolved_nonstarter', 'unresolved'}
+                and all(type(v) is int and v >= 0 for v in partition.values())
+                and sum(partition.values()) == count(accounting.get('source_appearance_count')),
+                'invalid recap observation partition')
+        require(count(accounting.get('physical_source_occurrence_count')) >=
+                accounting['source_appearance_count'], 'invalid recap physical count')
+        count(accounting.get('auxiliary_phase_occurrence_count'))
     sport = value.get('sport', 'skijump')
     require(sport in {'alpine', 'skijump'}, 'unsupported recap intake sport')
     day = date.fromisoformat(value['logical_date'])
@@ -114,6 +130,13 @@ def project(observed, week, *, sport='skijump'):
         accepted_history_products=observed['reported_history_products'])
     if sport != 'skijump':
         result['sport'] = sport
+    if sport == 'alpine' and 'observation_profile' in observed:
+        from pipelines.result_intake_observation import AL_ACCOUNTING_FIELDS
+        result['reported_global_observation_accounting'] = {
+            k: observed[k] for k in AL_ACCOUNTING_FIELDS}
+        result['reported_global_observation_accounting']['source_appearance_count'] = observed['appearance_count']
+        for event in result['events']:
+            event['raw_count_semantics'] = observed['source_appearance_count_semantics']
     return validate(result)
 
 

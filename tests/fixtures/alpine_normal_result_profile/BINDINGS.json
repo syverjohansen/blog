@@ -1,0 +1,47 @@
+{
+  "C_head": "9e318d0b04a0c07d76ee740bad89092f9b305de5",
+  "additional_root_status_to_test": "source_result_pending for all-held raw/queue publication and actual finalizer; generate with same cached M source after supplied partial L acceptance",
+  "auxiliary_phase_inputs": 0,
+  "exact_new_normal_producer": "c9c7b70855c8b6316163150870f65bf03a949cf939e58eea2a4d30531d9b984d",
+  "extra_runtime_source_vs_legacy": "alpine_result_observations.py must be explicitly fetched/verified in paired Git runtime loader",
+  "fixture_cache_report_sha256": "4e6d18b10a7cff38403813fb9d7354be3a12c7100b30059fb82de827b6c2e47d",
+  "fixture_input_commit": "58019e5802d3674e5e323c72f7399a699fcd1482",
+  "fixture_published_commit": "6efc6568cd0bfec26ad4c4bed524d50ac9c96ab1",
+  "logical_inputs": 8,
+  "no_activation": "Paired Blog review/E2E and A alias-only recovery first; no blanket allowlist, unknown-as-WAIT or outcome choice",
+  "normal_root_status": "candidate",
+  "partition": {
+    "resolved_eligible": 6,
+    "resolved_nonstarter": 1,
+    "unresolved": 1
+  },
+  "physical_selected_final_inputs": 9,
+  "repository": "syverjohansen/ski",
+  "roles": {
+    "chronologies": 2,
+    "participation": 3,
+    "raw_products": 2
+  },
+  "scope": "ALL_SYNTHETIC_generated_by_current_actual_normal_CLI_no_registered_input",
+  "source_closure_members": [
+    "alpine_result_observations.py",
+    "alpine_provider_readiness.py",
+    "alpine_results_participation.py",
+    "alpine_two_run_incremental.py",
+    "alpine_results_update.py",
+    "alpine_results_identity.py",
+    "alpine_results_elo_replay.py",
+    "alpine_two_run_results.py",
+    "alpine_results_backfill.py",
+    "alpine_results_gap.py",
+    "alpine_reference_metadata.py",
+    "alpine_athlete_intake.py",
+    "alpine_registry_queue.py",
+    "../../ski/polars/athlete_identity_queue.py",
+    "../../ski/polars/cross_country_athlete_registry.py",
+    "../../ski/polars/cross_country_prediction_sources.py"
+  ],
+  "source_profile": "nordicnumbers.alpine-normalized-result-admission/v1",
+  "source_record_numbers": "logical1..N",
+  "typed_result_failure": "result_observation_conflict"
+}

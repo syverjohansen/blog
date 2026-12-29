@@ -8,7 +8,7 @@ import re
 SCHEMA = 'nordicnumbers.release-recovery/v2'
 MARKER = '<!-- daily-release-recovery-state:v2 -->'
 STOP_CLASSES = {'runtime_defect', 'code_defect', 'schema_defect', 'identity_mismatch',
-                'invalid_source', 'source_unavailable', 'schedule_history_boundary_pending', 'unknown_failure'}
+                'invalid_source', 'source_unavailable', 'schedule_history_boundary_pending', 'unknown_failure', 'result_observation_conflict'}
 WAIT_CLASSES = {'not_final'}
 
 
@@ -238,11 +238,21 @@ def alpine_pending_hint(raw, artifact):
             raise ValueError('normal Alpine pending hint type invalid')
     if 'source_pending_race_count' in report and (type(report['source_pending_race_count']) is not int or report['source_pending_race_count']<0):
         raise ValueError('normal Alpine pending count invalid')
-    pending=(report.get('provider_rating_pending') is True
+    source_conflict = report.get('status') == 'source_result_pending'
+    if source_conflict and (report.get('schema_version') != 'nordicnumbers.alpine-results-update/v1'
+            or report.get('failure_class') != 'result_observation_conflict'
+            or not re.fullmatch('[0-9a-f]{64}', report.get('registry_intake_sha256', ''))):
+        raise ValueError('normal Alpine source-result pending type differs')
+    pending=(source_conflict or report.get('provider_rating_pending') is True
              or report.get('calendar_promotion_ready') is False
              or report.get('source_pending_race_count',0)>0
              or report.get('status')=='waiting_for_results')
-    return {'pending':pending,'reason':'producer reports held inputs; qualified provider/context adapter required' if pending else None,
+    result = {'pending':pending,
+            'reason':'source outcomes conflict; accepted complete source required' if source_conflict else
+                'producer reports held inputs; qualified provider/context adapter required' if pending else None,
             'report_sha256':hashlib.sha256(body).hexdigest(),
             'artifact_sha256':expected.removeprefix('sha256:'),
             'hints':{key:report[key] for key in ('provider_rating_pending','calendar_promotion_ready','source_pending_race_count') if key in report}}
+    if source_conflict:
+        result['failure_class'] = 'result_observation_conflict'
+    return result

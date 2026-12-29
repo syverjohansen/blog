@@ -425,7 +425,7 @@ jobs:
           STANDINGS_CHANGED: ${{ steps.standings.outputs.changed || 'false' }}
         run: |
           root="external/ski/elo/python/alpine/polars"
-          if [[ "$SCHEDULE_CHANGED" == "true" || "$RESULTS_STATUS" == "candidate" || "$RESULTS_STATUS" == "identity_pending" || "$SEASON_CLOSE_STATUS" == "candidate" || "$STANDINGS_CHANGED" == "true" ]]; then
+          if [[ "$SCHEDULE_CHANGED" == "true" || "$RESULTS_STATUS" == "candidate" || "$RESULTS_STATUS" == "identity_pending" || "$RESULTS_STATUS" == "source_result_pending" || "$SEASON_CLOSE_STATUS" == "candidate" || "$STANDINGS_CHANGED" == "true" ]]; then
             uv run --isolated --python 3.12 \
               --with-requirements "$root/requirements-startlist-replay.txt" \
               python3 -m unittest discover -s "$root" -p 'test_*.py'
