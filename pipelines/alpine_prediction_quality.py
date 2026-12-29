@@ -68,8 +68,8 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
         "identity date mismatch",
     )
     _require(
-        report.get("status") in {"passed", "warning"}
-        and report.get("prediction_eligible") is True
+        report.get("status") in {"passed", "warning", "unavailable"}
+        and report.get("prediction_eligible") is (report.get("status") != "unavailable")
         and report.get("accepted_histories_modified") is False,
         "identity report is not eligible",
     )
@@ -251,7 +251,7 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
             except (ValueError, KeyError, TypeError, OSError) as exc:
                 raise IdentityQualityError("reviewed no-history evidence invalid") from exc
         _require(
-            m > 0 and (report["policy"] == "omit-unresolved-v2" or m / n >= 0.8),
+            (report["policy"] == "omit-unresolved-v2" or (m > 0 and m / n >= 0.8)),
             "identified prediction pool is empty or legacy v1 coverage is below 0.8",
         )
         _require(
@@ -324,11 +324,17 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
                 "modeled_athletes": m,
                 "unknown_omissions": n - m,
                 "modeled_ids": sorted(canonical),
+                "source_url": event["source_url"],
+                "source_sha256": event["source_sha256"],
+                "as_of": logical_date,
+                "excluded_identities": event["omitted_identities"],
+                "availability": "available" if m else "unavailable",
             }
         )
     _require(
         report["status"]
-        == ("warning" if any(e["unknown_omissions"] for e in warnings) else "passed"),
+        == ("unavailable" if not any(e["modeled_athletes"] for e in warnings)
+            else "warning" if any(e["unknown_omissions"] for e in warnings) else "passed"),
         "identity status mismatch",
     )
     # The independently consumed notification queue must preserve every omission,
@@ -380,4 +386,9 @@ def validate_identity_report(path: Path, logical_date: str) -> dict:
         "events": warnings,
         "probability_scope": "conditional_on_identified_pool",
         "minimum_history_match_rate": None if report["policy"] == "omit-unresolved-v2" else 0.8,
+        "coverage_schema": "nordicnumbers.alpine-prediction-coverage/v1",
+        "review_queue": "reports/unresolved_identities.csv",
+        "review_queue_sha256": hashlib.sha256((path.parent / "unresolved_identities.csv").read_bytes()).hexdigest(),
+        "eligible_genders": [gender for sex, gender in (("M", "men"), ("L", "ladies"))
+                             if any(e["sex"] == sex and e["modeled_athletes"] for e in warnings)],
     }

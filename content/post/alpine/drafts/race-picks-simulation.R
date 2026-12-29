@@ -733,17 +733,18 @@ build_athlete_distribution <- function(athlete_id, discipline, chrono_data,
 simulate_race_positions <- function(athlete_distributions, n_simulations = N_SIMULATIONS,
                                     position_thresholds = POSITION_THRESHOLDS,
                                     max_points = 100) {
-  # Filter invalid distributions
-  valid_distributions <- Filter(function(dist) {
-    !is.null(dist) && !is.null(dist$athlete_id) && !is.na(dist$athlete_id) &&
-    !is.null(dist$mean) && !is.na(dist$mean) &&
-    !is.null(dist$sd) && !is.na(dist$sd)
-  }, athlete_distributions)
-
-  if (length(valid_distributions) == 0) {
-    log_error("No valid athlete distributions to simulate")
-    return(data.frame())
-  }
+  # The eligible field was selected before features/fitting. Never silently
+  # shrink it after distribution building or assign fabricated zero values.
+  finite_scalar <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x)
+  valid <- vapply(athlete_distributions, function(dist) {
+    is.list(dist) && length(dist$athlete_id) == 1L && !is.na(dist$athlete_id) &&
+      nzchar(as.character(dist$athlete_id)) && finite_scalar(dist$mean) &&
+      finite_scalar(dist$sd) && dist$sd >= 0 && finite_scalar(dist$n_actual_races)
+  }, logical(1))
+  ids <- vapply(athlete_distributions, function(dist) as.character(dist$athlete_id), character(1))
+  if (!length(valid) || !all(valid) || anyDuplicated(ids))
+    stop("Invalid distribution in declared Alpine prediction field; no post-model row drop")
+  valid_distributions <- athlete_distributions
 
   n_athletes <- length(valid_distributions)
   athlete_ids <- sapply(valid_distributions, function(x) x$athlete_id)
@@ -1000,6 +1001,9 @@ for (gender in c("men", "ladies")) {
     # Run Monte Carlo simulation
     log_info(paste("Running", N_SIMULATIONS, "Monte Carlo simulations"))
     race_results <- simulate_race_positions(athlete_distributions)
+    if (nrow(race_results) != nrow(race_startlist) ||
+        !setequal(as.character(race_results$athlete_id), as.character(race_startlist$ID)))
+      stop("Alpine sampler changed the declared eligible field")
 
     # Add athlete names and info
     # Determine Sex column name in startlist

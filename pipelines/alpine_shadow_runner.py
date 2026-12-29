@@ -18,6 +18,7 @@ from pipelines.alpine_smoke_evidence import write_json_atomic
 from pipelines.test_pipeline import PipelineCheckError, git_state, parse_iso_date
 
 from pipelines.alpine_prediction_quality import validate_identity_report, IdentityQualityError
+from pipelines.alpine_prediction_coverage import delivery_payload
 
 from pipelines.alpine_hosted_inputs import resolve_hosted, InputError
 
@@ -262,6 +263,19 @@ def run_shadow(
         ))
         raise ShadowRunnerError(f"Alpine prediction identity evidence failed: {exc}") from exc
     task_outcomes.append({"task_id": tasks[1], "status": "passed"})
+    if identity_quality["status"] == "unavailable":
+        # Honest unavailable coverage, with the original field/review sidecar;
+        # do not fit, simulate, manufacture a row or block unrelated products.
+        write_json_atomic(manifest_path, {
+            "schema_version": RUN_SCHEMA_VERSION, "pipeline_id": "alpine_production_shadow",
+            "run_id": run_id, "logical_date": logical_date, "status": "skipped",
+            "skip_reason": "no_eligible_prediction_field", "code": code,
+            "task_outcomes": task_outcomes + [{"task_id": tasks[2], "status": "skipped"}],
+            "quality_results": {"prediction_identity": identity_quality},
+            "prediction_coverage": delivery_payload(identity_quality, logical_date),
+            "outputs": [], "publication": {"status": "disabled"},
+        })
+        return manifest_path
 
     pipeline_command = [
         sys.executable,

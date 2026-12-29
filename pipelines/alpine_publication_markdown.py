@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+import html
 
 
 def publication_markdown(logical_date: date, genders: list[str], identity_quality: dict | None = None) -> bytes:
@@ -31,6 +32,14 @@ def publication_markdown(logical_date: date, genders: list[str], identity_qualit
                           f"{event['unknown_omissions']} omitted with unresolved identities. "
                           "Probabilities are conditional on the identified pool. Omitted athletes have unknown probabilities; "
                           "they are not marked out or assigned zero."])
+            if event.get("as_of"):
+                lines.append(f"Source/as-of: {event['as_of']}. Coverage: "
+                             + ("unavailable; no usable prediction field." if not event['modeled_athletes']
+                                else "partial" if event['unknown_omissions'] else "complete") + ".")
+            for row in event.get("excluded_identities", []):
+                # Native facts are retained for review, never guessed canonical IDs.
+                name = html.escape(str(row['fis_name'])).replace("[", "&#91;").replace("]", "&#93;")
+                lines.append(f"- Pending review: {name} (FIS native {row['fis_competitor_id']}): {row['reason']}.")
     for gender in genders:
         lines.extend(
             [
