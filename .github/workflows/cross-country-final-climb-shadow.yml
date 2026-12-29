@@ -53,6 +53,14 @@ jobs:
             /.github/workflows/cross-country-final-climb-shadow.yml
             /pipelines/workflow_runtime.py
             /pipelines/__init__.py
+            /pipelines/cross_country_history.py
+            /pipelines/cross_country_individual_publication.py
+            /pipelines/cross_country_site_data.py
+            /pipelines/site_all_time.py
+            /pipelines/site_athletes.py
+            /pipelines/site_head_to_head.py
+            /pipelines/site_rankings.py
+            /pipelines/site_season_snapshot.py
             /pipelines/cross_country_tour_shadow.py
             /pipelines/cross_country_final_climb_shadow.py
             /pipelines/cross_country_final_climb_publication.py
@@ -102,8 +110,9 @@ jobs:
             /elo/python/ski/polars/schedule_contract.py
             /elo/python/ski/polars/excel365/weekends.csv
             /elo/python/ski/polars/excel365/test_weekends.csv
-            /elo/python/ski/polars/excel365/men_chrono_elevation.csv
-            /elo/python/ski/polars/excel365/ladies_chrono_elevation.csv
+            /elo/python/ski/polars/excel365/men_chrono.csv
+            /elo/python/ski/polars/excel365/ladies_chrono.csv
+            /elo/python/ski/polars/excel365/elevation.csv
             /elo/python/ski/polars/excel365/fis_identity_aliases.csv
 
       - name: Preflight sparse Python entrypoints before reading inputs
@@ -201,6 +210,14 @@ jobs:
               json.dumps(document, indent=2, sort_keys=True) + "\n"
           )
           PY
+
+      - name: Resolve current histories from the exact canonical base
+        run: |
+          python3 -m pipelines.cross_country_history \
+            --source-root external/ski --source-ref "${{ steps.ski.outputs.sha }}" \
+            --data-root external/ski/elo/python/ski/polars/excel365 \
+            --output-root external/ski/elo/python/ski/polars/excel365 \
+            --cutoff "$LOGICAL_DATE" --receipt "$SHADOW_ROOT/history-source.json"
 
       - name: Build isolated Final Climb bundle
         working-directory: external/ski/elo/python/ski/polars

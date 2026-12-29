@@ -333,7 +333,9 @@ jobs:
           python3 -m pipelines.cross_country_individual_publication prepare \
             --schedule "$NORDIC_SKI_DATA_ROOT/races.csv" \
             --logical-date "${{ steps.parameters.outputs.logical_date }}" \
-            --data-root "$NORDIC_SKI_DATA_ROOT"
+            --data-root "$NORDIC_SKI_DATA_ROOT" \
+            --source-root "$GITHUB_WORKSPACE/external/ski" \
+            --source-ref "${{ steps.source.outputs.ski_sha }}"
 
       - name: Build resolved daily individual startlists
         id: startlists

@@ -107,8 +107,6 @@ jobs:
             /elo/python/ski/polars/excel365/combined_ladies_scrape.csv
             /elo/python/ski/polars/excel365/russia_men_scrape.csv
             /elo/python/ski/polars/excel365/russia_ladies_scrape.csv
-            /elo/python/ski/polars/excel365/men_chrono_elevation.csv
-            /elo/python/ski/polars/excel365/ladies_chrono_elevation.csv
             /elo/python/ski/polars/excel365/fis_identity_aliases.csv
 
       - name: Resolve bounded evidence window
@@ -227,8 +225,8 @@ jobs:
             --season "${{ steps.parameters.outputs.fis_season }}" \
             --as-of "${{ steps.parameters.outputs.as_of }}" \
             --accepted-schedule excel365/races.csv \
-            --men-chrono excel365/men_chrono_elevation.csv \
-            --ladies-chrono excel365/ladies_chrono_elevation.csv \
+            --men-chrono excel365/men_chrono.csv \
+            --ladies-chrono excel365/ladies_chrono.csv \
             --aliases excel365/fis_identity_aliases.csv \
             --policy cross_country_prediction_elo_policy.json \
             --output-dir "$LEDGER_ROOT" \

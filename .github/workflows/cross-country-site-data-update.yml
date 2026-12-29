@@ -228,8 +228,8 @@ jobs:
               --season "${{ steps.schedule_season.outputs.season }}" \
               --as-of "${{ steps.parameters.outputs.as_of }}" \
               --accepted-schedule excel365/races.csv \
-              --men-chrono excel365/men_chrono_elevation.csv \
-              --ladies-chrono excel365/ladies_chrono_elevation.csv \
+              --men-chrono excel365/men_chrono.csv \
+              --ladies-chrono excel365/ladies_chrono.csv \
               --aliases excel365/fis_identity_aliases.csv \
               --policy cross_country_prediction_elo_policy.json \
               --output-dir "${{ steps.parameters.outputs.prediction_ledger_root }}" \

@@ -136,6 +136,14 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /content/post/shared/prediction_csv.R
+            /pipelines/__init__.py
+            /pipelines/cross_country_history.py
+            /pipelines/cross_country_site_data.py
+            /pipelines/site_all_time.py
+            /pipelines/site_athletes.py
+            /pipelines/site_head_to_head.py
+            /pipelines/site_rankings.py
+            /pipelines/site_season_snapshot.py
             /pipelines/cross_country_individual_publication.py
             /pipelines/cross_country_weekend_consumer.py
             /pipelines/cross_country_provider_ledger.py
@@ -237,8 +245,6 @@ jobs:
             /elo/python/ski/polars/excel365/men_chrono.csv
             /elo/python/ski/polars/excel365/ladies_chrono.csv
             /elo/python/ski/polars/excel365/elevation.csv
-            /elo/python/ski/polars/excel365/men_chrono_elevation.csv
-            /elo/python/ski/polars/excel365/ladies_chrono_elevation.csv
             /elo/python/ski/polars/excel365/all_men_scrape.csv
             /elo/python/ski/polars/excel365/all_ladies_scrape.csv
             /elo/python/ski/polars/excel365/combined_men_scrape.csv
@@ -332,6 +338,14 @@ jobs:
               Path(os.environ["SHADOW_ROOT"]) / "history-preparation.json",
           )
           PY
+
+      - name: Resolve current histories from the exact canonical base
+        run: |
+          python3 -m pipelines.cross_country_history \
+            --source-root external/ski --source-ref "${{ steps.ski.outputs.sha }}" \
+            --data-root external/ski/elo/python/ski/polars/excel365 \
+            --output-root external/ski/elo/python/ski/polars/excel365 \
+            --cutoff "$LOGICAL_DATE" --receipt "$SHADOW_ROOT/history-source.json"
 
       - name: Restore optional prediction ledger (not roster authority)
         if: inputs.participation_only != true
@@ -556,8 +570,8 @@ jobs:
               fi
               python3 external/ski/elo/python/ski/polars/cross_country_prediction_elo_shadow.py \
                 --startlist "$startlist" \
-                --men-chrono external/ski/elo/python/ski/polars/excel365/men_chrono_elevation.csv \
-                --ladies-chrono external/ski/elo/python/ski/polars/excel365/ladies_chrono_elevation.csv \
+                --men-chrono external/ski/elo/python/ski/polars/excel365/men_chrono.csv \
+                --ladies-chrono external/ski/elo/python/ski/polars/excel365/ladies_chrono.csv \
                 "${rating_mode[@]}" \
                 --policy external/ski/elo/python/ski/polars/cross_country_prediction_elo_policy.json \
                 --output-dir "$RATING_ROOT/$gender"

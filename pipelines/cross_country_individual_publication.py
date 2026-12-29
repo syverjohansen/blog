@@ -191,26 +191,13 @@ def _history_sha256(path: Path) -> str:
 
 def prepare_elevation_histories(data_root: Path, cutoff: date, receipt_path: Path) -> dict:
     """Prepare a strict-prior runtime prefix; do not rewrite primary or schedule files."""
+    from pipelines.cross_country_history import resolve_histories, write_manifest
     if type(cutoff) is not date:
         raise IndividualPublicationError("history cutoff must be a date")
-    receipt_path.unlink(missing_ok=True)
-    elevations = data_root / "elevation.csv"
-    document = {"schema_id": "nordicnumbers.xc-runtime-history-prefix/v1",
-                "cutoff_exclusive": cutoff.isoformat(),
-                "elevation_sha256": _history_sha256(elevations), "histories": {}}
-    for gender in ("men", "ladies"):
-        source = data_root / f"{gender}_chrono.csv"
-        output = data_root / f"{gender}_chrono_elevation.csv"
-        source_hash = _history_sha256(source)
-        stats = _materialize_elevation_history(source, elevations, output, cutoff=cutoff)
-        if _history_sha256(source) != source_hash:
-            raise IndividualPublicationError("primary history changed during preparation")
-        document["histories"][gender] = {
-            "primary_sha256": source_hash, "runtime_sha256": _history_sha256(output), **stats}
-    if _history_sha256(elevations) != document["elevation_sha256"]:
-        raise IndividualPublicationError("elevation map changed during preparation")
-    receipt_path.parent.mkdir(parents=True, exist_ok=True)
-    receipt_path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    resolved = resolve_histories(data_root, data_root, receipt_path, cutoff=cutoff)
+    document = {**resolved, "schema_id": "nordicnumbers.xc-runtime-history-prefix/v1",
+                "source_resolution": resolved}
+    write_manifest(receipt_path, document)
     return document
 
 
@@ -224,23 +211,27 @@ def verify_elevation_histories(data_root: Path, receipt_path: Path, cutoff: date
         actual = _history_sha256(data_root / f"{gender}_chrono_elevation.csv")
         if actual != receipt["histories"][gender]["runtime_sha256"]:
             raise IndividualPublicationError("prepared runtime history changed")
+        if _history_sha256(data_root / f"{gender}_chrono.csv") != receipt["histories"][gender]["primary_sha256"]:
+            raise IndividualPublicationError("prepared base history changed")
+    if _history_sha256(data_root / "elevation.csv") != receipt["elevation_sha256"]:
+        raise IndividualPublicationError("prepared elevation lookup changed")
 
 
-def prepare_runtime(schedule: Path, logical_date: date, data_root: Path) -> None:
+def prepare_runtime(schedule: Path, logical_date: date, data_root: Path, *,
+                    source_root: Path | None = None, source_ref: str | None = None) -> None:
     fieldnames, _ = _read_schedule(schedule)
     rows = _event_rows(schedule, logical_date)
     if not rows:
         raise IndividualPublicationError("no individual events to prepare")
     _atomic_csv(data_root / "races.csv", fieldnames, rows)
-    elevations = data_root / "elevation.csv"
+    from pipelines.cross_country_history import resolve_histories
+    resolve_histories(data_root, data_root, data_root / "history-source.json",
+                      cutoff=logical_date, source_root=source_root, source_ref=source_ref)
     for gender in ("men", "ladies"):
         history = data_root / f"{gender}_chrono.csv"
         if not history.is_file():
             raise IndividualPublicationError(f"missing accepted history: {history}")
         shutil.copyfile(history, data_root / f"{gender}_chrono_pred.csv")
-        _materialize_elevation_history(
-            history, elevations, data_root / f"{gender}_chrono_elevation.csv"
-        )
 
 
 def _load_prediction(path: Path, consumed: bytes | None = None) -> dict:
@@ -461,6 +452,9 @@ def parse_args() -> argparse.Namespace:
         command.add_argument("--logical-date", required=True, type=_logical_date)
         if name in {"prepare", "field-scope"}:
             command.add_argument("--data-root", required=True, type=Path)
+        if name == "prepare":
+            command.add_argument("--source-root", type=Path)
+            command.add_argument("--source-ref")
         if name in {"build", "field-scope"}:
             command.add_argument("--field-report", required=True, type=Path)
         if name == "field-scope":
@@ -490,7 +484,8 @@ def main() -> int:
         print(json.dumps(values, sort_keys=True))
         return 0
     if args.command == "prepare":
-        prepare_runtime(args.schedule, args.logical_date, args.data_root)
+        prepare_runtime(args.schedule, args.logical_date, args.data_root,
+                        source_root=args.source_root, source_ref=args.source_ref)
         return 0
     if args.command == "field-scope":
         selected = prepare_field_scope(field_report=args.field_report, schedule=args.schedule, data_root=args.data_root,
