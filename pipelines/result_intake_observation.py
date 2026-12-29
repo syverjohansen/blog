@@ -23,7 +23,14 @@ PENDING = {'identity_pending', 'canonical_metadata_pending',
            'canonical_consumer_namespace_pending', 'coupled_rating_season_pending'}
 AL_WORKFLOW = '.github/workflows/alpine-site-data-update.yml'
 AL_CONTRACT = '98b6dc95bf3a9bdcda75022ccf7224d402c23f78f550ef5932776a9135e86b96'
-AL_PRODUCER = 'ad3d279fa332cc92c17252b3e6efcdc9adf2b6bacad8412d64701d22bfeb37e3'
+# Exact accepted Ski265 producer; its metadata/identity changes retain the five
+# reviewed rating-law pins. Preserve the previously admitted producer for saved
+# normal receipts rather than invalidating their provenance retroactively.
+AL_PRODUCER = 'd614ffe32839efaa33254a505cb44c4dc5d88c536595a0baeb779922461bf12f'
+AL_REVIEWED_PRODUCERS = frozenset({
+    'ad3d279fa332cc92c17252b3e6efcdc9adf2b6bacad8412d64701d22bfeb37e3',
+    AL_PRODUCER,
+})
 AL_MEMBERS = {'report': 'alpine-results-update/participation/registry-intake/report.json',
               'publication': 'alpine-results-update/registry-publication.json'}
 AL_ROOT = 'elo/python/alpine/polars/excel365/'
@@ -198,7 +205,8 @@ def observe_alpine_intake(*, report, report_sha256, expected_cutoff,
             and report.get('status') == 'success'
             and report.get('publication_state') == 'candidate_not_published',
             'normal Alpine intake schema/state differs')
-    require(report.get('rating_producer_sha256') == AL_PRODUCER,
+    producer = report.get('rating_producer_sha256')
+    require(isinstance(producer, str) and producer in AL_REVIEWED_PRODUCERS,
             'reviewed Alpine rating producer differs')
     require(date.fromisoformat(expected_cutoff).isoformat() == expected_cutoff
             and report['cutoff'] == expected_cutoff, 'normal update cutoff differs')
