@@ -27,7 +27,11 @@ contains one consolidated notification payload. `publication_status` remains
 `not_verified` until the delivery owner verifies the live product; generating
 the payload is not a claim of SMTP/GitHub issue delivery. The existing prediction
 digest consumes the original identity sidecar independently; this slice adds no
-second email channel or per-athlete approval requirement.
+second email channel or per-athlete approval requirement. Failure notifications
+retain their existing always/opt-out behavior. When every section is held before
+acquisition, that same notifier consumes a validated component-scope receipt and
+explicitly reports unknown native counts instead of falsely calling the missing
+identity field an error or claiming zero unresolved athletes.
 
 If the entire selected field is unresolved, acquisition retains the original
 field and emits `unavailable`. The normal runner skips model work and the

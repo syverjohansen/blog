@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import subprocess
 
 SCHEMA = "nordicnumbers.alpine-prediction-component-scope/v1"
@@ -131,6 +132,10 @@ def validate_scope_receipt(value: dict, logical_date: str) -> None:
     require(value.get("schema_version") == SCHEMA and value.get("logical_date") == logical_date
             and value.get("accepted_histories_modified") is False,
             "component receipt schema/date")
+    require(re.fullmatch(r"[a-f0-9]{40}", value.get("ledger_git_oid", "")) is not None
+            and all(re.fullmatch(r"[a-f0-9]{64}", value.get(key, "")) is not None
+                    for key in ("ledger_sha256", "original_schedule_sha256")),
+            "component source bindings missing")
     blocked = set()
     for row in value["rating_components"]:
         component(row["sex"], row["season"], row["reasons"])
@@ -145,6 +150,9 @@ def validate_scope_receipt(value: dict, logical_date: str) -> None:
             and value["selected_scheduled_events"] == [r for r in original if r["Sex"] not in blocked]
             and value["native_counts_for_unacquired_sections"] is None,
             "component omission partition mismatch")
+    expected_status = ("partial" if expected_pending and value["selected_scheduled_events"]
+                       else "unavailable" if expected_pending else "complete")
+    require(value.get("status") == expected_status, "component availability mismatch")
 
 
 def main():

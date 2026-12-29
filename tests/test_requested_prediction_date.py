@@ -74,5 +74,45 @@ class RequestedPredictionDateTests(unittest.TestCase):
         self.assertIn('--sync-issues --send',alpine)
         self.assertIn('- name: Enforce retained shadow result\n        if: always()',alpine)
 
+    def test_all_component_hold_notifies_unknown_counts_from_clean_cli(self):
+        """Intentional unavailable sections are not missing identity evidence."""
+        import importlib.util
+        import json
+        import sys
+        from unittest.mock import patch
+        spec = importlib.util.spec_from_file_location('component_notice_digest', ROOT/'.github/scripts/daily_results_digest.py')
+        module = importlib.util.module_from_spec(spec)
+        with patch.object(sys, 'path', [str(ROOT/'.github/scripts'), *sys.path]):
+            spec.loader.exec_module(module)
+        event = {'Sex':'M','Distance':'Super G','Date':'12/11/2026','Startlist':'https://www.fis-ski.com/DB/general/results.html?sectorcode=AL&raceid=999'}
+        scope = {'schema_version':'nordicnumbers.alpine-prediction-component-scope/v1',
+                 'logical_date':'2026-12-11','status':'unavailable',
+                 'original_scheduled_events':[event], 'selected_scheduled_events':[],
+                 'pending_rating_events':[{**event,'reason':'dependent_rating_component_pending','native_field_status':'not_acquired'}],
+                 'rating_components':[{'sex':'M','season':2027,'reasons':['identity_pending']}],
+                 'native_counts_for_unacquired_sections':None,'accepted_histories_modified':False,
+                 'ledger_git_oid':'a'*40,'ledger_sha256':'b'*64,'original_schedule_sha256':'c'*64}
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t);source=root/'scope';source.mkdir();path=source/'scope.json';path.write_text(json.dumps(scope))
+            args=['--sport','alpine','--as-of','2026-12-11','--status','unavailable',
+                  '--phase','predictions','--expected-evidence',str(path),
+                  '--root',str(source),'--output',str(root/'notice')]
+            env={**os.environ,'PYTHONPATH':'','GITHUB_REPOSITORY':'fixture/repo','GITHUB_RUN_ID':'1',
+                 'FANTASYXC_EMAIL_ADDRESS':'fixture@example.invalid','FANTASYXC_SMTP_PASSWORD':'synthetic'}
+            result=subprocess.run([sys.executable,str(ROOT/'.github/scripts/daily_results_digest.py'),*args],
+                                  cwd=ROOT,env=env,capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(json.loads((root/'notice/notification-status.json').read_text())['collection'],'complete')
+            with patch.object(sys,'argv',['digest',*args,'--send']),patch.dict(os.environ,env),patch.object(module,'send_digest') as email:
+                module.main()
+                email.assert_called_once()
+                body=email.call_args.kwargs['text_body']
+                self.assertIn('athlete counts and probabilities are unknown',body)
+                self.assertIn('dependent_rating_component_pending',body)
+                self.assertNotIn('EVIDENCE INCOMPLETE',body)
+            bad={**scope,'selected_scheduled_events':[event]};path.write_text(json.dumps(bad))
+            with self.assertRaises(ValueError):
+                module.validate_expected_identity_evidence([path],required_alpine=True)
+
 if __name__ == '__main__':
     unittest.main()

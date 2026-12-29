@@ -21,9 +21,13 @@ jobs:
           repository: syverjohansen/ski
           ref: b292941175cc09d0fb867ffcdef7f7078aa21fc1
           path: paired-ski
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            elo/python/alpine/polars
-            elo/python/pipeline_config.py
+            /elo/python/alpine/polars/startlist-scrape-races.py
+            /elo/python/alpine/polars/startlist_common.py
+            /elo/python/alpine/polars/alpine_startlist_replay.py
+            /elo/python/alpine/polars/alpine_results_identity.py
+            /elo/python/pipeline_config.py
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

@@ -305,25 +305,33 @@ jobs:
           root = path.parent.parent
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               out.write('eligible=' + str(manifest.get('status') == 'passed').lower() + '\n')
-              out.write('identity_evidence=' + str((root/'acquisition/reports/prediction-identity-report.json').is_file()).lower() + '\n')
+              out.write('components_pending=' + str(manifest.get('skip_reason') == 'all_rating_components_pending').lower() + '\n')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
               summary.write('Alpine prediction coverage: ' + str(manifest.get('skip_reason', manifest.get('status', 'failed'))) + '\n')
           PYCOVERAGE
 
       - name: Retain identity review queue and notify independently
-        if: always() && steps.prediction_coverage.outputs.identity_evidence == 'true' && (github.event_name != 'workflow_dispatch' || inputs.send_email != false)
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.send_email != false)
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           RESULT_STATUS: ${{ steps.run_shadow.outcome || job.status }}
+          COMPONENTS_PENDING: ${{ steps.prediction_coverage.outputs.components_pending }}
           FANTASYXC_EMAIL_ADDRESS: ${{ vars.FANTASYXC_NOTIFICATION_EMAIL || 'syverjohansen@gmail.com' }}
           FANTASYXC_SMTP_PASSWORD: ${{ secrets.FANTASYXC_EMAIL_APP_PASSWORD }}
         run: |
+          run_root="${OUTPUT_ROOT:-$RUNNER_TEMP/alpine-production-shadow}/runs/${RUN_ID:-unknown}"
+          evidence="$run_root/acquisition/reports/prediction-identity-report.json"
+          review_root="$run_root/acquisition"
+          if [[ "$COMPONENTS_PENDING" == "true" ]]; then
+            evidence="$run_root/component-scope/scope.json"
+            review_root="$run_root/component-scope"
+          fi
           python3 .github/scripts/daily_results_digest.py \
             --phase predictions \
-            --expected-evidence "${OUTPUT_ROOT:-$RUNNER_TEMP/alpine-production-shadow}/runs/${RUN_ID:-unknown}/acquisition/reports/prediction-identity-report.json" \
+            --expected-evidence "$evidence" \
             --sport alpine --as-of "${LOGICAL_DATE:-unknown}" --status "$RESULT_STATUS" \
-            --root "${OUTPUT_ROOT:-$RUNNER_TEMP/alpine-production-shadow}/runs/${RUN_ID:-unknown}/acquisition" \
+            --root "$review_root" \
             --output "$RUNNER_TEMP/alpine-production-shadow/identity-review" \
             --sync-issues --send
 
