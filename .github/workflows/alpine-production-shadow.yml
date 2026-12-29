@@ -29,6 +29,10 @@ on:
         required: true
         default: main
         type: string
+      rating_scope_json:
+        description: Additional authenticated normal-run component holds; target rechecks accepted ledger
+        required: false
+        type: string
       send_email:
         description: Send identity notifications and synchronize review issues
         required: true
@@ -59,6 +63,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       ski_sha: ${{ steps.ski.outputs.sha }}
+      prediction_eligible: ${{ steps.prediction_coverage.outputs.eligible }}
       logical_date: ${{ steps.prepare.outputs.logical_date }}
       run_id: ${{ steps.prepare.outputs.run_id }}
       has_race: ${{ steps.prepare.outputs.has_race }}
@@ -114,6 +119,7 @@ jobs:
             /elo/python/alpine/polars/excel365/men_chrono.csv
             /elo/python/alpine/polars/excel365/ladies_chrono.csv
             /elo/python/alpine/polars/excel365/fis_identity_aliases.csv
+            /elo/python/alpine/polars/excel365/raw_result_contexts.json
 
       - name: Isolate the nested ski checkout from blog provenance
         run: |
@@ -269,6 +275,8 @@ jobs:
       - name: Run publication-disabled production shadow
         id: run_shadow
         continue-on-error: true
+        env:
+          RATING_SCOPE_JSON: ${{ inputs.rating_scope_json || '' }}
         run: |
           set -o pipefail
           python3 -m pipelines.alpine_shadow_runner \
@@ -279,9 +287,28 @@ jobs:
             --expected-season "$EXPECTED_SEASON" \
             --n-simulations "$N_SIMULATIONS" \
             --run-id "$RUN_ID" \
+            --rating-ledger "$GITHUB_WORKSPACE/external/ski/elo/python/alpine/polars/excel365/raw_result_contexts.json" \
+            --rating-scope-json "$RATING_SCOPE_JSON" \
             --allow-network \
             --skip-no-race \
             2>&1 | tee "$OUTPUT_ROOT/runner.log"
+
+      - name: Record prediction coverage for downstream delivery
+        id: prediction_coverage
+        if: always()
+        run: |
+          python3 - <<'PYCOVERAGE'
+          import json, os
+          from pathlib import Path
+          path = Path(os.environ['MANIFEST_PATH'])
+          manifest = json.loads(path.read_bytes()) if path.is_file() else {}
+          root = path.parent.parent
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              out.write('eligible=' + str(manifest.get('status') == 'passed').lower() + '\n')
+              out.write('components_pending=' + str(manifest.get('skip_reason') == 'all_rating_components_pending').lower() + '\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('Alpine prediction coverage: ' + str(manifest.get('skip_reason', manifest.get('status', 'failed'))) + '\n')
+          PYCOVERAGE
 
       - name: Retain identity review queue and notify independently
         if: always() && (github.event_name != 'workflow_dispatch' || inputs.send_email != false)
@@ -289,14 +316,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RESULT_STATUS: ${{ steps.run_shadow.outcome || job.status }}
+          COMPONENTS_PENDING: ${{ steps.prediction_coverage.outputs.components_pending }}
           FANTASYXC_EMAIL_ADDRESS: ${{ vars.FANTASYXC_NOTIFICATION_EMAIL || 'syverjohansen@gmail.com' }}
           FANTASYXC_SMTP_PASSWORD: ${{ secrets.FANTASYXC_EMAIL_APP_PASSWORD }}
         run: |
+          run_root="${OUTPUT_ROOT:-$RUNNER_TEMP/alpine-production-shadow}/runs/${RUN_ID:-unknown}"
+          evidence="$run_root/acquisition/reports/prediction-identity-report.json"
+          review_root="$run_root/acquisition"
+          if [[ "$COMPONENTS_PENDING" == "true" ]]; then
+            evidence="$run_root/component-scope/scope.json"
+            review_root="$run_root/component-scope"
+          fi
           python3 .github/scripts/daily_results_digest.py \
             --phase predictions \
-            --expected-evidence "${OUTPUT_ROOT:-$RUNNER_TEMP/alpine-production-shadow}/runs/${RUN_ID:-unknown}/acquisition/reports/prediction-identity-report.json" \
+            --expected-evidence "$evidence" \
             --sport alpine --as-of "${LOGICAL_DATE:-unknown}" --status "$RESULT_STATUS" \
-            --root "${OUTPUT_ROOT:-$RUNNER_TEMP/alpine-production-shadow}/runs/${RUN_ID:-unknown}/acquisition" \
+            --root "$review_root" \
             --output "$RUNNER_TEMP/alpine-production-shadow/identity-review" \
             --sync-issues --send
 
@@ -345,7 +380,8 @@ jobs:
       github.event_name == 'workflow_dispatch' &&
       inputs.publish_predictions == true &&
       needs.shadow.result == 'success' &&
-      needs.shadow.outputs.has_race == 'true'
+      needs.shadow.outputs.has_race == 'true' &&
+      needs.shadow.outputs.prediction_eligible == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

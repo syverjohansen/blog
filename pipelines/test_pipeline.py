@@ -13,6 +13,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -265,7 +266,7 @@ def validate_prediction_semantics(path: Path) -> dict[str, Any]:
             raise PipelineCheckError(
                 f"non-numeric probability at row {row_number} in {path}"
             ) from exc
-        if any(value < 0 or value > 100 for value in probabilities):
+        if any(not math.isfinite(value) or value < 0 or value > 100 for value in probabilities):
             raise PipelineCheckError(
                 f"probability outside [0, 100] at row {row_number} in {path}"
             )
@@ -421,6 +422,16 @@ def validate_current_alpine_inputs(
         for sex, gender in gender_by_sex.items()
         if any(row["Sex"] == sex for row in today)
     )
+    identity_path = input_root / "reports/prediction-identity-report.json"
+    if identity_path.is_file():
+        if __package__:
+            from pipelines.alpine_prediction_quality import validate_identity_report
+        else:
+            from alpine_prediction_quality import validate_identity_report
+        quality = validate_identity_report(identity_path, logical_date.isoformat())
+        genders = tuple(g for g in genders if g in quality["eligible_genders"])
+        if not genders:
+            raise PipelineCheckError("no eligible prediction field; use the normal unavailable result")
     startlist_rows: dict[str, int] = {}
     startlist_sources: dict[str, list[str]] = {}
     startlist_ids: dict[str, set[str]] = {}
@@ -750,7 +761,12 @@ def run_alpine_integration(
     if n_simulations < 1:
         raise PipelineCheckError("--n-simulations must be positive")
 
-    uv = shutil.which("uv")
+    # An already provisioned interpreter can be bound explicitly for an
+    # offline representative run. Default hosted runtime selection is unchanged.
+    current_python = os.environ.get("NORDIC_INTEGRATION_PYTHON")
+    if current_python and Path(current_python).resolve() != Path(sys.executable).resolve():
+        raise PipelineCheckError("integration Python must match the executing interpreter")
+    uv = None if current_python else shutil.which("uv")
     if uv:
         converter_prefix = [
             uv,

@@ -87,11 +87,16 @@ class AlpineRegistryWorkflowTests(unittest.TestCase):
         close = self.by_name["Build and stage guarded season close"]["run"]
         self.assertIn("steps.candidate.outputs.rating_pending", close)
         trigger = self.by_name["Trigger today's prediction workflow"]["if"]
-        self.assertIn("steps.candidate.outputs.rating_pending != 'true'", trigger)
-        self.assertIn(
-            "coupled_rating_inputs_pending",
-            self.by_name["Retain affected combined forecast coverage"]["run"],
-        )
+        self.assertNotIn("rating_pending", trigger)
+        self.assertIn("inputs.run_predictions == true", trigger)
+        scope = self.by_name["Bind component-specific prediction holds"]
+        self.assertIn("inputs.run_predictions == true", scope["if"])
+        self.assertIn("python3 -m pipelines.alpine_prediction_scope", scope["run"])
+        self.assertIn("--normal-report", scope["run"])
+        self.assertIn("-f rating_scope_json=", self.by_name["Trigger today's prediction workflow"]["run"])
+        target = (ROOT / ".github/workflows/alpine-production-shadow.yml").read_text()
+        self.assertIn("--rating-ledger", target)
+        self.assertIn("--rating-scope-json", target)
 
     def test_legacy_report_artifact_member_root_stays_unchanged(self):
         upload = self.by_name["Upload result-update evidence"]["with"]

@@ -28,7 +28,11 @@ class AlpineSiteDataWorkflowTest(unittest.TestCase):
         self.assertIn('SCHEDULE_CHANGED: ${{ steps.calendar_boundary.outputs.changed }}',self.source)
         self.assertIn("report.get('provider_rating_pending')",self.source)
         # Existing publication/site validation is not hidden under the forecast hold.
-        self.assertIn("steps.candidate.outputs.rating_pending != 'true'",self.source)
+        self.assertNotIn("steps.candidate.outputs.rating_pending != 'true'",self.source)
+        self.assertIn("python3 -m pipelines.alpine_prediction_scope",self.source)
+        self.assertIn("-f rating_scope_json=",self.source)
+        component=self.source.split('      - name: Bind component-specific prediction holds',1)[1].split('      - name:',1)[0]
+        self.assertIn("if: github.event_name == 'schedule' || inputs.run_predictions == true",component)
         self.assertIn('registry_intake:',self.source)
 
     def test_provider_guard_also_covers_failure_continuation_and_preserves_artifact_layout(self):

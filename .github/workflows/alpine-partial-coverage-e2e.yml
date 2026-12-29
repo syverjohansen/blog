@@ -1,0 +1,50 @@
+name: Alpine partial coverage E2E
+on:
+  pull_request:
+    paths:
+      - 'pipelines/alpine_*'
+      - 'pipelines/test_pipeline.py'
+      - 'content/post/alpine/drafts/race-picks-simulation.R'
+      - 'tests/test_alpine_partial_forecast_e2e.py'
+      - '.github/workflows/alpine-partial-coverage-e2e.yml'
+  workflow_dispatch:
+jobs:
+  partial-normal-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: blog
+      - uses: actions/checkout@v4
+        with:
+          repository: syverjohansen/ski
+          ref: b292941175cc09d0fb867ffcdef7f7078aa21fc1
+          path: paired-ski
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /elo/python/alpine/polars/startlist-scrape-races.py
+            /elo/python/alpine/polars/startlist_common.py
+            /elo/python/alpine/polars/alpine_startlist_replay.py
+            /elo/python/alpine/polars/alpine_results_identity.py
+            /elo/python/pipeline_config.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: r-lib/actions/setup-r@v2
+      - uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: '0.147.0'
+          extended: true
+      - name: Install fixture runtime dependencies
+        run: |
+          python -m pip install pandas numpy polars pyarrow openpyxl requests beautifulsoup4
+          Rscript -e 'install.packages(c("dplyr", "tidyr", "openxlsx", "mgcv", "leaps", "logger", "lubridate", "jsonlite"), repos="https://cloud.r-project.org")'
+      - name: Actual normal partial/full-parity/unavailable E2E
+        env:
+          ALPINE_PARTIAL_SKI_SOURCE: '${{ github.workspace }}/paired-ski'
+          PYTHONDONTWRITEBYTECODE: '1'
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+          POLARS_MAX_THREADS: '1'
+        run: cd blog && python -B -m unittest discover -s tests -p test_alpine_partial_forecast_e2e.py -v

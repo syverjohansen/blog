@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import hashlib
 import json
 import os
 import tempfile
@@ -11,6 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from pipelines.alpine_prediction_quality import validate_identity_report
+from pipelines.alpine_prediction_coverage import delivery_payload, validate_field_output
+from pipelines.alpine_prediction_scope import validate_scope_receipt
 from pipelines.alpine_publication_markdown import publication_markdown
 from pipelines.alpine_smoke_evidence import write_json_atomic
 from pipelines.test_pipeline import PipelineCheckError, validate_prediction_semantics
@@ -131,6 +135,44 @@ def prepare_candidate(
     prediction_identity_report_path: Path | None = None,
 ) -> dict[str, Any]:
     manifest = load_json(manifest_path)
+    scope = manifest.get("prediction_component_scope")
+    if scope is not None:
+        scope_path = manifest_path.parent.parent / "component-scope/scope.json"
+        if (load_json(scope_path) != scope or hashlib.sha256(scope_path.read_bytes()).hexdigest()
+                != manifest.get("prediction_component_scope_sha256")):
+            raise PipelineCheckError("component receipt digest mismatch")
+        try:
+            validate_scope_receipt(scope, manifest["logical_date"])
+        except ValueError as exc:
+            raise PipelineCheckError(str(exc)) from exc
+        with (replay_report_path.parent.parent / "races.csv").open(newline="") as handle:
+            if list(csv.DictReader(handle)) != scope["selected_scheduled_events"]:
+                raise PipelineCheckError("acquired event schedule differs from declared component scope")
+    if manifest.get("status") == "skipped" and manifest.get("skip_reason") == "no_eligible_prediction_field":
+        logical_date = date.fromisoformat(manifest["logical_date"])
+        if logical_date < (evaluation_date or datetime.now(UTC).date()):
+            raise PipelineCheckError("unavailable candidate cannot be backdated")
+        if prediction_identity_report_path is None:
+            raise PipelineCheckError("unavailable product requires the original identity report")
+        quality = validate_identity_report(prediction_identity_report_path, logical_date.isoformat())
+        if (quality["status"] != "unavailable" or manifest.get("outputs") != []
+                or manifest.get("publication", {}).get("status") != "disabled"
+                or manifest.get("quality_results", {}).get("prediction_identity") != quality
+                or prediction_identity_report_path.resolve() != (replay_report_path.parent / "prediction-identity-report.json").resolve()
+                or any(not manifest.get("code", {}).get(r, {}).get("commit_sha")
+                       or manifest["code"][r].get("working_tree_dirty") is not False for r in ("ski", "blog"))):
+            raise PipelineCheckError("unavailable product evidence mismatch")
+        target = repository_root / "race-picks/fragments" / logical_date.strftime("%Y%m%d") / "alpine.md"
+        state = place_candidate_file(target, publication_markdown(logical_date, [], quality, manifest.get("prediction_component_scope")))
+        report = {"schema_version": "nordicnumbers.alpine-publication-candidate/v1",
+                  "status": "prepared" if state == "created" else "unchanged",
+                  "logical_date": logical_date.isoformat(),
+                  "files": [{"file": str(target.relative_to(repository_root)), "status": state, "rows": None, "sha256": None}],
+                  "prediction_coverage": delivery_payload(quality, logical_date.isoformat(), manifest.get("prediction_component_scope")),
+                  "notification_payload": delivery_payload(quality, logical_date.isoformat(), manifest.get("prediction_component_scope")),
+                  "publication": {"status": "ready", "reason": "honest unavailable coverage; no forecast values"}}
+        write_json_atomic(report_path, report)
+        return report
     logical_date, genders = require_passed_shadow(manifest)
     evaluation_date = evaluation_date or datetime.now(UTC).date()
     if logical_date < evaluation_date:
@@ -192,6 +234,14 @@ def prepare_candidate(
             actual = {str(row[id_index]).removesuffix(".0") for row in document["rows"]}
             if actual != expected or len(document["rows"]) != len(expected):
                 raise PipelineCheckError("forecast output does not match identified prediction pool")
+            # Current normal JSON is one race per sex. Multiple-race outputs
+            # retain their existing contract until each sheet is bound by ID.
+            if sum(e["sex"] == ("M" if gender == "men" else "L")
+                   and e["modeled_athletes"] > 0 for e in identity_quality["events"]) == 1:
+                try:
+                    validate_field_output(document, expected)
+                except ValueError as exc:
+                    raise PipelineCheckError(str(exc)) from exc
         planned.append((target_root / filename, source.read_bytes(), semantic))
 
     content_path = (
@@ -203,7 +253,7 @@ def prepare_candidate(
     planned.append(
         (
             content_path,
-            publication_markdown(logical_date, genders, identity_quality),
+            publication_markdown(logical_date, genders, identity_quality, manifest.get("prediction_component_scope")),
             {"rows": None, "sha256": None},
         )
     )
@@ -240,6 +290,9 @@ def prepare_candidate(
             "reason": "validated files are ready for guarded workflow publication",
         },
     }
+    if identity_quality:
+        report["prediction_coverage"] = delivery_payload(identity_quality, logical_date.isoformat(), manifest.get("prediction_component_scope"))
+        report["notification_payload"] = report["prediction_coverage"]
     write_json_atomic(report_path, report)
     return report
 

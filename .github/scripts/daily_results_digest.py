@@ -51,7 +51,7 @@ def collect(roots):
             reports.append({"path": str(root), "status": "evidence_not_produced"})
             continue
         for path in sorted(root.rglob("*.json")):
-            if not (path.name.endswith("report.json") or path.name == "report.json"):
+            if not (path.name.endswith("report.json") or path.name in {"report.json", "scope.json"}):
                 continue
             report_bytes = path.read_bytes()
             report = json.loads(report_bytes)
@@ -61,6 +61,10 @@ def collect(roots):
                     "status": report.get("status", "unknown"),
                 }
             )
+            if report.get("schema_version") == "nordicnumbers.alpine-prediction-component-scope/v1":
+                validate_alpine_component_notice(report)
+                reports[-1].update(native_counts_unknown=True, pending_sections=report["pending_rating_events"])
+                continue
             if report.get("schema_version") == "nordicnumbers.result-identity-intake/v1":
                 entrants = report.get("entrants")
                 if (not isinstance(entrants, list)
@@ -338,6 +342,11 @@ def render(sport, as_of, status, run_url, reviews, reports, issues):
         "",
         f"Unmatched / automatic newcomers observed: {len(reviews)}",
     ]
+    for report in reports:
+        if report.get("native_counts_unknown"):
+            lines += ["", "Prediction sections unavailable: dependent rating inputs are pending.",
+                      "Native fields were not acquired for these sections; athlete counts and probabilities are unknown."]
+            lines += [f"- {r['Sex']} {r['Distance']}: {r['reason']}" for r in report["pending_sections"]]
     for row in reviews:
         name = row.get("fis_name") or row.get("official_name", "Unknown")
         source = row.get("fis_code") or row.get("IBUId") or row.get("fis_competitor_id")
@@ -358,6 +367,25 @@ def render(sport, as_of, status, run_url, reviews, reports, issues):
             "No evidence was produced. Do not interpret this as zero unmatched athletes."
         ]
     return "\n".join(lines) + "\n"
+
+
+def validate_alpine_component_notice(report):
+    # The standalone script must work from a clean repository-root invocation,
+    # without an inherited PYTHONPATH or a pipelines-directory path injection.
+    import sys
+    repository = str(Path(__file__).resolve().parents[2])
+    added = repository not in sys.path
+    if added:
+        sys.path.insert(0, repository)
+    try:
+        from pipelines.alpine_prediction_scope import validate_scope_receipt
+        validate_scope_receipt(report, report["logical_date"])
+    finally:
+        if added:
+            sys.path.remove(repository)
+    if (report.get("status") != "unavailable" or report.get("selected_scheduled_events") != []
+            or not report.get("pending_rating_events")):
+        raise ValueError("component notice is not an honest all-held prediction product")
 
 
 def validate_alpine_notification_sidecar(report, path):
@@ -447,6 +475,11 @@ def validate_expected_identity_evidence(paths, *, required_normalization=False, 
             if required_normalization or required_alpine:
                 raise ValueError("unexpected XC evidence for another sport")
             validate_xc_daily_notification_sidecar(report, path)
+            continue
+        if report.get("schema_version") == "nordicnumbers.alpine-prediction-component-scope/v1":
+            if not required_alpine:
+                raise ValueError("Alpine component evidence supplied for another product")
+            validate_alpine_component_notice(report)
             continue
         if required_alpine and report.get("schema_version") != "nordicnumbers.alpine-prediction-identity/v1":
             raise ValueError("expected Alpine identity evidence schema missing")

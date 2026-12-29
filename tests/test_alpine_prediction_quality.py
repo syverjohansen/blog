@@ -33,7 +33,7 @@ class IdentityQualityTests(unittest.TestCase):
             self.assertEqual(quality['probability_scope'],'conditional_on_identified_pool')
             manifest=json.loads(evidence['manifest'].read_text());manifest['quality_results']['prediction_identity']=quality
             output=evidence['site_data']/'alpine/drafts/race-picks/20261121/ladies_position_probabilities.json'
-            document=json.loads(output.read_text());document['rows']=[[f'Athlete {i}',str(i),'NOR','L',100,10,20,30,40,50] for i in range(1,61)]
+            document=json.loads(output.read_text());document['rows']=[[f'Athlete {i}',str(i),'NOR','L',100,100/60,300/60,500/60,1000/60,3000/60] for i in range(1,61)]
             output.write_text(json.dumps(document));manifest['outputs'][0].update(rows=60,sha256=hashlib.sha256(output.read_bytes()).hexdigest());evidence['manifest'].write_text(json.dumps(manifest))
             prepare_candidate(manifest_path=evidence['manifest'],replay_report_path=evidence['replay'],actual_results_path=evidence['actual'],site_data_root=evidence['site_data'],repository_root=root/'repository',report_path=root/'prepared.json',evaluation_date=__import__('datetime').date(2026,11,17),prediction_identity_report_path=path)
             rendered=(root/'repository/race-picks/fragments/20261121/alpine.md').read_text()
@@ -154,7 +154,7 @@ class IdentityQualityTests(unittest.TestCase):
                 )
                 doc = json.loads(output.read_text())
                 doc["rows"] = [
-                    ["Skier", str(i), "NOR", "L", 100, 10, 20, 30, 40, 50]
+                    ["Skier", str(i), "NOR", "L", 100, 25, 75, 100, 100, 100]
                     for i in (1, 2, 3, 4)
                 ]
                 if bad == "output":
