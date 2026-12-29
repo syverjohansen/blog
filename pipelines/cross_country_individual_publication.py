@@ -194,7 +194,13 @@ def prepare_elevation_histories(data_root: Path, cutoff: date, receipt_path: Pat
     from pipelines.cross_country_history import resolve_histories, write_manifest
     if type(cutoff) is not date:
         raise IndividualPublicationError("history cutoff must be a date")
-    resolved = resolve_histories(data_root, data_root, receipt_path, cutoff=cutoff)
+    # The legacy helper can be loaded by file under a runtime-specific module
+    # name. Preserve its public exception class across the shared-module call.
+    from pipelines.cross_country_individual_publication import IndividualPublicationError as SharedPublicationError
+    try:
+        resolved = resolve_histories(data_root, data_root, receipt_path, cutoff=cutoff)
+    except SharedPublicationError as error:
+        raise IndividualPublicationError(str(error)) from error
     document = {**resolved, "schema_id": "nordicnumbers.xc-runtime-history-prefix/v1",
                 "source_resolution": resolved}
     write_manifest(receipt_path, document)

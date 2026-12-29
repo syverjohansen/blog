@@ -222,8 +222,8 @@ jobs:
         run: |
           python3 cross_country_weekend_inputs.py \
             --schedule excel365/weekends.csv \
-            --men-chrono excel365/men_chrono.csv \
-            --ladies-chrono excel365/ladies_chrono.csv \
+            --men-chrono excel365/men_chrono_elevation.csv \
+            --ladies-chrono excel365/ladies_chrono_elevation.csv \
             --aliases excel365/fis_identity_aliases.csv \
             --group-date "$LOGICAL_DATE" \
             --output-dir "$BUNDLE_ROOT" \

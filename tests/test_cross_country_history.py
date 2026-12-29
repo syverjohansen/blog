@@ -106,6 +106,22 @@ class CanonicalHistoryE2E(unittest.TestCase):
             write_site_data(**kwargs)
             self.assertEqual(first, {p.relative_to(site).as_posix(): p.read_bytes() for p in site.rglob("*.json")})
             self.assertEqual(source_before, {name: digest(data / name) for name in source_before})
+            # Export B fails at the real late nation guard after replacing some
+            # products. It must not leave export A's successful provenance.
+            invalid = []
+            with (data / "men_chrono.csv").open() as handle:
+                invalid = list(csv.DictReader(handle))
+            invalid[-1]["Nation"] = "ZZZ"
+            invalid[-1]["Elo"] = "1512.5"
+            write_csv(data / "men_chrono.csv", invalid)
+            with self.assertRaisesRegex(RuntimeError, "unsupported nation"):
+                write_site_data(**kwargs)
+            self.assertFalse((site / "history-source.json").exists())
+            self.assertNotEqual(first["M_chrono_current.json"], (site / "M_chrono_current.json").read_bytes())
+            self.assertEqual(first["L_chrono_current.json"], (site / "L_chrono_current.json").read_bytes())
+            git("checkout", "--", "excel365/men_chrono.csv")
+            write_site_data(**kwargs)
+            self.assertEqual(first, {p.relative_to(site).as_posix(): p.read_bytes() for p in site.rglob("*.json")})
             prefix = root / "prefix.json"
             prepare_elevation_histories(data, date(2026, 12, 28), prefix)
             verify_elevation_histories(data, prefix, date(2026, 12, 28))

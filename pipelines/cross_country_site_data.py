@@ -383,6 +383,9 @@ def write_site_data(
         "L": _read_history(ladies_history, "L"),
     }
     output_root = output_root.expanduser().resolve()
+    # A failed repeat may leave mixed products, but must not certify them with
+    # the previous successful export's source snapshot.
+    (output_root / "history-source.json").unlink(missing_ok=True)
     ranking_histories = {"M": men_ranking_history, "L": ladies_ranking_history}
     relay_histories = {"M": men_relay_history, "L": ladies_relay_history}
     team_sprint_rows = (
