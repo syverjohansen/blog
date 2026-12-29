@@ -179,6 +179,17 @@ prepare_general_history <- function(chrono_data, gender) {
 men_general_history <- prepare_general_history(men_chrono, "men")
 ladies_general_history <- prepare_general_history(ladies_chrono, "ladies")
 
+# Full supplied-field query normalization (FULL_FIELD_QUERY_PCT_V1).
+# Admit both complete fields before either fit; training and other routes stay fixed.
+source(file.path(Sys.getenv("NORDIC_BLOG_ROOT", getwd()),
+                 "content/post/shared/tour_field_query_feature.R"), local = TRUE)
+feature_output_root <- file.path(LOG_ROOT, "tds-query-features")
+dir.create(feature_output_root, recursive = TRUE, showWarnings = FALSE)
+men_field_query <- admit_field_query(men_startlist, men_general_history, men_tds_history,
+  LOGICAL_DATE, file.path(feature_output_root, "M-features.csv"))
+ladies_field_query <- admit_field_query(ladies_startlist, ladies_general_history, ladies_tds_history,
+  LOGICAL_DATE, file.path(feature_output_root, "L-features.csv"))
+
 # ============================================================================
 # GAM MODEL FOR FALLBACK PREDICTIONS
 # ============================================================================
@@ -303,11 +314,8 @@ build_tds_distribution <- function(athlete_id, tds_history, general_history,
         head(1)
 
       if (nrow(athlete_general) > 0) {
-        # Calculate Pelo_Pct if not present
-        if (!"Pelo_Pct" %in% names(athlete_general)) {
-          athlete_general <- athlete_general %>%
-            mutate(Pelo_Pct = Pelo / max(general_history$Pelo, na.rm = TRUE))
-        }
+        # Candidate V1: only this zero-history query feature changes.
+        athlete_general$Pelo_Pct <- startlist_row$.__candidate_field_feature
 
         gam_pred <- tryCatch({
           predict(fallback_gam$model, newdata = athlete_general, type = "response")
@@ -351,6 +359,9 @@ build_all_distributions <- function(startlist, tds_history, general_history,
 
   distributions <- lapply(1:nrow(startlist), function(i) {
     athlete <- startlist[i, ]
+    field_query <- if (gender == "men") men_field_query else ladies_field_query
+    athlete$.__candidate_field_feature <- field_query$candidate_feature[
+      match(as.character(athlete$ID), field_query$ID)]
     build_tds_distribution(
       athlete_id = athlete$ID,
       tds_history = tds_history,

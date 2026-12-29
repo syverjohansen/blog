@@ -1,0 +1,15 @@
+{
+  "prefit": "\n# Full supplied-field query normalization (FULL_FIELD_QUERY_PCT_V1).\n# Admit both complete fields before either fit; training and other routes stay fixed.\nsource(file.path(Sys.getenv(\"NORDIC_BLOG_ROOT\", getwd()),\n                 \"content/post/shared/tour_field_query_feature.R\"), local = TRUE)\nfeature_output_root <- file.path(LOG_ROOT, \"tds-query-features\")\ndir.create(feature_output_root, recursive = TRUE, showWarnings = FALSE)\nmen_field_query <- admit_field_query(men_startlist, men_general_history, men_tds_history,\n  LOGICAL_DATE, file.path(feature_output_root, \"M-features.csv\"))\nladies_field_query <- admit_field_query(ladies_startlist, ladies_general_history, ladies_tds_history,\n  LOGICAL_DATE, file.path(feature_output_root, \"L-features.csv\"))\n",
+  "changes": [
+    {
+      "anchor": "        # Calculate Pelo_Pct if not present\n        if (!\"Pelo_Pct\" %in% names(athlete_general)) {\n          athlete_general <- athlete_general %>%\n            mutate(Pelo_Pct = Pelo / max(general_history$Pelo, na.rm = TRUE))\n        }",
+      "replacement": "        # Candidate V1: only this zero-history query feature changes.\n        athlete_general$Pelo_Pct <- startlist_row$.__candidate_field_feature"
+    },
+    {
+      "anchor": "    athlete <- startlist[i, ]\n",
+      "replacement": "    athlete <- startlist[i, ]\n    field_query <- if (gender == \"men\") men_field_query else ladies_field_query\n    athlete$.__candidate_field_feature <- field_query$candidate_feature[\n      match(as.character(athlete$ID), field_query$ID)]\n"
+    }
+  ],
+  "baseline_sha256": "121c9f65509f5072cfd94e379abd88dc52651fce5bd8c8aa187d4b453ead3cf0",
+  "helper_sha256": "36824744fd648dc9ef0f9a470d8b43ff26a2ce92d092345d57a3b517423d18de"
+}
