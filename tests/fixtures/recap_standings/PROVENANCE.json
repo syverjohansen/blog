@@ -1,0 +1,8 @@
+{
+  "repository": "syverjohansen/ski",
+  "revision": "4fb01831f60bdd1b1388177414d4e87b9773f33b",
+  "files": {
+    "standings_contract.py": "7c0bf6e41f6a77b70d103415d9bdcfeb19b7963e6a109e2096db84975714ec8d",
+    "alpine/polars/standings_scrape.py": "322d6c2577616fefa7896051612a3a5e2ed143f4abc23c5f4a6ec547d72db376"
+  }
+}

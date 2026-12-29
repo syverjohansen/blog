@@ -60,6 +60,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /pipelines/weekly_recap_readiness.py
+            /pipelines/weekly_recap_standings.py
             /pipelines/recap_event_coverage.py
             /pipelines/recap_receipt_projection.py
             /pipelines/recap_identity_coverage.py
@@ -416,6 +417,10 @@ jobs:
               *) ski_name="$sport" ;;
             esac
             data_root="$NORDIC_RECAP_INPUT_ROOT/$sport"
+            if [[ "$sport" == "alpine" ]]; then
+              python3 -m pipelines.weekly_recap_standings --ski-root "$NORDIC_SKI_ROOT" --output-root "$data_root" --logical-date "${{ steps.parameters.outputs.logical_date }}"
+              continue
+            fi
             standings_args=()
             if [[ "$sport" == "biathlon" ]]; then
               standings_args+=(--data-root "$data_root")
@@ -540,18 +545,23 @@ jobs:
             fi
 
             complete=true
-            for gender in men ladies; do
-              for artifact_type in elo_change standings_predictions magic_numbers; do
-                workbook="$xlsx_root/${{ steps.parameters.outputs.date_key }}/${gender}_${artifact_type}.xlsx"
-                if [[ ! -s "$workbook" ]]; then
-                  echo "Missing recap workbook: $workbook" >&2
-                  complete=false
-                  continue
-                fi
-                python3 static/python/excel_to_hugo_multiple_sheets.py \
-                  "$workbook" "$json_root"
+            if [[ "$sport" == "alpine" ]]; then
+              if ! python3 -m pipelines.weekly_recap_standings --output-root "$data_root" --logical-date "$LOGICAL_DATE" --convert-from "$xlsx_root" --json-root "$json_root"; then
+                complete=false
+              fi
+            else
+              for gender in men ladies; do
+                for artifact_type in elo_change standings_predictions magic_numbers; do
+                  workbook="$xlsx_root/${{ steps.parameters.outputs.date_key }}/${gender}_${artifact_type}.xlsx"
+                  if [[ ! -s "$workbook" ]]; then
+                    echo "Missing recap workbook: $workbook" >&2
+                    complete=false
+                    continue
+                  fi
+                  python3 static/python/excel_to_hugo_multiple_sheets.py "$workbook" "$json_root"
+                done
               done
-            done
+            fi
             if [[ "$complete" == true ]] && python3 -c \
               "from pathlib import Path; from pipelines.weekly_recap_publication import validate_sport_artifacts; validate_sport_artifacts(Path('$NORDIC_RECAP_JSON_ROOT'), '$sport')"; then
               successful+=("$sport")
@@ -657,7 +667,11 @@ jobs:
           for sport in "${sports[@]}"; do
             destination="data/$sport/drafts/weekly-recap/$DATE_KEY"
             mkdir -p "$destination"
-            cp "../blog/$destination/"*.json "$destination/"
+            if [[ "$sport" == "alpine" ]]; then
+              PYTHONPATH=../blog python3 -m pipelines.weekly_recap_standings --publish-from "../blog/$destination" --output-root "$destination" --logical-date "${{ steps.parameters.outputs.logical_date }}"
+            else
+              cp "../blog/$destination/"*.json "$destination/"
+            fi
             git add "$destination"
           done
           mkdir -p content/post/weekly-recap
@@ -682,6 +696,8 @@ jobs:
           path: |
             ${{ runner.temp }}/weekly-recap-xlsx/
             ${{ runner.temp }}/weekly-recap-json/
+            ${{ runner.temp }}/weekly-recap-inputs/alpine/*standings-source.json
+            ${{ runner.temp }}/weekly-recap-inputs/alpine/standings-availability.json
 
       - name: Retain final readiness decision
         if: always() && steps.detect.outputs.should_run == 'true'

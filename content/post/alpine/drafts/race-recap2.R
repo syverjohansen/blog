@@ -1,16 +1,3 @@
-# Load required libraries
-# library(arrow)  # no longer needed for CSV files
-library(readxl) # for reading Excel files
-library(tidyverse)
-library(dplyr)
-library(ggplot2)
-library(openxlsx)
-library(writexl)
-library(logger)
-library(mgcv)     # for GAM models
-library(leaps)    # for feature selection
-library(lubridate) # for date handling
-
 BLOG_ROOT <- path.expand(Sys.getenv("NORDIC_BLOG_ROOT", "~/blog/daehl-e"))
 DATA_ROOT <- path.expand(Sys.getenv(
   "NORDIC_RECAP_DATA_ROOT",
@@ -25,6 +12,36 @@ LOGICAL_DATE <- if (nzchar(LOGICAL_DATE_VALUE)) {
   as.Date(LOGICAL_DATE_VALUE)
 } else {
   Sys.Date()
+}
+
+# The optional standings boundary selects only the existing weekly Elo writer.
+# Complete mode keeps the original model libraries and their attachment order.
+availability_path <- file.path(DATA_ROOT, "standings-availability.json")
+ELO_ONLY <- FALSE
+if (file.exists(availability_path)) {
+  if (!requireNamespace("jsonlite", quietly = TRUE)) stop("jsonlite required")
+  availability <- jsonlite::fromJSON(availability_path, simplifyVector = FALSE)
+  if (!identical(availability$schema, "nordicnumbers.recap-optional-standings/v1") ||
+      !identical(availability$logical_date, as.character(LOGICAL_DATE)) ||
+      !availability$mode %in% c("full", "elo-only")) stop("Invalid standings mode receipt")
+  ELO_ONLY <- availability$mode == "elo-only"
+}
+if (ELO_ONLY) {
+  library(dplyr)
+  library(writexl)
+} else {
+  # Load required libraries
+  # library(arrow)  # no longer needed for CSV files
+  library(readxl) # for reading Excel files
+  library(tidyverse)
+  library(dplyr)
+  library(ggplot2)
+  library(openxlsx)
+  library(writexl)
+  library(logger)
+  library(mgcv)     # for GAM models
+  library(leaps)    # for feature selection
+  library(lubridate) # for date handling
 }
 
 # Define file paths (ALPINE PATHS)
@@ -188,6 +205,14 @@ generate_weekly_elo_change <- function(chrono_data, gender, base_dir) {
 # Generate weekly Elo change reports
 men_elo_changes <- generate_weekly_elo_change(men_chrono, "men", base_dir)
 women_elo_changes <- generate_weekly_elo_change(ladies_chrono, "ladies", base_dir)
+
+# Optional standings identity failures do not invalidate accepted weekly Elo.
+if (ELO_ONLY) {
+  for (gender in c("men", "ladies")) for (kind in c("standings_predictions", "magic_numbers"))
+    unlink(file.path(get_output_dir(), paste0(gender, "_", kind, ".xlsx")))
+  message("Elo-only recap: standings-dependent projections unavailable; see bound per-sex coverage")
+  quit(save = "no", status = 0)
+}
 
 # Points system setup (ALPINE POINTS SYSTEM)
 alpine_points <- c(100,80,60,50,45,40,36,32,29,26,24,22,20,18,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1)

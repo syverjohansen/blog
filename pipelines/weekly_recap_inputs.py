@@ -22,7 +22,7 @@ MODEL_FILES = tuple(f"content/post/{s}/drafts/race-recap2.R" for s in SUPPORTED_
     "pipelines/resources/alpine_reconciliation/semantic-obligations.json",
     "pipelines/resources/alpine_reconciliation/authority-control-inventory.json",
     "static/python/excel_to_hugo_multiple_sheets.py", "pipelines/weekly_recap_publication.py",
-    "pipelines/recap_identity_coverage.py", "pipelines/result_intake_observation.py", "pipelines/result_intake_transport.py",
+    "pipelines/weekly_recap_standings.py", "pipelines/recap_identity_coverage.py", "pipelines/result_intake_observation.py", "pipelines/result_intake_transport.py",
     "pipelines/weekly_recap_recovery.py", "pipelines/weekly_recap_inputs.py", "pipelines/results_identity_continuation.py", "pipelines/recap_migration_deferral.py", "pipelines/resources/recap-migration-source.json",
 )
 GENERATION_NAMES = {
@@ -69,6 +69,7 @@ def runtime_environment():
 
 def bindings(*, blog_root, ski_root, prepared_root, logical_date, sports):
     files = {}
+    optional_standings = None
     if "alpine" in sports and os.environ.get("NORDIC_ALPINE_FEATURE_MODE", "legacy-classified") == "state-v1":
         from pipelines.alpine_feature_state import read_bundle
         manifest_path = Path(os.environ.get("NORDIC_ALPINE_BUNDLE", ""))
@@ -89,7 +90,22 @@ def bindings(*, blog_root, ski_root, prepared_root, logical_date, sports):
     for sport in sports:
         if sport not in SUPPORTED_SPORTS:
             raise WeeklyRecapError("invalid material input sport")
-        names = ["races.csv"] + [f"{g}_{kind}.csv" for g in GENDERS for kind in ("chrono", "standings")]
+        from pipelines.weekly_recap_standings import read_availability, RECEIPT
+        availability = read_availability(prepared_root / sport) if sport == "alpine" else None
+        if availability and availability["logical_date"] != str(logical_date):
+            raise WeeklyRecapError("standings logical date differs")
+        kinds = ("chrono",) if availability and availability["mode"] == "elo-only" else ("chrono", "standings")
+        names = ["races.csv"] + [f"{g}_{kind}.csv" for g in GENDERS for kind in kinds]
+        if availability:
+            optional_standings = availability
+            names += [RECEIPT] + [f"{g}_standings-source.json" for g in GENDERS]
+            for gender, item in availability["genders"].items():
+                retained = prepared_root / sport / f"{gender}_standings-source.json"
+                if digest(retained) != item["rows_sha256"]:
+                    raise WeeklyRecapError("retained standings source changed")
+                rows = json.loads(retained.read_text())
+                if type(rows) is not list or len(rows) != item["row_count"]:
+                    raise WeeklyRecapError("retained standings source count differs")
         if sport != "alpine":
             names += ["elevation.csv"] + [f"{g}_chrono_elevation.csv" for g in GENDERS]
         for name in names:
@@ -106,6 +122,7 @@ def bindings(*, blog_root, ski_root, prepared_root, logical_date, sports):
     files["recap-scope"] = {"sha256": digest(scope)} if scope.exists() else {"status": "absent"}
     coverage = prepared_root / "results-receipts.json"
     return {"logical_date": str(logical_date), "sports": sorted(sports), "data": files,
+            "optional_standings": optional_standings,
             "results_coverage": {"sha256": digest(coverage)} if coverage.exists() else {"status": "absent"},
             "blog_code": {p: digest(blog_root / p) for p in MODEL_FILES}, "ski_code": ski_code,
             "settings": {"alpine_feature_mode": os.environ.get("NORDIC_ALPINE_FEATURE_MODE", "legacy-classified"), "alpine_bundle_sha256": os.environ.get("NORDIC_ALPINE_BUNDLE_SHA256"), "logical_date_override": str(logical_date), "generation_plan": generation_plan((blog_root / ".github/workflows/weekly-recap.yml").read_text())},
@@ -202,6 +219,9 @@ def seal_inputs(*, input_report, data_root, producer, **kwargs):
         raise WeeklyRecapError("only this original generation attempt can seal models")
     if bindings(**kwargs) != item["bindings"]:
         raise WeeklyRecapError("material inputs changed during generation")
+    from pipelines.weekly_recap_standings import read_availability
+    if "alpine" in kwargs["sports"] and read_availability(kwargs["prepared_root"] / "alpine") != read_availability(data_root / "alpine"):
+        raise WeeklyRecapError("output standings coverage differs from consumed input")
     artifacts = {f"{s}/{p.name}": digest(p) for s in kwargs["sports"] for p in validate_sport_artifacts(data_root, s)}
     item["seal"] = {"status": "generated_validated", "artifact_sha256": artifacts}
     input_report.write_text(json.dumps(report, indent=2) + "\n")
