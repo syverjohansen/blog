@@ -86,7 +86,7 @@ def prepare(html, identity_rows, histories, output, *, expected_count=76):
 
 def publish(repository, table, coverage, generated_at, model):
     """Validate full-field XLSX-derived table before exposing a retro fragment."""
-    from race_picks_aggregation import build_combined_post
+    from pipelines.race_picks_aggregation import build_combined_post
     if model['feature_mode'] != 'legacy-classified' or type(model['simulations']) is not int or model['simulations'] < 1 or model['seed'] != 20260325:
         raise ValueError('bound unchanged model configuration required')
     for key in ('r_sha256','parameters_sha256'):

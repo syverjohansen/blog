@@ -96,7 +96,7 @@
   "reviewed_source_manifest_sha256": "c63b1d3d13d2107e72d1b7e5bcba98c486ad03a2d702153fedcf0621e536b4a8",
   "source_stat_review_sha256": "77172773ac6f137073e60eaaa7de06b2ec9565065dfcf446882469dbf1a8e214",
   "executed_adapter_sha256": "0515d05f2a8d57093c9265e78a46def34ebc3ae5d53cd8223d9212a6149095cd",
-  "packaged_adapter_note": "Only the two Ski imports moved from module scope into prepare; consumer imports without a Ski checkout. The real model and transformation bodies are unchanged. Packaged import placement has no local rerun claim; hosted component CI qualifies the package.",
+  "packaged_adapter_note": "The two Ski imports moved from module scope into prepare; the publication consumer uses a package-qualified pipelines.race_picks_aggregation import. Transformation/model/writer bodies are otherwise unchanged. Actual real-model and saved consumer receipts refer to the operator-context adapter hash above; packaged imports are separately qualified by hosted component CI and exact-head review, not an unperformed local rerun.",
   "actual_stage_results": [
     {
       "phase": "qualification",
