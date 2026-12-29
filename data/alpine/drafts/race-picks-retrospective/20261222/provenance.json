@@ -1,0 +1,126 @@
+{
+  "schema": "alpine-recorded-participant-reconstruction-provenance/v1",
+  "event": "FIS:AL:131607",
+  "event_date": "2026-12-22",
+  "product": "after-event recorded-participant conditional reconstruction",
+  "generated_at": "2026-12-29T18:34:30.198259+00:00",
+  "original_recorded_count": 76,
+  "included_count": 76,
+  "excluded_count": 0,
+  "cutoff_exclusive": "2026-12-22",
+  "original_announced_field_available": false,
+  "recorded_membership_selection_bias": true,
+  "target_outcomes_excluded_from_model_inputs": true,
+  "not_as_issued": true,
+  "independent_validation": false,
+  "source_ski": "4fb01831f60bdd1b1388177414d4e87b9773f33b",
+  "source_blog": "58f4ae3e40c4c53f46217c2e181a664c9de44300",
+  "normal_input_publication_run": 52536357272,
+  "input_archive_sha256": "4b70495e45fc38de8ef1918743feb255b7663c6dd1bd4d30f01f5964f522cc02",
+  "selected_input_roles": {
+    "html": {
+      "archive_entry": "alpine-results-update/provider-readiness/raw/131607.html",
+      "bytes": 502845,
+      "sha256": "256d4ba2204dfe971819f3d05efc1cbbff70b20583a10f2ef1cc870312415487",
+      "CRC": 2713694881,
+      "git_blob": "6fc6652514127b0ff5f1be8a5562f3714b77cb1b"
+    },
+    "men": {
+      "archive_entry": "alpine-results-update/participation/promotion/men_chrono.csv",
+      "bytes": 32602596,
+      "sha256": "e345f7e8c3e9f6a7e9231c76d51aa0dc4a11c50faba1997dd599c7ce0b7d23c1",
+      "CRC": 2649654954,
+      "git_blob": "6d57ca1818be0f1e6702b31b52dbe3587076ddb6",
+      "source_rows": 92650,
+      "prepared_rows": 92650,
+      "prepared_max_date": "2026-12-20 00:00:00"
+    },
+    "ladies": {
+      "archive_entry": "alpine-results-update/participation/promotion/ladies_chrono.csv",
+      "bytes": 30380593,
+      "sha256": "c4d4ef0d22c512bf248a2d76f603567415954b0025c858064c4d46981aea1e04",
+      "CRC": 4058328492,
+      "git_blob": "892435f84bcd665656f8972ecda9b27dd7a18108",
+      "source_rows": 82621,
+      "prepared_rows": 82595,
+      "prepared_max_date": "2026-12-18 00:00:00"
+    },
+    "identity": {
+      "archive_entry": "alpine-results-update/participation/identity/identity_map.csv",
+      "bytes": 6397,
+      "sha256": "d270c8cb1051f4b6833264eaa6a06390a1311decdd4418120467213cbf7e1c52",
+      "CRC": 2684364976,
+      "git_blob": "881a71b9e52bf3724f65d26f701504544a088265"
+    }
+  },
+  "prepared_input_roles": {
+    "men_chrono.csv": {
+      "bytes": 32260923,
+      "sha256": "bd3880908b5d9c07a15b69ddf742ed8c7ab2317f75738a7270a4ac237efaac0e"
+    },
+    "ladies_chrono.csv": {
+      "bytes": 30055829,
+      "sha256": "f25be668f30644ab1211feab05c4ed8da248d0c7f5691326db184b47a66557ca"
+    },
+    "races.csv": {
+      "bytes": 66,
+      "sha256": "c8f499d23da3b46d46500065b104289392c38aee2812261aa08850780eeef496"
+    },
+    "startlist_races_ladies.csv": {
+      "bytes": 23713,
+      "sha256": "4f98720760ca23fddbe685d89f705b9be12814088c6f7eb81239dcc96b51ff69"
+    },
+    "prediction-query.json": {
+      "bytes": 18729,
+      "sha256": "9f9001630be0c4f8258bab18d17656b1c12b5be2dd8e6b347350a33f3d08f5a7"
+    },
+    "coverage-evidence.json": {
+      "bytes": 14144,
+      "sha256": "67675e38ceaa7dfe366246b87db894b6fbbd9d75d2778f04d5669598e0d3939a"
+    }
+  },
+  "no_prior_classified_history_canonical_ids": [
+    "5954",
+    "6162"
+  ],
+  "model": {
+    "r_sha256": "0ff68484702ae4a157f763c8969962bce4296bcc9ce9969970858770db36abcc",
+    "parameters_sha256": "92081cd33d1a63f10ae06b68b18c9fe555e80c6e9aba7b73a43ad3fb8b925408",
+    "feature_mode": "legacy-classified",
+    "seed": 20260325,
+    "simulations": 10000,
+    "blog_revision": "58f4ae3e40c4c53f46217c2e181a664c9de44300",
+    "ski_revision": "4fb01831f60bdd1b1388177414d4e87b9773f33b",
+    "qualification_sha256": "b3b9108d98a339ecb4c1afddfc578c54214a3b7b77d3c518d593ad7db604670c"
+  },
+  "reviewed_source_manifest_sha256": "c63b1d3d13d2107e72d1b7e5bcba98c486ad03a2d702153fedcf0621e536b4a8",
+  "source_stat_review_sha256": "77172773ac6f137073e60eaaa7de06b2ec9565065dfcf446882469dbf1a8e214",
+  "executed_adapter_sha256": "0515d05f2a8d57093c9265e78a46def34ebc3ae5d53cd8223d9212a6149095cd",
+  "packaged_adapter_note": "Only the two Ski imports moved from module scope into prepare; consumer imports without a Ski checkout. The real model and transformation bodies are unchanged. Packaged import placement has no local rerun claim; hosted component CI qualifies the package.",
+  "actual_stage_results": [
+    {
+      "phase": "qualification",
+      "status": "passed",
+      "wall_seconds": 3.80617,
+      "peak_process_tree_RSS_bytes": 535527424
+    },
+    {
+      "phase": "forecast",
+      "status": "passed",
+      "wall_seconds": 38.707188,
+      "peak_process_tree_RSS_bytes": 919601152
+    },
+    {
+      "phase": "consumer",
+      "status": "passed",
+      "wall_seconds": 0.902534,
+      "peak_process_tree_RSS_bytes": 151912448
+    }
+  ],
+  "deployment_verified": false,
+  "limitations": [
+    "Classified-history compatibility mode is not a reconstruction of complete terminal-participation state.",
+    "Membership was recorded after the event and is selection-biased.",
+    "This is not prospective/as-issued scoring, calibration or predictive-skill evidence."
+  ]
+}
