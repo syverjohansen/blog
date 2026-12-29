@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import subprocess
@@ -19,6 +20,7 @@ from pipelines.test_pipeline import PipelineCheckError, git_state, parse_iso_dat
 
 from pipelines.alpine_prediction_quality import validate_identity_report, IdentityQualityError
 from pipelines.alpine_prediction_coverage import delivery_payload
+from pipelines.alpine_prediction_scope import select_schedule
 
 from pipelines.alpine_hosted_inputs import resolve_hosted, InputError
 
@@ -119,6 +121,8 @@ def run_shadow(
     run_id: str,
     allow_network: bool,
     skip_no_race: bool = False,
+    rating_ledger_path: Path | None = None,
+    rating_scope_json: str = "",
     command_runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> Path:
     parse_iso_date(logical_date)
@@ -167,6 +171,26 @@ def run_shadow(
 
     code = {"blog": git_state(blog_root), "ski": git_state(ski_root)}
     write_json_atomic(manifests_root / "input-deployment.json", deployment)
+    component_scope = None
+    if rating_scope_json and rating_ledger_path is None:
+        raise ShadowRunnerError("transported rating scope requires the exact accepted ledger")
+    if rating_ledger_path is not None:
+        try:
+            races, component_scope = select_schedule(races, rating_ledger_path, ski_root,
+                logical_date, rating_scope_json, run_root / "component-scope")
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            raise ShadowRunnerError(f"prediction component admission failed: {exc}") from exc
+        if component_scope["status"] == "unavailable":
+            write_json_atomic(manifest_path, {
+                "schema_version": RUN_SCHEMA_VERSION, "pipeline_id": "alpine_production_shadow",
+                "run_id": run_id, "logical_date": logical_date, "status": "skipped", "code": code,
+                "skip_reason": "all_rating_components_pending",
+                "prediction_component_scope": component_scope,
+                "prediction_component_scope_sha256": hashlib.sha256((run_root / "component-scope/scope.json").read_bytes()).hexdigest(),
+                "notification_payload": {"status": "unavailable", "publication_status": "not_verified",
+                                         "pending_sections": component_scope["pending_rating_events"]},
+                "outputs": [], "task_outcomes": [], "publication": {"status": "disabled"}})
+            return manifest_path
     tasks = [
         "schedule_gate",
         "acquire_current_inputs",
@@ -272,7 +296,9 @@ def run_shadow(
             "skip_reason": "no_eligible_prediction_field", "code": code,
             "task_outcomes": task_outcomes + [{"task_id": tasks[2], "status": "skipped"}],
             "quality_results": {"prediction_identity": identity_quality},
-            "prediction_coverage": delivery_payload(identity_quality, logical_date),
+            "prediction_coverage": delivery_payload(identity_quality, logical_date, component_scope),
+            "prediction_component_scope": component_scope,
+            "prediction_component_scope_sha256": hashlib.sha256((run_root / "component-scope/scope.json").read_bytes()).hexdigest() if component_scope else None,
             "outputs": [], "publication": {"status": "disabled"},
         })
         return manifest_path
@@ -346,6 +372,8 @@ def run_shadow(
         raise ShadowRunnerError(f"shadow manifest failed safety checks: {manifest_path}")
     manifest.setdefault("quality_results", {})["prediction_identity"] = identity_quality
     manifest["input_deployment"] = deployment
+    manifest["prediction_component_scope"] = component_scope
+    manifest["prediction_component_scope_sha256"] = hashlib.sha256((run_root / "component-scope/scope.json").read_bytes()).hexdigest() if component_scope else None
     manifest["schema_version"] = RUN_SCHEMA_VERSION
     manifest["pipeline_id"] = "alpine_production_shadow"
     manifest["task_outcomes"] = [
@@ -368,6 +396,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--n-simulations", type=int, default=50)
     parser.add_argument("--run-id")
     parser.add_argument("--allow-network", action="store_true")
+    parser.add_argument("--rating-ledger", type=Path)
+    parser.add_argument("--rating-scope-json", default="")
     parser.add_argument(
         "--skip-no-race",
         action="store_true",
@@ -390,6 +420,8 @@ def main() -> int:
             run_id=run_id,
             allow_network=args.allow_network,
             skip_no_race=args.skip_no_race,
+            rating_ledger_path=args.rating_ledger,
+            rating_scope_json=args.rating_scope_json,
         )
     except (PipelineCheckError, ShadowRunnerError, ValueError) as exc:
         print(str(exc), file=sys.stderr)

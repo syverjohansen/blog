@@ -608,17 +608,14 @@ jobs:
           git push origin HEAD:main
           echo "Published season $SEASON from ski commit $SKI_SHA." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Retain affected combined forecast coverage
-        if: steps.candidate.outputs.rating_pending == 'true'
+      - name: Bind component-specific prediction holds
         run: |
-          python3 - "${{ steps.parameters.outputs.results_root }}/registry-forecast-coverage.json" <<'PYFORECAST'
-          import json,sys
-          from pathlib import Path
-          Path(sys.argv[1]).write_text(json.dumps({'schema_version':'nordicnumbers.alpine-forecast-input-coverage/v1','state':'pending','reason':'coupled_rating_inputs_pending','combined_forecast_dispatched':False,'independent_history_and_site_products':'continued','model_admission':'not_assessed'})+'\n')
-          PYFORECAST
+          python3 -m pipelines.alpine_prediction_scope \
+            --normal-report "${{ steps.parameters.outputs.results_root }}/report.json" \
+            --output "${{ steps.parameters.outputs.results_root }}/registry-forecast-scope.json"
 
       - name: Trigger today's prediction workflow
-        if: (github.event_name == 'schedule' || inputs.run_predictions == true) && steps.candidate.outputs.rating_pending != 'true'
+        if: github.event_name == 'schedule' || inputs.run_predictions == true
         env:
           GH_TOKEN: ${{ github.token }}
           SEASON: ${{ steps.season.outputs.season }}
@@ -630,6 +627,7 @@ jobs:
             -f expected_season="$SEASON" \
             -f n_simulations=10000 \
             -f ski_ref="$SKI_SHA" \
+            -f rating_scope_json="$(cat '${{ steps.parameters.outputs.results_root }}/registry-forecast-scope.json')" \
             -f publish_predictions=true
 
       - name: Authenticate migration deferral against runtime bytes

@@ -50,7 +50,16 @@ deployment/readback are external boundaries and are not exercised.
 
 This first delivery slice is one event/sex; multiple-race sheet publication
 retains its pre-existing contract. No full-field or predictive-skill claim is
-made. Source review, CI and user merge precede activation. The separate normal
-controller's global `rating_pending` dispatch predicate is an explicit delivery
-dependency owned by D/ROOT; this source change does not alter it or D's pinned
-131607 retrospective helper.
+made. Source review, CI and user merge precede activation. The normal controller now transports authenticated component holds instead of
+using any pending event to veto the entire prediction dispatch. The target
+rechecks the exact accepted Git ledger and selects independent event/sex sections
+before provider acquisition. Provider/registry report hashes, the target ledger
+Git blob/SHA256, original schedule and selected/pending section partition are
+retained. Unattributed pending, schema/hash drift and future scope fail closed.
+An unacquired section has unknown native counts, not zero athletes. This is
+separate from entrant exclusions inside an acquired field. All-held sections
+skip acquisition/model work; other qualified products remain independent.
+The fixture executes the actual controller shell through a mocked external
+GitHub dispatch, then consumes its component payload with the real normal
+runner. It covers a pending M component, usable L field and ledger/hash negatives.
+D's pinned 131607 retrospective helper and accepted rating state are unchanged.

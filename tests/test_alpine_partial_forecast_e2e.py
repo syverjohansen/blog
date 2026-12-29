@@ -22,7 +22,8 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from pipelines.alpine_shadow_runner import run_shadow
+from pipelines.alpine_shadow_runner import run_shadow, ShadowRunnerError
+from pipelines.alpine_prediction_scope import normal_scope
 from pipelines.alpine_publication_candidate import prepare_candidate
 from pipelines.alpine_prediction_coverage import validate_field_output
 from pipelines.alpine_prediction_quality import validate_identity_report
@@ -86,6 +87,15 @@ class NormalPartialForecastE2E(unittest.TestCase):
             for sex, gender in (("M", "men"), ("L", "ladies")):
                 history(sex).to_csv(inputs / f"{gender}_chrono.csv", index=False)
             pd.DataFrame([dict(Date="11/21/2026", Startlist="https://www.fis-ski.com/DB/general/results.html?sectorcode=AL&raceid=999", Sex="L", City="Test", Country="France", Distance="Slalom", Period=1, Championship=0, Race=1)]).to_csv(inputs / "races.csv", index=False)
+            ledger = inputs / "raw_result_contexts.json"
+            ledger.write_text(json.dumps({"schema_version": "nordicnumbers.alpine-raw-result-contexts/v1",
+                                         "contexts": [], "pending": [{"sex": "M", "season": 2027, "withheld_reason": "identity_pending"}]}))
+            schedule = pd.read_csv(inputs / "races.csv")
+            men = schedule.iloc[0].copy()
+            men["Sex"] = "M"
+            men["Distance"] = "Super G"
+            men["Startlist"] = men["Startlist"].replace("999", "998")
+            pd.concat([pd.DataFrame([men]), schedule]).to_csv(inputs / "races.csv", index=False)
             (inputs / "fis_identity_aliases.csv").write_text("sex,fis_competitor_id,fis_code,fis_name,canonical_id,canonical_name\n")
             git(ski, "init", "-q")
             git(ski, "add", ".")
@@ -99,6 +109,44 @@ class NormalPartialForecastE2E(unittest.TestCase):
                                NORDIC_INTEGRATION_PYTHON=sys.executable,
                                PYTHONDONTWRITEBYTECODE="1")
 
+            # Execute the actual controller helper and dispatch shell with only
+            # the external GitHub POST and deterministic clock replaced.
+            normal = root / "normal"
+            normal.mkdir()
+            registry = {"schema_version": "nordicnumbers.result-identity-intake/v1",
+                        "canonical_rating": {"withheld_events": 1, "blocked_season_sex_components": [[2027, "M"]]}}
+            data = json.dumps(registry).encode()
+            (normal / "registry.json").write_bytes(data)
+            report = {"schema_version": "nordicnumbers.alpine-results-update/v1", "status": "candidate", "as_of": "2026-11-20",
+                      "registry_intake": "registry.json", "registry_intake_sha256": hashlib.sha256(data).hexdigest()}
+            (normal / "report.json").write_text(json.dumps(report))
+            workflow = (BLOG / ".github/workflows/alpine-site-data-update.yml").read_text()
+            def shell_step(name):
+                import textwrap
+                block = workflow.split("      - name: " + name + "\n", 1)[1].split("\n      - name:", 1)[0]
+                return textwrap.dedent(block.split("        run: |\n", 1)[1]).replace("${{ steps.parameters.outputs.results_root }}", str(normal))
+            fakebin = root / "bin"
+            fakebin.mkdir()
+            gh = fakebin / "gh"
+            gh.write_text("#!" + sys.executable + "\nimport json,sys\nfrom pathlib import Path\nPath(" + repr(str(root / "dispatch.json")) + ").write_text(json.dumps(sys.argv[1:]))\n")
+            gh.chmod(0o755)
+            clock = fakebin / "date"
+            clock.write_text("#!/bin/sh\nprintf '" + DAY + "\\n'\n")
+            clock.chmod(0o755)
+            dispatch_env = {**os.environ, "PATH": str(fakebin) + ":" + os.environ["PATH"],
+                            "SKI_SHA": git(ski, "rev-parse", "HEAD"), "SEASON": "2027"}
+            for name in ("Bind component-specific prediction holds", "Trigger today's prediction workflow"):
+                subprocess.run(["bash", "-e", "-c", shell_step(name)], cwd=BLOG, env=dispatch_env, check=True)
+            dispatched = json.loads((root / "dispatch.json").read_text())
+            scope_json = next(arg.removeprefix("rating_scope_json=") for arg in dispatched if arg.startswith("rating_scope_json="))
+            self.assertEqual("M", json.loads(scope_json)["components"][0]["sex"])
+            self.assertNotIn("rating_pending !=", workflow.split("      - name: Trigger today's prediction workflow", 1)[1].split("      - name:", 1)[0])
+            # Hash drift/unknown pending cannot turn into a permissive plan.
+            (normal / "registry.json").write_text("{}")
+            with self.assertRaises(ValueError):
+                normal_scope(normal / "report.json")
+            (normal / "registry.json").write_bytes(data)
+
             def provider_boundary(command, **kwargs):
                 if "startlist-scrape-races.py" in str(command[1]):
                     command = [*command, "--fixture-dir", str(fixtures)]
@@ -109,7 +157,8 @@ class NormalPartialForecastE2E(unittest.TestCase):
                 with patch.dict(os.environ, environment):
                     manifest = run_shadow(blog_root=BLOG, ski_root=ski, output_root=root / "runs",
                                           logical_date=DAY, expected_season=2027, n_simulations=250,
-                                          run_id=name, allow_network=False, command_runner=provider_boundary)
+                                          run_id=name, allow_network=False, command_runner=provider_boundary,
+                                          rating_ledger_path=ledger, rating_scope_json=scope_json)
                 return manifest, manifest.parent.parent
 
             eligible = [*range(1, 13), 76]
@@ -119,6 +168,8 @@ class NormalPartialForecastE2E(unittest.TestCase):
             quality = value["quality_results"]["prediction_identity"]
             self.assertEqual((14, 13, 1), tuple(quality["events"][0][k] for k in ("official_athletes", "modeled_athletes", "unknown_omissions")))
             self.assertEqual("100077", quality["events"][0]["excluded_identities"][0]["fis_competitor_id"])
+            self.assertEqual(["M"], [e["Sex"] for e in value["prediction_component_scope"]["pending_rating_events"]])
+            self.assertEqual(["L"], [e["Sex"] for e in value["prediction_component_scope"]["selected_scheduled_events"]])
             acquired = run_root / "acquisition"
             startlist = pd.read_csv(acquired / "startlist_races_ladies.csv", dtype=str)
             self.assertEqual(set(map(str, eligible)), set(startlist.ID))
@@ -142,6 +193,8 @@ class NormalPartialForecastE2E(unittest.TestCase):
             post = root / "post/race-picks/fragments/20261121/alpine.md"
             self.assertIn("13 of 14 official-source athletes", post.read_text())
             self.assertIn("100077", post.read_text())
+            self.assertIn("Pending section — Men", post.read_text())
+            self.assertIn("No native field was acquired", post.read_text())
             self.assertIn("missing", post.read_text())
             self.assertEqual(1, result["notification_payload"]["excluded_entries"])
             self.assertEqual("not_verified", result["notification_payload"]["publication_status"])
@@ -197,6 +250,37 @@ class NormalPartialForecastE2E(unittest.TestCase):
             finally:
                 sys.path.pop(0)
             self.assertEqual(original_hashes, {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs.iterdir()})
+            # The accepted ledger remains an independent fail-closed gate even
+            # if a caller transports an empty normal-run restriction list.
+            saved_ledger = ledger.read_bytes()
+            ledger.write_text(json.dumps({"schema_version": "nordicnumbers.alpine-raw-result-contexts/v1", "pending": []}))
+            with self.assertRaisesRegex(ShadowRunnerError, "exact accepted Git bytes"):
+                run("tampered-ledger", eligible)
+            ledger.write_bytes(saved_ledger)
+            held = json.loads(saved_ledger)
+            held["pending"].append({"sex": "L", "season": 2027, "withheld_reason": "identity_pending"})
+            ledger.write_text(json.dumps(held))
+            git(ski, "add", ".")
+            git(ski, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "Synthetic all-dependent-components hold")
+            allheld_manifest, allheld_root = run("all-components-held", eligible)
+            allheld = json.loads(allheld_manifest.read_text())
+            self.assertEqual("all_rating_components_pending", allheld["skip_reason"])
+            self.assertEqual([], allheld["outputs"])
+            self.assertFalse((allheld_root / "acquisition").exists())
+            self.assertFalse((allheld_root / "workspace").exists())
+
+            # Real production sampler body rejects invalid distributions before
+            # drawing RNG; this is not a replacement sampler or model stub.
+            guard = root / "invalid-sampler.R"
+            guard.write_text("""args <- commandArgs(TRUE)
+e <- parse(args[1]); body <- Filter(function(x) is.call(x) && identical(x[[1]], as.name('<-')) && identical(x[[2]], as.name('simulate_race_positions')), as.list(e))
+stopifnot(length(body)==1); eval(body[[1]])
+set.seed(73); before <- .Random.seed
+bad <- list(list(athlete_id='1',mean=NA_real_,sd=4,n_actual_races=1))
+err <- tryCatch({simulate_race_positions(bad);NULL},error=identity)
+stopifnot(inherits(err,'error'),grepl('Invalid distribution',conditionMessage(err)),identical(before,.Random.seed))
+""")
+            subprocess.run(["Rscript", str(guard), str(BLOG / "content/post/alpine/drafts/race-picks-simulation.R")], check=True)
         finally:
             if temp:
                 temp.cleanup()

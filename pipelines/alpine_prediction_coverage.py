@@ -32,7 +32,7 @@ def validate_field_output(document: dict, expected_ids: set[str]) -> None:
         previous = values
 
 
-def delivery_payload(quality: dict, logical_date: str) -> dict:
+def delivery_payload(quality: dict, logical_date: str, component_scope: dict | None = None) -> dict:
     """One saved payload for the existing consolidated notification channel.
 
     Publication success is supplied by the delivery owner after actual publish;
@@ -50,6 +50,8 @@ def delivery_payload(quality: dict, logical_date: str) -> dict:
         "included_entries": sum(e["modeled_athletes"] for e in events),
         "excluded_entries": sum(e["unknown_omissions"] for e in events),
         "events": events,
+        "pending_sections": (component_scope or {}).get("pending_rating_events", []),
+        "entry_count_scope": "acquired official fields only; unacquired sections have unknown native counts",
         "review_queue": quality["review_queue"],
         "review_queue_sha256": quality["review_queue_sha256"],
         "accepted_histories_modified": False,

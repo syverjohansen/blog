@@ -6,7 +6,7 @@ from datetime import date
 import html
 
 
-def publication_markdown(logical_date: date, genders: list[str], identity_quality: dict | None = None) -> bytes:
+def publication_markdown(logical_date: date, genders: list[str], identity_quality: dict | None = None, component_scope: dict | None = None) -> bytes:
     labels = {"men": "Men", "ladies": "Ladies"}
     date_key = logical_date.strftime("%Y%m%d")
     lines = [
@@ -24,6 +24,12 @@ def publication_markdown(logical_date: date, genders: list[str], identity_qualit
         "",
         "## Alpine",
     ]
+    if component_scope:
+        for event in component_scope.get("pending_rating_events", []):
+            label = "Men" if event["Sex"] == "M" else "Ladies"
+            lines.extend(["", f"**Pending section — {label} · {html.escape(str(event['Distance']))}:** "
+                          "dependent rating inputs are held. No native field was acquired or modeled for this section; "
+                          "its athlete count and probabilities are unavailable. Independently qualified predictions follow."])
     if identity_quality:
         for event in identity_quality["events"]:
             label = "Men" if event["sex"] == "M" else "Ladies"
