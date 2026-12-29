@@ -1,0 +1,19 @@
+{
+  "schema": "alpine-retro-131607/v1",
+  "generated_at": "2026-12-29T18:34:30.198259+00:00",
+  "model": {
+    "r_sha256": "0ff68484702ae4a157f763c8969962bce4296bcc9ce9969970858770db36abcc",
+    "parameters_sha256": "92081cd33d1a63f10ae06b68b18c9fe555e80c6e9aba7b73a43ad3fb8b925408",
+    "feature_mode": "legacy-classified",
+    "seed": 20260325,
+    "simulations": 10000,
+    "blog_revision": "58f4ae3e40c4c53f46217c2e181a664c9de44300",
+    "ski_revision": "4fb01831f60bdd1b1388177414d4e87b9773f33b",
+    "qualification_sha256": "b3b9108d98a339ecb4c1afddfc578c54214a3b7b77d3c518d593ad7db604670c"
+  },
+  "cutoff_exclusive": "2026-12-22",
+  "recorded_field_count": 76,
+  "not_as_issued": true,
+  "selection_bias": "post-event recorded-participant membership; original announced field unavailable",
+  "independent_validation": false
+}
