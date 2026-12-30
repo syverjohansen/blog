@@ -1,0 +1,336 @@
+"""Opt-in annual Tour direct-point build. Planning is default; outputs are drafts.
+
+No acquisition, rating updates, Git writes, account action or deployment. External
+scheduler admission is still required for numerical work. Nonfictional execution
+also requires the exact externally bound unpublished operation/model receipt.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import csv
+import hashlib
+import importlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from datetime import date, datetime, timezone
+
+from pipelines.cross_country_tour_point_contract import Held, canonical, persist, utc
+from pipelines.cross_country_tour_features import project, save_projection, read_saved_roles, write_csv
+from pipelines.cross_country_tour_direct_points import (
+    SCHEMA, OBJECTIVE, build_direct, consume_direct, write_direct_post,
+    validate_form_provenance,
+)
+from pipelines.cross_country_tour_query import input_contract, write_query_contract
+
+MODEL_VERSION = 'TOUR_FINAL_FIS50_ELO_FC_V2_PERSONAL_HISTORY_Q1'
+ASSETS = Path(__file__).parent / 'resources/tour_fantasy_history_v2'
+
+
+def sha(body):
+    return hashlib.sha256(body).hexdigest()
+
+
+def authenticated(descriptor):
+    """Only named local immutable artifacts; never fetch missing objects."""
+    path = Path(descriptor['path']).resolve(strict=True)
+    if not path.is_file() or path.is_symlink():
+        raise Held('local regular input required')
+    before = path.stat()
+    body = path.read_bytes()
+    after = path.stat()
+    keys = ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+    if (len(body) != descriptor['bytes'] or sha(body) != descriptor['sha256']
+            or any(getattr(before, k) != getattr(after, k) for k in keys)):
+        raise Held('named input hash/size/stat changed: ' + str(path))
+    return path, body
+
+
+def inspect_manifest(manifest):
+    if (manifest.get('schema') != 'nordicnumbers.tour-fantasy-run/v1'
+            or type(manifest.get('fixture')) is not bool
+            or manifest.get('publication') != 'disabled'
+            or manifest.get('model_version') != MODEL_VERSION):
+        raise Held('unsupported run/model/publication contract')
+    plan = manifest['plan']
+    if not isinstance(manifest.get('run_id'), str) or not manifest['run_id'] or '/' in manifest['run_id']:
+        raise Held('explicit single-component annual run ID required')
+    if plan.get('fixture') is not manifest['fixture']:
+        raise Held('fixture mismatch')
+    query = next(c for c in plan['contexts'] if c['edition'] == plan['query_edition'])
+    if (type(manifest['diagnostics'].get('simulations')) is not int
+            or not 1 <= manifest['diagnostics']['simulations'] <= 10000
+            or type(manifest['diagnostics'].get('seed')) is not int
+            or type(manifest['runtime'].get('model_timeout_seconds')) is not int
+            or not 1 <= manifest['runtime']['model_timeout_seconds'] <= 60):
+        raise Held('bounded actual model runtime and seeded diagnostics required')
+    if len({c['edition'] for c in plan['contexts']}) != len(plan['contexts']):
+        raise Held('duplicate context edition')
+    if (not manifest.get('game_selection_id') or not manifest.get('scoring_version')
+            or set(manifest.get('first_race_sources', {})) != {'M', 'L'}
+            or len(plan['rules'].get('rank_awards', [])) != 50):
+        raise Held('annual field/game/rules binding required')
+    if utc(manifest['price_capture_utc']) > utc(manifest['information_cutoff']):
+        raise Held('price capture after information cutoff')
+    if utc(manifest['information_cutoff']) > utc(manifest['as_of']):
+        raise Held('information cutoff exceeds as-of')
+    if utc(manifest['as_of']) >= utc(manifest['lock']):
+        raise Held('locked manifest')
+    if date.fromisoformat(query['opening']).year != plan['query_edition']:
+        raise Held('query edition/opener mismatch')
+    return query
+
+
+def registry_api(manifest):
+    descriptor = manifest['ski_code']
+    root = Path(descriptor['root']).resolve(strict=True)
+    ref = descriptor['ref']
+    for entry in descriptor['members']:
+        path = root / entry['path']
+        _, body = authenticated({**entry, 'path': str(path)})
+        result = subprocess.run(['git', '-C', str(root), 'show', ref + ':' + entry['path']],
+                                capture_output=True, check=True,
+                                env={**os.environ, 'GIT_NO_LAZY_FETCH': '1'}, timeout=10)
+        if result.stdout != body:
+            raise Held('Ski code does not match exact source revision')
+    code = root / 'elo/python/ski/polars'
+    sys.path.insert(0, str(code))
+    importlib.invalidate_caches()
+    from cross_country_archive_identity import read_registry
+    from cross_country_athlete_registry import lookup
+    return read_registry, lookup
+
+
+def select_current_field(manifest, plan, *, api=None):
+    """Existing reconciled typed registry + exact price relation, before math.
+
+    Name-only price matching is deliberately unavailable at this boundary.
+    Unresolved source actors remain in the original cohort and durable sidecar.
+    """
+    from pipelines.cross_country_fantasy_prices import _active_priced_predictions
+
+    read_registry, lookup = api if api is not None else registry_api(manifest)
+    inputs = manifest['inputs']
+    for role in ['legacy_registry', 'unified_registry', 'prices']:
+        authenticated(inputs[role])
+    legacy = Path(inputs['legacy_registry']['path']).resolve()
+    if legacy.name != 'fis_identity_registry.csv' or legacy.with_name('athlete_registry.csv') != Path(inputs['unified_registry']['path']).resolve():
+        raise Held('reconciled registry pair must be explicit siblings')
+    registry = read_registry(legacy)
+    prices = json.loads(authenticated(inputs['prices'])[1])
+    if not isinstance(prices, list):
+        raise Held('price capture must be an athlete array')
+    price_by_code = {}
+    for row in prices:
+        if row.get('active') is True and row.get('is_team') is False:
+            code = str(row.get('athlete_id', '')).strip()
+            if code in price_by_code:
+                raise Held('duplicate active game price identity')
+            price_by_code[code] = row
+    context = next(c for c in plan['contexts'] if c['edition'] == plan['query_edition'])
+    if sha(canonical(manifest['current_field'])) != context['field_sha256']:
+        raise Held('current source field hash mismatch')
+    selected = {}; relations = []
+    for sex in ['M', 'L']:
+        selected[sex] = []; natives = set(); canonical_ids = set()
+        for actor in manifest['current_field'][sex]:
+            native = actor['source_native_id']
+            if not isinstance(native, str) or not native or native in natives:
+                raise Held('duplicate/invalid original native actor')
+            natives.add(native)
+            identifiers = {k: str(actor[k]) for k in ['canonical_athlete_id', 'fis_competitor_id', 'fis_code'] if actor.get(k) is not None}
+            relation = lookup(registry, sex=sex, sector='CC', **identifiers) if identifiers else None
+            held = {**actor, 'sex': sex, 'model_id': None, 'input_pending_reason': 'NO_ACCEPTED_CANONICAL_ID'}
+            if relation is None:
+                selected[sex].append(held); relations.append(held); continue
+            aid = relation['canonical_athlete_id']
+            if aid in canonical_ids:
+                raise Held('duplicate canonical actor after registry reconciliation')
+            canonical_ids.add(aid)
+            prediction = {'canonical_athlete_id': aid, 'canonical_name': relation['display_name'],
+                          'canonical_nation': relation['country'], 'sex': sex,
+                          'fis_code': relation.get('fis_code', '')}
+            # Prevent the general helper's name-only fallback from admitting Tour actors.
+            if not prediction['fis_code']:
+                pending = {**held, 'input_pending_reason': 'NO_EXACT_CODE_PRICE_RELATION'}
+                selected[sex].append(pending); relations.append(pending); continue
+            priced, _ = _active_priced_predictions([prediction], prices)
+            allowed = {'exact_fis_code', 'root_curated_official_profile_price_bridge'}
+            if not priced or priced[0]['identity_match_method'] not in allowed:
+                pending = {**held, 'input_pending_reason': 'NO_ACTIVE_EXACT_CODE_PRICE'}
+                selected[sex].append(pending); relations.append(pending); continue
+            matched = priced[0]; price = price_by_code[matched['fis_code']]
+            if ({'M': 'M', 'F': 'L', 'L': 'L'}.get(str(price['gender']).upper()) != sex
+                    or type(price['price']) is not int or price['price'] <= 0):
+                pending = {**held, 'input_pending_reason': 'INVALID_SEX_OR_NATIVE_PRICE'}
+                selected[sex].append(pending); relations.append(pending); continue
+            bound = {'source_native_id': native, 'model_id': aid,
+                     'athlete_id': str(price['athlete_id']), 'fis_code': matched['fis_code'],
+                     'name': relation['display_name'], 'nation': relation['country'],
+                     'sex': sex, 'price': price['price']}
+            selected[sex].append(bound)
+            relations.append({**bound, 'identity_match_method': matched['identity_match_method']})
+    context['fields'] = selected
+    plan['identity_sources'] = {
+        'legacy_registry_sha256': inputs['legacy_registry']['sha256'],
+        'unified_registry_sha256': inputs['unified_registry']['sha256'],
+        'game_relation_sha256': inputs['prices']['sha256'],
+    }
+    return relations
+
+
+def source_identity():
+    # Exact static Python import closure, including both accepted resolver implementations.
+    # Changing an imported helper changes the reusable-run identity too.
+    files = [Path(__file__).parent / name for name in ['artifact_publication_retry.py', 'cross_country_daily_field.py', 'cross_country_fantasy_contract.py', 'cross_country_fantasy_optimizer.py', 'cross_country_fantasy_prices.py', 'cross_country_history.py', 'cross_country_individual_publication.py', 'cross_country_native_reply.py', 'cross_country_participation_gate.py', 'cross_country_prediction_eligibility.py', 'cross_country_provider_ledger.py', 'cross_country_site_data.py', 'cross_country_source_identity_curation.py', 'cross_country_tour_direct_points.py', 'cross_country_tour_fantasy.py', 'cross_country_tour_features.py', 'cross_country_tour_point_contract.py', 'cross_country_tour_query.py', 'cross_country_weekend_consumer.py', 'cross_country_weekend_race_export.py', 'cross_country_weekend_shadow.py', 'fantasy_builder_dataset.py', 'fantasy_team_builder_export.py', 'model_run_evidence.py', 'registry_display_source.py', 'site_all_time.py', 'site_athletes.py', 'site_head_to_head.py', 'site_official_results.py', 'site_rankings.py', 'site_season_snapshot.py']]
+    files += sorted(p for p in ASSETS.iterdir() if p.is_file())
+    return {str(p.relative_to(Path(__file__).parent)): sha(p.read_bytes()) for p in files}
+
+
+def external_binding(manifest, manifest_sha, now, admission_path=None):
+    if manifest['fixture']:
+        return {}
+    admission = json.loads(Path(admission_path).read_bytes()) if admission_path is not None else None
+    if not isinstance(admission, dict):
+        raise Held('real execution requires external unpublished operation admission')
+    _, lease_raw = authenticated(admission['lease'])
+    _, receipt_raw = authenticated(admission['model_receipt'])
+    lease = json.loads(lease_raw); receipt = json.loads(receipt_raw)
+    if (lease.get('status') != 'LEASED' or lease.get('candidate') != 'TOUR_FINAL_FIS50_ELO_FC_HISTORY_V2'
+            or not utc(lease['issued_utc']) <= utc(now) < utc(lease['expires_utc'])
+            or receipt.get('status') != 'USER_ADMITTED_FOR_UNPUBLISHED_DIRECT_TEST_ONLY'
+            or receipt.get('publication') != 'disabled'
+            or receipt.get('model_version') != MODEL_VERSION
+            or lease.get('model_admission_receipt_sha256') != sha(receipt_raw)
+            or lease.get('input_manifest_sha256') != manifest_sha
+            or lease.get('model_source_sha256') != sha((ASSETS / 'model.R').read_bytes())
+            or receipt.get('model_source_sha256') != lease['model_source_sha256']
+            or receipt.get('fixture') is not False
+            or lease.get('model_version') != MODEL_VERSION):
+        raise Held('real operation/model/input binding mismatch')
+    # The typed consumer checks candidate, status, publication and lease lifetime.
+    return {'receipt_bytes': receipt_raw, 'expected_sha256': admission['model_receipt']['sha256'], 'lease': lease}
+
+
+def run(manifest_path, output_root, *, execute=False, admission_path=None):
+    manifest_raw = Path(manifest_path).read_bytes(); manifest = json.loads(manifest_raw)
+    query = inspect_manifest(manifest)
+    if not execute:
+        return {'status': 'PLAN_ONLY', 'publication': 'disabled', 'fixture': manifest['fixture'],
+                'model_version': MODEL_VERSION, 'query_edition': manifest['plan']['query_edition'],
+                'game_selection_id': manifest['game_selection_id'], 'opening': query['opening']}
+    now = manifest['as_of'] if manifest['fixture'] else datetime.now(timezone.utc).isoformat()
+    binding = external_binding(manifest, sha(manifest_raw), now, admission_path)
+    root = Path(output_root).resolve(); data = Path(manifest['data_root']).resolve()
+    if root.name != manifest['run_id']:
+        raise Held('output directory must equal explicitly bound run ID')
+    if root == data or root in data.parents or data in root.parents:
+        raise Held('isolated output root must be separate from canonical data')
+    identity = {'manifest_sha256': sha(manifest_raw), 'source': source_identity()}
+    # Revalidate all explicitly bound local inputs even on a no-refit repeat.
+    for descriptor in manifest['inputs'].values():
+        authenticated(descriptor)
+    for role, filename in [('men_base','men_chrono.csv'),('ladies_base','ladies_chrono.csv'),('elevation','elevation.csv')]:
+        if Path(manifest['inputs'][role]['path']).resolve() != data / filename:
+            raise Held('canonical history role/path mismatch')
+    # Reauthenticate pinned working code before the completed-run fast path.
+    api = registry_api(manifest)
+    complete = root / 'COMPLETE.json'
+    if root.exists():
+        if not complete.is_file():
+            raise Held('incomplete run preserved; use a new isolated run ID after diagnosis')
+        receipt = json.loads(complete.read_bytes())
+        if receipt['identity'] != identity:
+            raise Held('run namespace already bound to different source/inputs')
+        for name, descriptor in receipt['outputs'].items():
+            authenticated({**descriptor, 'path': str(root / name)})
+        return {'status': 'REUSED_IMMUTABLE_RESULT', 'receipt': receipt}
+    plan = copy.deepcopy(manifest['plan'])
+    relations = select_current_field(manifest, plan, api=api)
+    # Identity/duplicate/price admission occurs before creating the run or fitting.
+    from pipelines.cross_country_history import resolve_histories
+    root.mkdir(parents=True, exist_ok=False)
+    try:
+        resolution = resolve_histories(data, root / 'history', root / 'HISTORY-SOURCE.json',
+            cutoff=date.fromisoformat(query['opening']), source_root=Path(manifest['data_source']['root']),
+            source_ref=manifest['data_source']['ref'])
+        roles = {sex: {'path': str(root / 'history' / (gender + '_chrono_elevation.csv')),
+                        'bytes': (root / 'history' / (gender + '_chrono_elevation.csv')).stat().st_size,
+                        'sha256': resolution['histories'][gender]['runtime_sha256']}
+                 for sex, gender in [('M', 'men'), ('L', 'ladies')]}
+        rows, eof = read_saved_roles(roles)
+        projected = project(rows, plan); save_projection(projected, root / 'projection')
+        contract = input_contract(projected, plan); write_query_contract(contract, root / 'runtime')
+        ledger = (root / 'projection/COVERAGE.json').read_bytes()
+        binding['feature_contract'] = {'coverage_bytes': ledger, 'expected_sha256': sha(ledger),
+            'edition': plan['query_edition'], 'cutoff': query['opening'],
+            'source_by_sex': {s: {'field_source': query['field_source'], 'source_url': query['source_url'],
+                'source_as_of': query['as_of'], 'source_sha256': query['field_sha256']} for s in ['M', 'L']}}
+        validate_form_provenance({'model_version': MODEL_VERSION, 'coverage': contract['coverage']}, binding)
+        model = root / 'model'; model.mkdir()
+        config = root / 'RUN.csv'
+        write_csv(config, [{'warmup': min(c['edition'] for c in plan['contexts']),
+            'query_edition': plan['query_edition'], 'evaluation_editions': '',
+            'simulations': manifest['diagnostics']['simulations'], 'seed': manifest['diagnostics']['seed'],
+            'fit_ceiling': manifest['runtime']['fit_ceiling']}])
+        env = {**os.environ, 'OMP_NUM_THREADS': '1', 'OPENBLAS_NUM_THREADS': '1',
+               'VECLIB_MAXIMUM_THREADS': '1', 'MKL_NUM_THREADS': '1'}
+        with (model / 'R.log').open('x') as log:
+            result = subprocess.run([manifest['runtime']['rscript'], '--vanilla', str(ASSETS / 'model.R'),
+                str(root / 'projection/FEATURES.csv'), str(root / 'projection/LABELS.csv'),
+                str(model), str(ASSETS), str(config)], stdout=log, stderr=subprocess.STDOUT,
+                timeout=manifest['runtime']['model_timeout_seconds'], env=env)
+        if result.returncode:
+            raise Held('actual model failure; evidence retained at ' + str(model / 'R.log'))
+        with (model / 'DIRECT-PREDICTIONS.csv').open(newline='') as handle:
+            predictions = [r for r in csv.DictReader(handle) if int(r['edition']) == plan['query_edition']]
+        if {(r['sex'], r['ID']) for r in predictions} != {(f['sex'], f['model_id']) for f in contract['field']}:
+            raise Held('actual model/selected query actor mismatch')
+        with (model / 'HISTORY-CALIBRATION.csv').open(newline='') as handle:
+            calibrations = list(csv.DictReader(handle))
+        qualification = {s: next(r for r in calibrations if r['sex'] == s and int(r['version']) == plan['query_edition']) for s in ['M', 'L']}
+        request = {'schema': SCHEMA, 'mode': 'FICTIONAL' if manifest['fixture'] else 'UNPUBLISHED_DIRECT_TEST',
+            'fixture': manifest['fixture'], 'publication': 'disabled', 'model_version': MODEL_VERSION,
+            'input_provenance': {'price_capture_utc': manifest['price_capture_utc'], 'price_provider_as_of': manifest.get('price_provider_as_of'), 'price_sha256': manifest['inputs']['prices']['sha256'], 'game_selection_id': manifest['game_selection_id'], 'scoring_version': manifest['scoring_version']},
+            'model_qualification': qualification, 'objective_kind': OBJECTIVE,
+            'information_cutoff': manifest['information_cutoff'], 'lock': manifest['lock'],
+            'rules': plan['rules'], 'target_rules_sha256': sha(canonical(plan['rules'])),
+            'field': contract['field'], 'coverage': contract['coverage'],
+            'predictions': [{'sex': r['sex'], 'model_id': r['ID'], 'objective_kind': OBJECTIVE,
+                'mu_raw': r['mu_raw'], 'direct_expected_FIS50': r['direct_expected_FIS50']} for r in predictions]}
+        product = root / 'PRODUCT.json'
+        build_direct(request, product, now=now, binding=binding)
+        consume_direct(request, product, now=now, binding=binding)
+        write_direct_post(request, product, root / 'POST.md', now=now, binding=binding)
+        persist(root / 'REQUEST.json', canonical(request))
+        persist(root / 'INPUT-RELATIONS.json', canonical(relations))
+        persist(root / 'EOF-RECEIPTS.json', canonical(eof))
+        persist(root / 'MANIFEST.json', manifest_raw)
+        for descriptor in manifest['inputs'].values():
+            authenticated(descriptor)
+        outputs = {str(p.relative_to(root)): {'bytes': p.stat().st_size, 'sha256': sha(p.read_bytes())}
+                   for p in sorted(root.rglob('*')) if p.is_file()}
+        receipt = {'status': 'PASS_UNPUBLISHED_ONLY', 'fixture': manifest['fixture'],
+                   'publication': 'disabled', 'identity': identity, 'outputs': outputs}
+        persist(complete, canonical(receipt))
+        return {'status': receipt['status'], 'receipt': receipt}
+    except Exception as exc:
+        persist(root / 'FAILURE.json', canonical({'status': 'STOP', 'type': type(exc).__name__, 'message': str(exc)}))
+        raise
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--manifest', required=True, type=Path)
+    parser.add_argument('--output-root', required=True, type=Path)
+    parser.add_argument('--admission', type=Path, help='detached external real-operation admission; never self-generated')
+    parser.add_argument('--execute', action='store_true', help='explicit bounded unpublished execution')
+    args = parser.parse_args()
+    print(json.dumps(run(args.manifest, args.output_root, execute=args.execute, admission_path=args.admission), sort_keys=True))
+
+
+if __name__ == '__main__':
+    main()

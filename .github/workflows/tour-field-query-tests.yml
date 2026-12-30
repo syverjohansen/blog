@@ -8,6 +8,12 @@ on:
       - '.github/workflows/tour-field-query-tests.yml'
       - 'tests/test_tour_field_query_e2e.py'
       - 'tests/fixtures/tour_field_query/**'
+      - 'pipelines/cross_country_tour_*.py'
+      - 'pipelines/cross_country_history.py'
+      - 'pipelines/resources/tour_fantasy_history_v2/**'
+      - 'pipelines/TOUR_FANTASY.md'
+      - 'tests/test_tour_fantasy_e2e.py'
+      - 'tests/fixtures/tour_fantasy/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -65,10 +71,26 @@ jobs:
           MKL_NUM_THREADS: '1'
           VECLIB_MAXIMUM_THREADS: '1'
         run: python3 -m unittest discover -s tests -p 'test_tour_field_query_e2e.py' -v
+      - name: Opt-in direct Tour history-Q1 actual CLI and annual rollover
+        env:
+          RUNTIME_SKI_SOURCE: ${{ github.workspace }}/tour-ski-source
+          TOUR_FANTASY_E2E_REQUIRED: '1'
+          TOUR_FANTASY_E2E_WORKSPACE: ${{ runner.temp }}/tour-fantasy-history-q1-e2e
+          PYTHONDONTWRITEBYTECODE: '1'
+          GIT_NO_LAZY_FETCH: '1'
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+          VECLIB_MAXIMUM_THREADS: '1'
+        run: |
+          test "${TOUR_FANTASY_E2E_REQUIRED:-}" = 1
+          python3 -m unittest discover -s tests -p 'test_tour_fantasy_e2e.py' -v
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: tour-field-query-e2e
-          path: ${{ runner.temp }}/tour-field-query-e2e
+          path: |
+            ${{ runner.temp }}/tour-field-query-e2e
+            ${{ runner.temp }}/tour-fantasy-history-q1-e2e
           if-no-files-found: warn
           retention-days: 7
