@@ -104,7 +104,7 @@ def registry_api(manifest):
     return read_registry, lookup
 
 
-def select_current_field(manifest, plan):
+def select_current_field(manifest, plan, *, api=None):
     """Existing reconciled typed registry + exact price relation, before math.
 
     Name-only price matching is deliberately unavailable at this boundary.
@@ -112,7 +112,7 @@ def select_current_field(manifest, plan):
     """
     from pipelines.cross_country_fantasy_prices import _active_priced_predictions
 
-    read_registry, lookup = registry_api(manifest)
+    read_registry, lookup = api if api is not None else registry_api(manifest)
     inputs = manifest['inputs']
     for role in ['legacy_registry', 'unified_registry', 'prices']:
         authenticated(inputs[role])
@@ -183,11 +183,9 @@ def select_current_field(manifest, plan):
 
 
 def source_identity():
-    files = [Path(__file__), *(Path(__file__).parent / n for n in [
-        'cross_country_tour_features.py', 'cross_country_tour_direct_points.py',
-        'cross_country_tour_point_contract.py', 'cross_country_tour_query.py',
-        'cross_country_history.py', 'cross_country_fantasy_optimizer.py',
-        'cross_country_fantasy_prices.py'])]
+    # Exact static Python import closure, including both accepted resolver implementations.
+    # Changing an imported helper changes the reusable-run identity too.
+    files = [Path(__file__).parent / name for name in ['artifact_publication_retry.py', 'cross_country_daily_field.py', 'cross_country_fantasy_contract.py', 'cross_country_fantasy_optimizer.py', 'cross_country_fantasy_prices.py', 'cross_country_history.py', 'cross_country_individual_publication.py', 'cross_country_native_reply.py', 'cross_country_participation_gate.py', 'cross_country_prediction_eligibility.py', 'cross_country_provider_ledger.py', 'cross_country_site_data.py', 'cross_country_source_identity_curation.py', 'cross_country_tour_direct_points.py', 'cross_country_tour_fantasy.py', 'cross_country_tour_features.py', 'cross_country_tour_point_contract.py', 'cross_country_tour_query.py', 'cross_country_weekend_consumer.py', 'cross_country_weekend_race_export.py', 'cross_country_weekend_shadow.py', 'fantasy_builder_dataset.py', 'fantasy_team_builder_export.py', 'model_run_evidence.py', 'registry_display_source.py', 'site_all_time.py', 'site_athletes.py', 'site_head_to_head.py', 'site_official_results.py', 'site_rankings.py', 'site_season_snapshot.py']]
     files += sorted(p for p in ASSETS.iterdir() if p.is_file())
     return {str(p.relative_to(Path(__file__).parent)): sha(p.read_bytes()) for p in files}
 
@@ -238,6 +236,8 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
     for role, filename in [('men_base','men_chrono.csv'),('ladies_base','ladies_chrono.csv'),('elevation','elevation.csv')]:
         if Path(manifest['inputs'][role]['path']).resolve() != data / filename:
             raise Held('canonical history role/path mismatch')
+    # Reauthenticate pinned working code before the completed-run fast path.
+    api = registry_api(manifest)
     complete = root / 'COMPLETE.json'
     if root.exists():
         if not complete.is_file():
@@ -249,7 +249,7 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
             authenticated({**descriptor, 'path': str(root / name)})
         return {'status': 'REUSED_IMMUTABLE_RESULT', 'receipt': receipt}
     plan = copy.deepcopy(manifest['plan'])
-    relations = select_current_field(manifest, plan)
+    relations = select_current_field(manifest, plan, api=api)
     # Identity/duplicate/price admission occurs before creating the run or fitting.
     from pipelines.cross_country_history import resolve_histories
     root.mkdir(parents=True, exist_ok=False)

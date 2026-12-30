@@ -100,8 +100,16 @@ def build_inputs(root, ski_source, rscript, *, shift=0):
  ref=git('rev-parse','HEAD')
  def descriptor(path):
   body=path.read_bytes();return {'path':str(path.resolve()),'bytes':len(body),'sha256':sha(body)}
- source=Path(ski_source).resolve();code_ref=subprocess.run(['git','-C',str(source),'rev-parse','HEAD'],check=True,capture_output=True,text=True).stdout.strip()
+ original_source=Path(ski_source).resolve();upstream_ref=subprocess.run(['git','-C',str(original_source),'rev-parse','HEAD'],check=True,capture_output=True,text=True).stdout.strip()
+ source=root/'ski-code';(source/'elo/python/ski/polars').mkdir(parents=True)
  code_names=['cross_country_archive_identity','cross_country_athlete_registry','cross_country_prediction_sources','cross_country_source_identity_curation','cross_country_results_identity']
+ # Isolated exact code-byte copy: repeat corruption controls never edit shared Ski code.
+ for name in code_names:
+  rel=Path('elo/python/ski/polars')/(name+'.py');(source/rel).write_bytes((original_source/rel).read_bytes())
+ def code_git(*args):return subprocess.run(['git','-C',str(source),*args],check=True,capture_output=True,text=True).stdout.strip()
+ code_git('init','-q');code_git('add','.')
+ code_git('-c','user.name=Tour E2E','-c','user.email=tour-fixture@example.invalid','commit','-qm','Exact accepted API bytes for isolated fictional registry')
+ code_ref=code_git('rev-parse','HEAD')
  members=[]
  for name in code_names:
   path=source/'elo/python/ski/polars'/(name+'.py');entry=descriptor(path);entry['path']=str(path.relative_to(source));members.append(entry)
@@ -117,7 +125,7 @@ def build_inputs(root, ski_source, rscript, *, shift=0):
   'information_cutoff':str(year-1)+'-12-30T01:00:00Z','as_of':str(year-1)+'-12-30T01:00:00Z','lock':str(year)+'-01-01T06:00:00Z',
   'price_capture_utc':str(year-1)+'-12-30T00:00:00Z','price_provider_as_of':None,
   'data_root':str(data.resolve()),'data_source':{'root':str(data.resolve()),'ref':ref},
-  'ski_code':{'root':str(source),'ref':code_ref,'members':members},
+  'ski_code':{'root':str(source),'ref':code_ref,'upstream_ref':upstream_ref,'members':members},
   'inputs':{role:descriptor(path) for role,path in [('men_base',data/'men_chrono.csv'),('ladies_base',data/'ladies_chrono.csv'),('elevation',data/'elevation.csv'),('legacy_registry',data/'fis_identity_registry.csv'),('unified_registry',data/'athlete_registry.csv'),('prices',prices_path)]},
   'diagnostics':{'simulations':250,'seed':20270101},'runtime':{'rscript':str(rscript),'model_timeout_seconds':25,'fit_ceiling':26}}
  path=root/'RUN-MANIFEST.json';path.write_bytes(canonical(manifest));return path,manifest

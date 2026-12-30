@@ -21,6 +21,8 @@ def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 class TourFantasyE2E(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get('TOUR_FANTASY_E2E_REQUIRED') == '1',
+                         'Dedicated real-R/Ski E2E job only; ordinary Python discovery does not run this scenario')
     def test_opt_in_cli_actual_history_q1_direct_points(self):
         ski=os.environ.get('RUNTIME_SKI_SOURCE')
         rscript=os.environ.get('TOUR_FANTASY_RSCRIPT') or shutil.which('Rscript')
@@ -34,10 +36,16 @@ class TourFantasyE2E(unittest.TestCase):
             root=Path(retained);root.mkdir(parents=True,exist_ok=False)
         else:
             temp=tempfile.TemporaryDirectory(prefix='tour-fantasy-e2e-');root=Path(temp.name)
+        # Run the actual production package in an isolated source copy, so source
+        # mutation controls do not edit shared/reviewed checkout files.
+        isolated=root/'blog-source';(isolated/'pipelines').mkdir(parents=True)
+        for path in (REPO/'pipelines').glob('*.py'):
+            shutil.copy2(path,isolated/'pipelines'/path.name)
+        shutil.copytree(REPO/'pipelines/resources/tour_fantasy_history_v2',isolated/'pipelines/resources/tour_fantasy_history_v2')
         def cli(manifest,output,*,execute=True,success=True):
             command=[sys.executable,'-B','-m','pipelines.cross_country_tour_fantasy','--manifest',str(manifest),'--output-root',str(output)]
             if execute:command.append('--execute')
-            result=subprocess.run(command,cwd=REPO,text=True,capture_output=True,timeout=40,
+            result=subprocess.run(command,cwd=isolated,text=True,capture_output=True,timeout=40,
                 env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1','GIT_NO_LAZY_FETCH':'1'})
             log=root/(output.name+('-execute' if execute else '-plan')+'.log')
             with log.open('a') as handle:handle.write(result.stdout+'\n'+result.stderr)
@@ -84,6 +92,29 @@ class TourFantasyE2E(unittest.TestCase):
                 self.assertEqual(first,{str(p.relative_to(output)):(sha(p),p.stat().st_mtime_ns) for p in output.rglob('*') if p.is_file()},'repeat must not fit or mutate persisted evidence')
                 summaries.append({'edition':manifest['plan']['query_edition'],'fixture':True,'publication':'disabled','coverage':request['coverage'],'predictions':current,'team':product['team'],'cost':product['cost'],'direct_expected_FIS50':product['expected_FIS50_points']})
                 if shift==0:
+                    # Actual omitted resolver/verification code changes must HOLD
+                    # before reusing saved outputs; no scientific refit is needed.
+                    for module,marker in [
+                        ('cross_country_individual_publication.py','    retained = excluded = 0'),
+                        ('cross_country_site_data.py','    if not re.fullmatch(r"[0-9a-f]{40}", source_ref):')]:
+                        helper=isolated/'pipelines'/module;before_helper=helper.read_bytes()
+                        changed_helper=before_helper.decode().replace(marker,'    raise RuntimeError("changed resolver must be held before execution")\n'+marker,1)
+                        self.assertNotEqual(changed_helper.encode(),before_helper)
+                        try:
+                            helper.write_text(changed_helper)
+                            failed=cli(path,output,success=False)
+                            self.assertIn('different source/inputs',failed.stderr)
+                        finally:helper.write_bytes(before_helper)
+                    # Working Ski bytes must authenticate even on cached reuse.
+                    member=manifest['ski_code']['members'][0]
+                    helper=Path(manifest['ski_code']['root'])/member['path'];before_helper=helper.read_bytes()
+                    try:
+                        helper.write_bytes(before_helper+b'\n# changed isolated registry API\n')
+                        failed=cli(path,output,success=False)
+                        self.assertIn('named input hash/size/stat changed',failed.stderr)
+                    finally:helper.write_bytes(before_helper)
+                    self.assertIn('REUSED_IMMUTABLE_RESULT',cli(path,output).stdout)
+                    self.assertEqual(first,{str(p.relative_to(output)):(sha(p),p.stat().st_mtime_ns) for p in output.rglob('*') if p.is_file()})
                     bad=copy.deepcopy(manifest);bad['current_field']['M'].append(copy.deepcopy(bad['current_field']['M'][0]));bad['plan']['contexts'][-1]['field_sha256']=hashlib.sha256(fixture.canonical(bad['current_field'])).hexdigest()
                     bad['run_id']='duplicate-field';bp=root/'duplicate.json';bp.write_bytes(fixture.canonical(bad));cli(bp,root/bad['run_id'],success=False);self.assertFalse((root/bad['run_id']).exists())
                     bad=copy.deepcopy(manifest);bad['fixture']=False;bad['plan']['fixture']=False;bad['run_id']='unadmitted-real';bp=root/'unadmitted.json';bp.write_bytes(fixture.canonical(bad));cli(bp,root/bad['run_id'],success=False);self.assertFalse((root/bad['run_id']).exists())
