@@ -1,0 +1,15 @@
+{
+  "source_experiment": "/Users/syverjohansen/.t3/projects/ski/research/tour-final-results-elo-fc-source-map-20261230/history-postfix02",
+  "science": "HISTORY_V2+Q1 final E accepted; integration not production adoption",
+  "final_review_sha256": "7631fae19616c76026f1188f30a6563ca14d5c960e0c2690185cc7dcfe0a0959",
+  "changes": "Scientific projection/R/helper laws copied; Python import and R helper paths rebased. Integration adds exact pending-reason transport and readback-bound retained price/selection metadata to draft. No numerical method change.",
+  "upstream": {
+    "direct_snapshot.py": "1da0276d102c20624718176a898110e53a5bfb8584d9c7fe13d4bdd54ba65b68",
+    "direct_expected.py": "7f5c33f8d5c1d5651f54035f1e39de27fa00d2058f38231397fec164478be0f6",
+    "direct_model.R": "547c1b9de505d64fd7779e2011e7e6c517fc0cb87bdd24705d15babc1a710bc1",
+    "history_complement.R": "0d29299c603804cde4b18b9099daca2ddc491d87ec18a1d1535596828e2d0653",
+    "legacy_last5.R": "77713162350686e6eb00b782feede09591eed5399f52c0961fa821da53eecf2d",
+    "diagnostic_sampler.R": "96b867c24129b201aa7fa528f896b3f7553832caf73a3bf3b2987581532f6916"
+  },
+  "packaging_only": "Two R helper EOF blank lines trimmed for diff hygiene; no tokens or calculations changed. CI hook/docs/provenance packaged after actual E2E; executable scientific bodies otherwise identical to tested closure."
+}
