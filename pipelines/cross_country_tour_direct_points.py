@@ -5,6 +5,8 @@ import json,hashlib,csv,io
 from pipelines.cross_country_tour_point_contract import Held,canonical,persist,text,keyed,number,utc,validate_coverage,optimize_rows
 SCHEMA='nordicnumbers.tour-direct-expected-fis50/v1'
 OBJECTIVE='DIRECT_EXPECTED_OVERALL_FIS50'
+DELIVERY_MODE='UNPUBLISHED_FANTASY_DELIVERY'
+DELIVERY_STATUS='USER_ADMITTED_FOR_THIS_FANTASY_DELIVERY_STAGED_FORECAST_ONLY'
 def sha(body):return hashlib.sha256(body).hexdigest()
 def signed(value):
  if isinstance(value,bool):raise Held('boolean prediction')
@@ -68,13 +70,14 @@ def validate_form_provenance(request,binding):
  return True
 
 def prepare_direct(request,*,now,binding=None):
- if request.get('schema')!=SCHEMA or request.get('objective_kind')!=OBJECTIVE or request.get('mode') not in ['FICTIONAL','UNPUBLISHED_DIRECT_TEST']:raise Held('wrong direct expected-point contract')
+ if request.get('schema')!=SCHEMA or request.get('objective_kind')!=OBJECTIVE or request.get('mode') not in ['FICTIONAL','UNPUBLISHED_DIRECT_TEST',DELIVERY_MODE]:raise Held('wrong direct expected-point contract')
  fixture=request['mode']=='FICTIONAL'
  if request.get('fixture') is not fixture or request.get('publication')!='disabled':raise Held('publication/fixture contract mismatch')
  if not fixture:
   if not isinstance(binding,dict) or not isinstance(binding.get('receipt_bytes'),bytes):raise Held('external ROOT direct-model admission required')
   raw=binding['receipt_bytes'];receipt=json.loads(raw);lease=binding['lease'];digest=sha(raw)
-  if digest!=binding.get('expected_sha256') or digest!=lease.get('model_admission_receipt_sha256') or receipt.get('status')!='USER_ADMITTED_FOR_UNPUBLISHED_DIRECT_TEST_ONLY' or receipt.get('model_version')!=request.get('model_version') or receipt.get('publication')!='disabled' or lease.get('candidate')!='TOUR_FINAL_FIS50_ELO_FC_HISTORY_V2' or lease.get('status')!='LEASED' or not utc(lease['issued_utc'])<=utc(now)<utc(lease['expires_utc']):raise Held('unpublished direct receipt/scope mismatch')
+  if digest!=binding.get('expected_sha256') or digest!=lease.get('model_admission_receipt_sha256') or receipt.get('status')!=(DELIVERY_STATUS if request['mode']==DELIVERY_MODE else 'USER_ADMITTED_FOR_UNPUBLISHED_DIRECT_TEST_ONLY') or receipt.get('model_version')!=request.get('model_version') or receipt.get('publication')!='disabled' or lease.get('candidate')!='TOUR_FINAL_FIS50_ELO_FC_HISTORY_V2' or lease.get('status')!='LEASED' or not utc(lease['issued_utc'])<=utc(now)<utc(lease['expires_utc']):raise Held('unpublished direct receipt/scope mismatch')
+ if request['mode']==DELIVERY_MODE and (receipt.get('purpose')!='FANTASY_POST_DELIVERY' or receipt.get('raw_field_sha256')!=request.get('input_provenance',{}).get('raw_field_sha256') or receipt.get('input_manifest_sha256')!=request.get('input_provenance',{}).get('input_manifest_sha256') or receipt.get('selection_contract')!='SELECT_ELIGIBLE_BEFORE_MATH_V1' or receipt.get('price_sha256')!=request.get('input_provenance',{}).get('price_sha256')):raise Held('delivery field/price/purpose binding mismatch')
  if utc(request['information_cutoff'])>utc(now) or utc(now)>=utc(request['lock']):raise Held('future cutoff/locked test')
  rules=request['rules']
  if rules.get('authority')!='USER_CONFIRMED_FANTASYXC_FIS_OVERALL' or len(rules.get('rank_awards',[]))!=50 or sha(canonical(rules))!=request['target_rules_sha256']:raise Held('wrong FIS50 label/estimate scale')
@@ -138,4 +141,6 @@ def write_direct_post(request,product,path,*,now,binding=None):
  lines += [f"\nRoster cost {b['cost']}/{request['rules']['budget']}; direct expected FIS50 total {b['expected_FIS50_points']}. This is an offline test, not a submitted/recommended eligible team."]
  for sex in ['M','L']:
   lines += ['\n## '+sex+' direct expected overall awards','| Athlete | Price | Direct expected FIS50 |','|---|---:|---:|']+[f"| {r['name']} | {r['price']} | {r['direct_expected_FIS50']} |" for r in b['rankings'][sex]]
+ if request['mode']==DELIVERY_MODE:
+  lines=[line.replace('UNPUBLISHED direct Tour FIS50 expected-points test','Tour Fantasy staged delivery preview').replace('Direct expected overall FIS50 points — unpublished test','Direct expected overall FIS50 points — staged delivery preview').replace('Not confirmed starters/current eligibility or production adoption.','Official-field provenance is stated below; withdrawals and eligibility may change. This receipt permits only this staged delivery.').replace('This is an offline test, not a submitted/recommended eligible team.','This is an offline delivery preview, not an account submission or eligibility guarantee.') for line in lines]
  persist(path,('\n'.join(lines)+'\n').encode());return {'path':str(path),'sha256':sha(Path(path).read_bytes()),'fixture':request['fixture'],'publication':'disabled'}
