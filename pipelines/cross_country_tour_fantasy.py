@@ -170,8 +170,8 @@ def select_current_field(manifest, plan, *, api=None):
                 bound = {'source_native_id': native, 'model_id': aid,
                          'athlete_id': str(price['athlete_id']), 'fis_code': official_code,
                          'official_fis_code': official_code, 'game_price_policy': policy,
-                         'name': relation['display_name'], 'source_name': actor['name'],
-                         'nation': relation['country'], 'sex': sex, 'price': price['price']}
+                         'name': actor['name'], 'source_name': actor['name'],
+                         'nation': actor['nation'], 'sex': sex, 'price': price['price']}
                 selected[sex].append(bound); relations.append({**bound, 'identity_match_method': 'exact_official_fis_code'})
                 continue
             # Unchanged historical test/integration mode; never used for delivery.

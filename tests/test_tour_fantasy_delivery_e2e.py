@@ -16,7 +16,7 @@ class DeliveryE2E(unittest.TestCase):
  def test_actual_delivery_cli_and_hugo(self):
   source=os.environ['RUNTIME_SKI_SOURCE'];rscript=os.environ.get('TOUR_FANTASY_RSCRIPT') or shutil.which('Rscript');self.assertTrue(rscript,'actual R required in dedicated delivery E2E');root=Path(os.environ['TOUR_FANTASY_DELIVERY_WORKSPACE']);root.mkdir(parents=True,exist_ok=False)
   spec=importlib.util.spec_from_file_location('delivery_fixture',REPO/'tests/fixtures/tour_fantasy/fixture_builder.py');f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
-  path,m=f.build_inputs(root/'inputs',source,rscript);m['fixture']=False;m['plan']['fixture']=False;m['purpose']='FANTASY_POST_DELIVERY';m['run_id']='fictional-real-typed-delivery'
+  path,m=f.build_inputs(root/'inputs',source,rscript,legacy_metadata=True);m['fixture']=False;m['plan']['fixture']=False;m['purpose']='FANTASY_POST_DELIVERY';m['run_id']='fictional-real-typed-delivery'
   # Official-shaped fictional inputs test real mode/provenance mechanics. This
   # external receipt never constitutes user adoption/current-data authority.
   ctx=m['plan']['contexts'][-1];ctx['field_source']='OFFICIAL';ctx['source_url']='fixture://official-first-race'
@@ -36,6 +36,9 @@ class DeliveryE2E(unittest.TestCase):
   # only their actor, and every rejected actor has model_id=None before fit.
   baseline=copy.deepcopy(m);selected_plan=copy.deepcopy(m['plan']);select_current_field(baseline,selected_plan)
   self.assertEqual([sum(a.get('model_id') is not None for a in selected_plan['contexts'][-1]['fields'][sex]) for sex in ['M','L']],[9,9])
+  for sex in ['M','L']:
+   for original,selected in zip(m['current_field'][sex],selected_plan['contexts'][-1]['fields'][sex]):
+    if selected.get('model_id') is not None:self.assertEqual((selected['name'],selected['nation']),(original['name'],original['nation']))
   negatives=[('inactive','NO_ACTIVE_EXACT_CODE_PRICE'),('team','NO_ACTIVE_EXACT_CODE_PRICE'),('wrong-sex','EXACT_CODE_PRICE_SEX_MISMATCH'),('duplicate','NON_UNIQUE_ACTIVE_EXACT_CODE_PRICE'),('zero','INVALID_EXACT_CODE_PRICE'),('fractional','INVALID_EXACT_CODE_PRICE')]
   for kind,reason in negatives:
    variant=copy.deepcopy(m);changed=copy.deepcopy(prices);code=variant['current_field']['M'][0]['fis_code'];row=next(r for r in changed if str(r['athlete_id'])==code)
