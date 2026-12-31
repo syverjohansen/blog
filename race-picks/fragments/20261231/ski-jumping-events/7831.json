@@ -1,0 +1,27 @@
+{
+  "schema_version": "nordicnumbers.skijump-events/v1",
+  "identity": {
+    "category": "ladies",
+    "sex": "L",
+    "race_type": "Large",
+    "city": "Garmisch-Partenkirchen",
+    "country": "Germany",
+    "hill_size": "142",
+    "race": 12,
+    "startlist": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7831",
+    "race_id": "7831",
+    "logical_date": "2026-12-31",
+    "final_date": "2026-12-31"
+  },
+  "entry_basis": "official",
+  "source_run_id": "github-52895922614-1",
+  "source_commits": {
+    "blog_commit": "144672146a2b402249d4d12501db07013f6b6e24",
+    "ski_commit": "b9c3927645eb1c770f3abcea4230d18d2087d5d9"
+  },
+  "model_sha256": "83e6dad54c69bd19084c61d1133128e79a7b36a975884bd1be6818c16e866f59",
+  "files": {
+    "data/skijump/drafts/race-picks/20261231/fis-7831-ladies_position_probabilities.json": "49e30a7e5b4ea18fd46b38aba8756e02602cd0489354a95661f6325c9ce6cf2f",
+    "race-picks/fragments/20261231/ski-jumping-events/7831.md": "47a0929fb74d56584d0ebac50a72d21e6db32e561e5d8a28ec5201850966082f"
+  }
+}

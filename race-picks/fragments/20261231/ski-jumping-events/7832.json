@@ -1,0 +1,27 @@
+{
+  "schema_version": "nordicnumbers.skijump-events/v1",
+  "identity": {
+    "category": "men",
+    "sex": "M",
+    "race_type": "Large",
+    "city": "Garmisch-Partenkirchen",
+    "country": "Germany",
+    "hill_size": "142",
+    "race": 13,
+    "startlist": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7832",
+    "race_id": "7832",
+    "logical_date": "2026-12-31",
+    "final_date": "2027-01-01"
+  },
+  "entry_basis": "official",
+  "source_run_id": "github-52895922614-1",
+  "source_commits": {
+    "blog_commit": "144672146a2b402249d4d12501db07013f6b6e24",
+    "ski_commit": "b9c3927645eb1c770f3abcea4230d18d2087d5d9"
+  },
+  "model_sha256": "83e6dad54c69bd19084c61d1133128e79a7b36a975884bd1be6818c16e866f59",
+  "files": {
+    "data/skijump/drafts/race-picks/20261231/fis-7832-men_position_probabilities.json": "d4e92a037f7f6be6a2b90a38e1abda9c8f049ee61c886dfa80c0921825c3e49e",
+    "race-picks/fragments/20261231/ski-jumping-events/7832.md": "d8cbc7bcb9723917035e22c8e68bb9a743cd13e7cb213eb93a85f9e736144b15"
+  }
+}
