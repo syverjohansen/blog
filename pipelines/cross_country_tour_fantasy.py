@@ -22,7 +22,7 @@ from pipelines.cross_country_tour_point_contract import Held, canonical, persist
 from pipelines.cross_country_tour_features import project, save_projection, read_saved_roles, write_csv
 from pipelines.cross_country_tour_direct_points import (
     SCHEMA, OBJECTIVE, build_direct, consume_direct, write_direct_post,
-    validate_form_provenance,
+    validate_form_provenance, DELIVERY_MODE, DELIVERY_STATUS,
 )
 from pipelines.cross_country_tour_query import input_contract, write_query_contract
 
@@ -185,7 +185,7 @@ def select_current_field(manifest, plan, *, api=None):
 def source_identity():
     # Exact static Python import closure, including both accepted resolver implementations.
     # Changing an imported helper changes the reusable-run identity too.
-    files = [Path(__file__).parent / name for name in ['artifact_publication_retry.py', 'cross_country_daily_field.py', 'cross_country_fantasy_contract.py', 'cross_country_fantasy_optimizer.py', 'cross_country_fantasy_prices.py', 'cross_country_history.py', 'cross_country_individual_publication.py', 'cross_country_native_reply.py', 'cross_country_participation_gate.py', 'cross_country_prediction_eligibility.py', 'cross_country_provider_ledger.py', 'cross_country_site_data.py', 'cross_country_source_identity_curation.py', 'cross_country_tour_direct_points.py', 'cross_country_tour_fantasy.py', 'cross_country_tour_features.py', 'cross_country_tour_point_contract.py', 'cross_country_tour_query.py', 'cross_country_weekend_consumer.py', 'cross_country_weekend_race_export.py', 'cross_country_weekend_shadow.py', 'fantasy_builder_dataset.py', 'fantasy_team_builder_export.py', 'model_run_evidence.py', 'registry_display_source.py', 'site_all_time.py', 'site_athletes.py', 'site_head_to_head.py', 'site_official_results.py', 'site_rankings.py', 'site_season_snapshot.py']]
+    files = [Path(__file__).parent / name for name in ['artifact_publication_retry.py', 'cross_country_daily_field.py', 'cross_country_fantasy_contract.py', 'cross_country_fantasy_optimizer.py', 'cross_country_fantasy_prices.py', 'cross_country_history.py', 'cross_country_individual_publication.py', 'cross_country_native_reply.py', 'cross_country_participation_gate.py', 'cross_country_prediction_eligibility.py', 'cross_country_provider_ledger.py', 'cross_country_site_data.py', 'cross_country_source_identity_curation.py', 'cross_country_tour_direct_points.py', 'cross_country_tour_fantasy.py', 'cross_country_tour_fantasy_publication.py', 'cross_country_tour_features.py', 'cross_country_tour_point_contract.py', 'cross_country_tour_query.py', 'cross_country_weekend_consumer.py', 'cross_country_weekend_race_export.py', 'cross_country_weekend_shadow.py', 'fantasy_builder_dataset.py', 'fantasy_team_builder_export.py', 'model_run_evidence.py', 'registry_display_source.py', 'site_all_time.py', 'site_athletes.py', 'site_head_to_head.py', 'site_official_results.py', 'site_rankings.py', 'site_season_snapshot.py']]
     files += sorted(p for p in ASSETS.iterdir() if p.is_file())
     return {str(p.relative_to(Path(__file__).parent)): sha(p.read_bytes()) for p in files}
 
@@ -201,7 +201,7 @@ def external_binding(manifest, manifest_sha, now, admission_path=None):
     lease = json.loads(lease_raw); receipt = json.loads(receipt_raw)
     if (lease.get('status') != 'LEASED' or lease.get('candidate') != 'TOUR_FINAL_FIS50_ELO_FC_HISTORY_V2'
             or not utc(lease['issued_utc']) <= utc(now) < utc(lease['expires_utc'])
-            or receipt.get('status') != 'USER_ADMITTED_FOR_UNPUBLISHED_DIRECT_TEST_ONLY'
+            or receipt.get('status') != (DELIVERY_STATUS if manifest.get('purpose')=='FANTASY_POST_DELIVERY' else 'USER_ADMITTED_FOR_UNPUBLISHED_DIRECT_TEST_ONLY')
             or receipt.get('publication') != 'disabled'
             or receipt.get('model_version') != MODEL_VERSION
             or lease.get('model_admission_receipt_sha256') != sha(receipt_raw)
@@ -211,6 +211,8 @@ def external_binding(manifest, manifest_sha, now, admission_path=None):
             or receipt.get('fixture') is not False
             or lease.get('model_version') != MODEL_VERSION):
         raise Held('real operation/model/input binding mismatch')
+    if manifest.get('purpose')=='FANTASY_POST_DELIVERY' and (receipt.get('purpose')!='FANTASY_POST_DELIVERY' or receipt.get('raw_field_sha256')!=sha(canonical(manifest['current_field'])) or receipt.get('price_sha256')!=manifest['inputs']['prices']['sha256']):
+        raise Held('delivery raw field/price purpose mismatch')
     # The typed consumer checks candidate, status, publication and lease lifetime.
     return {'receipt_bytes': receipt_raw, 'expected_sha256': admission['model_receipt']['sha256'], 'lease': lease}
 
@@ -270,6 +272,11 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
             'source_by_sex': {s: {'field_source': query['field_source'], 'source_url': query['source_url'],
                 'source_as_of': query['as_of'], 'source_sha256': query['field_sha256']} for s in ['M', 'L']}}
         validate_form_provenance({'model_version': MODEL_VERSION, 'coverage': contract['coverage']}, binding)
+        if manifest.get('purpose')=='FANTASY_POST_DELIVERY' and not manifest['fixture']:
+            receipt=json.loads(binding['receipt_bytes'])
+            if receipt.get('input_manifest_sha256')!=sha(manifest_raw) or receipt.get('selection_contract')!='SELECT_ELIGIBLE_BEFORE_MATH_V1':
+                raise Held('delivery input/selection method not externally bound')
+            persist(root/'SELECTED-FIELD-RECEIPT.json',canonical({'raw_field_sha256':sha(canonical(manifest['current_field'])),'coverage_sha256':sha(canonical(contract['coverage'])),'coverage':contract['coverage'],'selected_before_fit':True,'selection_contract':receipt['selection_contract']}))
         model = root / 'model'; model.mkdir()
         config = root / 'RUN.csv'
         write_csv(config, [{'warmup': min(c['edition'] for c in plan['contexts']),
@@ -292,9 +299,9 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
         with (model / 'HISTORY-CALIBRATION.csv').open(newline='') as handle:
             calibrations = list(csv.DictReader(handle))
         qualification = {s: next(r for r in calibrations if r['sex'] == s and int(r['version']) == plan['query_edition']) for s in ['M', 'L']}
-        request = {'schema': SCHEMA, 'mode': 'FICTIONAL' if manifest['fixture'] else 'UNPUBLISHED_DIRECT_TEST',
+        request = {'schema': SCHEMA, 'mode': 'FICTIONAL' if manifest['fixture'] else DELIVERY_MODE if manifest.get('purpose')=='FANTASY_POST_DELIVERY' else 'UNPUBLISHED_DIRECT_TEST',
             'fixture': manifest['fixture'], 'publication': 'disabled', 'model_version': MODEL_VERSION,
-            'input_provenance': {'price_capture_utc': manifest['price_capture_utc'], 'price_provider_as_of': manifest.get('price_provider_as_of'), 'price_sha256': manifest['inputs']['prices']['sha256'], 'game_selection_id': manifest['game_selection_id'], 'scoring_version': manifest['scoring_version']},
+            'input_provenance': {'price_capture_utc': manifest['price_capture_utc'], 'price_provider_as_of': manifest.get('price_provider_as_of'), 'price_sha256': manifest['inputs']['prices']['sha256'], 'game_selection_id': manifest['game_selection_id'], 'scoring_version': manifest['scoring_version'], 'raw_field_sha256':sha(canonical(manifest['current_field'])), 'input_manifest_sha256':sha(manifest_raw), 'selected_coverage_sha256':sha(canonical(contract['coverage']))},
             'model_qualification': qualification, 'objective_kind': OBJECTIVE,
             'information_cutoff': manifest['information_cutoff'], 'lock': manifest['lock'],
             'rules': plan['rules'], 'target_rules_sha256': sha(canonical(plan['rules'])),
@@ -306,6 +313,7 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
         consume_direct(request, product, now=now, binding=binding)
         write_direct_post(request, product, root / 'POST.md', now=now, binding=binding)
         persist(root / 'REQUEST.json', canonical(request))
+        persist(root / 'BUILD-CONTEXT.json', canonical({'as_issued_utc':now,'publication':'disabled','purpose':manifest.get('purpose'),'input_manifest_sha256':sha(manifest_raw)}))
         persist(root / 'INPUT-RELATIONS.json', canonical(relations))
         persist(root / 'EOF-RECEIPTS.json', canonical(eof))
         persist(root / 'MANIFEST.json', manifest_raw)
