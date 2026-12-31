@@ -16,7 +16,7 @@ class DeliveryE2E(unittest.TestCase):
  def test_actual_delivery_cli_and_hugo(self):
   source=os.environ['RUNTIME_SKI_SOURCE'];rscript=os.environ.get('TOUR_FANTASY_RSCRIPT') or shutil.which('Rscript');self.assertTrue(rscript,'actual R required in dedicated delivery E2E');root=Path(os.environ['TOUR_FANTASY_DELIVERY_WORKSPACE']);root.mkdir(parents=True,exist_ok=False)
   spec=importlib.util.spec_from_file_location('delivery_fixture',REPO/'tests/fixtures/tour_fantasy/fixture_builder.py');f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
-  path,m=f.build_inputs(root/'inputs',source,rscript,legacy_metadata=True);m['fixture']=False;m['plan']['fixture']=False;m['purpose']='FANTASY_POST_DELIVERY';m['run_id']='fictional-real-typed-delivery'
+  path,m=f.build_inputs(root/'inputs',source,rscript,legacy_metadata=True,unrelated_registry_rows=22500);m['fixture']=False;m['plan']['fixture']=False;m['purpose']='FANTASY_POST_DELIVERY';m['run_id']='fictional-real-typed-delivery'
   # Official-shaped fictional inputs test real mode/provenance mechanics. This
   # external receipt never constitutes user adoption/current-data authority.
   ctx=m['plan']['contexts'][-1];ctx['field_source']='OFFICIAL';ctx['source_url']='fixture://official-first-race'
@@ -30,15 +30,47 @@ class DeliveryE2E(unittest.TestCase):
    for actor,price in zip(m['current_field'][sex][:-1],sex_prices):actor['fis_code']=str(price['athlete_id'])
    m['current_field'][sex][1]['fis_code']='9998001' if sex=='M' else '9998002'
   ctx['field_sha256']=sha(f.canonical(m['current_field']));write(path,m)
-  from pipelines.cross_country_tour_fantasy import select_current_field
+  from pipelines.cross_country_tour_fantasy import select_current_field,registry_candidate_index,registry_api
   from pipelines.cross_country_fantasy_prices import _active_priced_predictions,SCOPED_PRICE_BRIDGES
   # Actual tiny registry API, no model/registry stubs; malformed records affect
   # only their actor, and every rejected actor has model_id=None before fit.
-  baseline=copy.deepcopy(m);selected_plan=copy.deepcopy(m['plan']);select_current_field(baseline,selected_plan)
+  # Transparent call observers delegate every operation to the actual API.
+  real_reader,real_lookup=registry_api(m);api_counts={'global_reader_calls':0,'lookup_input_rows':[]}
+  def observed_reader(path):
+   api_counts['global_reader_calls']+=1;return real_reader(path)
+  def observed_lookup(rows,**kwargs):
+   api_counts['lookup_input_rows'].append(len(rows));return real_lookup(rows,**kwargs)
+  baseline=copy.deepcopy(m);selected_plan=copy.deepcopy(m['plan']);select_current_field(baseline,selected_plan,api=(observed_reader,observed_lookup))
+  self.assertEqual(api_counts['global_reader_calls'],1);self.assertEqual(len(api_counts['lookup_input_rows']),18);self.assertLess(max(api_counts['lookup_input_rows']),100);write(root/'REGISTRY-API-COUNTS.json',api_counts)
   self.assertEqual([sum(a.get('model_id') is not None for a in selected_plan['contexts'][-1]['fields'][sex]) for sex in ['M','L']],[9,9])
   for sex in ['M','L']:
    for original,selected in zip(m['current_field'][sex],selected_plan['contexts'][-1]['fields'][sex]):
     if selected.get('model_id') is not None:self.assertEqual((selected['name'],selected['nation']),(original['name'],original['nation']))
+  audit=selected_plan['registry_lookup_audit'];self.assertEqual(audit['global_reader_invocations'],1);self.assertEqual(audit['full_registry_rows'],22520);self.assertEqual(len(audit['lookup_input_rows']),18);self.assertLess(max(audit['lookup_input_rows']),100)
+  # Actual full-view/subset API equivalence on small, exact supported records.
+  from cross_country_athlete_registry import lookup,validate_rows,FIS_SOURCE_ALIASES,LOCAL_ID_ALIASES
+  from cross_country_archive_identity import read_registry
+  def outcome(rows,sex,ids):
+   try:return ('value',lookup(rows,sex=sex,sector='CC',**ids))
+   except (ValueError,RuntimeError) as exc:return (type(exc).__name__,str(exc))
+  ordinary={'sex':'M','canonical_athlete_id':'-70001','fis_competitor_id':'70000001','fis_code':'8000001','canonical_name':'Legacy Fictional','canonical_nation':'NOR'}
+  modern={'sex':'L','canonical_athlete_id':'70002','fis_competitor_id':'70000002','fis_code':'8000002','display_name':'Modern Fictional','country':'NOR'}
+  local=next(a for a in LOCAL_ID_ALIASES if a['sector']=='CC');local_target={'sex':local['sex'],'canonical_athlete_id':local['canonical_local_id'],'fis_competitor_id':'70000003','fis_code':'8000003','display_name':'Local Alias Fixture','country':'NOR'}
+  alias=next(a for a in FIS_SOURCE_ALIASES if (a['fis_competitor_id'],a['fis_code'])!=(a['primary_competitor_id'],a['primary_code']))
+  provider={'sex':alias['sex'],'canonical_athlete_id':alias['canonical_athlete_id'],'fis_competitor_id':alias['primary_competitor_id'],'fis_code':alias['primary_code'],'display_name':'Reviewed Provider Fixture','country':'NOR'}
+  small=[ordinary,modern,local_target,provider];validate_rows(small)
+  cases=[('M',{'fis_code':'8000001'}),('M',{'canonical_athlete_id':'-70001'}),('M',{'fis_code':'8999999'}),('L',{'fis_code':'8000001'}),('M',{'fis_competitor_id':'70000001','fis_code':'8000002'}),(local['sex'],{'canonical_athlete_id':local['legacy_local_id']}),(alias['sex'],{'fis_competitor_id':alias['fis_competitor_id'],'fis_code':alias['fis_code']})]
+  small_index,_=registry_candidate_index(small)
+  for sex,ids in cases:self.assertEqual(outcome(small,sex,ids),outcome(small_index(sex=sex,identifiers=ids),sex,ids))
+  for sex,ids in [cases[0],cases[1],cases[-2],cases[-1]]:self.assertEqual(outcome(small,sex,ids)[0],'value')
+  # An unrelated global reviewed-alias conflict must stay in every subset.
+  conflicting={**ordinary,'sex':alias['sex'],'canonical_athlete_id':'-999991','fis_competitor_id':alias['fis_competitor_id'],'fis_code':alias['fis_code']}
+  global_conflict=small+[conflicting];validate_rows(global_conflict);conflict_index,_=registry_candidate_index(global_conflict)
+  self.assertEqual(outcome(global_conflict,'M',{'fis_code':'8000001'}),outcome(conflict_index(sex='M',identifiers={'fis_code':'8000001'}),'M',{'fis_code':'8000001'}));self.assertNotEqual(outcome(global_conflict,'M',{'fis_code':'8000001'})[0],'value')
+  # Global production reader rejects malformed/duplicate records before indexing.
+  for label,records in [('duplicate',[ordinary,ordinary]),('malformed',[{**ordinary,'fis_code':'not-an-id'}])]:
+   folder=root/label;folder.mkdir();f.write_csv(folder/'fis_identity_registry.csv',records)
+   with self.assertRaises((ValueError,RuntimeError)):read_registry(folder/'fis_identity_registry.csv')
   negatives=[('inactive','NO_ACTIVE_EXACT_CODE_PRICE'),('team','NO_ACTIVE_EXACT_CODE_PRICE'),('wrong-sex','EXACT_CODE_PRICE_SEX_MISMATCH'),('duplicate','NON_UNIQUE_ACTIVE_EXACT_CODE_PRICE'),('zero','INVALID_EXACT_CODE_PRICE'),('fractional','INVALID_EXACT_CODE_PRICE')]
   for kind,reason in negatives:
    variant=copy.deepcopy(m);changed=copy.deepcopy(prices);code=variant['current_field']['M'][0]['fis_code'];row=next(r for r in changed if str(r['athlete_id'])==code)
@@ -71,6 +103,9 @@ class DeliveryE2E(unittest.TestCase):
   request=json.loads((output/'REQUEST.json').read_bytes());self.assertEqual(request['mode'],'UNPUBLISHED_FANTASY_DELIVERY');self.assertFalse(request['fixture'])
   self.assertEqual({s:(x['original_count'],x['included_count'],x['excluded_count']) for s,x in request['coverage']['by_sex'].items()},{'M':(11,9,2),'L':(11,9,2)})
   self.assertTrue(json.loads((output/'SELECTED-FIELD-RECEIPT.json').read_bytes())['selected_before_fit'])
+  saved_audit=json.loads((output/'REGISTRY-LOOKUP.json').read_bytes());self.assertEqual(saved_audit['full_registry_rows'],22520);self.assertEqual(saved_audit['global_reader_invocations'],1);self.assertLess(max(saved_audit['lookup_input_rows']),100)
+  stage_log=(root/'actual-delivery-model.log').read_text()
+  for stage in ['registry_read_complete','field_selection_complete','history_resolution_complete','projection_complete','model_fit_start','model_fit_complete','build_complete']:self.assertIn(stage,stage_log)
   before={str(p.relative_to(output)):(sha(p.read_bytes()),p.stat().st_mtime_ns) for p in output.rglob('*') if p.is_file()};call(cmd,'model-immutable-repeat');self.assertEqual(before,{str(p.relative_to(output)):(sha(p.read_bytes()),p.stat().st_mtime_ns) for p in output.rglob('*') if p.is_file()})
   from pipelines.cross_country_tour_fantasy_publication import export_candidate,render_candidate,validate_candidate
   from pipelines.cross_country_tour_point_contract import Held
