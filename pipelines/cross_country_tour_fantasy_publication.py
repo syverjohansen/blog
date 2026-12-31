@@ -4,7 +4,7 @@ No model/scorer rerun, acquisition, install, Git operation, account or deploymen
 from __future__ import annotations
 import argparse
 from datetime import date
-import hashlib,json,shutil,subprocess,tempfile
+import hashlib,html,json,shutil,subprocess,tempfile
 from pathlib import Path
 from pipelines.cross_country_tour_point_contract import Held,canonical,persist
 from pipelines.cross_country_tour_direct_points import DELIVERY_MODE,consume_direct
@@ -21,6 +21,21 @@ def read_verified(run,name,complete):
  body=path.read_bytes()
  if len(body)!=entry['bytes'] or sha(body)!=entry['sha256']:raise Held('changed completed output '+name)
  return body
+
+def run_report_documents(request, body, *, run_root, post_path):
+ # One consolidated payload for the EXISTING FantasyXC roster-digest sender.
+ # No recipients, SMTP credentials, transport or delivery claims are invented.
+ lines=['Tour Fantasy run report',f"Run: {run_root}",f"Post: /{str(post_path).removeprefix('content/').removesuffix('.md')}/",'Unmatched/unsupported athletes are automatically excluded before modeling; no individual approvals are required.','']
+ total=0
+ for sex,c in body['coverage']['by_sex'].items():
+  total+=c['excluded_count']
+  lines += [f"{sex}: {c['included_count']} included / {c['original_count']} original / {c['excluded_count']} excluded",f"Source {c['source_url']}; captured {c['source_as_of']}; SHA256 {c['source_sha256']}"]
+  lines += [f"- {x['name']}; native {x['source_native_id']}; original FIS code {x.get('fis_code') or 'not supplied'}; {x['reason']}" for x in c['excluded']]
+ text='\n'.join(lines)+'\n';html_body='<pre>'+html.escape(text)+'</pre>\n'
+ digest=sha(canonical({'request_sha256':sha(canonical(request)),'text':text,'html':html_body}))
+ return {Path('run-report/text.txt'):text.encode(),Path('run-report/html.html'):html_body.encode(),
+  Path('run-report/metadata.json'):canonical({'subject':'Tour Fantasy run report — included and unmatched athletes','logical_date':request['information_cutoff'][:10],'unresolved':total,'digest_sha256':digest,'source_request_sha256':sha(canonical(request))}),
+  Path('run-report/status.json'):canonical({'status':'NOT_ATTEMPTED','delivery':'not_confirmed','channel':'existing .github/scripts/fantasyxc_roster_digest.py send','publication_dependency':False,'reason':'staged offline candidate; use only existing configured recipient/channel at authorized delivery'})}
 
 def export_candidate(*,run_root,admission_path,output_root):
  run=Path(run_root).resolve();out=Path(output_root).resolve()
@@ -64,7 +79,8 @@ def export_candidate(*,run_root,admission_path,output_root):
  provenance=body['input_provenance'];lines += [f"Prices captured {provenance['price_capture_utc']}; provider price as-of is {'unknown' if provenance.get('price_provider_as_of') is None else provenance['price_provider_as_of']}. Selection {provenance['game_selection_id']}; deadline {request['lock']}. Prices, entry status and withdrawals can change after this snapshot.",'']
  for sex,c in body['coverage']['by_sex'].items():
   lines += [f"**{sex} coverage:** {c['included_count']} included of {c['original_count']} official entrants; {c['excluded_count']} pending/excluded before field calculations. Source: {c['source_url']} (captured {c['source_as_of']}; SHA256 {c['source_sha256']})."]
-  lines += [f"- Pending {x['name']} (native {x['source_native_id']}): {x['reason'].replace('_',' ').lower()}." for x in c['excluded']]
+  lines += [f"- Pending {x['name']} (native {x['source_native_id']}; FIS code {x.get('fis_code','unknown')}): {x['reason'].replace('_',' ').lower()}." for x in c['excluded']]
+ lines += ['','Only an exact original official FIS-code match to one active, non-team, correctly sexed, positive-price game record is included. Names, aliases and registry price bridges cannot rescue an unmatched code.']
  lines += ['',f"## Suggested value team\n\nCost **{body['cost']:,} / {request['rules']['budget']:,}**; model expected overall total **{float(body['expected_FIS50_points']):.2f}**. Maximum {request['rules']['max_per_sex']} per sex. This is a model-based combination for the stated field and prices; check current eligibility before submitting.",f'{{{{< cross-country/datatable "cross-country/fantasy-tour/{key}/team" >}}}}','',"## Men's expected overall points",f'{{{{< cross-country/datatable "cross-country/fantasy-tour/{key}/men" >}}}}','',"## Women's expected overall points",f'{{{{< cross-country/datatable "cross-country/fantasy-tour/{key}/ladies" >}}}}','',"## Method and missing-form coverage",'The fixed additive Elo/Final-Climb model uses strictly pre-opening inputs and an earlier-only learned personal-overall history complement. Newcomers retain the same base point estimate; normalized historical recency weights are not an inactivity penalty. Historical development results were mixed, so these are uncertain estimates rather than a claim of validated predictive superiority. Direct expected overall points drive this team; separate rank simulations are not counted as an additional award conversion.']
  for sex,c in body['coverage']['by_sex'].items():
   actors={a['model_id']:a for a in request['field'] if a['sex']==sex}
@@ -72,6 +88,7 @@ def export_candidate(*,run_root,admission_path,output_root):
   if imputed:lines += ['',f'### {sex}: missing recent freestyle form','Where recent freestyle form was missing, the feature uses the lower quartile of finite observed same-sex, same-edition pre-opening field values. These are imputed inputs, not observed results.','| Athlete | Form input | Observed donors | Cutoff |','|---|---:|---:|---|']
   for aid,p in imputed:lines += [f"| {actors[aid]['name'].replace('|','/')} | {p['value']} | {p['donor_count']} | Date < {p['strict_cutoff']} |"]
  documents[Path('content/post/fantasy-tour')/(key+'.md')]=('\n'.join(lines)+'\n').encode()
+ documents.update(run_report_documents(request,body,run_root=run,post_path=Path('content/post/fantasy-tour')/(key+'.md')))
  report={'schema':SCHEMA,'status':'candidate','fixture':fixture,'publication':{'status':'disabled'},'eligible_for_reviewable_live_PR':not fixture,'logical_date':query['opening'],'source_run_request_sha256':sha(canonical(request)),'outputs':{str(p):{'bytes':len(b),'sha256':sha(b)} for p,b in documents.items()},'no_installer_or_network':True}
  # All authority, coverage and model checks precede the first output write.
  for p,b in documents.items():persist(out/p,b)

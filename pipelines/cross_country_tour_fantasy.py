@@ -105,13 +105,8 @@ def registry_api(manifest):
 
 
 def select_current_field(manifest, plan, *, api=None):
-    """Existing reconciled typed registry + exact price relation, before math.
-
-    Name-only price matching is deliberately unavailable at this boundary.
-    Unresolved source actors remain in the original cohort and durable sidecar.
-    """
+    """Authenticate model identity only AFTER the delivery's exact native price gate."""
     from pipelines.cross_country_fantasy_prices import _active_priced_predictions
-
     read_registry, lookup = api if api is not None else registry_api(manifest)
     inputs = manifest['inputs']
     for role in ['legacy_registry', 'unified_registry', 'prices']:
@@ -119,17 +114,20 @@ def select_current_field(manifest, plan, *, api=None):
     legacy = Path(inputs['legacy_registry']['path']).resolve()
     if legacy.name != 'fis_identity_registry.csv' or legacy.with_name('athlete_registry.csv') != Path(inputs['unified_registry']['path']).resolve():
         raise Held('reconciled registry pair must be explicit siblings')
-    registry = read_registry(legacy)
+    delivery = manifest.get('purpose') == 'FANTASY_POST_DELIVERY'
+    policy = 'EXACT_OFFICIAL_FIS_CODE_ACTIVE_PRICE_V1'
+    if delivery and manifest.get('game_price_policy') != policy:
+        raise Held('exact official-code delivery price policy required')
     prices = json.loads(authenticated(inputs['prices'])[1])
     if not isinstance(prices, list):
         raise Held('price capture must be an athlete array')
-    price_by_code = {}
+    price_groups = {}
     for row in prices:
         if row.get('active') is True and row.get('is_team') is False:
-            code = str(row.get('athlete_id', '')).strip()
-            if code in price_by_code:
-                raise Held('duplicate active game price identity')
-            price_by_code[code] = row
+            price_groups.setdefault(str(row.get('athlete_id', '')).strip(), []).append(row)
+    if not delivery and any(len(v) != 1 for v in price_groups.values()):
+        raise Held('duplicate active game price identity')
+    registry = read_registry(legacy)
     context = next(c for c in plan['contexts'] if c['edition'] == plan['query_edition'])
     if sha(canonical(manifest['current_field'])) != context['field_sha256']:
         raise Held('current source field hash mismatch')
@@ -141,19 +139,45 @@ def select_current_field(manifest, plan, *, api=None):
             if not isinstance(native, str) or not native or native in natives:
                 raise Held('duplicate/invalid original native actor')
             natives.add(native)
+            official_code = str(actor.get('fis_code', '')).strip()
+            held = {**actor, 'sex': sex, 'model_id': None,
+                    'official_fis_code': actor.get('fis_code'),
+                    'input_pending_reason': 'NO_ACCEPTED_CANONICAL_ID'}
+            if delivery:
+                matches = price_groups.get(official_code, []) if official_code.isdigit() else []
+                reason = ('NO_ACTIVE_EXACT_CODE_PRICE' if not matches else
+                          'NON_UNIQUE_ACTIVE_EXACT_CODE_PRICE' if len(matches) != 1 else None)
+                if reason is None:
+                    price = matches[0]
+                    if {'M': 'M', 'F': 'L', 'L': 'L'}.get(str(price.get('gender', '')).upper()) != sex:
+                        reason = 'EXACT_CODE_PRICE_SEX_MISMATCH'
+                    elif type(price.get('price')) is not int or price['price'] <= 0:
+                        reason = 'INVALID_EXACT_CODE_PRICE'
+                if reason:
+                    pending = {**held, 'input_pending_reason': reason}
+                    selected[sex].append(pending); relations.append(pending); continue
+                # Only original official code -> this exact record; no registry,
+                # name, alias or finite reviewed bridge can rescue another code.
             identifiers = {k: str(actor[k]) for k in ['canonical_athlete_id', 'fis_competitor_id', 'fis_code'] if actor.get(k) is not None}
             relation = lookup(registry, sex=sex, sector='CC', **identifiers) if identifiers else None
-            held = {**actor, 'sex': sex, 'model_id': None, 'input_pending_reason': 'NO_ACCEPTED_CANONICAL_ID'}
             if relation is None:
                 selected[sex].append(held); relations.append(held); continue
             aid = relation['canonical_athlete_id']
             if aid in canonical_ids:
                 raise Held('duplicate canonical actor after registry reconciliation')
             canonical_ids.add(aid)
+            if delivery:
+                bound = {'source_native_id': native, 'model_id': aid,
+                         'athlete_id': str(price['athlete_id']), 'fis_code': official_code,
+                         'official_fis_code': official_code, 'game_price_policy': policy,
+                         'name': relation['display_name'], 'source_name': actor['name'],
+                         'nation': relation['country'], 'sex': sex, 'price': price['price']}
+                selected[sex].append(bound); relations.append({**bound, 'identity_match_method': 'exact_official_fis_code'})
+                continue
+            # Unchanged historical test/integration mode; never used for delivery.
             prediction = {'canonical_athlete_id': aid, 'canonical_name': relation['display_name'],
                           'canonical_nation': relation['country'], 'sex': sex,
                           'fis_code': relation.get('fis_code', '')}
-            # Prevent the general helper's name-only fallback from admitting Tour actors.
             if not prediction['fis_code']:
                 pending = {**held, 'input_pending_reason': 'NO_EXACT_CODE_PRICE_RELATION'}
                 selected[sex].append(pending); relations.append(pending); continue
@@ -162,7 +186,7 @@ def select_current_field(manifest, plan, *, api=None):
             if not priced or priced[0]['identity_match_method'] not in allowed:
                 pending = {**held, 'input_pending_reason': 'NO_ACTIVE_EXACT_CODE_PRICE'}
                 selected[sex].append(pending); relations.append(pending); continue
-            matched = priced[0]; price = price_by_code[matched['fis_code']]
+            matched = priced[0]; price = price_groups[matched['fis_code']][0]
             if ({'M': 'M', 'F': 'L', 'L': 'L'}.get(str(price['gender']).upper()) != sex
                     or type(price['price']) is not int or price['price'] <= 0):
                 pending = {**held, 'input_pending_reason': 'INVALID_SEX_OR_NATIVE_PRICE'}
@@ -171,8 +195,7 @@ def select_current_field(manifest, plan, *, api=None):
                      'athlete_id': str(price['athlete_id']), 'fis_code': matched['fis_code'],
                      'name': relation['display_name'], 'nation': relation['country'],
                      'sex': sex, 'price': price['price']}
-            selected[sex].append(bound)
-            relations.append({**bound, 'identity_match_method': matched['identity_match_method']})
+            selected[sex].append(bound); relations.append({**bound, 'identity_match_method': matched['identity_match_method']})
     context['fields'] = selected
     plan['identity_sources'] = {
         'legacy_registry_sha256': inputs['legacy_registry']['sha256'],
@@ -211,7 +234,7 @@ def external_binding(manifest, manifest_sha, now, admission_path=None):
             or receipt.get('fixture') is not False
             or lease.get('model_version') != MODEL_VERSION):
         raise Held('real operation/model/input binding mismatch')
-    if manifest.get('purpose')=='FANTASY_POST_DELIVERY' and (receipt.get('purpose')!='FANTASY_POST_DELIVERY' or receipt.get('raw_field_sha256')!=sha(canonical(manifest['current_field'])) or receipt.get('price_sha256')!=manifest['inputs']['prices']['sha256']):
+    if manifest.get('purpose')=='FANTASY_POST_DELIVERY' and (manifest.get('game_price_policy')!='EXACT_OFFICIAL_FIS_CODE_ACTIVE_PRICE_V1' or receipt.get('game_price_policy')!=manifest.get('game_price_policy') or receipt.get('purpose')!='FANTASY_POST_DELIVERY' or receipt.get('raw_field_sha256')!=sha(canonical(manifest['current_field'])) or receipt.get('price_sha256')!=manifest['inputs']['prices']['sha256']):
         raise Held('delivery raw field/price purpose mismatch')
     # The typed consumer checks candidate, status, publication and lease lifetime.
     return {'receipt_bytes': receipt_raw, 'expected_sha256': admission['model_receipt']['sha256'], 'lease': lease}
@@ -276,7 +299,7 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
             receipt=json.loads(binding['receipt_bytes'])
             if receipt.get('input_manifest_sha256')!=sha(manifest_raw) or receipt.get('selection_contract')!='SELECT_ELIGIBLE_BEFORE_MATH_V1':
                 raise Held('delivery input/selection method not externally bound')
-            persist(root/'SELECTED-FIELD-RECEIPT.json',canonical({'raw_field_sha256':sha(canonical(manifest['current_field'])),'coverage_sha256':sha(canonical(contract['coverage'])),'coverage':contract['coverage'],'selected_before_fit':True,'selection_contract':receipt['selection_contract']}))
+            persist(root/'SELECTED-FIELD-RECEIPT.json',canonical({'raw_field_sha256':sha(canonical(manifest['current_field'])),'coverage_sha256':sha(canonical(contract['coverage'])),'coverage':contract['coverage'],'selected_before_fit':True,'selection_contract':receipt['selection_contract'],'game_price_policy':manifest['game_price_policy']}))
         model = root / 'model'; model.mkdir()
         config = root / 'RUN.csv'
         write_csv(config, [{'warmup': min(c['edition'] for c in plan['contexts']),
@@ -301,7 +324,7 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
         qualification = {s: next(r for r in calibrations if r['sex'] == s and int(r['version']) == plan['query_edition']) for s in ['M', 'L']}
         request = {'schema': SCHEMA, 'mode': 'FICTIONAL' if manifest['fixture'] else DELIVERY_MODE if manifest.get('purpose')=='FANTASY_POST_DELIVERY' else 'UNPUBLISHED_DIRECT_TEST',
             'fixture': manifest['fixture'], 'publication': 'disabled', 'model_version': MODEL_VERSION,
-            'input_provenance': {'price_capture_utc': manifest['price_capture_utc'], 'price_provider_as_of': manifest.get('price_provider_as_of'), 'price_sha256': manifest['inputs']['prices']['sha256'], 'game_selection_id': manifest['game_selection_id'], 'scoring_version': manifest['scoring_version'], 'raw_field_sha256':sha(canonical(manifest['current_field'])), 'input_manifest_sha256':sha(manifest_raw), 'selected_coverage_sha256':sha(canonical(contract['coverage']))},
+            'input_provenance': {'price_capture_utc': manifest['price_capture_utc'], 'price_provider_as_of': manifest.get('price_provider_as_of'), 'price_sha256': manifest['inputs']['prices']['sha256'], 'game_selection_id': manifest['game_selection_id'], 'scoring_version': manifest['scoring_version'], 'raw_field_sha256':sha(canonical(manifest['current_field'])), 'input_manifest_sha256':sha(manifest_raw), 'selected_coverage_sha256':sha(canonical(contract['coverage'])), 'game_price_policy':manifest.get('game_price_policy')},
             'model_qualification': qualification, 'objective_kind': OBJECTIVE,
             'information_cutoff': manifest['information_cutoff'], 'lock': manifest['lock'],
             'rules': plan['rules'], 'target_rules_sha256': sha(canonical(plan['rules'])),
