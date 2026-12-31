@@ -118,7 +118,7 @@ def project(rows_by_sex,plan):
   for sex in ['M','L']:
    fields=c['fields'][sex];originals=[];excluded=[];included=[];candidates=[];seen=set();actors=bysex[sex]
    for f in fields:
-    native=f['source_native_id'];name=f['name']
+    native=f['source_native_id'];name=f.get('source_name',f['name'])
     if native in originals:raise InputHeld('duplicate original native field')
     originals.append(native)
     try:
@@ -127,7 +127,7 @@ def project(rows_by_sex,plan):
      seen.add(aid)
     except InputHeld:
      if f.get('model_id') is not None:raise
-     excluded.append({'source_native_id':native,'name':name,'reason':f.get('input_pending_reason','NO_ACCEPTED_CANONICAL_ID')});continue
+     excluded.append({'source_native_id':native,'name':name,'fis_code':f.get('official_fis_code',f.get('fis_code')),'reason':f.get('input_pending_reason','NO_ACCEPTED_CANONICAL_ID')});continue
     reason=None
     if edition==query and (type(f.get('price')) is not int or f['price']<=0 or not f.get('athlete_id')):reason='NO_ACCEPTED_NATIVE_PRICE_RELATION'
     prior=[r for r in actors.get(aid,[]) if r['_day']<opening and individual(r)]
@@ -154,7 +154,7 @@ def project(rows_by_sex,plan):
      for key in sorted(events)[-5:]:
       try:r=unique_event(events[key],COLUMNS);form.append({'Date':r['Date'],'Race':r['Race'],'rank':integer(r['Place']),'points':wc(integer(r['Place'])),'source_record':r['_ordinal']})
       except InputHeld:reason=reason or 'CONFLICTING_LAST5_EVENT'
-    if reason:excluded.append({'source_native_id':native,'name':name,'reason':reason});continue
+    if reason:excluded.append({'source_native_id':native,'name':name,'fis_code':f.get('official_fis_code',f.get('fis_code')),'reason':reason});continue
     past=[]
     for pc in contexts:
      if pc['edition']>=edition:continue
@@ -177,7 +177,7 @@ def project(rows_by_sex,plan):
    for f,chosen,ratings,form,past,nprior in candidates:
     aid=ident(f['model_id']);observed=bool(form)
     if not observed and q1 is None:
-     excluded.append({'source_native_id':f['source_native_id'],'name':f['name'],'reason':'NO_FINITE_PREOPENER_FORM_DONORS'});continue
+     excluded.append({'source_native_id':f['source_native_id'],'name':f.get('source_name',f['name']),'fis_code':f.get('official_fis_code',f.get('fis_code')),'reason':'NO_FINITE_PREOPENER_FORM_DONORS'});continue
     value=weighted_form(form) if observed else q1
     form_provenance[aid]={'feature':'Distance_F_Last_5_PreOpen','status':'OBSERVED' if observed else 'IMPUTED_Q1','value':value,'reason':None if observed else 'NO_PRIOR_FREESTYLE_DISTANCE_FORM','policy':'SAME_SEX_EDITION_PREOPENER_OBSERVED_FIELD_Q1_TYPE7_V1','sex':sex,'edition':edition,'strict_cutoff':c['opening'],'donor_count':len(donors),'donors':donors,'quartile_type':7,'quartile_probability':.25,'quartile_value':q1,'B_form_source':'NOT_BOUND_NO_ACQUISITION_OR_RANK_CONVERSION','all_missing_policy':'UNAVAILABLE_NOT_ZERO'}
     if not observed:form=[{'Date':None,'Race':None,'rank':None,'points':q1,'source_record':None,'imputed_feature_not_observed_race':True}]

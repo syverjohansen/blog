@@ -77,7 +77,7 @@ def prepare_direct(request,*,now,binding=None):
   if not isinstance(binding,dict) or not isinstance(binding.get('receipt_bytes'),bytes):raise Held('external ROOT direct-model admission required')
   raw=binding['receipt_bytes'];receipt=json.loads(raw);lease=binding['lease'];digest=sha(raw)
   if digest!=binding.get('expected_sha256') or digest!=lease.get('model_admission_receipt_sha256') or receipt.get('status')!=(DELIVERY_STATUS if request['mode']==DELIVERY_MODE else 'USER_ADMITTED_FOR_UNPUBLISHED_DIRECT_TEST_ONLY') or receipt.get('model_version')!=request.get('model_version') or receipt.get('publication')!='disabled' or lease.get('candidate')!='TOUR_FINAL_FIS50_ELO_FC_HISTORY_V2' or lease.get('status')!='LEASED' or not utc(lease['issued_utc'])<=utc(now)<utc(lease['expires_utc']):raise Held('unpublished direct receipt/scope mismatch')
- if request['mode']==DELIVERY_MODE and (receipt.get('purpose')!='FANTASY_POST_DELIVERY' or receipt.get('raw_field_sha256')!=request.get('input_provenance',{}).get('raw_field_sha256') or receipt.get('input_manifest_sha256')!=request.get('input_provenance',{}).get('input_manifest_sha256') or receipt.get('selection_contract')!='SELECT_ELIGIBLE_BEFORE_MATH_V1' or receipt.get('price_sha256')!=request.get('input_provenance',{}).get('price_sha256')):raise Held('delivery field/price/purpose binding mismatch')
+ if request['mode']==DELIVERY_MODE and (receipt.get('game_price_policy')!='EXACT_OFFICIAL_FIS_CODE_ACTIVE_PRICE_V1' or request.get('input_provenance',{}).get('game_price_policy')!=receipt.get('game_price_policy') or receipt.get('purpose')!='FANTASY_POST_DELIVERY' or receipt.get('raw_field_sha256')!=request.get('input_provenance',{}).get('raw_field_sha256') or receipt.get('input_manifest_sha256')!=request.get('input_provenance',{}).get('input_manifest_sha256') or receipt.get('selection_contract')!='SELECT_ELIGIBLE_BEFORE_MATH_V1' or receipt.get('price_sha256')!=request.get('input_provenance',{}).get('price_sha256')):raise Held('delivery field/price/purpose binding mismatch')
  if utc(request['information_cutoff'])>utc(now) or utc(now)>=utc(request['lock']):raise Held('future cutoff/locked test')
  rules=request['rules']
  if rules.get('authority')!='USER_CONFIRMED_FANTASYXC_FIS_OVERALL' or len(rules.get('rank_awards',[]))!=50 or sha(canonical(rules))!=request['target_rules_sha256']:raise Held('wrong FIS50 label/estimate scale')
@@ -98,6 +98,7 @@ def prepare_direct(request,*,now,binding=None):
   raw=signed(f['mu_raw']);value=number(f['direct_expected_FIS50'])
   if value!=max(Decimal(0),min(Decimal(300),raw)):raise Held('unreported direct-mean bounds transformation')
   if type(actor.get('price')) is not int or actor['price']<=0 or actor['sex'] not in ['M','L'] or not actor['fis_code'].isdigit() or actor['fis_code'] in codes:raise Held('invalid native/price/sex')
+  if request['mode']==DELIVERY_MODE and (actor.get('game_price_policy')!='EXACT_OFFICIAL_FIS_CODE_ACTIVE_PRICE_V1' or actor.get('official_fis_code')!=actor['fis_code'] or actor['athlete_id']!=actor['fis_code']):raise Held('delivery requires exact original official code game ID')
   codes.add(actor['fis_code']);result.append({'canonical_athlete_id':game,'canonical_name':text(actor['name']),'canonical_nation':text(actor['nation']),'fis_code':actor['fis_code'],'sex':actor['sex'],'price':actor['price'],'total_points':value})
  return result
 
@@ -126,7 +127,7 @@ def write_direct_post(request,product,path,*,now,binding=None):
  if provenance:lines += [f"Price capture UTC: {provenance['price_capture_utc']}; provider as-of: {provenance.get('price_provider_as_of') or 'UNKNOWN'}; SHA256 {provenance['price_sha256']}; selection {provenance['game_selection_id']}; scoring {provenance['scoring_version']}. Retained price is not current eligibility authority."]
  for sex,q in b.get('model_qualification',{}).items():
   lines += [f"{sex} history complement: {q['status']}; effective beta {q['beta_effective']}. Unqualified endpoint/unavailable calibration retains independent base forecast. Personal-history age/support is explicit; normalized decay is not an inactivity penalty."]
- for sex,c in b['coverage']['by_sex'].items():lines += [f"{sex}: original {c['original_count']}, included {c['included_count']}, excluded {c['excluded_count']}; {c['field_source']}; {c['source_url']}; as of {c['source_as_of']}; SHA256 {c['source_sha256']}."]+[f"Excluded {r['source_native_id']} — {r['name']}: {r['reason']}" for r in c['excluded']]
+ for sex,c in b['coverage']['by_sex'].items():lines += [f"{sex}: original {c['original_count']}, included {c['included_count']}, excluded {c['excluded_count']}; {c['field_source']}; {c['source_url']}; as of {c['source_as_of']}; SHA256 {c['source_sha256']}."]+[f"Excluded {r['source_native_id']} / FIS code {r.get('fis_code','unknown')} — {r['name']}: {r['reason']}" for r in c['excluded']]
  # Render the exact persisted provenance, not a detached summary or recomputation.
  for sex,c in b['coverage']['by_sex'].items():
   provenance=c.get('form_feature_provenance',{})
