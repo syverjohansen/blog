@@ -67,7 +67,7 @@ def write_csv(path, rows, columns=None):
   writer=csv.DictWriter(handle,fieldnames=columns or list(rows[0]),lineterminator='\n');writer.writeheader();writer.writerows(rows)
 
 
-def build_inputs(root, ski_source, rscript, *, shift=0):
+def build_inputs(root, ski_source, rscript, *, shift=0, legacy_metadata=False, unrelated_registry_rows=0):
  """Create only fictional inputs and local fake Git, for the actual public CLI."""
  import csv,subprocess
  root=Path(root);root.mkdir(parents=True,exist_ok=False)
@@ -92,7 +92,15 @@ def build_inputs(root, ski_source, rscript, *, shift=0):
   # Same display name must not make an unknown native ID into a known actor.
   current[sex].append({'source_native_id':'9999999'+sex,'fis_competitor_id':'99999991' if sex=='M' else '99999992','name':current[sex][0]['name'],'nation':'Norway'})
  write_csv(data/'elevation.csv',[{'City':'Davos','Elevation':'1560'},{'City':'Val Di Fiemme','Elevation':'1000'},{'City':'Tour De Ski','Elevation':'0'}])
- write_csv(data/'fis_identity_registry.csv',registry[::2]);write_csv(data/'athlete_registry.csv',registry[1::2])
+ # Fictional scale cohort: no histories/queries/prices and no real data lookup.
+ for i in range(unrelated_registry_rows):
+  registry.append({'sex':'M' if i%2==0 else 'L','canonical_athlete_id':str(90000000+i if i%2==0 else -90000000-i),'fis_competitor_id':str(73000000+i),'fis_code':str(8800000+i),'display_name':'Unrelated Fictional '+str(i),'country':'NOR'})
+ # Production reconciliation retains BOTH metadata layouts; names are not IDs.
+ legacy_rows=[dict(row) for row in registry[::2]]
+ if legacy_metadata:
+  for row in legacy_rows:
+   row['canonical_name']=row.pop('display_name');row['canonical_nation']=row.pop('country')
+ write_csv(data/'fis_identity_registry.csv',legacy_rows);write_csv(data/'athlete_registry.csv',registry[1::2])
  prices_path=root/'prices.json';prices_path.write_bytes(canonical(prices))
  def git(*args):return subprocess.run(['git','-C',str(data),*args],check=True,capture_output=True,text=True).stdout.strip()
  git('init','-q');git('-c','user.name=Tour E2E','-c','user.email=tour-fixture@example.invalid','add','.')

@@ -104,6 +104,56 @@ def registry_api(manifest):
     return read_registry, lookup
 
 
+def registry_candidate_index(registry):
+    """Index the globally validated canonical view; the existing API still decides.
+
+    Include every reviewed alias endpoint/target for every query, plus transitive
+    exact-ID neighbors. This retains global alias and cross-sex conflict guards.
+    """
+    from cross_country_athlete_registry import IDENTIFIERS, FIS_SOURCE_ALIASES, resolve_local_id
+    index = {}
+    def key(sector, sex, field, value):
+        return (sector, sex if field in {'canonical_athlete_id', 'firstskisport_id'} else None, field, value)
+    for i, row in enumerate(registry):
+        for field in IDENTIFIERS:
+            if row.get(field):
+                index.setdefault(key(row.get('sector', 'CC'), row['sex'], field, row[field]), set()).add(i)
+    def closure(seeds):
+        selected = set(seeds); pending = list(selected)
+        while pending:
+            row = registry[pending.pop()]
+            for field in IDENTIFIERS:
+                for i in index.get(key(row.get('sector', 'CC'), row['sex'], field, row.get(field)), ()):
+                    if i not in selected:
+                        selected.add(i); pending.append(i)
+        return selected
+    permanent = set()
+    for alias in FIS_SOURCE_ALIASES:
+        for field in ('fis_competitor_id', 'fis_code'):
+            permanent.update(index.get(key(alias['sector'], alias['sex'], field, alias[field]), ()))
+        permanent.update(index.get(key(alias['sector'], alias['sex'], 'canonical_athlete_id', alias['canonical_athlete_id']), ()))
+    permanent = closure(permanent)
+    audit = {'global_reader_invocations': 1, 'full_registry_rows': len(registry),
+             'permanent_alias_closure_rows': len(permanent), 'lookup_input_rows': [],
+             'global_validation_scope': 'one read_registry phase; maintained internal validations preserved',
+             'identity_decider': 'unchanged maintained lookup on complete typed candidate closure'}
+    def candidates(*, sex, identifiers):
+        selected = set(permanent)
+        for field, value in identifiers.items():
+            selected.update(index.get(key('CC', sex, field, value), ()))
+            if field in {'canonical_athlete_id', 'firstskisport_id'} and value:
+                target = resolve_local_id(value, sex=sex, sector='CC')
+                selected.update(index.get(key('CC', sex, 'canonical_athlete_id', target), ()))
+        selected = closure(selected)
+        audit['lookup_input_rows'].append(len(selected))
+        return [registry[i] for i in sorted(selected)]
+    return candidates, audit
+
+
+def progress(stage, **facts):
+    print(json.dumps({'tour_fantasy_stage': stage, **facts}, sort_keys=True), file=sys.stderr, flush=True)
+
+
 def select_current_field(manifest, plan, *, api=None):
     """Authenticate model identity only AFTER the delivery's exact native price gate."""
     from pipelines.cross_country_fantasy_prices import _active_priced_predictions
@@ -127,7 +177,10 @@ def select_current_field(manifest, plan, *, api=None):
             price_groups.setdefault(str(row.get('athlete_id', '')).strip(), []).append(row)
     if not delivery and any(len(v) != 1 for v in price_groups.values()):
         raise Held('duplicate active game price identity')
+    progress('registry_read_start')
     registry = read_registry(legacy)
+    candidates, audit = registry_candidate_index(registry)
+    progress('registry_read_complete', rows=len(registry), alias_closure_rows=audit['permanent_alias_closure_rows'])
     context = next(c for c in plan['contexts'] if c['edition'] == plan['query_edition'])
     if sha(canonical(manifest['current_field'])) != context['field_sha256']:
         raise Held('current source field hash mismatch')
@@ -159,7 +212,9 @@ def select_current_field(manifest, plan, *, api=None):
                 # Only original official code -> this exact record; no registry,
                 # name, alias or finite reviewed bridge can rescue another code.
             identifiers = {k: str(actor[k]) for k in ['canonical_athlete_id', 'fis_competitor_id', 'fis_code'] if actor.get(k) is not None}
-            relation = lookup(registry, sex=sex, sector='CC', **identifiers) if identifiers else None
+            subset = candidates(sex=sex, identifiers=identifiers) if identifiers else []
+            relation = lookup(subset, sex=sex, sector='CC', **identifiers) if identifiers else None
+            progress('identity_lookup_complete', sex=sex, native=native, candidate_rows=len(subset), accepted=relation is not None)
             if relation is None:
                 selected[sex].append(held); relations.append(held); continue
             aid = relation['canonical_athlete_id']
@@ -170,8 +225,8 @@ def select_current_field(manifest, plan, *, api=None):
                 bound = {'source_native_id': native, 'model_id': aid,
                          'athlete_id': str(price['athlete_id']), 'fis_code': official_code,
                          'official_fis_code': official_code, 'game_price_policy': policy,
-                         'name': relation['display_name'], 'source_name': actor['name'],
-                         'nation': relation['country'], 'sex': sex, 'price': price['price']}
+                         'name': actor['name'], 'source_name': actor['name'],
+                         'nation': actor['nation'], 'sex': sex, 'price': price['price']}
                 selected[sex].append(bound); relations.append({**bound, 'identity_match_method': 'exact_official_fis_code'})
                 continue
             # Unchanged historical test/integration mode; never used for delivery.
@@ -197,6 +252,8 @@ def select_current_field(manifest, plan, *, api=None):
                      'sex': sex, 'price': price['price']}
             selected[sex].append(bound); relations.append({**bound, 'identity_match_method': matched['identity_match_method']})
     context['fields'] = selected
+    plan['registry_lookup_audit'] = audit
+    progress('field_selection_complete', lookup_count=len(audit['lookup_input_rows']), counts={s: {'original': len(selected[s]), 'identity_price_admitted': sum(a.get('model_id') is not None for a in selected[s])} for s in ['M', 'L']})
     plan['identity_sources'] = {
         'legacy_registry_sha256': inputs['legacy_registry']['sha256'],
         'unified_registry_sha256': inputs['unified_registry']['sha256'],
@@ -278,7 +335,9 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
     # Identity/duplicate/price admission occurs before creating the run or fitting.
     from pipelines.cross_country_history import resolve_histories
     root.mkdir(parents=True, exist_ok=False)
+    persist(root / 'REGISTRY-LOOKUP.json', canonical(plan.pop('registry_lookup_audit')))
     try:
+        progress('history_resolution_start')
         resolution = resolve_histories(data, root / 'history', root / 'HISTORY-SOURCE.json',
             cutoff=date.fromisoformat(query['opening']), source_root=Path(manifest['data_source']['root']),
             source_ref=manifest['data_source']['ref'])
@@ -286,8 +345,11 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
                         'bytes': (root / 'history' / (gender + '_chrono_elevation.csv')).stat().st_size,
                         'sha256': resolution['histories'][gender]['runtime_sha256']}
                  for sex, gender in [('M', 'men'), ('L', 'ladies')]}
+        progress('history_resolution_complete')
         rows, eof = read_saved_roles(roles)
+        progress('projection_start')
         projected = project(rows, plan); save_projection(projected, root / 'projection')
+        progress('projection_complete', feature_rows=len(projected['features']))
         contract = input_contract(projected, plan); write_query_contract(contract, root / 'runtime')
         ledger = (root / 'projection/COVERAGE.json').read_bytes()
         binding['feature_contract'] = {'coverage_bytes': ledger, 'expected_sha256': sha(ledger),
@@ -308,6 +370,7 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
             'fit_ceiling': manifest['runtime']['fit_ceiling']}])
         env = {**os.environ, 'OMP_NUM_THREADS': '1', 'OPENBLAS_NUM_THREADS': '1',
                'VECLIB_MAXIMUM_THREADS': '1', 'MKL_NUM_THREADS': '1'}
+        progress('model_fit_start')
         with (model / 'R.log').open('x') as log:
             result = subprocess.run([manifest['runtime']['rscript'], '--vanilla', str(ASSETS / 'model.R'),
                 str(root / 'projection/FEATURES.csv'), str(root / 'projection/LABELS.csv'),
@@ -315,6 +378,7 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
                 timeout=manifest['runtime']['model_timeout_seconds'], env=env)
         if result.returncode:
             raise Held('actual model failure; evidence retained at ' + str(model / 'R.log'))
+        progress('model_fit_complete')
         with (model / 'DIRECT-PREDICTIONS.csv').open(newline='') as handle:
             predictions = [r for r in csv.DictReader(handle) if int(r['edition']) == plan['query_edition']]
         if {(r['sex'], r['ID']) for r in predictions} != {(f['sex'], f['model_id']) for f in contract['field']}:
@@ -331,6 +395,7 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
             'field': contract['field'], 'coverage': contract['coverage'],
             'predictions': [{'sex': r['sex'], 'model_id': r['ID'], 'objective_kind': OBJECTIVE,
                 'mu_raw': r['mu_raw'], 'direct_expected_FIS50': r['direct_expected_FIS50']} for r in predictions]}
+        progress('direct_product_start')
         product = root / 'PRODUCT.json'
         build_direct(request, product, now=now, binding=binding)
         consume_direct(request, product, now=now, binding=binding)
@@ -347,6 +412,7 @@ def run(manifest_path, output_root, *, execute=False, admission_path=None):
         receipt = {'status': 'PASS_UNPUBLISHED_ONLY', 'fixture': manifest['fixture'],
                    'publication': 'disabled', 'identity': identity, 'outputs': outputs}
         persist(complete, canonical(receipt))
+        progress('build_complete')
         return {'status': receipt['status'], 'receipt': receipt}
     except Exception as exc:
         persist(root / 'FAILURE.json', canonical({'status': 'STOP', 'type': type(exc).__name__, 'message': str(exc)}))
