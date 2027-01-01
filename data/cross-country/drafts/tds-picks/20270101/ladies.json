@@ -1,0 +1,533 @@
+{
+  "headers": [
+    "Skier",
+    "ID",
+    "Nation",
+    "Points"
+  ],
+  "rows": [
+    [
+      "Natalia Nepryaeva",
+      571,
+      "Russia",
+      232.2938569211033
+    ],
+    [
+      "Tiril Udnes Weng",
+      1668,
+      "Norway",
+      221.0138239729706
+    ],
+    [
+      "Heidi Weng",
+      60,
+      "Norway",
+      185.8114516120438
+    ],
+    [
+      "Emma Ribom",
+      1844,
+      "Sweden",
+      183.0149112865767
+    ],
+    [
+      "Linn Svahn",
+      3190,
+      "Sweden",
+      177.5203854064843
+    ],
+    [
+      "Teresa Stadlober",
+      529,
+      "Austria",
+      172.0829121186834
+    ],
+    [
+      "Moa Ilar",
+      1866,
+      "Sweden",
+      168.4575168627718
+    ],
+    [
+      "Virginia Cena",
+      11396,
+      "Italy",
+      166.6666666666667
+    ],
+    [
+      "Victoria Carl",
+      1489,
+      "Germany",
+      162.372872250181
+    ],
+    [
+      "Ebba Andersson",
+      1789,
+      "Sweden",
+      161.726468436833
+    ],
+    [
+      "Jasmi Joensuu",
+      1675,
+      "Finland",
+      161.1851479850288
+    ],
+    [
+      "Maja Dahlqvist",
+      1673,
+      "Sweden",
+      156.6881409866817
+    ],
+    [
+      "Johanna Matintalo",
+      1761,
+      "Finland",
+      151.4569794613915
+    ],
+    [
+      "Frida Karlsson",
+      3998,
+      "Sweden",
+      150.6899061557078
+    ],
+    [
+      "Magdalena Scherz",
+      6707,
+      "Austria",
+      147.1380067913578
+    ],
+    [
+      "Katharina Hennig Dotzler",
+      1618,
+      "Germany",
+      144.3075544033528
+    ],
+    [
+      "Kristin Austgulen Fosn\u00e6s",
+      4268,
+      "Norway",
+      135.6569133512633
+    ],
+    [
+      "Delphine Claudel",
+      1694,
+      "France",
+      131.2323463565757
+    ],
+    [
+      "Dariya Nepryaeva",
+      6555,
+      "Russia",
+      127.4620651580888
+    ],
+    [
+      "Julia Kern",
+      1846,
+      "USA",
+      126.1660799529314
+    ],
+    [
+      "Kathrine Stewart-Jones",
+      1676,
+      "Canada",
+      116.2006597622106
+    ],
+    [
+      "Pia Fink",
+      4004,
+      "Germany",
+      115.0994541910271
+    ],
+    [
+      "Laura Gimmler",
+      1495,
+      "Germany",
+      112.9388944115439
+    ],
+    [
+      "Caterina Ganz",
+      1721,
+      "Italy",
+      110.8729387928336
+    ],
+    [
+      "Anja Weber",
+      6338,
+      "Switzerland",
+      109.5423565628767
+    ],
+    [
+      "Coletta Rydzek",
+      3254,
+      "Germany",
+      107.999195117586
+    ],
+    [
+      "Helene Ekrheim Haugen",
+      10438,
+      "Norway",
+      106.2940688403372
+    ],
+    [
+      "Johanna Hagstr\u00f6m",
+      3212,
+      "Sweden",
+      100.2998626069668
+    ],
+    [
+      "Nora Sanness",
+      6324,
+      "Norway",
+      100.2925483573375
+    ],
+    [
+      "Katerina Janatova",
+      3198,
+      "Czechia",
+      98.25761333988295
+    ],
+    [
+      "Sonjaa Schmidt",
+      7874,
+      "Canada",
+      91.73094456591711
+    ],
+    [
+      "Helen Hoffmann",
+      6691,
+      "Germany",
+      91.55895730920538
+    ],
+    [
+      "Sophia Laukli",
+      7369,
+      "USA",
+      90.99231476504927
+    ],
+    [
+      "Karoline Gr\u00f8tting",
+      6419,
+      "Norway",
+      88.68678439184472
+    ],
+    [
+      "Anna Pryce",
+      6640,
+      "Great Britain",
+      83.33333333333334
+    ],
+    [
+      "Milla Grosberghaugen Andreassen",
+      10424,
+      "Norway",
+      83.28339101506735
+    ],
+    [
+      "Nadja K\u00e4lin",
+      6639,
+      "Switzerland",
+      82.6731447328825
+    ],
+    [
+      "Katherine Sauerbrey",
+      1727,
+      "Germany",
+      76.78591528511579
+    ],
+    [
+      "Eliza Rucka-Michalek",
+      6328,
+      "Poland",
+      75.56282724784043
+    ],
+    [
+      "Vilma Ryytty",
+      6607,
+      "Finland",
+      70.24528706327602
+    ],
+    [
+      "Vilma Nissinen",
+      3034,
+      "Finland",
+      68.7804088665902
+    ],
+    [
+      "Marina K\u00e4lin",
+      7433,
+      "Switzerland",
+      66.32679331923521
+    ],
+    [
+      "Hilla Niemel\u00e4",
+      6296,
+      "Finland",
+      63.16452131538629
+    ],
+    [
+      "Novie McCabe",
+      6651,
+      "USA",
+      62.33274447819819
+    ],
+    [
+      "Nicole Monsorno",
+      6631,
+      "Italy",
+      61.08722584471791
+    ],
+    [
+      "Eva Ingebrigtsen",
+      10145,
+      "Norway",
+      60.94980491749867
+    ],
+    [
+      "Iris De Martin Pinter",
+      7422,
+      "Italy",
+      60.90093865239215
+    ],
+    [
+      "Sammy Smith",
+      10228,
+      "USA",
+      60.19632983415952
+    ],
+    [
+      "M\u00e4rta Rosenberg",
+      6689,
+      "Sweden",
+      58.33186657738208
+    ],
+    [
+      "Federica Cassol",
+      9082,
+      "Italy",
+      57.13704348587756
+    ],
+    [
+      "Ingrid Bergene Aabrekk",
+      6828,
+      "Norway",
+      53.95725821005632
+    ],
+    [
+      "Lena Quintin",
+      3252,
+      "France",
+      48.82200850393608
+    ],
+    [
+      "Alina Meier",
+      1680,
+      "Switzerland",
+      46.15350170174701
+    ],
+    [
+      "Gina del Rio",
+      10313,
+      "Andorra",
+      45.07255962180847
+    ],
+    [
+      "Beatrice Laurent",
+      11400,
+      "Italy",
+      41.60187673381951
+    ],
+    [
+      "Kendall Kramer",
+      6650,
+      "USA",
+      33.41252195925996
+    ],
+    [
+      "Julie Pierrel",
+      7444,
+      "France",
+      30.70380022074664
+    ],
+    [
+      "Nadezhda Stepashkina",
+      6922,
+      "Kazakhstan",
+      29.41108553056507
+    ],
+    [
+      "Theresa F\u00fcrstenberg",
+      6801,
+      "Germany",
+      29.0127095357424
+    ],
+    [
+      "Anja Mandeljc",
+      1868,
+      "Slovenia",
+      27.78542962398718
+    ],
+    [
+      "Elin Henriksson",
+      10866,
+      "Sweden",
+      26.60555717289348
+    ],
+    [
+      "Rosie Fordham",
+      6450,
+      "Australia",
+      25.72714732551183
+    ],
+    [
+      "Nina Schamberger",
+      10166,
+      "USA",
+      23.18132295615073
+    ],
+    [
+      "Agathe Margreither",
+      11357,
+      "France",
+      23.18132295615073
+    ],
+    [
+      "Heidi Convard",
+      11395,
+      "France",
+      23.18132295615073
+    ],
+    [
+      "Lauren Jortberg",
+      3997,
+      "USA",
+      22.3432783446124
+    ],
+    [
+      "Justine Gaillard",
+      11576,
+      "France",
+      21.67037139923687
+    ],
+    [
+      "Kim Hager",
+      4840,
+      "Germany",
+      20.75442885490154
+    ],
+    [
+      "Maria Gismondi",
+      10867,
+      "Italy",
+      20.72730884513539
+    ],
+    [
+      "Liv Coupat",
+      9321,
+      "France",
+      20.54239983317886
+    ],
+    [
+      "Cloe Pagnier",
+      10319,
+      "France",
+      20.31366009683025
+    ],
+    [
+      "Verena Veit",
+      9317,
+      "Germany",
+      17.76832504102342
+    ],
+    [
+      "Nadine Laurent",
+      9319,
+      "Italy",
+      17.48176725248626
+    ],
+    [
+      "Lisa Eriksson",
+      9318,
+      "Sweden",
+      16.80085954056932
+    ],
+    [
+      "Ekaterina Nikitina",
+      -205064,
+      "AIN",
+      16.65436196835045
+    ],
+    [
+      "Amelia Wells",
+      7931,
+      "Canada",
+      14.9902846915665
+    ],
+    [
+      "Alina Pekletsova",
+      -205937,
+      "AIN",
+      14.54530477025956
+    ],
+    [
+      "Evgeniya Krupitskaya",
+      7436,
+      "Russia",
+      14.28137271306807
+    ],
+    [
+      "Flora Dolci",
+      2483,
+      "France",
+      11.44961712502006
+    ],
+    [
+      "Yelizaveta Tolmachyova",
+      9324,
+      "Kazakhstan",
+      10.4262134687092
+    ],
+    [
+      "Andzelika Szyszka",
+      8097,
+      "Poland",
+      8.465328592117162
+    ],
+    [
+      "Magdalena Kobielusz",
+      6458,
+      "Poland",
+      6.467170147223167
+    ],
+    [
+      "Giuliana Werro",
+      3230,
+      "Switzerland",
+      5.520924796781481
+    ],
+    [
+      "Phoebe Cridland",
+      5184,
+      "Australia",
+      5.403673641366371
+    ],
+    [
+      "Teesi Tuul",
+      3328,
+      "Estonia",
+      3.178524841791596
+    ],
+    [
+      "Keidy Kaasiku",
+      4942,
+      "Estonia",
+      0
+    ],
+    [
+      "KOVALYOVA Darya",
+      3675046,
+      "KAZ",
+      0
+    ]
+  ],
+  "sheet_name": "Sheet1"
+}
