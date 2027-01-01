@@ -1,0 +1,605 @@
+{
+  "headers": [
+    "Skier",
+    "ID",
+    "Nation",
+    "Points"
+  ],
+  "rows": [
+    [
+      "Johannes H\u00f8sflot Kl\u00e6bo",
+      5164,
+      "Norway",
+      265.0996621538065
+    ],
+    [
+      "Harald \u00d8stberg Amundsen",
+      5449,
+      "Norway",
+      215.9620033433058
+    ],
+    [
+      "Mattis Stenshagen",
+      5165,
+      "Norway",
+      215.8804340236082
+    ],
+    [
+      "Lars Heggen",
+      19104,
+      "Norway",
+      201.2965130123931
+    ],
+    [
+      "Ivan Yakimushkin",
+      5196,
+      "Russia",
+      179.6893166408992
+    ],
+    [
+      "Emil Iversen",
+      1467,
+      "Norway",
+      169.066114359812
+    ],
+    [
+      "Gus Schumacher",
+      9172,
+      "USA",
+      162.2855873324391
+    ],
+    [
+      "Mika Vermeulen",
+      12673,
+      "Austria",
+      159.3152519221515
+    ],
+    [
+      "Erik Valnes",
+      5923,
+      "Norway",
+      157.2277410175635
+    ],
+    [
+      "Edvin Anger",
+      14039,
+      "Sweden",
+      147.8496250668667
+    ],
+    [
+      "Benjamin Moser",
+      5989,
+      "Austria",
+      141.3483299848906
+    ],
+    [
+      "Jules Chappaz",
+      12181,
+      "France",
+      138.4839426404188
+    ],
+    [
+      "Hugo Lapalus",
+      6018,
+      "France",
+      134.2164202975366
+    ],
+    [
+      "Mathis Desloges",
+      12767,
+      "France",
+      129.5863255716312
+    ],
+    [
+      "Saveliy Korostelev",
+      13188,
+      "Russia",
+      124.5411666969473
+    ],
+    [
+      "Elia Barp",
+      14042,
+      "Italy",
+      122.8233110959343
+    ],
+    [
+      "Ilia Semikov",
+      5745,
+      "Russia",
+      119.2238926643702
+    ],
+    [
+      "Ben Ogden",
+      9179,
+      "USA",
+      118.917803618176
+    ],
+    [
+      "Antoine Cyr",
+      9225,
+      "Canada",
+      117.7061701953502
+    ],
+    [
+      "Lukas Mrkonjic",
+      9689,
+      "Austria",
+      116.682943878498
+    ],
+    [
+      "Andreas Fjorden Ree",
+      8678,
+      "Norway",
+      103.3992476091764
+    ],
+    [
+      "Andrew Musgrave",
+      277,
+      "Great Britain",
+      99.38206655623381
+    ],
+    [
+      "William Poromaa",
+      12573,
+      "Sweden",
+      97.34565246065613
+    ],
+    [
+      "Oskar Opstad Vike",
+      19279,
+      "Norway",
+      93.77338346375471
+    ],
+    [
+      "Valerio Grond",
+      12164,
+      "Switzerland",
+      89.73675275284464
+    ],
+    [
+      "Theo Schely",
+      12166,
+      "France",
+      89.32303713147795
+    ],
+    [
+      "Erik Engel",
+      14049,
+      "Austria",
+      83.33333333333334
+    ],
+    [
+      "Janik Riebli",
+      7725,
+      "Switzerland",
+      78.6749651144811
+    ],
+    [
+      "Beda Klee",
+      3651,
+      "Switzerland",
+      77.90153767211117
+    ],
+    [
+      "Lars Agnar Hjelmeset",
+      12339,
+      "Norway",
+      76.36651835159964
+    ],
+    [
+      "Friedrich Moch",
+      9323,
+      "Germany",
+      76.01829014417103
+    ],
+    [
+      "Joe Davies",
+      14110,
+      "Great Britain",
+      75.66524872810174
+    ],
+    [
+      "Remi Bourdin",
+      17445,
+      "France",
+      73.69553864358244
+    ],
+    [
+      "Cyril F\u00e4hndrich",
+      9975,
+      "Switzerland",
+      72.96476979790083
+    ],
+    [
+      "Leo Johansson",
+      8047,
+      "Sweden",
+      71.82209767724194
+    ],
+    [
+      "Niko Anttola",
+      17474,
+      "Finland",
+      71.43354110154996
+    ],
+    [
+      "Jules Lapierre",
+      3646,
+      "France",
+      71.19377132500439
+    ],
+    [
+      "Zanden McMullen",
+      12698,
+      "USA",
+      69.72825303456119
+    ],
+    [
+      "Martino Carollo",
+      19980,
+      "Italy",
+      66.76069868263436
+    ],
+    [
+      "Emil Liekari",
+      12440,
+      "Finland",
+      65.32427338626108
+    ],
+    [
+      "Davide Graz",
+      12165,
+      "Italy",
+      63.3961435138736
+    ],
+    [
+      "Petteri Koivisto",
+      8104,
+      "Finland",
+      61.89257433387511
+    ],
+    [
+      "Xavier McKeever",
+      12676,
+      "Canada",
+      60.6660241189041
+    ],
+    [
+      "Lucas Chanavat",
+      3582,
+      "France",
+      60.45641943423362
+    ],
+    [
+      "Remi Lindholm",
+      5702,
+      "Finland",
+      59.99228367154362
+    ],
+    [
+      "Janosch Brugger",
+      3657,
+      "Germany",
+      54.17972218269562
+    ],
+    [
+      "Florian Notz",
+      1488,
+      "Germany",
+      53.65451567161877
+    ],
+    [
+      "Truls Gisselman",
+      12782,
+      "Sweden",
+      52.82846884899423
+    ],
+    [
+      "Gustaf Berglund",
+      12178,
+      "Sweden",
+      48.80494210481082
+    ],
+    [
+      "Jan St\u00f6lben",
+      14033,
+      "Germany",
+      48.42240611642697
+    ],
+    [
+      "James Clinton Schoonmaker",
+      9201,
+      "USA",
+      48.11301191818196
+    ],
+    [
+      "George Ersson",
+      12790,
+      "Sweden",
+      47.3581822005591
+    ],
+    [
+      "Simone Dapra",
+      6019,
+      "Italy",
+      46.92356247959841
+    ],
+    [
+      "Karsten Andre Vestad",
+      12337,
+      "Norway",
+      46.34308603486635
+    ],
+    [
+      "Anton Grahn",
+      18667,
+      "Sweden",
+      46.00427711223666
+    ],
+    [
+      "Giovanni Ticco",
+      12675,
+      "Italy",
+      45.81961897961235
+    ],
+    [
+      "Dominik Bury",
+      3623,
+      "Poland",
+      44.55643275916678
+    ],
+    [
+      "Zak Ketterson",
+      5988,
+      "USA",
+      42.21005894428954
+    ],
+    [
+      "James Clugnet",
+      3615,
+      "Great Britain",
+      41.69783216512912
+    ],
+    [
+      "Emil Danielsson",
+      12801,
+      "Sweden",
+      39.08779329643521
+    ],
+    [
+      "Alexander St\u00e5hlberg",
+      12449,
+      "Finland",
+      37.42750028540816
+    ],
+    [
+      "Tobias Ganner",
+      19084,
+      "Austria",
+      36.83091192929368
+    ],
+    [
+      "Simone Mocellini",
+      12168,
+      "Italy",
+      33.3911890794285
+    ],
+    [
+      "Michael F\u00f6ttinger",
+      5978,
+      "Austria",
+      32.9084306401458
+    ],
+    [
+      "Alvar Johannes Alev",
+      1996,
+      "Estonia",
+      32.42048388456534
+    ],
+    [
+      "Noe N\u00e4ff",
+      19984,
+      "Switzerland",
+      31.66636159606861
+    ],
+    [
+      "Martin Himma",
+      8092,
+      "Estonia",
+      31.39783323010022
+    ],
+    [
+      "Antonin Savary",
+      12775,
+      "Switzerland",
+      31.29620549314608
+    ],
+    [
+      "Max Hollmann",
+      18737,
+      "Canada",
+      31.21219778441204
+    ],
+    [
+      "Roman Alder",
+      19983,
+      "Switzerland",
+      29.88373048046172
+    ],
+    [
+      "Pierre Grall-Johnson",
+      13894,
+      "Canada",
+      25.62672806424639
+    ],
+    [
+      "Victor Lovera",
+      17106,
+      "France",
+      21.98837850055877
+    ],
+    [
+      "Thomas Stephen",
+      12678,
+      "Canada",
+      21.81454261435796
+    ],
+    [
+      "Jaume Pueyo",
+      12682,
+      "Spain",
+      21.07401559375514
+    ],
+    [
+      "Anian Sossau-Daubermann",
+      9340,
+      "Germany",
+      20.06906217425573
+    ],
+    [
+      "Kamil Bury",
+      5182,
+      "Poland",
+      17.02803571626431
+    ],
+    [
+      "Jesper Persson",
+      14715,
+      "Sweden",
+      15.43597753725826
+    ],
+    [
+      "Ville Ahonen",
+      2754,
+      "Finland",
+      13.61685397910105
+    ],
+    [
+      "Jakob Elias Moch",
+      19936,
+      "Germany",
+      11.59462595450451
+    ],
+    [
+      "Nicola Wigger",
+      12697,
+      "Switzerland",
+      11.09054644188002
+    ],
+    [
+      "Victor Cullet",
+      20654,
+      "France",
+      10.04683060478646
+    ],
+    [
+      "Simon Jung",
+      14053,
+      "Germany",
+      9.650247082884766
+    ],
+    [
+      "Vili Crv",
+      5931,
+      "Slovenia",
+      9.125798029659675
+    ],
+    [
+      "Benjamin Dohlby",
+      20674,
+      "USA",
+      8.555043079628039
+    ],
+    [
+      "Mike Ophoff",
+      12702,
+      "Czechia",
+      8.432657854451868
+    ],
+    [
+      "Jannis Grimmecke",
+      18926,
+      "Germany",
+      8.238456594562823
+    ],
+    [
+      "Vladislav Osipov",
+      -110925,
+      "AIN",
+      8.160879773997253
+    ],
+    [
+      "Brian Bushey",
+      14044,
+      "USA",
+      7.509179484381539
+    ],
+    [
+      "Luke Fricker",
+      14748,
+      "Canada",
+      6.924061470159716
+    ],
+    [
+      "Vladislav Kovalyov",
+      5203,
+      "Kazakhstan",
+      5.490564841967184
+    ],
+    [
+      "Tomas Dufek",
+      8114,
+      "Czechia",
+      4.146083216506293
+    ],
+    [
+      "Olzhas Klimin",
+      3603,
+      "Kazakhstan",
+      3.38423662973469
+    ],
+    [
+      "Bernat Selles Gasch",
+      17556,
+      "Spain",
+      1.811540418231071
+    ],
+    [
+      "Seve De Campo",
+      8036,
+      "Australia",
+      1.233345620953471
+    ],
+    [
+      "Mathis Poutot",
+      12809,
+      "Belgium",
+      0.7107037439726827
+    ],
+    [
+      "Christopher Kalev",
+      6469,
+      "Estonia",
+      0.4311446764815445
+    ],
+    [
+      "Piotr Jarecki",
+      15530,
+      "Poland",
+      0
+    ],
+    [
+      "Franco Dal Farra",
+      8039,
+      "Argentina",
+      0
+    ],
+    [
+      "Amirgali Muratbekov",
+      17590,
+      "Kazakhstan",
+      0
+    ]
+  ],
+  "sheet_name": "Sheet1"
+}

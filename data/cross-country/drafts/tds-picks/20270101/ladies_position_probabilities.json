@@ -1,0 +1,885 @@
+{
+  "headers": [
+    "Skier",
+    "ID",
+    "Nation",
+    "Win",
+    "Podium",
+    "Top 5",
+    "Top 10",
+    "Top 30"
+  ],
+  "rows": [
+    [
+      "Natalia Nepryaeva",
+      571,
+      "Russia",
+      39.6,
+      70.8,
+      82,
+      97.2,
+      100
+    ],
+    [
+      "Tiril Udnes Weng",
+      1668,
+      "Norway",
+      23.6,
+      60,
+      75.6,
+      93.2,
+      100
+    ],
+    [
+      "Emma Ribom",
+      1844,
+      "Sweden",
+      6.4,
+      20.8,
+      36,
+      61.6,
+      96.4
+    ],
+    [
+      "Linn Svahn",
+      3190,
+      "Sweden",
+      5.6,
+      18,
+      29.6,
+      60.8,
+      94.8
+    ],
+    [
+      "Heidi Weng",
+      60,
+      "Norway",
+      4.4,
+      24.8,
+      41.2,
+      70.8,
+      98.8
+    ],
+    [
+      "Moa Ilar",
+      1866,
+      "Sweden",
+      4,
+      10.4,
+      22,
+      52,
+      96.8
+    ],
+    [
+      "Jasmi Joensuu",
+      1675,
+      "Finland",
+      4,
+      16.4,
+      31.2,
+      49.6,
+      95.6
+    ],
+    [
+      "Victoria Carl",
+      1489,
+      "Germany",
+      2.8,
+      8.4,
+      20.4,
+      44.4,
+      94
+    ],
+    [
+      "Teresa Stadlober",
+      529,
+      "Austria",
+      2,
+      15.2,
+      24.8,
+      49.2,
+      95.6
+    ],
+    [
+      "Ebba Andersson",
+      1789,
+      "Sweden",
+      2,
+      8.4,
+      18,
+      42,
+      92.8
+    ],
+    [
+      "Maja Dahlqvist",
+      1673,
+      "Sweden",
+      2,
+      9.2,
+      16,
+      41.6,
+      92.8
+    ],
+    [
+      "Johanna Matintalo",
+      1761,
+      "Finland",
+      1.2,
+      6,
+      17.2,
+      36.4,
+      92
+    ],
+    [
+      "Virginia Cena",
+      11396,
+      "Italy",
+      0.8,
+      6,
+      18.4,
+      49.2,
+      99.6
+    ],
+    [
+      "Frida Karlsson",
+      3998,
+      "Sweden",
+      0.4,
+      6.4,
+      15.6,
+      36,
+      90.8
+    ],
+    [
+      "Katharina Hennig Dotzler",
+      1618,
+      "Germany",
+      0.4,
+      2,
+      7.2,
+      26.8,
+      88.4
+    ],
+    [
+      "Kristin Austgulen Fosn\u00e6s",
+      4268,
+      "Norway",
+      0.4,
+      2.4,
+      7.6,
+      21.2,
+      82
+    ],
+    [
+      "Pia Fink",
+      4004,
+      "Germany",
+      0.4,
+      1.2,
+      2.4,
+      10.4,
+      72.4
+    ],
+    [
+      "Magdalena Scherz",
+      6707,
+      "Austria",
+      0,
+      1.6,
+      4,
+      27.6,
+      93.6
+    ],
+    [
+      "Delphine Claudel",
+      1694,
+      "France",
+      0,
+      3.6,
+      5.2,
+      18,
+      79.2
+    ],
+    [
+      "Dariya Nepryaeva",
+      6555,
+      "Russia",
+      0,
+      2.8,
+      6.8,
+      16,
+      75.2
+    ],
+    [
+      "Julia Kern",
+      1846,
+      "USA",
+      0,
+      1.6,
+      4.8,
+      15.2,
+      74.8
+    ],
+    [
+      "Kathrine Stewart-Jones",
+      1676,
+      "Canada",
+      0,
+      0.8,
+      3.2,
+      12,
+      69.6
+    ],
+    [
+      "Laura Gimmler",
+      1495,
+      "Germany",
+      0,
+      0.4,
+      2,
+      10.4,
+      59.2
+    ],
+    [
+      "Caterina Ganz",
+      1721,
+      "Italy",
+      0,
+      0,
+      0.8,
+      5.6,
+      65.6
+    ],
+    [
+      "Anja Weber",
+      6338,
+      "Switzerland",
+      0,
+      0.4,
+      1.2,
+      8,
+      61.6
+    ],
+    [
+      "Coletta Rydzek",
+      3254,
+      "Germany",
+      0,
+      0.4,
+      2,
+      5.2,
+      54.8
+    ],
+    [
+      "Helene Ekrheim Haugen",
+      10438,
+      "Norway",
+      0,
+      0,
+      0.4,
+      5.2,
+      55.2
+    ],
+    [
+      "Johanna Hagstr\u00f6m",
+      3212,
+      "Sweden",
+      0,
+      0,
+      0,
+      4,
+      52.4
+    ],
+    [
+      "Nora Sanness",
+      6324,
+      "Norway",
+      0,
+      0.8,
+      1.2,
+      8.4,
+      54.8
+    ],
+    [
+      "Katerina Janatova",
+      3198,
+      "Czechia",
+      0,
+      0,
+      0,
+      1.2,
+      50
+    ],
+    [
+      "Sonjaa Schmidt",
+      7874,
+      "Canada",
+      0,
+      0,
+      0,
+      3.6,
+      44.4
+    ],
+    [
+      "Helen Hoffmann",
+      6691,
+      "Germany",
+      0,
+      0.4,
+      0.4,
+      2.4,
+      36
+    ],
+    [
+      "Sophia Laukli",
+      7369,
+      "USA",
+      0,
+      0.4,
+      0.8,
+      3.6,
+      45.6
+    ],
+    [
+      "Karoline Gr\u00f8tting",
+      6419,
+      "Norway",
+      0,
+      0,
+      0.4,
+      2,
+      42
+    ],
+    [
+      "Anna Pryce",
+      6640,
+      "Great Britain",
+      0,
+      0,
+      0,
+      0.4,
+      27.2
+    ],
+    [
+      "Milla Grosberghaugen Andreassen",
+      10424,
+      "Norway",
+      0,
+      0,
+      0,
+      0.4,
+      34
+    ],
+    [
+      "Nadja K\u00e4lin",
+      6639,
+      "Switzerland",
+      0,
+      0,
+      0.4,
+      0.8,
+      30.8
+    ],
+    [
+      "Katherine Sauerbrey",
+      1727,
+      "Germany",
+      0,
+      0,
+      0.4,
+      2,
+      28
+    ],
+    [
+      "Eliza Rucka-Michalek",
+      6328,
+      "Poland",
+      0,
+      0,
+      0,
+      0.8,
+      29.2
+    ],
+    [
+      "Vilma Ryytty",
+      6607,
+      "Finland",
+      0,
+      0,
+      0.4,
+      1.2,
+      23.6
+    ],
+    [
+      "Vilma Nissinen",
+      3034,
+      "Finland",
+      0,
+      0,
+      0,
+      0.4,
+      9.6
+    ],
+    [
+      "Marina K\u00e4lin",
+      7433,
+      "Switzerland",
+      0,
+      0,
+      0,
+      0.4,
+      15.6
+    ],
+    [
+      "Hilla Niemel\u00e4",
+      6296,
+      "Finland",
+      0,
+      0,
+      0,
+      0,
+      18
+    ],
+    [
+      "Novie McCabe",
+      6651,
+      "USA",
+      0,
+      0.4,
+      0.4,
+      0.8,
+      14.8
+    ],
+    [
+      "Nicole Monsorno",
+      6631,
+      "Italy",
+      0,
+      0,
+      0,
+      0.4,
+      20.8
+    ],
+    [
+      "Eva Ingebrigtsen",
+      10145,
+      "Norway",
+      0,
+      0,
+      0,
+      0.4,
+      20
+    ],
+    [
+      "Iris De Martin Pinter",
+      7422,
+      "Italy",
+      0,
+      0,
+      0,
+      0.4,
+      18.4
+    ],
+    [
+      "Sammy Smith",
+      10228,
+      "USA",
+      0,
+      0,
+      0,
+      0,
+      14.4
+    ],
+    [
+      "M\u00e4rta Rosenberg",
+      6689,
+      "Sweden",
+      0,
+      0,
+      0,
+      0,
+      11.6
+    ],
+    [
+      "Federica Cassol",
+      9082,
+      "Italy",
+      0,
+      0,
+      0,
+      0.4,
+      12.4
+    ],
+    [
+      "Ingrid Bergene Aabrekk",
+      6828,
+      "Norway",
+      0,
+      0,
+      0,
+      0,
+      9.2
+    ],
+    [
+      "Lena Quintin",
+      3252,
+      "France",
+      0,
+      0,
+      0,
+      0,
+      9.6
+    ],
+    [
+      "Alina Meier",
+      1680,
+      "Switzerland",
+      0,
+      0,
+      0,
+      0,
+      10.8
+    ],
+    [
+      "Gina del Rio",
+      10313,
+      "Andorra",
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Beatrice Laurent",
+      11400,
+      "Italy",
+      0,
+      0,
+      0,
+      0,
+      5.2
+    ],
+    [
+      "Kendall Kramer",
+      6650,
+      "USA",
+      0,
+      0,
+      0,
+      0,
+      4.8
+    ],
+    [
+      "Julie Pierrel",
+      7444,
+      "France",
+      0,
+      0,
+      0,
+      0,
+      3.6
+    ],
+    [
+      "Nadezhda Stepashkina",
+      6922,
+      "Kazakhstan",
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Theresa F\u00fcrstenberg",
+      6801,
+      "Germany",
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Anja Mandeljc",
+      1868,
+      "Slovenia",
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Elin Henriksson",
+      10866,
+      "Sweden",
+      0,
+      0,
+      0,
+      0,
+      2.8
+    ],
+    [
+      "Rosie Fordham",
+      6450,
+      "Australia",
+      0,
+      0,
+      0,
+      0,
+      3.6
+    ],
+    [
+      "Nina Schamberger",
+      10166,
+      "USA",
+      0,
+      0,
+      0,
+      0,
+      1.6
+    ],
+    [
+      "Agathe Margreither",
+      11357,
+      "France",
+      0,
+      0,
+      0,
+      0,
+      2
+    ],
+    [
+      "Heidi Convard",
+      11395,
+      "France",
+      0,
+      0,
+      0,
+      0.4,
+      2
+    ],
+    [
+      "Lauren Jortberg",
+      3997,
+      "USA",
+      0,
+      0,
+      0,
+      0,
+      1.6
+    ],
+    [
+      "Justine Gaillard",
+      11576,
+      "France",
+      0,
+      0,
+      0,
+      0,
+      1.6
+    ],
+    [
+      "Kim Hager",
+      4840,
+      "Germany",
+      0,
+      0,
+      0,
+      0,
+      0.4
+    ],
+    [
+      "Maria Gismondi",
+      10867,
+      "Italy",
+      0,
+      0,
+      0,
+      0,
+      1.2
+    ],
+    [
+      "Liv Coupat",
+      9321,
+      "France",
+      0,
+      0,
+      0,
+      0,
+      2
+    ],
+    [
+      "Cloe Pagnier",
+      10319,
+      "France",
+      0,
+      0,
+      0,
+      0,
+      1.6
+    ],
+    [
+      "Verena Veit",
+      9317,
+      "Germany",
+      0,
+      0,
+      0,
+      0,
+      0.8
+    ],
+    [
+      "Nadine Laurent",
+      9319,
+      "Italy",
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Lisa Eriksson",
+      9318,
+      "Sweden",
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Ekaterina Nikitina",
+      -205064,
+      "AIN",
+      0,
+      0,
+      0,
+      0,
+      2
+    ],
+    [
+      "Amelia Wells",
+      7931,
+      "Canada",
+      0,
+      0,
+      0,
+      0,
+      0.8
+    ],
+    [
+      "Alina Pekletsova",
+      -205937,
+      "AIN",
+      0,
+      0,
+      0,
+      0,
+      1.2
+    ],
+    [
+      "Evgeniya Krupitskaya",
+      7436,
+      "Russia",
+      0,
+      0,
+      0,
+      0,
+      2.4
+    ],
+    [
+      "Flora Dolci",
+      2483,
+      "France",
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Yelizaveta Tolmachyova",
+      9324,
+      "Kazakhstan",
+      0,
+      0,
+      0,
+      0,
+      0.8
+    ],
+    [
+      "Andzelika Szyszka",
+      8097,
+      "Poland",
+      0,
+      0,
+      0,
+      0,
+      1.6
+    ],
+    [
+      "Magdalena Kobielusz",
+      6458,
+      "Poland",
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Giuliana Werro",
+      3230,
+      "Switzerland",
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Phoebe Cridland",
+      5184,
+      "Australia",
+      0,
+      0,
+      0,
+      0,
+      0.8
+    ],
+    [
+      "Teesi Tuul",
+      3328,
+      "Estonia",
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Keidy Kaasiku",
+      4942,
+      "Estonia",
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "KOVALYOVA Darya",
+      3675046,
+      "KAZ",
+      0,
+      0,
+      0,
+      0,
+      0.8
+    ]
+  ],
+  "sheet_name": "Ladies Tour de Ski"
+}
