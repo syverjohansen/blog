@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import shutil
@@ -12,6 +13,10 @@ import subprocess
 import tempfile
 from datetime import UTC, date, datetime
 from pathlib import Path
+from dataclasses import asdict
+from urllib.parse import parse_qs, urlparse
+
+from pipelines.skijump_prediction_contract import read_events
 
 
 class RacePicksAggregationError(RuntimeError):
@@ -62,9 +67,96 @@ def scheduled_sports(ski_root: Path, logical_date: date) -> list[str]:
                 raise RacePicksAggregationError(
                     f"sport schedule has no Date column: {schedule}"
                 )
-            if any(_schedule_date(row["Date"]) == logical_date for row in rows):
+            if any(competition_date(sport, row) == logical_date for row in rows):
                 expected.append(sport)
     return expected
+
+
+def competition_date(sport: str, row: dict[str, str]) -> date:
+    """Final_Date selects SJ coverage; Date remains the forecast invocation date."""
+    qualifying = _schedule_date(row["Date"])
+    if sport != "skijump" or "Final_Date" not in row:
+        return qualifying
+    final = _schedule_date(row["Final_Date"])
+    if final < qualifying:
+        raise RacePicksAggregationError("ski-jumping final precedes qualification")
+    return final
+
+
+def prepare_retained_finals(repository_root: Path, ski_root: Path, day: date) -> list[dict]:
+    """Carry accepted event forecasts, without changing their qualification vintage.
+
+    Never acquire or recalculate a past forecast. A missing retained event stays
+    pending; a contradictory/hash-invalid retained event fails closed.
+    """
+    schedule = ski_root / dict(SPORT_SCHEDULES)["skijump"]
+    with schedule.open(newline="", encoding="utf-8-sig") as handle:
+        rows = list(csv.DictReader(handle))
+    selected = [r for r in rows if competition_date("skijump", r) == day
+                and _schedule_date(r["Date"]) < day]
+    sections, evidence, seen = [], [], set()
+    for row in selected:
+        qualifying = _schedule_date(row["Date"])
+        event = [e for e in read_events(schedule, qualifying)
+                 if e.startlist == row["Startlist"].strip() and e.sex == row["Sex"].strip()
+                 and e.race == int(row["Race"])]
+        url = urlparse(row["Startlist"].strip())
+        query = parse_qs(url.query)
+        native = query.get("raceid", [])
+        if (len(event) != 1 or url.scheme != "https" or url.netloc != "www.fis-ski.com"
+                or url.path != "/DB/general/results.html" or url.fragment
+                or query.get("sectorcode") != ["JP"] or len(native) != 1
+                or not re.fullmatch(r"[0-9]+", native[0]) or native[0] in seen):
+            raise RacePicksAggregationError("ambiguous retained final event")
+        native = native[0]
+        seen.add(native)
+        prefix = f"race-picks/fragments/{qualifying:%Y%m%d}/ski-jumping-events/{native}"
+        metadata_path = repository_root / f"{prefix}.json"
+        if not metadata_path.is_file():
+            continue
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        identity = {**asdict(event[0]), "race_id": native,
+                    "logical_date": qualifying.isoformat(), "final_date": day.isoformat()}
+        files = metadata.get("files", {})
+        data_prefix = f"data/skijump/drafts/race-picks/{qualifying:%Y%m%d}/fis-{native}-"
+        if (metadata.get("schema_version") != "nordicnumbers.skijump-events/v1"
+                or metadata.get("identity") != identity
+                or metadata.get("entry_basis") not in {"official", "projected_lineup"}
+                or not metadata.get("source_run_id")
+                or not re.fullmatch(r"[0-9a-f]{64}", metadata.get("model_sha256", ""))
+                or any(not re.fullmatch(r"[0-9a-f]{40}", metadata.get("source_commits", {}).get(k, ""))
+                       for k in ("blog_commit", "ski_commit"))
+                or f"{prefix}.md" not in files
+                or not any(p.startswith(data_prefix) and p.endswith(".json") for p in files)):
+            raise RacePicksAggregationError("retained final identity/provenance differs")
+        for relative, digest in files.items():
+            path = (repository_root / relative).resolve()
+            if (Path(relative).is_absolute() or not path.is_relative_to(repository_root.resolve())
+                    or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
+                raise RacePicksAggregationError("retained final forecast failed hash proof")
+        fragment = (repository_root / f"{prefix}.md").read_text(encoding="utf-8").strip()
+        references = _validate_references(repository_root, fragment)
+        if any(f"data/{reference}.json" not in files for reference in references) or not references:
+            raise RacePicksAggregationError("retained fragment references unbound predictions")
+        sections.append(
+            f"**Retained forecast — qualification/prediction date: {qualifying.isoformat()}; "
+            f"final competition date: {day.isoformat()}.** Coverage restored on this daily page; "
+            "the original forecast and field are unchanged. This is not a newly issued "
+            "final-day forecast or a results update.\n\n" + fragment
+        )
+        evidence.append({"race_id": native, "prediction_date": qualifying.isoformat(),
+                         "final_date": day.isoformat(), "source_run_id": metadata["source_run_id"],
+                         "metadata": str(metadata_path.relative_to(repository_root)),
+                         "metadata_sha256": hashlib.sha256(metadata_path.read_bytes()).hexdigest(),
+                         "files": files})
+    if sections:
+        target = fragment_path(repository_root, day, "ski-jumping")
+        content = "---\ntitle: Ski Jumping\ndraft: false\n---\n\n## Ski Jumping\n\n" + "\n\n".join(sections) + "\n"
+        if target.exists() and target.read_text(encoding="utf-8") != content:
+            raise RacePicksAggregationError("retained finals would overwrite another SJ fragment")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+    return evidence
 
 
 def _missing_sports(expected: list[str], included: list[str]) -> list[str]:
@@ -425,9 +517,12 @@ def main() -> int:
             if args.ski_root
             else None
         )
+        retained = (prepare_retained_finals(args.repository_root.resolve(), args.ski_root.resolve(), args.logical_date)
+                    if args.ski_root else [])
         report = build_combined_post(
             args.repository_root, args.logical_date, expected_sports=expected
         )
+        report["retained_finals"] = retained
     else:
         report = render_combined_post(
             args.repository_root, args.logical_date, args.destination
