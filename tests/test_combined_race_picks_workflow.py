@@ -23,7 +23,9 @@ class CombinedRacePicksWorkflowTest(unittest.TestCase):
         publish = self.source.index("git add -A -- content/post/race-picks")
         self.assertLess(build, render)
         self.assertLess(render, publish)
-        self.assertNotIn("race-picks/fragments", self.source[publish:])
+        self.assertIn('final_fragment="race-picks/fragments/$date_key/ski-jumping.md"', self.source[publish:])
+        self.assertIn('git add -- "$final_fragment"', self.source[publish:])
+        self.assertNotIn("git add -A -- race-picks/fragments", self.source[publish:])
 
     def test_publication_tracks_schedules_but_only_waits_when_no_forecasts_exist(self) -> None:
         self.assertIn("Check out bounded sport schedules", self.source)

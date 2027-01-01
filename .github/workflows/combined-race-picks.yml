@@ -95,7 +95,7 @@ jobs:
             --destination "$RUNNER_TEMP/combined-race-picks-site" \
             --report "$RUNNER_TEMP/combined-race-picks-render.json"
 
-      - name: Publish only the combined post
+      - name: Publish combined post and its retained-final fragment
         if: steps.build.outputs.ready == 'true'
         env:
           LOGICAL_DATE: ${{ inputs.logical_date }}
@@ -104,6 +104,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- content/post/race-picks
+          final_fragment="race-picks/fragments/$date_key/ski-jumping.md"
+          if [ -f "$final_fragment" ]; then
+            git add -- "$final_fragment"
+          fi
           if git diff --cached --quiet; then
             echo "Combined Race Picks are already current."
             exit 0

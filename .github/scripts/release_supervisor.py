@@ -75,7 +75,9 @@ def required_fragments(ski_root, day):
         for row in rows:
             if None in row or any(not isinstance(row.get(field), str) or not row[field].strip() for field in required_fields):
                 raise ValueError(f"incomplete {sport} schedule row")
-            value = row["Date"].strip()
+            # SJ Date is qualification/forecast vintage; a final can be next day.
+            # Do not change model invocation dates or infer other sports' dates.
+            value = row["Final_Date"].strip() if sport == "skijump" and "Final_Date" in fields else row["Date"].strip()
             parsed = None
             for pattern in ("%m/%d/%Y", "%Y-%m-%d", "%m/%d/%y"):
                 try:
