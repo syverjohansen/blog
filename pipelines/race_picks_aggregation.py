@@ -83,7 +83,7 @@ def competition_date(sport: str, row: dict[str, str]) -> date:
     return final
 
 
-def prepare_retained_finals(repository_root: Path, ski_root: Path, day: date) -> list[dict]:
+def prepare_retained_finals(repository_root: Path, ski_root: Path, day: date) -> dict[str, list[dict]]:
     """Carry accepted event forecasts, without changing their qualification vintage.
 
     Never acquire or recalculate a past forecast. A missing retained event stays
@@ -94,7 +94,7 @@ def prepare_retained_finals(repository_root: Path, ski_root: Path, day: date) ->
         rows = list(csv.DictReader(handle))
     selected = [r for r in rows if competition_date("skijump", r) == day
                 and _schedule_date(r["Date"]) < day]
-    sections, evidence, seen = [], [], set()
+    sections, evidence, pending, seen = [], [], [], set()
     for row in selected:
         qualifying = _schedule_date(row["Date"])
         event = [e for e in read_events(schedule, qualifying)
@@ -113,6 +113,8 @@ def prepare_retained_finals(repository_root: Path, ski_root: Path, day: date) ->
         prefix = f"race-picks/fragments/{qualifying:%Y%m%d}/ski-jumping-events/{native}"
         metadata_path = repository_root / f"{prefix}.json"
         if not metadata_path.is_file():
+            pending.append({"race_id": native, "prediction_date": qualifying.isoformat(),
+                            "final_date": day.isoformat(), "reason": "retained forecast unavailable"})
             continue
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
         identity = {**asdict(event[0]), "race_id": native,
@@ -151,12 +153,27 @@ def prepare_retained_finals(repository_root: Path, ski_root: Path, day: date) ->
                          "files": files})
     if sections:
         target = fragment_path(repository_root, day, "ski-jumping")
-        content = "---\ntitle: Ski Jumping\ndraft: false\n---\n\n## Ski Jumping\n\n" + "\n\n".join(sections) + "\n"
+        receipt_path = target.with_name("ski-jumping-retained.json")
+        notice = (f"**Partial ski-jumping coverage: {len(evidence)} of {len(selected)} retained final forecasts available.** "
+                  + "Pending FIS events: " + ", ".join(e["race_id"] for e in pending)
+                  + ". Their predictions are unavailable, not zero probability.\n\n") if pending else ""
+        content = "---\ntitle: Ski Jumping\ndraft: false\n---\n\n## Ski Jumping\n\n" + notice + "\n\n".join(sections) + "\n"
         if target.exists() and target.read_text(encoding="utf-8") != content:
-            raise RacePicksAggregationError("retained finals would overwrite another SJ fragment")
+            previous = json.loads(receipt_path.read_text(encoding="utf-8")) if receipt_path.exists() else {}
+            current = {e["race_id"]: e for e in evidence}
+            if (previous.get("schema") != "nordicnumbers.retained-sj-fragment/v1"
+                    or previous.get("final_date") != day.isoformat()
+                    or previous.get("fragment_sha256") != hashlib.sha256(target.read_bytes()).hexdigest()
+                    or not previous.get("events")
+                    or any(e != current.get(e["race_id"]) for e in previous["events"])):
+                raise RacePicksAggregationError("retained finals would overwrite another SJ fragment")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
-    return evidence
+        receipt_path.write_text(json.dumps({"schema": "nordicnumbers.retained-sj-fragment/v1",
+                               "final_date": day.isoformat(), "events": evidence,
+                               "pending": pending,
+                               "fragment_sha256": hashlib.sha256(content.encode()).hexdigest()}, indent=2) + "\n", encoding="utf-8")
+    return {"events": evidence, "pending": pending}
 
 
 def _missing_sports(expected: list[str], included: list[str]) -> list[str]:
@@ -518,11 +535,14 @@ def main() -> int:
             else None
         )
         retained = (prepare_retained_finals(args.repository_root.resolve(), args.ski_root.resolve(), args.logical_date)
-                    if args.ski_root else [])
+                    if args.ski_root else {"events": [], "pending": []})
         report = build_combined_post(
             args.repository_root, args.logical_date, expected_sports=expected
         )
-        report["retained_finals"] = retained
+        report["retained_finals"] = retained["events"]
+        report["pending_retained_finals"] = retained["pending"]
+        if retained["pending"]:
+            report["coverage_status"] = "partial"
     else:
         report = render_combined_post(
             args.repository_root, args.logical_date, args.destination

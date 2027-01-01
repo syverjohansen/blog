@@ -108,6 +108,10 @@ jobs:
           if [ -f "$final_fragment" ]; then
             git add -- "$final_fragment"
           fi
+          final_receipt="race-picks/fragments/$date_key/ski-jumping-retained.json"
+          if [ -f "$final_receipt" ]; then
+            git add -- "$final_receipt"
+          fi
           if git diff --cached --quiet; then
             echo "Combined Race Picks are already current."
             exit 0

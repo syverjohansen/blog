@@ -1,0 +1,20 @@
+{
+  "schema": "nordicnumbers.retained-sj-fragment/v1",
+  "final_date": "2027-01-01",
+  "events": [
+    {
+      "race_id": "7832",
+      "prediction_date": "2026-12-31",
+      "final_date": "2027-01-01",
+      "source_run_id": "github-52895922614-1",
+      "metadata": "race-picks/fragments/20261231/ski-jumping-events/7832.json",
+      "metadata_sha256": "9638b523e161c4991cd1cd9b650027aa94f8c716941dc9013c65cd6bd1ff9ff5",
+      "files": {
+        "data/skijump/drafts/race-picks/20261231/fis-7832-men_position_probabilities.json": "d4e92a037f7f6be6a2b90a38e1abda9c8f049ee61c886dfa80c0921825c3e49e",
+        "race-picks/fragments/20261231/ski-jumping-events/7832.md": "d8cbc7bcb9723917035e22c8e68bb9a743cd13e7cb213eb93a85f9e736144b15"
+      }
+    }
+  ],
+  "pending": [],
+  "fragment_sha256": "f89959b0a8e7ea573fecf218639704d20f9b2cb2a1ba4cb25754afe1901bbddc"
+}

@@ -96,6 +96,61 @@ def build(root, ski, report):
 
 
 class RetainedFinalCoverage(unittest.TestCase):
+    def test_two_finals_pending_to_available_owned_progression_and_collision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); ski, metadata, table, xc, data = fixture(root)
+            schedule = ski / dict(a.SPORT_SCHEDULES)["skijump"]
+            with schedule.open(newline="") as handle:
+                reader = csv.DictReader(handle); fields = reader.fieldnames; rows = list(reader)
+            rows[1]["Final_Date"] = "01/01/2027"
+            with schedule.open("w", newline="") as handle:
+                writer = csv.DictWriter(handle, fields); writer.writeheader(); writer.writerows(rows)
+            peers = {p: p.read_bytes() for p in (table, xc, metadata)}
+            report = root / "report.json"
+            first = build(root, ski, report); self.assertEqual(first.returncode, 0, first.stderr)
+            partial = json.loads(report.read_text()); self.assertEqual(partial["coverage_status"], "partial")
+            self.assertEqual([e["race_id"] for e in partial["pending_retained_finals"]], ["999112"])
+            post = root / "content/post/race-picks/20270101.md"
+            self.assertIn("1 of 2 retained final forecasts available", post.read_text())
+            self.assertIn("Pending FIS events: 999112", post.read_text())
+            self.assertIn("cross-country/fictional", post.read_text())
+            partial_bytes = post.read_bytes()
+            self.assertEqual(build(root, ski, report).returncode, 0)
+            self.assertEqual(post.read_bytes(), partial_bytes)
+            # A second independently hash-bound forecast arrives. No overwrite
+            # exception or regenerated numeric forecast is needed to admit it.
+            second = json.loads(metadata.read_text())
+            second["identity"].update(category="ladies", sex="L", race_id="999112",
+                                      startlist=second["identity"]["startlist"].replace("999111", "999112"))
+            second_files = {}
+            for relative in second["files"]:
+                old = root / relative
+                new_relative = relative.replace("999111", "999112").replace("men_position", "ladies_position")
+                new = root / new_relative
+                new.write_text(old.read_text().replace("999111", "999112").replace("men_position", "ladies_position"))
+                second_files[new_relative] = hashlib.sha256(new.read_bytes()).hexdigest()
+            second["files"] = second_files
+            metadata.with_name("999112.json").write_text(json.dumps(second))
+            completed = build(root, ski, report); self.assertEqual(completed.returncode, 0, completed.stderr)
+            result = json.loads(report.read_text()); self.assertEqual(result["coverage_status"], "complete")
+            self.assertEqual(result["pending_retained_finals"], [])
+            self.assertEqual([e["race_id"] for e in result["retained_finals"]], ["999111", "999112"])
+            self.assertNotIn("Pending FIS events", post.read_text())
+            self.assertEqual(post.read_text().count("qualification/prediction date: 2026-12-31"), 2)
+            rendered = a.render_combined_post(root, DAY, root / "public")
+            assert_tables(self, Path(rendered["page"]).read_text(), [data, data, data])
+            complete_bytes = post.read_bytes()
+            receipt = root / "race-picks/fragments/20270101/ski-jumping-retained.json"
+            receipt_bytes = receipt.read_bytes()
+            self.assertEqual(build(root, ski, report).returncode, 0)
+            self.assertEqual(post.read_bytes(), complete_bytes); self.assertEqual(receipt.read_bytes(), receipt_bytes)
+            for path, body in peers.items(): self.assertEqual(path.read_bytes(), body)
+            fragment = a.fragment_path(root, DAY, "ski-jumping")
+            fragment.write_text(fragment.read_text() + "\nUnrelated editorial addition.\n")
+            collision = build(root, ski, report); self.assertNotEqual(collision.returncode, 0)
+            self.assertIn("overwrite another SJ fragment", collision.stderr)
+            self.assertEqual(post.read_bytes(), complete_bytes)
+
     def test_actual_cli_release_render_repeat_and_tamper_preserves_peers(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory); ski, metadata, table, xc, data = fixture(root)
