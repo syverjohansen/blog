@@ -1,0 +1,19 @@
+{
+  "base_roles": {
+    "ladies": {
+      "bytes": 31618321,
+      "sha256": "39e5f707308f57b56fbbcd8351c14d81acc50f77a5502af881c804c41b688edf"
+    },
+    "men": {
+      "bytes": 41845009,
+      "sha256": "a80200e221b8734dfad4c52d3252a1b2cd513de3a9c3b7e625ef814b6549773b"
+    }
+  },
+  "base_snapshot_sha256": "39f453ca85b962d0332c06e5a584badbaad37993aa5ca7cbd0433b34f6a12c85",
+  "display_as_of": "2027-01-02",
+  "model_cutoff_exclusive": null,
+  "product": "site_projection",
+  "schema_id": "nordicnumbers.xc-history-source-resolution/v1",
+  "season": 2027,
+  "source_ref": "478ccd6f1f10505bd944e658b0608818616acebe"
+}
