@@ -1,0 +1,27 @@
+{
+  "schema_version": "nordicnumbers.skijump-events/v1",
+  "identity": {
+    "category": "men",
+    "sex": "M",
+    "race_type": "Large",
+    "city": "Innsbruck",
+    "country": "Austria",
+    "hill_size": "128",
+    "race": 14,
+    "startlist": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7837",
+    "race_id": "7837",
+    "logical_date": "2027-01-02",
+    "final_date": "2027-01-03"
+  },
+  "entry_basis": "official",
+  "source_run_id": "github-53242438412-1",
+  "source_commits": {
+    "blog_commit": "9cd210ff21cb00ce944912fb99597aac3309cb69",
+    "ski_commit": "4d0e358432c7855cbea0a0713bdba1daa0cdbb60"
+  },
+  "model_sha256": "83e6dad54c69bd19084c61d1133128e79a7b36a975884bd1be6818c16e866f59",
+  "files": {
+    "data/skijump/drafts/race-picks/20270102/fis-7837-men_position_probabilities.json": "5b709621cad3cc9824dd9f3c21af268e5f8f281233e72605b0436fe434d9b7f9",
+    "race-picks/fragments/20270102/ski-jumping-events/7837.md": "bb2940bc80434617e834ba6c167d5cd6836407c9107fbc94dfab11221f306f48"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schema_version": "nordicnumbers.skijump-events/v1",
+  "identity": {
+    "category": "ladies",
+    "sex": "L",
+    "race_type": "Large",
+    "city": "Innsbruck",
+    "country": "Austria",
+    "hill_size": "128",
+    "race": 13,
+    "startlist": "https://www.fis-ski.com/DB/general/results.html?sectorcode=JP&raceid=7836",
+    "race_id": "7836",
+    "logical_date": "2027-01-02",
+    "final_date": "2027-01-02"
+  },
+  "entry_basis": "official",
+  "source_run_id": "github-53242438412-1",
+  "source_commits": {
+    "blog_commit": "9cd210ff21cb00ce944912fb99597aac3309cb69",
+    "ski_commit": "4d0e358432c7855cbea0a0713bdba1daa0cdbb60"
+  },
+  "model_sha256": "83e6dad54c69bd19084c61d1133128e79a7b36a975884bd1be6818c16e866f59",
+  "files": {
+    "data/skijump/drafts/race-picks/20270102/fis-7836-ladies_position_probabilities.json": "9127040555ee97bc7bbc963dcc4571ba598d2fd92e1935a6fa1ec2e1ba78be07",
+    "race-picks/fragments/20270102/ski-jumping-events/7836.md": "e6910bb725001e091370fd88907d47d82de1d7fd3c32dc8b980e40f44db86047"
+  }
+}
